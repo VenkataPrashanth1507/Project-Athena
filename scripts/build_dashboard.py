@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import numpy as np
 import pandas as pd
+from dashboard_metrics import add_market_session_features
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -26,9 +27,6 @@ def liq_band(x):
     if x < 5: return "Lower liquidity"
     if x < 20: return "Moderate"
     return "Higher liquidity"
-
-def fwd_compound(s, h):
-    return np.expm1(s.shift(-1).iloc[::-1].rolling(h, min_periods=h).sum().iloc[::-1])
 
 def record(r):
     return {
@@ -66,30 +64,7 @@ def main():
     df["DATE"] = pd.to_datetime(df["EXCHANGE_DATE"], errors="coerce").dt.normalize()
     df = df.dropna(subset=["DATE","SYMBOL","SERIES"]).sort_values(KEY+["DATE"]).reset_index(drop=True)
     df["TURNOVER_CR"] = df["TURNOVER_LACS"] / 100
-    df["RET1"] = df["CLOSE_PRICE"] / df["PREV_CLOSE"] - 1
-    df.loc[(df["PREV_CLOSE"] <= 0) | ~np.isfinite(df["RET1"]), "RET1"] = np.nan
-    df["LOGRET"] = np.log1p(df["RET1"].clip(lower=-.999999))
-    g = df.groupby(KEY, sort=False, observed=True)
-    for h in [5,20,60,120]:
-        df["RET"+str(h)] = g["LOGRET"].transform(lambda s, n=h: np.expm1(s.rolling(n,min_periods=n).sum()))
-    for h in [1,5,10]:
-        df["FWD"+str(h)] = g["LOGRET"].transform(lambda s,n=h: fwd_compound(s,n))
-    df["VOL_MED20"] = g["TTL_TRD_QNTY"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
-    df["TURN_MED20"] = g["TURNOVER_CR"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
-    df["HIGH20_PREV"] = g["HIGH_PRICE"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).max())
-    if "DELIV_PER" in df:
-        df["DELIV_MED20"] = g["DELIV_PER"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
-        df["DELIV_PREMIUM"] = df["DELIV_PER"] / df["DELIV_MED20"].replace(0,np.nan)
-    else:
-        df["DELIV_MED20"] = np.nan
-        df["DELIV_PREMIUM"] = np.nan
-    df["REL_VOL20"] = df["TTL_TRD_QNTY"] / df["VOL_MED20"].replace(0,np.nan)
-    df["REL_TURN20"] = df["TURNOVER_CR"] / df["TURN_MED20"].replace(0,np.nan)
-    df["BREAK20"] = np.where(df["HIGH20_PREV"].notna() & df["CLOSE_PRICE"].notna(),(df["CLOSE_PRICE"]>df["HIGH20_PREV"]).astype(float),np.nan)
-    df["LIQUIDITY_MED20_CR"] = df["TURN_MED20"].fillna(df["TURNOVER_CR"])
-    df["LIQUIDITY_BAND"] = df["LIQUIDITY_MED20_CR"].map(liq_band)
-    df["SERIES_GROUP"] = np.select([df["SERIES"].eq("SM"),df["SERIES"].eq("EQ"),df["SERIES"].isin(["BE","BZ"])],
-        ["SME (SM series)","Mainboard (EQ)","Trade-to-trade / restricted series"],default="Other series")
+    df = add_market_session_features(df)
     dateg = df.groupby("DATE", sort=False, observed=True)
     df["RANK_RET1"] = dateg["RET1"].rank(pct=True)
     df["RANK_RET5"] = dateg["RET5"].rank(pct=True)
@@ -153,21 +128,23 @@ def main():
       "seriesAll":{str(k):int(v) for k,v in series_counts.items()},"seriesLatest":latest_series,
       "smRows":int((df["SERIES"]=="SM").sum()),"separateSmeFiles":sme_files,
       "rawManifest":int(len(manifest.get("sessions",{}))),"partitions":len(parquet_paths),
+      "radarUniverseRows":int(len(active)),
       "duplicates":dup,"badClose":invalid,"dateMismatch":mismatch,
       "buildUtc":datetime.now(timezone.utc).isoformat(),
       "notes":[
         "All series present in official Full Bhavcopy are retained; low-turnover names are not excluded from discovery.",
         "SM-series securities are identified from the Full Bhavcopy. Separate SME daily archives were not successfully retrieved in this collection.",
         "Radar score is a transparent 0–100 discovery heuristic, not a calibrated probability or investment recommendation.",
-        "Relative volume and turnover compare today's value with the median of the preceding 20 available observations; at least 10 prior observations are required.",
-        "Forward returns compound subsequent daily CLOSE/PREV_CLOSE returns. Corporate-action completeness and listing lifecycle still require further audit.",
+        "Relative volume and turnover compare today's value with the median of the preceding 20 NSE market sessions; at least 10 prior observations are required. Missing security rows are not compressed out of the calendar.",
+        "RET5/20/60/120 and FWD1/5/10 use exact NSE market-session endpoints. Forward labels are missing when the required future-session close is absent.",
+        "Price returns use unadjusted close prices in this bhavcopy. Splits, bonuses, rights and other corporate actions can distort multi-session labels and require a corporate-action adjustment layer.",
         "Daily OHLCV does not provide bid-ask spread, market impact, queue position or actual execution feasibility.",
         "Industry classification is not in this dataset, so sector rotation is intentionally omitted."
       ]}
     def cv(x):return None if pd.isna(x) else float(x*100)
     payload={
       "summary":summary,"daily":daily,
-      "radar":latest_records(active,"RADAR_SCORE",False),
+      "radar":[record(r) for r in active.sort_values("RADAR_SCORE",ascending=False).itertuples(index=False)],
       "gainers":latest_records(active,"RET1",False),
       "volume":latest_records(active.dropna(subset=["REL_VOL20"]),"REL_VOL20",False),
       "turnoverLeaders":latest_records(active.dropna(subset=["REL_TURN20"]),"REL_TURN20",False),
@@ -199,7 +176,7 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Turnover regime</h3><div class="desc">Aggregate reported turnover · ₹ crore</div></div></div><canvas id="turnover" class="chart"></canvas></div><div class="panel"><h3>Latest extremes</h3><div id="extremes"></div></div></div>
 <div class="panel"><div class="panel-head"><div><h3>Latest-session gainers</h3><div class="desc">Observed moves, not predictions</div></div><button class="tabbtn" onclick="tab('radar')">Open Radar →</button></div><div id="gainers"></div></div></section>
-<section class="section" id="radar"><div class="head"><div><div class="eyebrow">02 / HIGH-RECALL DISCOVERY</div><h2>Exceptional-mover Radar</h2><p>Transparent 0–100 heuristic ranking, retaining thin-liquidity and SME names.</p></div></div><div class="notice">High discovery rank is not a calibrated probability. Thin liquidity is a risk annotation, not evidence of an executable trade. This table is a historical snapshot for <span id="radardate"></span>.</div><div class="filters"><input id="search" placeholder="Search symbol"><select id="rs"><option value="all">All series</option><option>EQ</option><option>SM</option><option>BE</option><option>BZ</option><option value="other">Other</option></select><select id="liq"><option value="all">All liquidity bands</option><option>Very thin</option><option>Thin</option><option>Lower liquidity</option><option>Moderate</option><option>Higher liquidity</option></select><select id="rset"><option value="radar">Composite Radar score</option><option value="gainers">Daily gainers</option></select></div><div id="radartable"></div><div class="fine">Score weights: daily return percentile 22; 5-session return percentile 18; relative volume 20; 20-session breakout 15; delivery premium 10; turnover acceleration 10; low-liquidity discovery emphasis 5. These weights are research heuristics, not trained predictive probabilities.</div></section>
+<section class="section" id="radar"><div class="head"><div><div class="eyebrow">02 / HIGH-RECALL DISCOVERY</div><h2>Exceptional-mover Radar</h2><p>Transparent 0–100 heuristic ranking, retaining thin-liquidity and SME names.</p></div></div><div class="notice">High discovery rank is not a calibrated probability. Thin liquidity is a risk annotation, not evidence of an executable trade. This table is a historical snapshot for <span id="radardate"></span>.</div><div class="filters"><input id="search" placeholder="Search symbol"><select id="rs"><option value="all">All series</option><option>EQ</option><option>SM</option><option>BE</option><option>BZ</option><option value="other">Other</option></select><select id="liq"><option value="all">All liquidity bands</option><option>Very thin</option><option>Thin</option><option>Lower liquidity</option><option>Moderate</option><option>Higher liquidity</option><option>Insufficient history</option></select><select id="rset"><option value="radar">Composite Radar score</option><option value="gainers">Daily gainers</option></select></div><div id="radartable"></div><div class="fine">Score weights: daily return percentile 22; 5-session return percentile 18; relative volume 20; 20-session breakout 15; delivery premium 10; turnover acceleration 10; low-liquidity discovery emphasis 5. These weights are research heuristics, not trained predictive probabilities.</div></section>
 <section class="section" id="activity"><div class="head"><div><div class="eyebrow">03 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Each security compared with its own preceding 20 available observations.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
 <section class="section" id="backtest"><div class="head"><div><div class="eyebrow">04 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
 <section class="section" id="quality"><div class="head"><div><div class="eyebrow">05 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
