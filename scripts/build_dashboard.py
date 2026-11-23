@@ -67,7 +67,7 @@ def main():
     df = df.dropna(subset=["DATE","SYMBOL","SERIES"]).sort_values(KEY+["DATE"]).reset_index(drop=True)
     df["TURNOVER_CR"] = df["TURNOVER_LACS"] / 100
     df = add_market_session_features(df)
-    equity_mask = df["ASSET_CLASS"].eq("Equity")
+    equity_mask = df["ASSET_CLASS"].astype(str).str.startswith("Equity")
     df["RANK_RET1"] = np.nan
     df["RANK_RET5"] = np.nan
     equity_daily = df.loc[equity_mask].groupby("DATE", sort=False, observed=True)
@@ -93,7 +93,7 @@ def main():
     latest = df[df["DATE"].eq(latest_date)].copy()
     # Retain all series in repository and market-mix panels, but keep non-equity
     # instruments out of the stock gainer/Radar universe.
-    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)&(latest["ASSET_CLASS"].eq("Equity"))].copy()
+    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)&(latest["ASSET_CLASS"].astype(str).str.startswith("Equity"))].copy()
     def latest_records(x,sortcol,ascending=False):
         z=x.sort_values(sortcol,ascending=ascending).head(100)
         return [record(r) for r in z.itertuples(index=False)]
@@ -126,9 +126,10 @@ def main():
     latest_series={str(k):int(v) for k,v in latest.groupby("SERIES",observed=True)["SYMBOL"].nunique().to_dict().items()}
     liq_counts={str(k):int(v) for k,v in active["LIQUIDITY_BAND"].value_counts().to_dict().items()}
     sme_files=sum(1 for v in manifest.get("sessions",{}).values() if v.get("sme_raw_path"))
-    equity_rows = int(df["ASSET_CLASS"].eq("Equity").sum())
-    non_equity_rows = int(df["ASSET_CLASS"].ne("Equity").sum())
+    equity_rows = int(df["ASSET_CLASS"].astype(str).str.startswith("Equity").sum())
+    non_equity_rows = int((~df["ASSET_CLASS"].astype(str).str.startswith("Equity")).sum())
     unknown_series = {str(k):int(v) for k,v in df.loc[df["ASSET_CLASS"].eq("Other / unclassified")].groupby("SERIES")["SYMBOL"].nunique().to_dict().items()}
+    asset_class_counts = {str(k):int(v) for k,v in df.groupby("ASSET_CLASS")["SYMBOL"].nunique().to_dict().items()}
     dup=int(df.duplicated(["DATE","SYMBOL","SERIES"]).sum())
     invalid=int((df["CLOSE_PRICE"].isna()|(df["CLOSE_PRICE"]<=0)).sum())
     mismatch=int((pd.to_datetime(df["EXCHANGE_DATE"],errors="coerce").dt.date!=df["DATE"].dt.date).sum())
@@ -142,8 +143,9 @@ def main():
       "median":None if ret.empty else float(ret.median()*100),"turnover":float(active["TURNOVER_CR"].fillna(0).sum()),
       "g5":int((ret>=.05).sum()),"l5":int((ret<=-.05).sum()),
       "seriesAll":{str(k):int(v) for k,v in series_counts.items()},"seriesLatest":latest_series,
+      "assetClassSymbolCounts":asset_class_counts,
       "smRows":int((df["SERIES"]=="SM").sum()),"smeEquityRows":int((df["SERIES"].isin(["SM","ST","SZ"])).sum()),
-      "nonEquityLatestSymbols":int(latest.loc[~latest["ASSET_CLASS"].eq("Equity"),"SYMBOL"].nunique()),
+      "nonEquityLatestSymbols":int(latest.loc[~latest["ASSET_CLASS"].astype(str).str.startswith("Equity"),"SYMBOL"].nunique()),
       "separateSmeFiles":sme_files,
       "rawManifest":int(len(manifest.get("sessions",{}))),"partitions":len(parquet_paths),
       "radarUniverseRows":int(len(active)),
