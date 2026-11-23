@@ -45,6 +45,21 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertGreaterEqual(min(scores), 0)
         self.assertLessEqual(max(scores), 100)
 
+    def test_json_is_data_payload_not_javascript(self):
+        self.assertEqual(set(self.payload.keys()), {
+            "summary", "daily", "radar", "gainers", "volume",
+            "turnoverLeaders", "backtest", "liquidity", "method"
+        })
+        self.assertEqual(len(self.payload["daily"]), 500)
+        self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
+        self.assertIn("assetClass", self.payload["radar"][0])
+
+    def test_radar_filters_and_csv_export_are_present(self):
+        for control in ('id="minscore"', 'id="minvol"', 'id="csvExport"', 'id="radarCount"'):
+            self.assertIn(control, self.html)
+        self.assertIn("athena_radar_", self.html)
+        self.assertIn("window.athenaFilteredRadar", self.html)
+
     def test_dashboard_javascript_parses(self):
         scripts = re.findall(r"<script>(.*?)</script>", self.html, flags=re.DOTALL)
         self.assertTrue(scripts, "No executable dashboard script found")
