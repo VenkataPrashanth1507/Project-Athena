@@ -25,9 +25,10 @@ permissions:
   contents: write
 
 # Shared with the dashboard workflow: only one workflow can write main at once.
+# Keep at most one current collection and one latest pending update for this shared branch.
 concurrency:
   group: athena-main-write
-  queue: max
+  cancel-in-progress: false
 
 jobs:
   nse-connectivity-smoke-test:
