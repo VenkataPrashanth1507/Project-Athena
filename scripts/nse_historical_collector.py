@@ -1,0 +1,348 @@
+#!/usr/bin/env python3
+"""Collect official NSE full bhavcopy archives and normalize up to N sessions.
+
+Only exchange-date-verified CSV files count as sessions. Raw responses are preserved
+losslessly under data/raw and compressed with gzip. This collector is intended for
+GitHub-hosted runners; it does not require execution on the user's machine.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+import os
+import re
+import sys
+import time
+import zipfile
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+RAW = DATA / "raw"
+NORMALIZED = DATA / "normalized"
+REPORTS = DATA / "reports"
+MANIFEST = DATA / "manifest.json"
+
+BASE_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+    "Accept": "text/csv,application/csv,application/octet-stream,*/*",
+    "Accept-Language": "en-US,en;q=0.9",
+    "Referer": "https://www.nseindia.com/all-reports",
+    "Connection": "keep-alive",
+}
+
+REQUIRED = {
+    "SYMBOL", "SERIES", "DATE1", "PREV_CLOSE", "OPEN_PRICE",
+    "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY",
+    "TURNOVER_LACS", "NO_OF_TRADES",
+}
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse_exchange_date(value: str) -> date | None:
+    value = (value or "").strip()
+    for fmt in ("%d-%b-%Y", "%d-%B-%Y", "%d-%m-%Y", "%Y-%m-%d",
+                "%d/%m/%Y", "%d-%b-%y"):
+        try:
+            return datetime.strptime(value, fmt).date()
+        except ValueError:
+            pass
+    try:
+        return pd.to_datetime(value, dayfirst=True, errors="raise").date()
+    except Exception:
+        return None
+
+
+def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
+    if not raw or len(raw) < 100:
+        raise ValueError("empty_or_too_small")
+    head = raw[:500].lstrip().lower()
+    if head.startswith(b"<!doctype html") or head.startswith(b"<html") or b"access denied" in head:
+        raise ValueError("html_or_access_denied_response")
+    text = raw.decode("utf-8-sig", errors="replace")
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames:
+        raise ValueError("missing_csv_header")
+    fields = [str(x).strip().upper() for x in reader.fieldnames]
+    missing = sorted(REQUIRED - set(fields))
+    if missing:
+        raise ValueError("schema_missing:" + ",".join(missing))
+    date_idx = fields.index("DATE1")
+    rows = 0
+    dates: set[date] = set()
+    for row in reader:
+        vals = list(row.values())
+        if not vals or all(v is None or str(v).strip() == "" for v in vals):
+            continue
+        rows += 1
+        if len(vals) > date_idx:
+            parsed = parse_exchange_date(str(vals[date_idx] or ""))
+            if parsed:
+                dates.add(parsed)
+    if rows == 0:
+        raise ValueError("no_data_rows")
+    if expected not in dates:
+        raise ValueError(f"exchange_date_mismatch:expected={expected}:found={sorted(map(str, dates))[:5]}")
+    if dates != {expected}:
+        raise ValueError(f"multiple_exchange_dates:{sorted(map(str, dates))}")
+    return fields, rows
+
+
+def request_bytes(session: requests.Session, url: str) -> tuple[bytes, int, str]:
+    last_error = "unknown"
+    for attempt in range(1, 4):
+        try:
+            resp = session.get(url, headers=BASE_HEADERS, timeout=(15, 45))
+            status = resp.status_code
+            ctype = resp.headers.get("Content-Type", "")
+            if status == 200:
+                return resp.content, status, ctype
+            last_error = f"http_{status}"
+            if status in (403, 404, 410):
+                break
+        except requests.RequestException as exc:
+            last_error = f"{type(exc).__name__}:{exc}"
+        time.sleep(1.2 * attempt)
+    raise RuntimeError(last_error)
+
+
+def sec_url(d: date) -> str:
+    return f"https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv"
+
+
+def sme_url(d: date) -> str:
+    return f"https://nsearchives.nseindia.com/archives/sme/sme{d:%d%m%Y}.csv"
+
+
+def save_gzip(path: Path, raw: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as f:
+        with gzip.GzipFile(fileobj=f, mode="wb", mtime=0) as gz:
+            gz.write(raw)
+
+
+def save_raw(kind: str, d: date, raw: bytes) -> str:
+    rel = Path("data") / "raw" / kind / f"{d:%Y}" / f"{d:%m}" / f"{d:%Y%m%d}.csv.gz"
+    save_gzip(ROOT / rel, raw)
+    return rel.as_posix()
+
+
+def load_manifest() -> dict[str, Any]:
+    if MANIFEST.exists():
+        try:
+            return json.loads(MANIFEST.read_text(encoding="utf-8"))
+        except Exception:
+            pass
+    return {
+        "project": "Project Athena",
+        "source_policy": "official NSE archive endpoints only",
+        "target_sessions": 500,
+        "sessions": {},
+        "created_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def norm_rows(raw: bytes, d: date, source_hash: str, source_url: str) -> pd.DataFrame:
+    df = pd.read_csv(io.BytesIO(raw), dtype=str, encoding="utf-8-sig")
+    df.columns = [str(c).strip().upper() for c in df.columns]
+    df["EXCHANGE_DATE"] = d.isoformat()
+    df["SOURCE_SHA256"] = source_hash
+    df["SOURCE_URL"] = source_url
+    # Normalize known numeric fields; retain original string columns as raw_*.
+    for col in ("PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE",
+                "CLOSE_PRICE", "AVG_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS",
+                "NO_OF_TRADES", "DELIV_QTY", "DELIV_PER"):
+        if col in df.columns:
+            df[f"RAW_{col}"] = df[col]
+            df[col] = pd.to_numeric(df[col].astype(str).str.replace(",", "", regex=False),
+                                    errors="coerce")
+    return df
+
+
+def write_normalized(frames: list[pd.DataFrame]) -> list[str]:
+    if not frames:
+        return []
+    all_df = pd.concat(frames, ignore_index=True, sort=False)
+    all_df["EXCHANGE_DATE"] = pd.to_datetime(all_df["EXCHANGE_DATE"], errors="coerce")
+    saved = []
+    for period, frame in all_df.groupby(all_df["EXCHANGE_DATE"].dt.strftime("%Y-%m"), dropna=True):
+        out = NORMALIZED / f"sec_bhavdata_full_{period}.parquet"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        frame.to_parquet(out, index=False, compression="zstd")
+        saved.append(out.relative_to(ROOT).as_posix())
+    return saved
+
+
+def write_reports(manifest: dict[str, Any]) -> None:
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    dates = sorted(manifest["sessions"])
+    rows = []
+    for ds in dates:
+        rec = manifest["sessions"][ds]
+        rows.append({"date": ds, "rows": rec.get("rows", 0),
+                     "symbol_count": rec.get("symbol_count", 0),
+                     "series_count": rec.get("series_count", 0),
+                     "turnover_lacs": rec.get("turnover_lacs"),
+                     "sec_sha256": rec.get("sec_sha256"),
+                     "sme_downloaded": bool(rec.get("sme_raw_path")),
+                     "source": rec.get("sec_url")})
+    pd.DataFrame(rows).to_csv(REPORTS / "coverage.csv", index=False)
+    summary = {
+        "target_sessions": 500,
+        "verified_sessions": len(dates),
+        "first_session": dates[0] if dates else None,
+        "last_session": dates[-1] if dates else None,
+        "complete": len(dates) >= 500,
+        "updated_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    (REPORTS / "coverage_summary.json").write_text(
+        json.dumps(summary, indent=2), encoding="utf-8"
+    )
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def smoke_test(end_date: date) -> int:
+    session = requests.Session()
+    errors = []
+    # Try the most recent ten weekdays; this handles weekends and exchange holidays.
+    for offset in range(0, 15):
+        d = end_date - timedelta(days=offset)
+        if d.weekday() >= 5:
+            continue
+        url = sec_url(d)
+        try:
+            raw, status, ctype = request_bytes(session, url)
+            fields, row_count = validate_full_bhavcopy(raw, d)
+            print(json.dumps({"smoke_test": "PASS", "date": str(d), "status": status,
+                              "content_type": ctype, "rows": row_count,
+                              "fields": fields, "url": url}))
+            return 0
+        except Exception as exc:
+            errors.append({"date": str(d), "url": url, "error": str(exc)})
+            time.sleep(0.25)
+    print(json.dumps({"smoke_test": "FAIL", "end_date": str(end_date), "errors": errors}, indent=2))
+    return 2
+
+
+def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_date: date | None) -> int:
+    manifest = load_manifest()
+    sessions: dict[str, Any] = manifest.setdefault("sessions", {})
+    frames: list[pd.DataFrame] = []
+    # Rebuild normalized partitions from any existing compressed raw archives as well.
+    existing_raws = sorted((RAW / "sec_bhavdata_full").glob("*/*/*.csv.gz"))
+    seen = set(sessions.keys())
+    session = requests.Session()
+    attempts = 0
+    newly_added = 0
+
+    for gz_path in existing_raws:
+        try:
+            d = datetime.strptime(gz_path.stem, "%Y%m%d").date()
+            if d.isoformat() not in seen:
+                continue
+            raw = gzip.decompress(gz_path.read_bytes())
+            frames.append(norm_rows(raw, d, sha256(raw), sec_url(d)))
+        except Exception as exc:
+            print(f"WARN existing raw could not normalize {gz_path}: {exc}", file=sys.stderr)
+
+    cursor = end_date
+    oldest = start_date or (end_date - timedelta(days=max_calendar_days))
+    while cursor >= oldest and len(sessions) < target_sessions:
+        d = cursor
+        cursor -= timedelta(days=1)
+        if d.weekday() >= 5 or d.isoformat() in sessions:
+            continue
+        attempts += 1
+        url = sec_url(d)
+        try:
+            raw, status, ctype = request_bytes(session, url)
+            fields, row_count = validate_full_bhavcopy(raw, d)
+            raw_hash = sha256(raw)
+            raw_path = save_raw("sec_bhavdata_full", d, raw)
+            df = norm_rows(raw, d, raw_hash, url)
+            symbols = int(df["SYMBOL"].nunique()) if "SYMBOL" in df else 0
+            series = int(df["SERIES"].nunique()) if "SERIES" in df else 0
+            turnover = None
+            if "TURNOVER_LACS" in df:
+                turnover = float(df["TURNOVER_LACS"].fillna(0).sum())
+            record: dict[str, Any] = {
+                "exchange_date": d.isoformat(), "sec_url": url,
+                "sec_status": status, "sec_content_type": ctype,
+                "sec_raw_path": raw_path, "sec_sha256": raw_hash,
+                "raw_bytes": len(raw), "rows": row_count,
+                "symbol_count": symbols, "series_count": series,
+                "turnover_lacs": turnover,
+                "validated_columns": fields,
+            }
+            # SME archive is a separate official series, optional on dates where no SME file exists.
+            sm_url = sme_url(d)
+            try:
+                sm_raw, sm_status, sm_ctype = request_bytes(session, sm_url)
+                if sm_raw and not sm_raw.lstrip().startswith(b"<"):
+                    sm_hash = sha256(sm_raw)
+                    sm_path = save_raw("sme", d, sm_raw)
+                    record.update({"sme_url": sm_url, "sme_status": sm_status,
+                                   "sme_content_type": sm_ctype, "sme_raw_path": sm_path,
+                                   "sme_sha256": sm_hash, "sme_raw_bytes": len(sm_raw)})
+                else:
+                    record["sme_error"] = "non_csv_response"
+            except Exception as sme_exc:
+                record["sme_error"] = str(sme_exc)
+            sessions[d.isoformat()] = record
+            frames.append(df)
+            newly_added += 1
+            print(f"OK {d} rows={row_count} symbols={symbols} sessions={len(sessions)}/{target_sessions}")
+            time.sleep(0.18)
+        except Exception as exc:
+            # A failed date is recorded but not counted as a trading session.
+            manifest.setdefault("failed_dates", {})[d.isoformat()] = {
+                "url": url, "error": str(exc), "checked_utc": datetime.now(timezone.utc).isoformat()
+            }
+            print(f"SKIP {d}: {exc}")
+            time.sleep(0.12)
+
+    normalized_paths = write_normalized(frames)
+    manifest["target_sessions"] = target_sessions
+    manifest["universe"] = "all NSE cash market series; SME archive collected separately where available"
+    manifest["last_collection"] = {
+        "end_date": end_date.isoformat(),
+        "attempted_weekdays": attempts,
+        "newly_added_sessions": newly_added,
+        "verified_sessions_total": len(sessions),
+        "normalized_partitions_written": normalized_paths,
+        "updated_utc": datetime.now(timezone.utc).isoformat(),
+    }
+    write_reports(manifest)
+    print(json.dumps(manifest["last_collection"], indent=2))
+    return 0 if len(sessions) >= target_sessions else 3
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("mode", choices=["smoke", "collect"])
+    parser.add_argument("--date", default=os.getenv("ATHENA_END_DATE"))
+    parser.add_argument("--sessions", type=int, default=int(os.getenv("ATHENA_TARGET_SESSIONS", "500")))
+    parser.add_argument("--max-calendar-days", type=int, default=1100)
+    args = parser.parse_args()
+    end = date.fromisoformat(args.date) if args.date else date.today()
+    if args.mode == "smoke":
+        return smoke_test(end)
+    return collect(args.sessions, end, args.max_calendar_days, None)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
