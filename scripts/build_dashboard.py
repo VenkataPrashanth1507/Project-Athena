@@ -175,10 +175,14 @@ def main():
         "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
         "backtest":"Per date, select the highest-scoring 5% and compare subsequent compounded returns with the eligible full universe for 1, 5 and 10 sessions. Not a costed strategy or validated out-of-sample deployment."
       }}
-    encoded=json.dumps(payload,ensure_ascii=False,separators=(",",":"),allow_nan=False)
-    encoded=encoded.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
-    (OUT/"dashboard_data.json").write_text(encoded,encoding="utf-8")
-    html=HTML.replace("__DATA__",encoded)
+    # Keep the export human-readable JSON; embed a compact safe copy in the
+    # self-contained HTML application to avoid an extra fetch/CORS dependency.
+    pretty=json.dumps(payload,ensure_ascii=False,indent=2,allow_nan=False)
+    pretty=pretty.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    compact=json.dumps(payload,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+    compact=compact.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    (OUT/"dashboard_data.json").write_text(pretty,encoding="utf-8")
+    html=HTML.replace("__DATA__",compact)
     (OUT/"index.html").write_text(html,encoding="utf-8")
     print(json.dumps({"status":"built","sessions":summary["sessions"],"dateRange":[summary["first"],summary["latest"]],
       "rows":summary["rows"],"symbols":summary["symbols"],"latestSymbols":summary["latestSymbols"],
