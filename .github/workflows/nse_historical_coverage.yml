@@ -1,0 +1,119 @@
+name: Athena NSE Historical Coverage
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/**"
+      - "requirements.txt"
+      - ".github/workflows/**"
+  workflow_dispatch:
+    inputs:
+      sessions:
+        description: "Number of verified trading sessions to collect"
+        required: true
+        default: "500"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-nse-historical
+  cancel-in-progress: false
+
+jobs:
+  nse-connectivity-smoke-test:
+    name: Official NSE connectivity smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Test official NSE full-bhavcopy archive
+        run: python scripts/nse_historical_collector.py smoke
+
+  collect-and-persist:
+    name: Collect 500 verified sessions
+    needs: nse-connectivity-smoke-test
+    if: needs.nse-connectivity-smoke-test.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download, validate and normalize NSE sessions
+        id: collect
+        env:
+          ATHENA_TARGET_SESSIONS: \${{ inputs.sessions || '500' }}
+        shell: bash
+        run: |
+          set +e
+          python scripts/nse_historical_collector.py collect --sessions "$ATHENA_TARGET_SESSIONS" --max-calendar-days 1100
+          rc=$?
+          if [ "$rc" -eq 3 ]; then
+            echo "::warning::NSE returned fewer verified sessions than requested. Partial coverage and missing-date diagnostics will be retained."
+            exit 0
+          fi
+          exit "$rc"
+
+      - name: Upload raw and normalized data artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-nse-historical-\${{ github.run_number }}
+          path: data/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 0
+
+      - name: Persist immutable raw archives and normalized partitions
+        env:
+          GH_TOKEN: \${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "No new data files to commit."
+          else
+            git commit -m "Add verified NSE historical data through $(date -u +%F)"
+            git push
+          fi
+
+      - name: Add coverage summary to workflow run
+        if: always()
+        run: |
+          if [ -f data/reports/coverage_summary.json ]; then
+            echo '### Athena NSE historical coverage' >> "$GITHUB_STEP_SUMMARY"
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          with open("data/reports/coverage_summary.json", encoding="utf-8") as f:
+              d=json.load(f)
+          print(f"- Verified sessions: **{d.get('verified_sessions', 0)} / {d.get('target_sessions', 500)}**")
+          print(f"- First session: {d.get('first_session')}")
+          print(f"- Latest session: {d.get('last_session')}")
+          print(f"- Complete: **{d.get('complete')}**")
+          PY
+          fi
