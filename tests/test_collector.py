@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from nse_historical_collector import validate_full_bhavcopy
+
+
+HEADER = (
+    "SYMBOL,SERIES,DATE1,PREV_CLOSE,OPEN_PRICE,HIGH_PRICE,LOW_PRICE,"
+    "CLOSE_PRICE,AVG_PRICE,TTL_TRD_QNTY,TURNOVER_LACS,NO_OF_TRADES,"
+    "DELIV_QTY,DELIV_PER\n"
+)
+ROW = "ABC,EQ,23-Nov-2026,100,101,105,99,104,103,1000,10.3,500,600,60\n"
+
+
+class BhavcopyValidationTests(unittest.TestCase):
+    def test_valid_file_passes_and_counts_rows(self):
+        fields, count = validate_full_bhavcopy((HEADER + ROW).encode(), date(2026, 11, 23))
+        self.assertIn("SYMBOL", fields)
+        self.assertEqual(count, 1)
+
+    def test_every_row_must_match_expected_exchange_date(self):
+        wrong = ROW.replace("23-Nov-2026", "20-Nov-2026")
+        with self.assertRaisesRegex(ValueError, "exchange_date_mismatch"):
+            validate_full_bhavcopy((HEADER + ROW + wrong).encode(), date(2026, 11, 23))
+
+    def test_duplicate_symbol_series_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "duplicate_symbol_series"):
+            validate_full_bhavcopy((HEADER + ROW + ROW).encode(), date(2026, 11, 23))
+
+    def test_html_challenge_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "html_or_access_denied"):
+            validate_full_bhavcopy(b"<html><body>Access Denied</body></html>", date(2026, 11, 23))
+
+    def test_schema_mismatch_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, "schema_missing"):
+            validate_full_bhavcopy(b"SYMBOL,SERIES,DATE1\nABC,EQ,23-Nov-2026\n", date(2026, 11, 23))
+
+    def test_column_count_mismatch_is_rejected(self):
+        malformed = "ABC,EQ,23-Nov-2026\n"
+        with self.assertRaisesRegex(ValueError, "column_count_mismatch"):
+            validate_full_bhavcopy((HEADER + malformed).encode(), date(2026, 11, 23))
+
+
+if __name__ == "__main__":
+    unittest.main()
