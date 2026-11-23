@@ -67,37 +67,49 @@ def parse_exchange_date(value: str) -> date | None:
 
 
 def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
+    """Validate file type, schema, every row's exchange date and row-key uniqueness."""
     if not raw or len(raw) < 100:
         raise ValueError("empty_or_too_small")
     head = raw[:500].lstrip().lower()
-    if head.startswith(b"<!doctype html") or head.startswith(b"<html") or b"access denied" in head:
+    if (head.startswith(b"<!doctype html") or head.startswith(b"<html")
+            or b"access denied" in head or b"captcha" in head):
         raise ValueError("html_or_access_denied_response")
-    text = raw.decode("utf-8-sig", errors="replace")
-    reader = csv.DictReader(io.StringIO(text))
-    if not reader.fieldnames:
+
+    text = raw.decode("utf-8-sig", errors="strict")
+    reader = csv.reader(io.StringIO(text))
+    try:
+        header = next(reader)
+    except StopIteration:
         raise ValueError("missing_csv_header")
-    fields = [str(x).strip().upper() for x in reader.fieldnames]
+    fields = [str(x).strip().upper() for x in header]
+    if len(set(fields)) != len(fields):
+        raise ValueError("duplicate_csv_columns")
     missing = sorted(REQUIRED - set(fields))
     if missing:
         raise ValueError("schema_missing:" + ",".join(missing))
-    date_idx = fields.index("DATE1")
+
+    date_idx, symbol_idx, series_idx = fields.index("DATE1"), fields.index("SYMBOL"), fields.index("SERIES")
     rows = 0
-    dates: set[date] = set()
-    for row in reader:
-        vals = list(row.values())
-        if not vals or all(v is None or str(v).strip() == "" for v in vals):
+    seen: set[tuple[str, str]] = set()
+    for line_no, values in enumerate(reader, start=2):
+        if not values or all(str(v).strip() == "" for v in values):
             continue
+        if len(values) != len(fields):
+            raise ValueError(f"column_count_mismatch:line={line_no}:expected={len(fields)}:found={len(values)}")
         rows += 1
-        if len(vals) > date_idx:
-            parsed = parse_exchange_date(str(vals[date_idx] or ""))
-            if parsed:
-                dates.add(parsed)
+        parsed = parse_exchange_date(str(values[date_idx] or ""))
+        if parsed != expected:
+            raise ValueError(f"exchange_date_mismatch:line={line_no}:expected={expected}:found={parsed}")
+        symbol = str(values[symbol_idx] or "").strip().upper()
+        series = str(values[series_idx] or "").strip().upper()
+        if not symbol or not series:
+            raise ValueError(f"blank_symbol_or_series:line={line_no}")
+        key = (symbol, series)
+        if key in seen:
+            raise ValueError(f"duplicate_symbol_series:{symbol}:{series}")
+        seen.add(key)
     if rows == 0:
         raise ValueError("no_data_rows")
-    if expected not in dates:
-        raise ValueError(f"exchange_date_mismatch:expected={expected}:found={sorted(map(str, dates))[:5]}")
-    if dates != {expected}:
-        raise ValueError(f"multiple_exchange_dates:{sorted(map(str, dates))}")
     return fields, rows
 
 
@@ -174,8 +186,8 @@ def load_manifest() -> dict[str, Any]:
     if MANIFEST.exists():
         try:
             return json.loads(MANIFEST.read_text(encoding="utf-8"))
-        except Exception:
-            pass
+        except Exception as exc:
+            raise RuntimeError(f"Existing manifest is invalid; refusing to reset historical state: {exc}") from exc
     return {
         "project": "Project Athena",
         "source_policy": "official NSE archive endpoints only",
@@ -230,12 +242,13 @@ def write_reports(manifest: dict[str, Any]) -> None:
                      "sme_downloaded": bool(rec.get("sme_raw_path")),
                      "source": rec.get("sec_url")})
     pd.DataFrame(rows).to_csv(REPORTS / "coverage.csv", index=False)
+    target_sessions = int(manifest.get("target_sessions", 500))
     summary = {
-        "target_sessions": 500,
+        "target_sessions": target_sessions,
         "verified_sessions": len(dates),
         "first_session": dates[0] if dates else None,
         "last_session": dates[-1] if dates else None,
-        "complete": len(dates) >= 500,
+        "complete": len(dates) >= target_sessions,
         "updated_utc": datetime.now(timezone.utc).isoformat(),
     }
     (REPORTS / "coverage_summary.json").write_text(
@@ -277,22 +290,36 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     manifest = load_manifest()
     sessions: dict[str, Any] = manifest.setdefault("sessions", {})
     frames: list[pd.DataFrame] = []
-    # Rebuild normalized partitions from any existing compressed raw archives as well.
-    existing_raws = sorted((RAW / "sec_bhavdata_full").glob("*/*/*.csv.gz"))
-    seen = set(sessions.keys())
+    # Rebuild normalized partitions only from manifest entries whose immutable raw
+    # files still exist, match their SHA-256, and pass exchange-date/schema validation.
+    # Invalid or missing raw files are removed from the verified-session index so the
+    # collector can recover them from NSE instead of silently skipping them.
     session = make_session()
     attempts = 0
     newly_added = 0
-
-    for gz_path in existing_raws:
+    for ds, record in list(sessions.items()):
         try:
-            d = datetime.strptime(gz_path.name.removesuffix(".csv.gz"), "%Y%m%d").date()
-            if d.isoformat() not in seen:
-                continue
-            raw = gzip.decompress(gz_path.read_bytes())
-            frames.append(norm_rows(raw, d, sha256(raw), sec_url(d)))
+            expected = date.fromisoformat(ds)
+            relative = record.get("sec_raw_path")
+            if not relative:
+                raise ValueError("manifest_missing_raw_path")
+            raw_path = (ROOT / relative).resolve()
+            if ROOT.resolve() not in raw_path.parents:
+                raise ValueError("raw_path_outside_repository")
+            if not raw_path.is_file():
+                raise FileNotFoundError(relative)
+            raw = gzip.decompress(raw_path.read_bytes())
+            actual_hash = sha256(raw)
+            if actual_hash != record.get("sec_sha256"):
+                raise ValueError("raw_sha256_mismatch")
+            validate_full_bhavcopy(raw, expected)
+            frames.append(norm_rows(raw, expected, actual_hash, record.get("sec_url", sec_url(expected))))
         except Exception as exc:
-            print(f"WARN existing raw could not normalize {gz_path}: {exc}", file=sys.stderr)
+            print(f"RECOVERY REQUIRED {ds}: {exc}", file=sys.stderr)
+            manifest.setdefault("recovery_events", {})[ds] = {
+                "reason": str(exc), "checked_utc": datetime.now(timezone.utc).isoformat()
+            }
+            sessions.pop(ds, None)
 
     cursor = end_date
     oldest = start_date or (end_date - timedelta(days=max_calendar_days))
@@ -361,7 +388,12 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             time.sleep(0.12)
 
     normalized_paths = write_normalized(frames)
-    manifest["target_sessions"] = target_sessions
+    # Incremental runs add a new session without shrinking the configured historical
+    # baseline (normally 500). Bootstrap runs set the requested target explicitly.
+    if incremental:
+        manifest.setdefault("target_sessions", 500)
+    else:
+        manifest["target_sessions"] = target_sessions
     manifest["universe"] = "all NSE cash market series; SME archive collected separately where available"
     manifest["last_collection"] = {
         "end_date": end_date.isoformat(),
@@ -372,8 +404,12 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
         "updated_utc": datetime.now(timezone.utc).isoformat(),
     }
     write_reports(manifest)
-    print(json.dumps(manifest["last_collection"], indent=2))
-    return 0 if (incremental or len(sessions) >= target_sessions) else 3
+    print(json.dumps({
+        **manifest["last_collection"],
+        "target_sessions": int(manifest.get("target_sessions", 500)),
+        "coverage_complete": len(sessions) >= int(manifest.get("target_sessions", 500)),
+    }, indent=2))
+    return 0 if (incremental or len(sessions) >= int(manifest.get("target_sessions", target_sessions))) else 3
 
 
 def main() -> int:
