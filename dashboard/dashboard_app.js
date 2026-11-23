@@ -1,0 +1,139 @@
+var D=JSON.parse(document.getElementById("payload").textContent),S=D.summary;
+function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
+function money(v){return v===null?"—":"₹"+f(v)+" Cr"}
+function pc(v){return v===null?"—":(v>0?"+":"")+f(v)+"%"}
+function cls(v){return v>0?"pos":v<0?"neg":""}
+function h(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+document.getElementById("datetag").textContent="Latest session · "+S.latest;
+document.getElementById("daterange").textContent=S.first+" to "+S.latest+" · "+f(S.sessions,0)+" verified sessions";
+document.getElementById("radardate").textContent=S.latest;
+document.getElementById("built").textContent=S.buildUtc;
+function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
+document.getElementById("kpis").innerHTML=[
+card("Securities scanned",f(S.latestSymbols,0),"All series · equity Radar "+f(S.latestEquitySymbols,0)),
+card("Breadth",f(S.adv,0)+" / "+f(S.dec,0),"Advancers / decliners",S.adv>=S.dec?"pos":"neg"),
+card("Median daily move",pc(S.median),"Equity series only",cls(S.median)),
+card("Reported turnover",money(S.turnover),"Aggregate latest-session turnover"),
+card("Extreme movers",f(S.g5,0)+" / "+f(S.l5,0),"Above +5% / below −5%")
+].join("");
+function chart(id,arr,keys,colors,formatter){var c=document.getElementById(id),ctx=c.getContext("2d"),w=c.clientWidth,ht=c.clientHeight,dp=window.devicePixelRatio||1;c.width=w*dp;c.height=ht*dp;ctx.scale(dp,dp);ctx.clearRect(0,0,w,ht);var vals=[];arr.forEach(function(x){keys.forEach(function(k){vals.push(Number(x[k]||0))})});var mn=Math.min(0,...vals),mx=Math.max(1,...vals),L=42,R=8,T=10,B=24,pw=w-L-R,ph=ht-T-B;ctx.font="10px system-ui";ctx.textAlign="right";for(var i=0;i<=4;i++){var y=T+ph*i/4;ctx.strokeStyle="#263a47";ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle="#8ca2b0";ctx.fillText(formatter(mx-(mx-mn)*i/4),L-5,y+3)}keys.forEach(function(k,z){ctx.beginPath();ctx.strokeStyle=colors[z];ctx.lineWidth=1.8;arr.forEach(function(x,i){var px=L+pw*i/Math.max(1,arr.length-1),py=T+ph*(mx-Number(x[k]||0))/(mx-mn);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)});ctx.stroke()});ctx.textAlign="center";ctx.fillStyle="#8196a4";[0,.25,.5,.75,1].forEach(function(p){var i=Math.round((arr.length-1)*p);if(arr[i])ctx.fillText(arr[i].date.slice(5),L+pw*p,ht-5)})}
+var last=D.daily.slice(-100);
+chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});
+chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)});
+function bars(id,obj){var e=Object.entries(obj||{}).sort(function(a,b){return b[1]-a[1]}),mx=Math.max(1,...e.map(function(x){return x[1]}));document.getElementById(id).innerHTML=e.map(function(x){return '<div class="barrow"><span>'+h(x[0])+'</span><div class="barbg"><div class="barfill" style="width:'+100*x[1]/mx+'%"></div></div><strong>'+f(x[1],0)+'</strong></div>'}).join("")}
+bars("seriesbars",S.seriesLatest);bars("allseries",S.seriesAll);bars("liqbars",D.liquidity);bars("assetbars",S.assetClassSymbolCounts);bars("unknownbars",S.unknownSeries);
+document.getElementById("extremes").innerHTML=[["Above +5%",S.g5],["Below −5%",S.l5],["SM/ST/SZ SME equity rows · history",S.smeEquityRows],["Non-equity / unclassified latest securities",S.nonEquityLatestSymbols],["Separate SME daily files",S.separateSmeFiles]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+function table(rows,mode,limit){var cols=mode==="radar"?["Symbol","Score","1D","5D","20D","Rel vol","Rel turn","Delivery","20D break","Liquidity","Evidence","Discovery"]:mode==="activity"?["Symbol","Rel vol","Qty","1D","Turnover","Liquidity"]:["Symbol","1D","5D","20D","Turnover","Liquidity"];var html="<div class='tablewrap'><table><thead><tr>"+cols.map(function(x){return "<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>";rows.slice(0,limit||100).forEach(function(r){var sym='<span class="symbol">'+h(r.symbol)+'</span><span class="series">'+h(r.series)+'</span>',t="<tr><td>"+sym+"</td>";if(mode==="radar"){t+='<td><span class="score">'+f(r.score,0)+'</span></td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td class="'+cls(r.ret20)+'">'+pc(r.ret20)+'</td><td>'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+(r.relTurn===null?"—":f(r.relTurn)+"×")+'</td><td>'+(r.delivery===null?"—":f(r.delivery)+"%")+'</td><td>'+(r.breakout?"Yes":"—")+'</td><td class="warn">'+h(r.liquidity)+'</td><td>'+h(r.evidence)+'</td><td>'+h(r.discovery)+'</td>'}else if(mode==="activity"){t+='<td class="warn">'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+f(r.volume,0)+'</td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else{t+='<td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td class="'+cls(r.ret20)+'">'+pc(r.ret20)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}html+=t+"</tr>"});return html+"</tbody></table></div>"}
+document.getElementById("gainers").innerHTML=table(D.gainers,"gainers",15);
+var radarPage=0;
+function renderRadar(resetPage){
+ if(resetPage===true)radarPage=0;
+ var q=document.getElementById("search").value.toUpperCase().trim(),
+     s=document.getElementById("rs").value,l=document.getElementById("liq").value,
+     discovery=document.getElementById("discovery").value,
+     minScore=Number(document.getElementById("minscore").value||0),
+     minVol=Number(document.getElementById("minvol").value||0),
+     sortKey=document.getElementById("sortBy").value,
+     sortOrder=document.getElementById("sortOrder").value,
+     source=document.getElementById("rset").value==="gainers"?D.gainers:D.radar;
+ var rows=source.filter(function(r){
+  return (!q||r.symbol.indexOf(q)>=0)
+   &&(s==="all"||(s==="other"?["EQ","BE","BZ","SM","ST","SZ"].indexOf(r.series)<0:r.series===s))
+   &&(l==="all"||r.liquidity===l)
+   &&(discovery==="all"||r.discovery===discovery)
+   &&(r.score!==null&&r.score>=minScore)
+   &&(minVol===0||(r.relVol!==null&&r.relVol>=minVol));
+ });
+ rows.sort(function(a,b){
+  var av=a[sortKey],bv=b[sortKey],cmp=0;
+  if(av===null||av===undefined)return bv===null||bv===undefined?0:1;
+  if(bv===null||bv===undefined)return -1;
+  if(typeof av==="string"||typeof bv==="string")cmp=String(av).localeCompare(String(bv));
+  else cmp=Number(av)-Number(bv);
+  if(cmp===0)cmp=a.symbol.localeCompare(b.symbol);
+  return sortOrder==="asc"?cmp:-cmp;
+ });
+ window.athenaFilteredRadar=rows;
+ var requested=document.getElementById("pageSize").value,
+     pageSize=requested==="all"?Math.max(1,rows.length):Number(requested),
+     pages=Math.max(1,Math.ceil(rows.length/pageSize));
+ radarPage=Math.max(0,Math.min(radarPage,pages-1));
+ var start=radarPage*pageSize,visible=rows.slice(start,start+pageSize),
+     first=rows.length?start+1:0,lastRow=Math.min(start+pageSize,rows.length);
+ document.getElementById("radarCount").textContent=rows.length+" matches · showing "+first+"–"+lastRow;
+ document.getElementById("radartable").innerHTML=table(visible,"radar",visible.length);
+ document.getElementById("pager").innerHTML='<button type="button" id="prevPage" '+(radarPage===0?"disabled":"")+'>← Previous</button><span>Page '+(radarPage+1)+' of '+pages+'</span><button type="button" id="nextPage" '+(radarPage>=pages-1?"disabled":"")+'>Next →</button>';
+}
+["search","rs","liq","discovery","minscore","minvol","rset","sortBy","sortOrder","pageSize"].forEach(function(id){
+ var el=document.getElementById(id);
+ el.addEventListener(id==="search"?"input":"change",function(){renderRadar(true)});
+});
+document.getElementById("resetFilters").addEventListener("click",function(){
+ ["rs","liq","discovery","minscore","minvol","rset","sortBy","sortOrder","pageSize"].forEach(function(id){
+  var el=document.getElementById(id);
+  el.value=({rs:"all",liq:"all",discovery:"all",minscore:"0",minvol:"0",rset:"radar",sortBy:"score",sortOrder:"desc",pageSize:"100"})[id];
+ });
+ document.getElementById("search").value="";
+ renderRadar(true);
+});
+document.getElementById("pager").addEventListener("click",function(event){
+ var button=event.target.closest("button");
+ if(!button||button.disabled)return;
+ if(button.id==="prevPage")radarPage--;
+ if(button.id==="nextPage")radarPage++;
+ renderRadar(false);
+});
+document.getElementById("csvExport").addEventListener("click",function(){
+ var rows=window.athenaFilteredRadar||[];
+ var keys=["symbol","series","assetClass","close","score","ret1","ret5","ret20","relVol","relTurn","delivery","deliveryPremium","breakout","liquidity","medianTurnover","evidence","discovery"];
+ var quote=function(v){return '"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';};
+ var csv=[keys.join(","),...rows.map(function(r){return keys.map(function(k){return quote(r[k])}).join(",")})].join("\r\n");
+ var blob=new Blob(["\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+ var url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="athena_radar_"+S.latest+"_filtered.csv";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+document.getElementById("jsonExport").addEventListener("click",function(){
+ var rows=window.athenaFilteredRadar||[];
+ var exportData={metadata:{project:"Project Athena",session:S.latest,builtUtc:S.buildUtc,recordCount:rows.length,description:"Filtered Radar results; scores are research heuristics, not probabilities."},records:rows};
+ var blob=new Blob([JSON.stringify(exportData,null,2)],{type:"application/json;charset=utf-8"});
+ var url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="athena_radar_"+S.latest+"_filtered.json";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+document.getElementById("radartable").addEventListener("click",function(event){
+ var row=event.target.closest("tbody tr");
+ if(!row)return;
+ var symbol=row.querySelector(".symbol")?.textContent||"",
+     series=row.querySelector(".series")?.textContent||"",
+     item=(window.athenaFilteredRadar||[]).find(function(r){return r.symbol===symbol&&r.series===series});
+ if(!item)return;
+ document.getElementById("securityTitle").textContent=item.symbol+" · "+item.series;
+ document.getElementById("securitySubtitle").textContent=item.group+" · "+item.assetClass;
+ var fields=[
+  ["Radar score",f(item.score,1)+"/100"],["Evidence strength",item.evidence],["Discovery priority",item.discovery],
+  ["Last close",item.close===null?"—":"₹"+f(item.close)],["1-session return",pc(item.ret1)],["5-session return",pc(item.ret5)],
+  ["20-session return",pc(item.ret20)],["Relative volume",item.relVol===null?"—":f(item.relVol)+"×"],
+  ["Relative turnover",item.relTurn===null?"—":f(item.relTurn)+"×"],["Reported turnover",money(item.turnover)],
+  ["Traded quantity",f(item.volume,0)],["Delivery percentage",item.delivery===null?"—":f(item.delivery)+"%"],
+  ["Delivery vs prior median",item.deliveryPremium===null?"—":f(item.deliveryPremium)+"×"],
+  ["Liquidity band",item.liquidity],["20-session breakout",item.breakout?"Above prior 20-session high":"Not detected"]
+ ];
+ document.getElementById("securityDetails").innerHTML=fields.map(function(x){return '<div class="detail-item"><span>'+h(x[0])+'</span><strong>'+h(x[1])+'</strong></div>'}).join("");
+ document.getElementById("securityModal").showModal();
+});
+document.getElementById("closeSecurityModal").addEventListener("click",function(){
+ document.getElementById("securityModal").close();
+});
+renderRadar();
+document.getElementById("voltable").innerHTML=table(D.volume,"activity",40);
+document.getElementById("turntable").innerHTML=table(D.turnoverLeaders,"activity",40);
+document.getElementById("btcards").innerHTML=D.backtest.map(function(b){return '<div class="bt"><h4>Forward '+b.horizon+'-session return</h4><div class="hint">Top 5% Radar selections</div><div class="big '+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</div><div class="stat"><span>Median</span><strong>'+pc(b.radar.median)+'</strong></div><div class="stat"><span>Win rate</span><strong>'+pc(b.radar.win)+'</strong></div><div class="stat"><span>Top 1% outcome rate</span><strong>'+pc(b.radar.top1)+'</strong></div><div class="stat"><span>Universe mean</span><strong>'+pc(b.universe.mean)+'</strong></div><div class="stat"><span>Down ≤ −5%</span><strong class="neg">'+pc(b.radar.down5)+'</strong></div><div class="stat"><span>Sessions tested</span><strong>'+f(b.sessions,0)+'</strong></div></div>'}).join("");
+document.getElementById("bttable").innerHTML="<div class='tablewrap'><table><thead><tr><th>Horizon</th><th>Radar mean</th><th>Universe mean</th><th>Radar median</th><th>Win rate</th><th>Top 1% rate</th><th>Down ≤ −5%</th></tr></thead><tbody>"+D.backtest.map(function(b){return '<tr><td>'+b.horizon+' sessions</td><td class="'+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</td><td>'+pc(b.universe.mean)+'</td><td>'+pc(b.radar.median)+'</td><td>'+pc(b.radar.win)+'</td><td>'+pc(b.radar.top1)+'</td><td class="neg">'+pc(b.radar.down5)+'</td></tr>'}).join("")+"</tbody></table></div>";
+document.getElementById("qkpis").innerHTML=[card("Verified sessions",f(S.sessions,0)+" / "+f(S.target,0),"Complete archive","pos"),card("Normalized rows",f(S.rows,0),"Security × series × session"),card("Unique symbols",f(S.symbols,0),"Full history"),card("Raw manifest files",f(S.rawManifest,0),"Exchange-date verified"),card("Parquet partitions",f(S.partitions,0),"Monthly datasets")].join("");
+document.getElementById("integrity").innerHTML=[["Duplicate security-date keys",S.duplicates],["Invalid/missing close rows",S.badClose],["Exchange-date mismatches",S.dateMismatch],["Separate SME archive files",S.separateSmeFiles],["SM-series rows in Full Bhavcopy",S.smRows]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+document.getElementById("notes").innerHTML=S.notes.map(function(n,i){return '<div class="stat"><span>'+f(i+1,0)+". "+h(n)+'</span></div>'}).join("");
+function tab(id){document.querySelectorAll(".section").forEach(function(x){x.classList.toggle("active",x.id===id)});document.querySelectorAll(".nav button").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-tab")===id)})}
+document.querySelectorAll(".nav button").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+document.querySelectorAll("[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+window.addEventListener("resize",function(){chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)})});
