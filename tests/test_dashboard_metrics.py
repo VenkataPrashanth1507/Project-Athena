@@ -1,0 +1,72 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from dashboard_metrics import add_market_session_features, liquidity_band
+
+
+def make_rows(missing_indexes=(), n=12):
+    dates = pd.bdate_range("2025-01-01", periods=n)
+    rows = []
+    for i, d in enumerate(dates):
+        if i in missing_indexes:
+            continue
+        close = 100.0 + i
+        rows.append({
+            "DATE": d, "SYMBOL": "TEST", "SERIES": "EQ",
+            "PREV_CLOSE": close - 1 if i else 99.0,
+            "OPEN_PRICE": close, "HIGH_PRICE": close + 0.5,
+            "LOW_PRICE": close - 0.5, "CLOSE_PRICE": close,
+            "TTL_TRD_QNTY": float(i + 1), "TURNOVER_CR": float(i + 1) / 10,
+            "DELIV_PER": 40.0 + i,
+        })
+    return pd.DataFrame(rows)
+
+
+class SessionAlignmentTests(unittest.TestCase):
+    def test_forward_horizon_is_exchange_session_not_symbol_observation(self):
+        df = add_market_session_features(make_rows(missing_indexes={2}, n=8))
+        date1 = pd.Timestamp("2025-01-02")
+        row = df.loc[df["DATE"].eq(date1)].iloc[0]
+        # The next market session has no TEST row. The old per-symbol shift would
+        # incorrectly jump to 5-Jan and report that as a one-session forward return.
+        self.assertTrue(pd.isna(row["FWD1"]))
+        self.assertAlmostEqual(row["FWD2"], (103.0 / 101.0) - 1.0, places=10)
+
+    def test_historical_return_uses_exact_market_session_lag(self):
+        df = add_market_session_features(make_rows(missing_indexes={2}, n=8))
+        row = df.loc[df["DATE"].eq(pd.Timestamp("2025-01-08"))].iloc[0]
+        # Five exchange sessions before Jan-8 is Jan-1 (close 100), not the
+        # fifth previous observation after skipping the missing row.
+        self.assertAlmostEqual(row["RET5"], (105.0 / 100.0) - 1.0, places=10)
+
+    def test_volume_baseline_excludes_current_session(self):
+        df = add_market_session_features(make_rows(n=12))
+        row = df.loc[df["DATE"].eq(pd.Timestamp("2025-01-16"))].iloc[0]
+        # On session 12, prior volumes are 1..11 (median 6); current is 12.
+        self.assertAlmostEqual(row["VOL_MED20"], 6.0, places=10)
+        self.assertAlmostEqual(row["REL_VOL20"], 2.0, places=10)
+
+    def test_missing_history_is_not_classified_using_current_turnover(self):
+        df = add_market_session_features(make_rows(n=9))
+        self.assertTrue(df["LIQUIDITY_MED20_CR"].isna().all())
+        self.assertEqual(set(df["LIQUIDITY_BAND"]), {"Insufficient history"})
+        self.assertEqual(liquidity_band(np.nan), "Insufficient history")
+
+    def test_duplicate_security_session_key_is_rejected(self):
+        df = make_rows(n=4)
+        df = pd.concat([df, df.iloc[[0]]], ignore_index=True)
+        with self.assertRaisesRegex(ValueError, "Duplicate DATE/SYMBOL/SERIES"):
+            add_market_session_features(df)
+
+
+if __name__ == "__main__":
+    unittest.main()
