@@ -61,10 +61,27 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
         # Do not substitute today's turnover when a trailing baseline is missing.
         x["LIQUIDITY_MED20_CR"] = x["TURN_MED20"]
         x["LIQUIDITY_BAND"] = x["LIQUIDITY_MED20_CR"].map(liquidity_band)
+
+        # NSE's official series legend separates equity shares/ETFs from debt,
+        # government securities, mutual funds, REITs and InvITs. Keep every
+        # source row, but only recognised equity series compete in the stock Radar.
+        series = x["SERIES"].astype("string").str.upper()
+        partly_paid_equity = series.str.match(r"^[EX][0-9A-Z]$", na=False)
+        equity = series.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"]) | partly_paid_equity
+        x["ASSET_CLASS"] = np.select(
+            [equity, series.isin(["MF", "ME"]), series.isin(["GB", "GS", "SG", "TB"]),
+             series.isin(["IV", "ID"]), series.isin(["RR", "RT"])],
+            ["Equity", "Mutual fund", "Government / sovereign instrument",
+             "InvIT", "REIT"], default="Other / unclassified")
         x["SERIES_GROUP"] = np.select(
-            [x["SERIES"].eq("SM"), x["SERIES"].eq("EQ"), x["SERIES"].isin(["BE", "BZ"])],
-            ["SME (SM series)", "Mainboard (EQ)", "Trade-to-trade / restricted series"],
-            default="Other series")
+            [series.eq("EQ"), series.isin(["BE", "BZ"]), series.eq("SM"),
+             series.isin(["ST", "SZ"]), partly_paid_equity,
+             series.isin(["MF", "ME"]), series.isin(["GB", "GS", "SG", "TB"]),
+             series.isin(["IV", "ID"]), series.isin(["RR", "RT"])],
+            ["Mainboard equity", "Mainboard equity · trade-to-trade", "SME equity",
+             "SME equity · trade-to-trade", "Partly paid equity", "Mutual fund units",
+             "Government / sovereign instrument", "InvIT units", "REIT units"],
+            default="Other / unclassified")
         observed = x["__OBSERVED__"].fillna(False).astype(bool)
         output.append(x.loc[observed].drop(columns=["__OBSERVED__"]).reset_index())
     if not output: raise ValueError("No observed security rows available for feature engineering")
