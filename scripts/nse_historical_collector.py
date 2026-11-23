@@ -251,7 +251,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
 
     for gz_path in existing_raws:
         try:
-            d = datetime.strptime(gz_path.stem, "%Y%m%d").date()
+            d = datetime.strptime(gz_path.name.removesuffix(".csv.gz"), "%Y%m%d").date()
             if d.isoformat() not in seen:
                 continue
             raw = gzip.decompress(gz_path.read_bytes())
