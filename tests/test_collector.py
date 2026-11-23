@@ -40,7 +40,7 @@ class BhavcopyValidationTests(unittest.TestCase):
 
     def test_schema_mismatch_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "schema_missing"):
-            validate_full_bhavcopy(b"SYMBOL,SERIES,DATE1\nABC,EQ,23-Nov-2026\n", date(2026, 11, 23))
+            validate_full_bhavcopy(("SYMBOL,SERIES,DATE1\n" + ("A" * 120) + ",EQ,23-Nov-2026\n").encode(), date(2026, 11, 23))
 
     def test_column_count_mismatch_is_rejected(self):
         malformed = "ABC,EQ,23-Nov-2026\n"
