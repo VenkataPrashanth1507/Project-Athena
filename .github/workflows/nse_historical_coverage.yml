@@ -5,8 +5,13 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/nse_historical_coverage.yml"
+      - "scripts/nse_historical_collector.py"
+      - "scripts/dashboard_metrics.py"
+      - "requirements.txt"
+      - "tests/**"
   schedule:
-    - cron: "25 0 * * 1-5"
+    # 19:30 Asia/Kolkata, after the NSE cash-market session and EOD file publication.
+    - cron: "0 14 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
@@ -19,7 +24,7 @@ on:
           - bootstrap
           - incremental
       sessions:
-        description: "Number of sessions for a bootstrap"
+        description: "Number of sessions for bootstrap"
         type: string
         required: true
         default: "500"
@@ -27,15 +32,16 @@ on:
 permissions:
   contents: write
 
+# Shared with the dashboard workflow: only one workflow can write main at once.
 concurrency:
-  group: athena-nse-historical
-  cancel-in-progress: false
+  group: athena-main-write
+  queue: max
 
 jobs:
   nse-connectivity-smoke-test:
-    name: Official NSE connectivity smoke test
+    name: Official NSE connectivity and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -49,19 +55,23 @@ jobs:
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
 
+      - name: Run ingestion and feature regression tests
+        run: python -m unittest discover -s tests -v
+
       - name: Test official NSE full-bhavcopy archive
         run: python scripts/nse_historical_collector.py smoke
 
   collect-and-persist:
     name: Collect and persist historical coverage
     needs: nse-connectivity-smoke-test
-    if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.mode == 'bootstrap' || inputs.mode == 'incremental'
+    if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'bootstrap' || inputs.mode == 'incremental'))
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
-      - name: Check out repository
+      - name: Check out latest main
         uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
 
       - name: Set up Python
@@ -75,25 +85,24 @@ jobs:
 
       - name: Download, validate and normalize NSE sessions
         shell: bash
+        env:
+          DISPATCH_MODE: ${{ inputs.mode || 'incremental' }}
+          BOOTSTRAP_SESSIONS: ${{ inputs.sessions || '500' }}
         run: |
-          set +e
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.mode }}" = "incremental" ]; then
-            END_DATE="$(date -u +%F)"
-            START_DATE="$(date -u -d '7 days ago' +%F)"
-            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 1 --incremental --max-calendar-days 10
-          else
-            SESSION_COUNT="${{ inputs.sessions || '500' }}"
-            case "$SESSION_COUNT" in
+          set -euo pipefail
+          if [ "$DISPATCH_MODE" = "bootstrap" ]; then
+            case "$BOOTSTRAP_SESSIONS" in
               ''|*[!0-9]*) echo "Invalid session count"; exit 2 ;;
             esac
-            python scripts/nse_historical_collector.py collect --sessions "$SESSION_COUNT" --max-calendar-days 1100
+            if [ "$BOOTSTRAP_SESSIONS" -lt 1 ] || [ "$BOOTSTRAP_SESSIONS" -gt 1000 ]; then
+              echo "Session count must be between 1 and 1000"; exit 2
+            fi
+            python scripts/nse_historical_collector.py collect --sessions "$BOOTSTRAP_SESSIONS" --max-calendar-days 1100
+          else
+            END_DATE="$(TZ=Asia/Kolkata date +%F)"
+            START_DATE="$(TZ=Asia/Kolkata date -d '10 days ago' +%F)"
+            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 1 --incremental --max-calendar-days 14
           fi
-          rc=$?
-          if [ "$rc" -eq 3 ]; then
-            echo "::warning::NSE returned fewer verified sessions than requested; partial results will be retained."
-            exit 0
-          fi
-          exit "$rc"
 
       - name: Upload raw and normalized data artifact
         if: always()
@@ -107,16 +116,33 @@ jobs:
 
       - name: Persist raw archives and normalized partitions
         if: always() && hashFiles('data/manifest.json') != ''
+        shell: bash
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/
           if git diff --cached --quiet; then
-            echo "No new data files to commit."
-          else
-            git commit -m "Update validated NSE historical data [skip ci]"
-            git push
+            echo "No new data files or manifest changes."
+            exit 0
           fi
+          git commit -m "Update validated NSE historical data [skip ci]"
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; refusing to overwrite main."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Historical data committed successfully on attempt $attempt."
+              exit 0
+            fi
+            echo "Push race on attempt $attempt; refreshing origin/main."
+            sleep $((attempt * 2))
+          done
+          echo "Could not persist historical data after five safe retries."
+          exit 1
 
       - name: Add coverage summary to workflow run
         if: always()
