@@ -98,9 +98,9 @@
     }
   },
   "last_collection": {
-    "attempted_weekdays": 530,
-    "end_date": "2026-11-23",
-    "newly_added_sessions": 500,
+    "attempted_weekdays": 1,
+    "end_date": "2026-11-24",
+    "newly_added_sessions": 0,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -128,7 +128,7 @@
       "data/normalized/sec_bhavdata_full_2026-10.parquet",
       "data/normalized/sec_bhavdata_full_2026-11.parquet"
     ],
-    "updated_utc": "2026-11-23T18:05:45.280280+00:00",
+    "updated_utc": "2026-11-23T18:36:16.036024+00:00",
     "verified_sessions_total": 500
   },
   "project": "Project Athena",
@@ -15691,6 +15691,11 @@
       "checked_utc": "2026-11-23T17:59:26.859520+00:00",
       "http_status": 404,
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_02102025.csv"
+    },
+    "2026-11-24": {
+      "checked_utc": "2026-11-23T18:36:03.084801+00:00",
+      "http_status": 404,
+      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
     }
   },
   "universe": "all NSE cash market series; SME archive collected separately where available"
