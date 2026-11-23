@@ -71,14 +71,17 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
         partly_paid_equity = series.str.match(r"^[EX][0-9A-Z]$").to_numpy(dtype=bool)
         equity = (series.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"]) |
                   pd.Series(partly_paid_equity, index=x.index)).to_numpy(dtype=bool)
+        be_ambiguous = series.eq("BE").to_numpy(dtype=bool)
         x["ASSET_CLASS"] = np.select(
-            [equity,
+            [be_ambiguous,
+             equity,
              series.isin(["MF", "ME"]).to_numpy(dtype=bool),
              series.isin(["GB", "GS", "SG", "TB"]).to_numpy(dtype=bool),
              series.isin(["IV", "ID"]).to_numpy(dtype=bool),
              series.isin(["RR", "RT"]).to_numpy(dtype=bool)],
-            ["Equity", "Mutual fund", "Government / sovereign instrument",
-             "InvIT", "REIT"], default="Other / unclassified")
+            ["Equity / rights-entitlement ambiguous (BE series)", "Equity",
+             "Mutual fund", "Government / sovereign instrument", "InvIT", "REIT"],
+            default="Other / unclassified")
         x["SERIES_GROUP"] = np.select(
             [series.eq("EQ").to_numpy(dtype=bool),
              series.isin(["BE", "BZ"]).to_numpy(dtype=bool),
@@ -88,11 +91,11 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
              series.isin(["GB", "GS", "SG", "TB"]).to_numpy(dtype=bool),
              series.isin(["IV", "ID"]).to_numpy(dtype=bool),
              series.isin(["RR", "RT"]).to_numpy(dtype=bool)],
-            ["Mainboard equity", "Mainboard equity · trade-to-trade", "SME equity",
+            ["Mainboard equity", "Mainboard equity / BE series · rights-entitlement overlap", "SME equity",
              "SME equity · trade-to-trade", "Partly paid equity", "Mutual fund units",
              "Government / sovereign instrument", "InvIT units", "REIT units"],
             default="Other / unclassified")
-        observed = x["__OBSERVED__"].fillna(False).astype(bool)
+        observed = x["__OBSERVED__"].notna()
         output.append(x.loc[observed].drop(columns=["__OBSERVED__"]).reset_index())
     if not output: raise ValueError("No observed security rows available for feature engineering")
     return pd.concat(output, ignore_index=True, sort=False).sort_values(KEY + ["DATE"]).reset_index(drop=True)
