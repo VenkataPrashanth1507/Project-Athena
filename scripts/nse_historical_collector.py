@@ -68,12 +68,14 @@ def parse_exchange_date(value: str) -> date | None:
 
 def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
     """Validate file type, schema, every row's exchange date and row-key uniqueness."""
-    if not raw or len(raw) < 100:
+    if not raw:
         raise ValueError("empty_or_too_small")
     head = raw[:500].lstrip().lower()
     if (head.startswith(b"<!doctype html") or head.startswith(b"<html")
             or b"access denied" in head or b"captcha" in head):
         raise ValueError("html_or_access_denied_response")
+    if len(raw) < 100:
+        raise ValueError("empty_or_too_small")
 
     text = raw.decode("utf-8-sig", errors="strict")
     reader = csv.reader(io.StringIO(text))
