@@ -65,9 +65,12 @@ def main():
     df = df.dropna(subset=["DATE","SYMBOL","SERIES"]).sort_values(KEY+["DATE"]).reset_index(drop=True)
     df["TURNOVER_CR"] = df["TURNOVER_LACS"] / 100
     df = add_market_session_features(df)
-    dateg = df.groupby("DATE", sort=False, observed=True)
-    df["RANK_RET1"] = dateg["RET1"].rank(pct=True)
-    df["RANK_RET5"] = dateg["RET5"].rank(pct=True)
+    equity_mask = df["ASSET_CLASS"].eq("Equity")
+    df["RANK_RET1"] = np.nan
+    df["RANK_RET5"] = np.nan
+    equity_daily = df.loc[equity_mask].groupby("DATE", sort=False, observed=True)
+    df.loc[equity_mask, "RANK_RET1"] = equity_daily["RET1"].rank(pct=True).to_numpy()
+    df.loc[equity_mask, "RANK_RET5"] = equity_daily["RET5"].rank(pct=True).to_numpy()
     df["VOL_SCORE"] = (np.log(df["REL_VOL20"].clip(lower=.01))/math.log(5)).clip(0,1)
     df["TURN_SCORE"] = (np.log(df["REL_TURN20"].clip(lower=.01))/math.log(5)).clip(0,1)
     df["DELIV_SCORE"] = ((df["DELIV_PREMIUM"]-.8)/1.0).clip(0,1)
@@ -79,20 +82,26 @@ def main():
         score.loc[valid] += v.loc[valid].clip(0,1)*w; evidence.loc[valid]+=1
     df["RADAR_SCORE"]=score; df["EVIDENCE_COMPONENTS"]=evidence
     df["EVIDENCE_LABEL"]=np.select([evidence>=6,evidence>=4,evidence>=2],["Broad evidence","Moderate evidence","Limited evidence"],default="Insufficient evidence")
-    df["DISCOVERY_CLASS"]=np.select([df["SERIES"].eq("SM"),df["LIQUIDITY_MED20_CR"]<.25,df["LIQUIDITY_MED20_CR"]<1,df["LIQUIDITY_MED20_CR"]<5],
-        ["SME focus","Very thin liquidity","Thin liquidity","Lower-liquidity focus"],default="Broader universe")
+    df["DISCOVERY_CLASS"]=np.select(
+        [df["SERIES"].isin(["SM","ST","SZ"]),df["LIQUIDITY_MED20_CR"]<.25,
+         df["LIQUIDITY_MED20_CR"]<1,df["LIQUIDITY_MED20_CR"]<5],
+        ["SME focus","Very thin liquidity","Thin liquidity","Lower-liquidity focus"],
+        default="Broader equity universe")
     latest_date = df["DATE"].max()
     latest = df[df["DATE"].eq(latest_date)].copy()
-    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)].copy()
+    # Retain all series in repository and market-mix panels, but keep non-equity
+    # instruments out of the stock gainer/Radar universe.
+    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)&(latest["ASSET_CLASS"].eq("Equity"))].copy()
     def latest_records(x,sortcol,ascending=False):
         z=x.sort_values(sortcol,ascending=ascending).head(100)
         return [record(r) for r in z.itertuples(index=False)]
     daily=[]
     for d,x in df.groupby("DATE",sort=True):
-        r=x["RET1"].dropna()
+        equity_x = x[x["ASSET_CLASS"].eq("Equity")]
+        r=equity_x["RET1"].dropna()
         daily.append({"date":d.strftime("%Y-%m-%d"),"adv":int((r>0).sum()),"dec":int((r<0).sum()),
           "unch":int((r==0).sum()),"median":None if r.empty else float(r.median()*100),
-          "turnover":float(x["TURNOVER_CR"].fillna(0).sum()),"securities":int(x["SYMBOL"].nunique()),
+          "turnover":float(equity_x["TURNOVER_CR"].fillna(0).sum()),"securities":int(equity_x["SYMBOL"].nunique()),
           "g5":int((r>=.05).sum()),"l5":int((r<=-.05).sum())})
     def stats(a,h):
         r=a["FWD"+str(h)].dropna()
@@ -103,18 +112,21 @@ def main():
     backtest=[]
     for h in [1,5,10]:
         f="FWD"+str(h)
-        x=df.dropna(subset=["RADAR_SCORE",f]).copy()
+        x=df[df["ASSET_CLASS"].eq("Equity")].dropna(subset=["RADAR_SCORE",f]).copy()
         x=x[np.isfinite(x[f])]
         if x.empty:continue
         x["SRANK"]=x.groupby("DATE")["RADAR_SCORE"].rank(pct=True,ascending=False)
         x["FWD_TOP1"]=x.groupby("DATE")[f].rank(pct=True,ascending=False)<=.01
         picks=x[x["SRANK"]<=.05]
         backtest.append({"horizon":h,"sessions":int(picks["DATE"].nunique()),"radar":stats(picks,h),"universe":stats(x,h)})
-    dates=sorted(df["DATE"].dropna().unique()); ret=latest["RET1"].dropna()
+    dates=sorted(df["DATE"].dropna().unique()); ret=active["RET1"].dropna()
     series_counts=df.groupby("SERIES",observed=True)["SYMBOL"].nunique().sort_values(ascending=False).to_dict()
     latest_series={str(k):int(v) for k,v in latest.groupby("SERIES",observed=True)["SYMBOL"].nunique().to_dict().items()}
-    liq_counts={str(k):int(v) for k,v in latest["LIQUIDITY_BAND"].value_counts().to_dict().items()}
+    liq_counts={str(k):int(v) for k,v in active["LIQUIDITY_BAND"].value_counts().to_dict().items()}
     sme_files=sum(1 for v in manifest.get("sessions",{}).values() if v.get("sme_raw_path"))
+    equity_rows = int(df["ASSET_CLASS"].eq("Equity").sum())
+    non_equity_rows = int(df["ASSET_CLASS"].ne("Equity").sum())
+    unknown_series = {str(k):int(v) for k,v in df.loc[df["ASSET_CLASS"].eq("Other / unclassified")].groupby("SERIES")["SYMBOL"].nunique().to_dict().items()}
     dup=int(df.duplicated(["DATE","SYMBOL","SERIES"]).sum())
     invalid=int((df["CLOSE_PRICE"].isna()|(df["CLOSE_PRICE"]<=0)).sum())
     mismatch=int((pd.to_datetime(df["EXCHANGE_DATE"],errors="coerce").dt.date!=df["DATE"].dt.date).sum())
@@ -122,18 +134,23 @@ def main():
       "first":pd.Timestamp(dates[0]).strftime("%Y-%m-%d"),"latest":latest_date.strftime("%Y-%m-%d"),
       "sessions":int(df["DATE"].nunique()),"target":int(cov.get("target_sessions",500)),"rows":int(len(df)),
       "symbols":int(df["SYMBOL"].nunique()),"latestSymbols":int(latest["SYMBOL"].nunique()),
+      "latestEquitySymbols":int(active["SYMBOL"].nunique()),"equityRows":equity_rows,"nonEquityOrUnclassifiedRows":non_equity_rows,
+      "unknownSeries":unknown_series,
       "adv":int((ret>0).sum()),"dec":int((ret<0).sum()),"unch":int((ret==0).sum()),
-      "median":None if ret.empty else float(ret.median()*100),"turnover":float(latest["TURNOVER_CR"].fillna(0).sum()),
+      "median":None if ret.empty else float(ret.median()*100),"turnover":float(active["TURNOVER_CR"].fillna(0).sum()),
       "g5":int((ret>=.05).sum()),"l5":int((ret<=-.05).sum()),
       "seriesAll":{str(k):int(v) for k,v in series_counts.items()},"seriesLatest":latest_series,
-      "smRows":int((df["SERIES"]=="SM").sum()),"separateSmeFiles":sme_files,
+      "smRows":int((df["SERIES"]=="SM").sum()),"smeEquityRows":int((df["SERIES"].isin(["SM","ST","SZ"])).sum()),
+      "nonEquityLatestSymbols":int(latest.loc[~latest["ASSET_CLASS"].eq("Equity"),"SYMBOL"].nunique()),
+      "separateSmeFiles":sme_files,
       "rawManifest":int(len(manifest.get("sessions",{}))),"partitions":len(parquet_paths),
       "radarUniverseRows":int(len(active)),
       "duplicates":dup,"badClose":invalid,"dateMismatch":mismatch,
       "buildUtc":datetime.now(timezone.utc).isoformat(),
       "notes":[
-        "All series present in official Full Bhavcopy are retained; low-turnover names are not excluded from discovery.",
-        "SM-series securities are identified from the Full Bhavcopy. Separate SME daily archives were not successfully retrieved in this collection.",
+        "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
+        "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
+        "SM, ST and SZ are treated as SME equity series. Separate SME daily archive files were not successfully retrieved in this collection.",
         "Radar score is a transparent 0–100 discovery heuristic, not a calibrated probability or investment recommendation.",
         "Relative volume and turnover compare today's value with the median of the preceding 20 NSE market sessions; at least 10 prior observations are required. Missing security rows are not compressed out of the calendar.",
         "RET5/20/60/120 and FWD1/5/10 use exact NSE market-session endpoints. Forward labels are missing when the required future-session close is absent.",
@@ -195,7 +212,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
 document.getElementById("kpis").innerHTML=[
-card("Securities scanned",f(S.latestSymbols,0),"Latest full session"),
+card("Securities scanned",f(S.latestSymbols,0),"All series · equity Radar "+f(S.latestEquitySymbols,0)),
 card("Breadth",f(S.adv,0)+" / "+f(S.dec,0),"Advancers / decliners",S.adv>=S.dec?"pos":"neg"),
 card("Median daily move",pc(S.median),"All valid reported series",cls(S.median)),
 card("Reported turnover",money(S.turnover),"Aggregate latest-session turnover"),
@@ -207,7 +224,7 @@ chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,
 chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)});
 function bars(id,obj){var e=Object.entries(obj||{}).sort(function(a,b){return b[1]-a[1]}),mx=Math.max(1,...e.map(function(x){return x[1]}));document.getElementById(id).innerHTML=e.map(function(x){return '<div class="barrow"><span>'+h(x[0])+'</span><div class="barbg"><div class="barfill" style="width:'+100*x[1]/mx+'%"></div></div><strong>'+f(x[1],0)+'</strong></div>'}).join("")}
 bars("seriesbars",S.seriesLatest);bars("allseries",S.seriesAll);bars("liqbars",D.liquidity);
-document.getElementById("extremes").innerHTML=[["Above +5%",S.g5],["Below −5%",S.l5],["SM-series rows · entire history",S.smRows],["Separate SME daily files",S.separateSmeFiles]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+document.getElementById("extremes").innerHTML=[["Above +5%",S.g5],["Below −5%",S.l5],["SM/ST/SZ SME equity rows · history",S.smeEquityRows],["Non-equity / unclassified latest securities",S.nonEquityLatestSymbols],["Separate SME daily files",S.separateSmeFiles]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
 function table(rows,mode,limit){var cols=mode==="radar"?["Symbol","Score","1D","5D","Rel vol","Rel turn","Delivery","20D break","Liquidity"]:mode==="activity"?["Symbol","Rel vol","Qty","1D","Turnover","Liquidity"]:["Symbol","1D","5D","20D","Turnover","Liquidity"];var html="<div class='tablewrap'><table><thead><tr>"+cols.map(function(x){return "<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>";rows.slice(0,limit||100).forEach(function(r){var sym='<span class="symbol">'+h(r.symbol)+'</span><span class="series">'+h(r.series)+'</span>',t="<tr><td>"+sym+"</td>";if(mode==="radar"){t+='<td><span class="score">'+f(r.score,0)+'</span></td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td>'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+(r.relTurn===null?"—":f(r.relTurn)+"×")+'</td><td>'+(r.delivery===null?"—":f(r.delivery)+"%")+'</td><td>'+(r.breakout?"Yes":"—")+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else if(mode==="activity"){t+='<td class="warn">'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+f(r.volume,0)+'</td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else{t+='<td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td class="'+cls(r.ret20)+'">'+pc(r.ret20)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}html+=t+"</tr>"});return html+"</tbody></table></div>"}
 document.getElementById("gainers").innerHTML=table(D.gainers,"gainers",15);
 function renderRadar(){var rows=(document.getElementById("rset").value==="gainers"?D.gainers:D.radar).filter(function(r){var q=document.getElementById("search").value.toUpperCase().trim(),s=document.getElementById("rs").value,l=document.getElementById("liq").value;return (!q||r.symbol.indexOf(q)>=0)&&(s==="all"||(s==="other"?["EQ","SM","BE","BZ"].indexOf(r.series)<0:r.series===s))&&(l==="all"||r.liquidity===l)});document.getElementById("radartable").innerHTML=table(rows,"radar",100)}
