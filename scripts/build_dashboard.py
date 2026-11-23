@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Build a standalone NSE research dashboard from Athena's verified Parquet history."""
+from __future__ import annotations
+import json, math
+from datetime import datetime, timezone
+from pathlib import Path
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+OUT = ROOT / "dashboard"
+OUT.mkdir(parents=True, exist_ok=True)
+KEY = ["SYMBOL", "SERIES"]
+
+def nval(x, digits=2):
+    return None if x is None or not np.isfinite(x) else round(float(x), digits)
+
+def pval(x, digits=2):
+    return None if x is None or not np.isfinite(x) else round(float(x) * 100, digits)
+
+def liq_band(x):
+    if pd.isna(x): return "Insufficient history"
+    if x < .25: return "Very thin"
+    if x < 1: return "Thin"
+    if x < 5: return "Lower liquidity"
+    if x < 20: return "Moderate"
+    return "Higher liquidity"
+
+def fwd_compound(s, h):
+    return np.expm1(s.shift(-1).iloc[::-1].rolling(h, min_periods=h).sum().iloc[::-1])
+
+def record(r):
+    return {
+        "symbol": str(r.SYMBOL), "series": str(r.SERIES), "group": str(r.SERIES_GROUP),
+        "close": nval(r.CLOSE_PRICE), "ret1": pval(r.RET1), "ret5": pval(r.RET5),
+        "ret20": pval(r.RET20), "volume": nval(r.TTL_TRD_QNTY, 0),
+        "turnover": nval(r.TURNOVER_CR), "relVol": nval(r.REL_VOL20),
+        "relTurn": nval(r.REL_TURN20), "delivery": nval(r.DELIV_PER),
+        "deliveryPremium": nval(r.DELIV_PREMIUM), "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else False,
+        "liquidity": str(r.LIQUIDITY_BAND), "medianTurnover": nval(r.LIQUIDITY_MED20_CR),
+        "score": nval(r.RADAR_SCORE, 1), "evidence": str(r.EVIDENCE_LABEL),
+        "discovery": str(r.DISCOVERY_CLASS),
+        "fwd1": pval(r.FWD1), "fwd5": pval(r.FWD5), "fwd10": pval(r.FWD10)
+    }
+
+def load():
+    paths = sorted((DATA / "normalized").glob("sec_bhavdata_full_*.parquet"))
+    if not paths: raise RuntimeError("No normalized Parquet files found")
+    df = pd.concat([pd.read_parquet(p) for p in paths], ignore_index=True, sort=False)
+    manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
+    cov = json.loads((DATA / "reports" / "coverage_summary.json").read_text(encoding="utf-8"))
+    return df, manifest, cov, paths
+
+def main():
+    df, manifest, cov, parquet_paths = load()
+    df.columns = [str(c).strip().upper() for c in df.columns]
+    required = {"SYMBOL","SERIES","EXCHANGE_DATE","PREV_CLOSE","HIGH_PRICE","CLOSE_PRICE","TTL_TRD_QNTY","TURNOVER_LACS"}
+    missing = required - set(df.columns)
+    if missing: raise RuntimeError("Missing required fields: " + ",".join(sorted(missing)))
+    numeric = ["PREV_CLOSE","OPEN_PRICE","HIGH_PRICE","LOW_PRICE","CLOSE_PRICE","AVG_PRICE","TTL_TRD_QNTY","TURNOVER_LACS","NO_OF_TRADES","DELIV_QTY","DELIV_PER"]
+    for c in numeric:
+        if c in df: df[c] = pd.to_numeric(df[c], errors="coerce")
+    df["SYMBOL"] = df["SYMBOL"].astype(str).str.strip().str.upper()
+    df["SERIES"] = df["SERIES"].astype(str).str.strip().str.upper()
+    df["DATE"] = pd.to_datetime(df["EXCHANGE_DATE"], errors="coerce").dt.normalize()
+    df = df.dropna(subset=["DATE","SYMBOL","SERIES"]).sort_values(KEY+["DATE"]).reset_index(drop=True)
+    df["TURNOVER_CR"] = df["TURNOVER_LACS"] / 100
+    df["RET1"] = df["CLOSE_PRICE"] / df["PREV_CLOSE"] - 1
+    df.loc[(df["PREV_CLOSE"] <= 0) | ~np.isfinite(df["RET1"]), "RET1"] = np.nan
+    df["LOGRET"] = np.log1p(df["RET1"].clip(lower=-.999999))
+    g = df.groupby(KEY, sort=False, observed=True)
+    for h in [5,20,60,120]:
+        df["RET"+str(h)] = g["LOGRET"].transform(lambda s, n=h: np.expm1(s.rolling(n,min_periods=n).sum()))
+    for h in [1,5,10]:
+        df["FWD"+str(h)] = g["LOGRET"].transform(lambda s,n=h: fwd_compound(s,n))
+    df["VOL_MED20"] = g["TTL_TRD_QNTY"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
+    df["TURN_MED20"] = g["TURNOVER_CR"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
+    df["HIGH20_PREV"] = g["HIGH_PRICE"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).max())
+    if "DELIV_PER" in df:
+        df["DELIV_MED20"] = g["DELIV_PER"].transform(lambda s:s.shift(1).rolling(20,min_periods=10).median())
+        df["DELIV_PREMIUM"] = df["DELIV_PER"] / df["DELIV_MED20"].replace(0,np.nan)
+    else:
+        df["DELIV_MED20"] = np.nan
+        df["DELIV_PREMIUM"] = np.nan
+    df["REL_VOL20"] = df["TTL_TRD_QNTY"] / df["VOL_MED20"].replace(0,np.nan)
+    df["REL_TURN20"] = df["TURNOVER_CR"] / df["TURN_MED20"].replace(0,np.nan)
+    df["BREAK20"] = np.where(df["HIGH20_PREV"].notna() & df["CLOSE_PRICE"].notna(),(df["CLOSE_PRICE"]>df["HIGH20_PREV"]).astype(float),np.nan)
+    df["LIQUIDITY_MED20_CR"] = df["TURN_MED20"].fillna(df["TURNOVER_CR"])
+    df["LIQUIDITY_BAND"] = df["LIQUIDITY_MED20_CR"].map(liq_band)
+    df["SERIES_GROUP"] = np.select([df["SERIES"].eq("SM"),df["SERIES"].eq("EQ"),df["SERIES"].isin(["BE","BZ"])],
+        ["SME (SM series)","Mainboard (EQ)","Trade-to-trade / restricted series"],default="Other series")
+    dateg = df.groupby("DATE", sort=False, observed=True)
+    df["RANK_RET1"] = dateg["RET1"].rank(pct=True)
+    df["RANK_RET5"] = dateg["RET5"].rank(pct=True)
+    df["VOL_SCORE"] = (np.log(df["REL_VOL20"].clip(lower=.01))/math.log(5)).clip(0,1)
+    df["TURN_SCORE"] = (np.log(df["REL_TURN20"].clip(lower=.01))/math.log(5)).clip(0,1)
+    df["DELIV_SCORE"] = ((df["DELIV_PREMIUM"]-.8)/1.0).clip(0,1)
+    df["THIN_BOOST"] = np.where(df["LIQUIDITY_MED20_CR"].notna(),(df["LIQUIDITY_MED20_CR"]<2).astype(float),np.nan)
+    weights = [("RANK_RET1",22),("RANK_RET5",18),("VOL_SCORE",20),("BREAK20",15),("DELIV_SCORE",10),("TURN_SCORE",10),("THIN_BOOST",5)]
+    score = pd.Series(0.0,index=df.index); evidence = pd.Series(0,index=df.index,dtype="int8")
+    for col,w in weights:
+        v=pd.to_numeric(df[col],errors="coerce"); valid=v.notna()
+        score.loc[valid] += v.loc[valid].clip(0,1)*w; evidence.loc[valid]+=1
+    df["RADAR_SCORE"]=score; df["EVIDENCE_COMPONENTS"]=evidence
+    df["EVIDENCE_LABEL"]=np.select([evidence>=6,evidence>=4,evidence>=2],["Broad evidence","Moderate evidence","Limited evidence"],default="Insufficient evidence")
+    df["DISCOVERY_CLASS"]=np.select([df["SERIES"].eq("SM"),df["LIQUIDITY_MED20_CR"]<.25,df["LIQUIDITY_MED20_CR"]<1,df["LIQUIDITY_MED20_CR"]<5],
+        ["SME focus","Very thin liquidity","Thin liquidity","Lower-liquidity focus"],default="Broader universe")
+    latest_date = df["DATE"].max()
+    latest = df[df["DATE"].eq(latest_date)].copy()
+    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)].copy()
+    def latest_records(x,sortcol,ascending=False):
+        z=x.sort_values(sortcol,ascending=ascending).head(100)
+        return [record(r) for r in z.itertuples(index=False)]
+    daily=[]
+    for d,x in df.groupby("DATE",sort=True):
+        r=x["RET1"].dropna()
+        daily.append({"date":d.strftime("%Y-%m-%d"),"adv":int((r>0).sum()),"dec":int((r<0).sum()),
+          "unch":int((r==0).sum()),"median":None if r.empty else float(r.median()*100),
+          "turnover":float(x["TURNOVER_CR"].fillna(0).sum()),"securities":int(x["SYMBOL"].nunique()),
+          "g5":int((r>=.05).sum()),"l5":int((r<=-.05).sum())})
+    def stats(a,h):
+        r=a["FWD"+str(h)].dropna()
+        if r.empty:return {"count":0,"mean":None,"median":None,"win":None,"top1":None,"down5":None}
+        return {"count":int(len(r)),"mean":float(r.mean()*100),"median":float(r.median()*100),
+          "win":float((r>0).mean()*100),"top1":float(a["FWD_TOP1"].mean()*100),
+          "down5":float((r<=-.05).mean()*100)}
+    backtest=[]
+    for h in [1,5,10]:
+        f="FWD"+str(h)
+        x=df.dropna(subset=["RADAR_SCORE",f]).copy()
+        x=x[np.isfinite(x[f])]
+        if x.empty:continue
+        x["SRANK"]=x.groupby("DATE")["RADAR_SCORE"].rank(pct=True,ascending=False)
+        x["FWD_TOP1"]=x.groupby("DATE")[f].rank(pct=True,ascending=False)<=.01
+        picks=x[x["SRANK"]<=.05]
+        backtest.append({"horizon":h,"sessions":int(picks["DATE"].nunique()),"radar":stats(picks,h),"universe":stats(x,h)})
+    dates=sorted(df["DATE"].dropna().unique()); ret=latest["RET1"].dropna()
+    series_counts=df.groupby("SERIES",observed=True)["SYMBOL"].nunique().sort_values(ascending=False).to_dict()
+    latest_series={str(k):int(v) for k,v in latest.groupby("SERIES",observed=True)["SYMBOL"].nunique().to_dict().items()}
+    liq_counts={str(k):int(v) for k,v in latest["LIQUIDITY_BAND"].value_counts().to_dict().items()}
+    sme_files=sum(1 for v in manifest.get("sessions",{}).values() if v.get("sme_raw_path"))
+    dup=int(df.duplicated(["DATE","SYMBOL","SERIES"]).sum())
+    invalid=int((df["CLOSE_PRICE"].isna()|(df["CLOSE_PRICE"]<=0)).sum())
+    mismatch=int((pd.to_datetime(df["EXCHANGE_DATE"],errors="coerce").dt.date!=df["DATE"].dt.date).sum())
+    summary={
+      "first":pd.Timestamp(dates[0]).strftime("%Y-%m-%d"),"latest":latest_date.strftime("%Y-%m-%d"),
+      "sessions":int(df["DATE"].nunique()),"target":int(cov.get("target_sessions",500)),"rows":int(len(df)),
+      "symbols":int(df["SYMBOL"].nunique()),"latestSymbols":int(latest["SYMBOL"].nunique()),
+      "adv":int((ret>0).sum()),"dec":int((ret<0).sum()),"unch":int((ret==0).sum()),
+      "median":None if ret.empty else float(ret.median()*100),"turnover":float(latest["TURNOVER_CR"].fillna(0).sum()),
+      "g5":int((ret>=.05).sum()),"l5":int((ret<=-.05).sum()),
+      "seriesAll":{str(k):int(v) for k,v in series_counts.items()},"seriesLatest":latest_series,
+      "smRows":int((df["SERIES"]=="SM").sum()),"separateSmeFiles":sme_files,
+      "rawManifest":int(len(manifest.get("sessions",{}))),"partitions":len(parquet_paths),
+      "duplicates":dup,"badClose":invalid,"dateMismatch":mismatch,
+      "buildUtc":datetime.now(timezone.utc).isoformat(),
+      "notes":[
+        "All series present in official Full Bhavcopy are retained; low-turnover names are not excluded from discovery.",
+        "SM-series securities are identified from the Full Bhavcopy. Separate SME daily archives were not successfully retrieved in this collection.",
+        "Radar score is a transparent 0–100 discovery heuristic, not a calibrated probability or investment recommendation.",
+        "Relative volume and turnover compare today's value with the median of the preceding 20 available observations; at least 10 prior observations are required.",
+        "Forward returns compound subsequent daily CLOSE/PREV_CLOSE returns. Corporate-action completeness and listing lifecycle still require further audit.",
+        "Daily OHLCV does not provide bid-ask spread, market impact, queue position or actual execution feasibility.",
+        "Industry classification is not in this dataset, so sector rotation is intentionally omitted."
+      ]}
+    def cv(x):return None if pd.isna(x) else float(x*100)
+    payload={
+      "summary":summary,"daily":daily,
+      "radar":latest_records(active,"RADAR_SCORE",False),
+      "gainers":latest_records(active,"RET1",False),
+      "volume":latest_records(active.dropna(subset=["REL_VOL20"]),"REL_VOL20",False),
+      "turnoverLeaders":latest_records(active.dropna(subset=["REL_TURN20"]),"REL_TURN20",False),
+      "backtest":backtest,"liquidity":liq_counts,
+      "method":{
+        "score":"22 × daily return percentile + 18 × five-session return percentile + 20 × relative-volume score + 15 × previous-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score + 5 × low-liquidity discovery bonus.",
+        "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
+        "backtest":"Per date, select the highest-scoring 5% and compare subsequent compounded returns with the eligible full universe for 1, 5 and 10 sessions. Not a costed strategy or validated out-of-sample deployment."
+      }}
+    encoded=json.dumps(payload,ensure_ascii=False,separators=(",",":"),allow_nan=False)
+    encoded=encoded.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
+    (OUT/"dashboard_data.json").write_text(encoded,encoding="utf-8")
+    html=HTML.replace("__DATA__",encoded)
+    (OUT/"index.html").write_text(html,encoding="utf-8")
+    print(json.dumps({"status":"built","sessions":summary["sessions"],"dateRange":[summary["first"],summary["latest"]],
+      "rows":summary["rows"],"symbols":summary["symbols"],"latestSymbols":summary["latestSymbols"],
+      "duplicateKeys":summary["duplicates"],"badCloseRows":summary["badClose"],"dateMismatches":summary["dateMismatch"],
+      "SMSeriesRows":summary["smRows"],"separateSMEArchives":summary["separateSmeFiles"],
+      "radarRows":len(payload["radar"]),"dashboardBytes":(OUT/"index.html").stat().st_size,"backtest":backtest},indent=2))
+
+HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Athena · Market Radar</title><style>
+:root{color-scheme:dark;--bg:#09121a;--p:#111e29;--p2:#152735;--line:#263b49;--t:#eaf2f6;--m:#90a5b4;--c:#62d8d0;--g:#61c99d;--r:#ec8084;--a:#e9bd72}*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 65% -20%,#1c3b4c 0,transparent 70%),var(--bg);color:var(--t);font:14px/1.5 Inter,system-ui,Arial}header{position:sticky;top:0;z-index:5;background:#09121aeb;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:17px 25px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c),#4f87ad);display:grid;place-items:center;color:#07131c;font-weight:900;font-size:18px}.brand strong{letter-spacing:.14em;font-size:14px}.sub{display:block;color:var(--m);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.tag{border:1px solid var(--line);border-radius:20px;color:var(--m);font-size:11px;padding:6px 10px}.shell{display:grid;grid-template-columns:205px 1fr;min-height:calc(100vh - 73px)}aside{padding:22px 12px;border-right:1px solid var(--line)}.nav-label{font-size:10px;letter-spacing:.16em;color:#6d8493;padding:0 10px 10px}.nav button{width:100%;border:0;text-align:left;padding:11px 10px;border-radius:9px;color:var(--m);background:transparent;font:inherit;cursor:pointer;margin:2px 0}.nav button.active,.nav button:hover{background:#1b303e;color:var(--t)}.nav b{color:var(--c);margin-right:10px}.side{margin:24px 6px;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--m);font-size:10px}main{padding:25px 28px 45px;max-width:1550px;width:100%;margin:auto}.section{display:none}.section.active{display:block}.head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}.eyebrow{color:var(--c);font-size:10px;letter-spacing:.16em;font-weight:700}.head h2{font-size:25px;letter-spacing:-.04em;margin:4px 0}.head p{color:var(--m);font-size:11px;margin:0}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:14px}.card,.panel{background:linear-gradient(155deg,#142532,#101b25);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #0002}.card{padding:14px;min-height:96px}.label{color:var(--m);font-size:10px}.value{font-size:23px;font-weight:750;margin:6px 0 2px;letter-spacing:-.04em}.hint{color:#778e9e;font-size:10px}.pos{color:var(--g)!important}.neg{color:var(--r)!important}.warn{color:var(--a)!important}.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:13px;margin-bottom:13px}.panel{padding:16px;min-width:0}.panel h3{font-size:12px;margin:0}.desc{font-size:10px;color:var(--m);margin-top:2px}.panel-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}.chart{height:220px;width:100%;display:block}.legend{font-size:10px;color:var(--m)}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 5px 0 10px}.barlist{display:grid;gap:10px}.barrow{display:grid;grid-template-columns:120px 1fr 44px;gap:9px;align-items:center;font-size:10px;color:var(--m)}.barbg{height:7px;background:#263945;border-radius:9px;overflow:hidden}.barfill{height:100%;background:linear-gradient(90deg,#397c9d,var(--c))}.tablewrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:10px}th{position:sticky;top:0;background:#1a2b38;color:#a9bdc9;padding:10px 8px;text-align:right}td{text-align:right;padding:9px 8px;border-top:1px solid #263945;color:#dce7ed}th:first-child,td:first-child{text-align:left}tr:hover td{background:#1c303c}.symbol{font-weight:700}.series{font-size:9px;color:#9ab7c8;border:1px solid #375266;border-radius:4px;padding:1px 4px;margin-left:4px}.score{background:#16403d;color:#85e1d3;padding:3px 6px;border-radius:5px;font-weight:700}.pill{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:5px 9px;color:var(--m);font-size:10px}.notice{background:#2b2519;border:1px solid #685735;border-radius:9px;padding:12px 14px;color:#ebd09a;font-size:11px;margin-bottom:13px}.filters,.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.filters input,.filters select,.controls select{background:#101f2a;color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px;font:inherit;font-size:11px}.filters input{min-width:190px}.stat{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:9px 0;color:var(--m);font-size:10px}.stat strong{color:var(--t)}.btgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.bt{border:1px solid var(--line);border-radius:10px;background:#101e29;padding:13px}.bt h4{margin:0 0 8px;font-size:11px}.big{font-size:22px;font-weight:750}.fine{font-size:10px;color:#778b99;line-height:1.6;margin-top:12px}.tabbtn{border:0;background:transparent;color:var(--c);cursor:pointer;font:inherit;font-size:10px}footer{margin-top:16px;color:#708594;font-size:10px}
+@media(max-width:1000px){.cards{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}.btgrid{grid-template-columns:1fr}}@media(max-width:700px){header{padding:13px}.shell{display:block}aside{position:sticky;top:71px;background:#0a141d;z-index:4;padding:6px;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.nav{display:flex;min-width:max-content}.nav-label,.side{display:none}.nav button{width:auto;font-size:10px;padding:8px}.cards{grid-template-columns:repeat(2,1fr)}main{padding:16px 11px}.head{display:block}.controls{margin-top:10px}}
+</style></head><body>
+<header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><span class="tag" id="datetag">Loading dataset…</span></header>
+<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="radar"><b>02</b> Exceptional Radar</button><button data-tab="activity"><b>03</b> Volume & Activity</button><button data-tab="backtest"><b>04</b> Historical Test</button><button data-tab="quality"><b>05</b> Data Quality</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
+<main>
+<section class="section active" id="overview"><div class="head"><div><div class="eyebrow">01 / MARKET PULSE</div><h2>Market overview</h2><p id="daterange"></p></div></div><div class="cards" id="kpis"></div>
+<div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
+<div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Turnover regime</h3><div class="desc">Aggregate reported turnover · ₹ crore</div></div></div><canvas id="turnover" class="chart"></canvas></div><div class="panel"><h3>Latest extremes</h3><div id="extremes"></div></div></div>
+<div class="panel"><div class="panel-head"><div><h3>Latest-session gainers</h3><div class="desc">Observed moves, not predictions</div></div><button class="tabbtn" onclick="tab('radar')">Open Radar →</button></div><div id="gainers"></div></div></section>
+<section class="section" id="radar"><div class="head"><div><div class="eyebrow">02 / HIGH-RECALL DISCOVERY</div><h2>Exceptional-mover Radar</h2><p>Transparent 0–100 heuristic ranking, retaining thin-liquidity and SME names.</p></div></div><div class="notice">High discovery rank is not a calibrated probability. Thin liquidity is a risk annotation, not evidence of an executable trade. This table is a historical snapshot for <span id="radardate"></span>.</div><div class="filters"><input id="search" placeholder="Search symbol"><select id="rs"><option value="all">All series</option><option>EQ</option><option>SM</option><option>BE</option><option>BZ</option><option value="other">Other</option></select><select id="liq"><option value="all">All liquidity bands</option><option>Very thin</option><option>Thin</option><option>Lower liquidity</option><option>Moderate</option><option>Higher liquidity</option></select><select id="rset"><option value="radar">Composite Radar score</option><option value="gainers">Daily gainers</option></select></div><div id="radartable"></div><div class="fine">Score weights: daily return percentile 22; 5-session return percentile 18; relative volume 20; 20-session breakout 15; delivery premium 10; turnover acceleration 10; low-liquidity discovery emphasis 5. These weights are research heuristics, not trained predictive probabilities.</div></section>
+<section class="section" id="activity"><div class="head"><div><div class="eyebrow">03 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Each security compared with its own preceding 20 available observations.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
+<section class="section" id="backtest"><div class="head"><div><div class="eyebrow">04 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
+<section class="section" id="quality"><div class="head"><div><div class="eyebrow">05 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
+<footer>Project Athena · Built <span id="built"></span> · Official NSE Full Bhavcopy · Historical research only, not financial advice.</footer>
+</main></div>
+<script id="payload" type="application/json">__DATA__</script><script>
+var D=JSON.parse(document.getElementById("payload").textContent),S=D.summary;
+function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
+function money(v){return v===null?"—":"₹"+f(v)+" Cr"}
+function pc(v){return v===null?"—":(v>0?"+":"")+f(v)+"%"}
+function cls(v){return v>0?"pos":v<0?"neg":""}
+function h(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+document.getElementById("datetag").textContent="Latest session · "+S.latest;
+document.getElementById("daterange").textContent=S.first+" to "+S.latest+" · "+f(S.sessions,0)+" verified sessions";
+document.getElementById("radardate").textContent=S.latest;
+document.getElementById("built").textContent=S.buildUtc;
+function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
+document.getElementById("kpis").innerHTML=[
+card("Securities scanned",f(S.latestSymbols,0),"Latest full session"),
+card("Breadth",f(S.adv,0)+" / "+f(S.dec,0),"Advancers / decliners",S.adv>=S.dec?"pos":"neg"),
+card("Median daily move",pc(S.median),"All valid reported series",cls(S.median)),
+card("Reported turnover",money(S.turnover),"Aggregate latest-session turnover"),
+card("Extreme movers",f(S.g5,0)+" / "+f(S.l5,0),"Above +5% / below −5%")
+].join("");
+function chart(id,arr,keys,colors,formatter){var c=document.getElementById(id),ctx=c.getContext("2d"),w=c.clientWidth,ht=c.clientHeight,dp=window.devicePixelRatio||1;c.width=w*dp;c.height=ht*dp;ctx.scale(dp,dp);ctx.clearRect(0,0,w,ht);var vals=[];arr.forEach(function(x){keys.forEach(function(k){vals.push(Number(x[k]||0))})});var mn=Math.min(0,...vals),mx=Math.max(1,...vals),L=42,R=8,T=10,B=24,pw=w-L-R,ph=ht-T-B;ctx.font="10px system-ui";ctx.textAlign="right";for(var i=0;i<=4;i++){var y=T+ph*i/4;ctx.strokeStyle="#263a47";ctx.beginPath();ctx.moveTo(L,y);ctx.lineTo(w-R,y);ctx.stroke();ctx.fillStyle="#8ca2b0";ctx.fillText(formatter(mx-(mx-mn)*i/4),L-5,y+3)}keys.forEach(function(k,z){ctx.beginPath();ctx.strokeStyle=colors[z];ctx.lineWidth=1.8;arr.forEach(function(x,i){var px=L+pw*i/Math.max(1,arr.length-1),py=T+ph*(mx-Number(x[k]||0))/(mx-mn);if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py)});ctx.stroke()});ctx.textAlign="center";ctx.fillStyle="#8196a4";[0,.25,.5,.75,1].forEach(function(p){var i=Math.round((arr.length-1)*p);if(arr[i])ctx.fillText(arr[i].date.slice(5),L+pw*p,ht-5)})}
+var last=D.daily.slice(-100);
+chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});
+chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)});
+function bars(id,obj){var e=Object.entries(obj||{}).sort(function(a,b){return b[1]-a[1]}),mx=Math.max(1,...e.map(function(x){return x[1]}));document.getElementById(id).innerHTML=e.map(function(x){return '<div class="barrow"><span>'+h(x[0])+'</span><div class="barbg"><div class="barfill" style="width:'+100*x[1]/mx+'%"></div></div><strong>'+f(x[1],0)+'</strong></div>'}).join("")}
+bars("seriesbars",S.seriesLatest);bars("allseries",S.seriesAll);bars("liqbars",D.liquidity);
+document.getElementById("extremes").innerHTML=[["Above +5%",S.g5],["Below −5%",S.l5],["SM-series rows · entire history",S.smRows],["Separate SME daily files",S.separateSmeFiles]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+function table(rows,mode,limit){var cols=mode==="radar"?["Symbol","Score","1D","5D","Rel vol","Rel turn","Delivery","20D break","Liquidity"]:mode==="activity"?["Symbol","Rel vol","Qty","1D","Turnover","Liquidity"]:["Symbol","1D","5D","20D","Turnover","Liquidity"];var html="<div class='tablewrap'><table><thead><tr>"+cols.map(function(x){return "<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>";rows.slice(0,limit||100).forEach(function(r){var sym='<span class="symbol">'+h(r.symbol)+'</span><span class="series">'+h(r.series)+'</span>',t="<tr><td>"+sym+"</td>";if(mode==="radar"){t+='<td><span class="score">'+f(r.score,0)+'</span></td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td>'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+(r.relTurn===null?"—":f(r.relTurn)+"×")+'</td><td>'+(r.delivery===null?"—":f(r.delivery)+"%")+'</td><td>'+(r.breakout?"Yes":"—")+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else if(mode==="activity"){t+='<td class="warn">'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+f(r.volume,0)+'</td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else{t+='<td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td class="'+cls(r.ret20)+'">'+pc(r.ret20)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}html+=t+"</tr>"});return html+"</tbody></table></div>"}
+document.getElementById("gainers").innerHTML=table(D.gainers,"gainers",15);
+function renderRadar(){var rows=(document.getElementById("rset").value==="gainers"?D.gainers:D.radar).filter(function(r){var q=document.getElementById("search").value.toUpperCase().trim(),s=document.getElementById("rs").value,l=document.getElementById("liq").value;return (!q||r.symbol.indexOf(q)>=0)&&(s==="all"||(s==="other"?["EQ","SM","BE","BZ"].indexOf(r.series)<0:r.series===s))&&(l==="all"||r.liquidity===l)});document.getElementById("radartable").innerHTML=table(rows,"radar",100)}
+["search","rs","liq","rset"].forEach(function(id){document.getElementById(id).addEventListener(id==="search"?"input":"change",renderRadar)});renderRadar();
+document.getElementById("voltable").innerHTML=table(D.volume,"activity",40);
+document.getElementById("turntable").innerHTML=table(D.turnoverLeaders,"activity",40);
+document.getElementById("btcards").innerHTML=D.backtest.map(function(b){return '<div class="bt"><h4>Forward '+b.horizon+'-session return</h4><div class="hint">Top 5% Radar selections</div><div class="big '+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</div><div class="stat"><span>Median</span><strong>'+pc(b.radar.median)+'</strong></div><div class="stat"><span>Win rate</span><strong>'+pc(b.radar.win)+'</strong></div><div class="stat"><span>Top 1% outcome rate</span><strong>'+pc(b.radar.top1)+'</strong></div><div class="stat"><span>Universe mean</span><strong>'+pc(b.universe.mean)+'</strong></div><div class="stat"><span>Down ≤ −5%</span><strong class="neg">'+pc(b.radar.down5)+'</strong></div><div class="stat"><span>Sessions tested</span><strong>'+f(b.sessions,0)+'</strong></div></div>'}).join("");
+document.getElementById("bttable").innerHTML="<div class='tablewrap'><table><thead><tr><th>Horizon</th><th>Radar mean</th><th>Universe mean</th><th>Radar median</th><th>Win rate</th><th>Top 1% rate</th><th>Down ≤ −5%</th></tr></thead><tbody>"+D.backtest.map(function(b){return '<tr><td>'+b.horizon+' sessions</td><td class="'+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</td><td>'+pc(b.universe.mean)+'</td><td>'+pc(b.radar.median)+'</td><td>'+pc(b.radar.win)+'</td><td>'+pc(b.radar.top1)+'</td><td class="neg">'+pc(b.radar.down5)+'</td></tr>'}).join("")+"</tbody></table></div>";
+document.getElementById("qkpis").innerHTML=[card("Verified sessions",f(S.sessions,0)+" / "+f(S.target,0),"Complete archive","pos"),card("Normalized rows",f(S.rows,0),"Security × series × session"),card("Unique symbols",f(S.symbols,0),"Full history"),card("Raw manifest files",f(S.rawManifest,0),"Exchange-date verified"),card("Parquet partitions",f(S.partitions,0),"Monthly datasets")].join("");
+document.getElementById("integrity").innerHTML=[["Duplicate security-date keys",S.duplicates],["Invalid/missing close rows",S.badClose],["Exchange-date mismatches",S.dateMismatch],["Separate SME archive files",S.separateSmeFiles],["SM-series rows in Full Bhavcopy",S.smRows]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+document.getElementById("notes").innerHTML=S.notes.map(function(n,i){return '<div class="stat"><span>'+f(i+1,0)+". "+h(n)+'</span></div>'}).join("");
+function tab(id){document.querySelectorAll(".section").forEach(function(x){x.classList.toggle("active",x.id===id)});document.querySelectorAll(".nav button").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-tab")===id)})}
+document.querySelectorAll(".nav button").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+document.querySelectorAll("[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+window.addEventListener("resize",function(){chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)})});
+</script></body></html>'''
+
+if __name__ == "__main__":
+    main()
