@@ -52,7 +52,9 @@ class SessionAlignmentTests(unittest.TestCase):
         # The next market session has no TEST row. The old per-symbol shift would
         # incorrectly jump to 5-Jan and report that as a one-session forward return.
         self.assertTrue(pd.isna(row["FWD1"]))
-        self.assertAlmostEqual(row["FWD2"], (103.0 / 101.0) - 1.0, places=10)
+        # Five exchange sessions after Jan-2 is Jan-9 (close 106), even though
+        # the TEST security did not trade on Jan-3.
+        self.assertAlmostEqual(row["FWD5"], (106.0 / 101.0) - 1.0, places=10)
 
     def test_historical_return_uses_exact_market_session_lag(self):
         source = self.with_market_calendar(make_rows(missing_indexes={2}, n=8), n=8)
