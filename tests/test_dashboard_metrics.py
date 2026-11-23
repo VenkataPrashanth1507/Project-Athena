@@ -89,8 +89,9 @@ class SessionAlignmentTests(unittest.TestCase):
             })
         result = add_market_session_features(pd.DataFrame(rows))
         classes = result.set_index("SERIES")["ASSET_CLASS"].to_dict()
-        for series in ("EQ", "BE", "BZ", "SM", "ST", "SZ", "E1", "X1"):
+        for series in ("EQ", "BZ", "SM", "ST", "SZ", "E1", "X1"):
             self.assertEqual(classes[series], "Equity")
+        self.assertEqual(classes["BE"], "Equity / rights-entitlement ambiguous (BE series)")
         for series in ("GS", "GB"):
             self.assertEqual(classes[series], "Government / sovereign instrument")
         self.assertEqual(classes["MF"], "Mutual fund")
