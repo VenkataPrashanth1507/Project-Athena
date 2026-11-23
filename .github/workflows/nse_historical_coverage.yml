@@ -1,12 +1,6 @@
 name: Athena NSE Historical Coverage
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/nse_historical_coverage.yml"
-      - "scripts/nse_historical_collector.py"
-      - "requirements.txt"
   schedule:
     # 19:30 Asia/Kolkata, after the NSE cash-market session and EOD file publication.
     - cron: "0 14 * * 1-5"
@@ -62,7 +56,7 @@ jobs:
   collect-and-persist:
     name: Collect and persist historical coverage
     needs: nse-connectivity-smoke-test
-    if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'bootstrap' || inputs.mode == 'incremental'))
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.mode == 'bootstrap' || inputs.mode == 'incremental'))
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
