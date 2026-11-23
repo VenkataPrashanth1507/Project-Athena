@@ -101,18 +101,48 @@ def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
     return fields, rows
 
 
-def request_bytes(session: requests.Session, url: str) -> tuple[bytes, int, str]:
+def make_session() -> requests.Session:
+    session = requests.Session()
+    session.headers.update(BASE_HEADERS)
+    # Ordinary homepage visit to establish standard public-site cookies; no challenge bypass.
+    try:
+        landing = session.get("https://www.nseindia.com/all-reports",
+                              headers=BASE_HEADERS, timeout=(10, 25))
+        print(f"NSE landing page HTTP {landing.status_code}")
+        if landing.status_code in (401, 403, 429):
+            raise RuntimeError(f"nse_access_denied_http_{landing.status_code}")
+    except requests.RequestException as exc:
+        print(f"Landing page unavailable; probing archive host directly: {exc}")
+    return session
+
+
+def request_bytes(session: requests.Session, url: str) -> tuple[bytes | None, int, str]:
     last_error = "unknown"
     for attempt in range(1, 4):
         try:
             resp = session.get(url, headers=BASE_HEADERS, timeout=(15, 45))
             status = resp.status_code
             ctype = resp.headers.get("Content-Type", "")
+            if status in (404, 410):
+                return None, status, ctype
+            if status in (401, 403, 429):
+                raise RuntimeError(f"nse_access_denied_http_{status}: {url}")
             if status == 200:
-                return resp.content, status, ctype
+                body = resp.content
+                prefix = body[:500].lstrip().lower()
+                if (not body or prefix.startswith(b"<!doctype html")
+                        or prefix.startswith(b"<html") or b"access denied" in prefix
+                        or b"captcha" in prefix):
+                    raise RuntimeError(f"nse_non_data_or_access_challenge_response: {url}")
+                return body, status, ctype
+            if status >= 500:
+                last_error = f"http_{status}"
+                time.sleep(1.2 * attempt)
+                continue
+            resp.raise_for_status()
             last_error = f"http_{status}"
-            if status in (403, 404, 410):
-                break
+        except RuntimeError:
+            raise
         except requests.RequestException as exc:
             last_error = f"{type(exc).__name__}:{exc}"
         time.sleep(1.2 * attempt)
@@ -216,7 +246,7 @@ def write_reports(manifest: dict[str, Any]) -> None:
 
 
 def smoke_test(end_date: date) -> int:
-    session = requests.Session()
+    session = make_session()
     errors = []
     # Try the most recent ten weekdays; this handles weekends and exchange holidays.
     for offset in range(0, 15):
@@ -226,6 +256,9 @@ def smoke_test(end_date: date) -> int:
         url = sec_url(d)
         try:
             raw, status, ctype = request_bytes(session, url)
+            if raw is None:
+                errors.append({"date": str(d), "url": url, "error": f"archive_not_found_http_{status}"})
+                continue
             fields, row_count = validate_full_bhavcopy(raw, d)
             print(json.dumps({"smoke_test": "PASS", "date": str(d), "status": status,
                               "content_type": ctype, "rows": row_count,
@@ -233,6 +266,8 @@ def smoke_test(end_date: date) -> int:
             return 0
         except Exception as exc:
             errors.append({"date": str(d), "url": url, "error": str(exc)})
+            if "nse_access_denied" in str(exc) or "non_data_or_access_challenge" in str(exc):
+                break
             time.sleep(0.25)
     print(json.dumps({"smoke_test": "FAIL", "end_date": str(end_date), "errors": errors}, indent=2))
     return 2
@@ -245,7 +280,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     # Rebuild normalized partitions from any existing compressed raw archives as well.
     existing_raws = sorted((RAW / "sec_bhavdata_full").glob("*/*/*.csv.gz"))
     seen = set(sessions.keys())
-    session = requests.Session()
+    session = make_session()
     attempts = 0
     newly_added = 0
 
@@ -261,7 +296,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
 
     cursor = end_date
     oldest = start_date or (end_date - timedelta(days=max_calendar_days))
-    while cursor >= oldest and len(sessions) < target_sessions:
+    while cursor >= oldest and newly_added < target_sessions:
         d = cursor
         cursor -= timedelta(days=1)
         if d.weekday() >= 5 or d.isoformat() in sessions:
@@ -270,6 +305,14 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
         url = sec_url(d)
         try:
             raw, status, ctype = request_bytes(session, url)
+            if raw is None:
+                manifest.setdefault("unavailable_dates", {})[d.isoformat()] = {
+                    "url": url, "http_status": status,
+                    "checked_utc": datetime.now(timezone.utc).isoformat()
+                }
+                print(f"NO REPORT {d}: HTTP {status}")
+                time.sleep(0.12)
+                continue
             fields, row_count = validate_full_bhavcopy(raw, d)
             raw_hash = sha256(raw)
             raw_path = save_raw("sec_bhavdata_full", d, raw)
@@ -308,6 +351,8 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             print(f"OK {d} rows={row_count} symbols={symbols} sessions={len(sessions)}/{target_sessions}")
             time.sleep(0.18)
         except Exception as exc:
+            if "nse_access_denied" in str(exc) or "non_data_or_access_challenge" in str(exc):
+                raise
             # A failed date is recorded but not counted as a trading session.
             manifest.setdefault("failed_dates", {})[d.isoformat()] = {
                 "url": url, "error": str(exc), "checked_utc": datetime.now(timezone.utc).isoformat()
@@ -328,7 +373,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     }
     write_reports(manifest)
     print(json.dumps(manifest["last_collection"], indent=2))
-    return 0 if len(sessions) >= target_sessions else 3
+    return 0 if newly_added >= target_sessions else 3
 
 
 def main() -> int:
