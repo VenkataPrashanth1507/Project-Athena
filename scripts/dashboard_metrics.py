@@ -65,19 +65,29 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
         # NSE's official series legend separates equity shares/ETFs from debt,
         # government securities, mutual funds, REITs and InvITs. Keep every
         # source row, but only recognised equity series compete in the stock Radar.
-        series = x["SERIES"].astype("string").str.upper()
-        partly_paid_equity = series.str.match(r"^[EX][0-9A-Z]$", na=False)
-        equity = series.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"]) | partly_paid_equity
+        # Reindexed missing sessions carry <NA> series. Convert to a plain,
+        # non-null string series before building NumPy's boolean condition arrays.
+        series = x["SERIES"].fillna("").astype(str).str.upper()
+        partly_paid_equity = series.str.match(r"^[EX][0-9A-Z]$").to_numpy(dtype=bool)
+        equity = (series.isin(["EQ", "BE", "BZ", "SM", "ST", "SZ"]) |
+                  pd.Series(partly_paid_equity, index=x.index)).to_numpy(dtype=bool)
         x["ASSET_CLASS"] = np.select(
-            [equity, series.isin(["MF", "ME"]), series.isin(["GB", "GS", "SG", "TB"]),
-             series.isin(["IV", "ID"]), series.isin(["RR", "RT"])],
+            [equity,
+             series.isin(["MF", "ME"]).to_numpy(dtype=bool),
+             series.isin(["GB", "GS", "SG", "TB"]).to_numpy(dtype=bool),
+             series.isin(["IV", "ID"]).to_numpy(dtype=bool),
+             series.isin(["RR", "RT"]).to_numpy(dtype=bool)],
             ["Equity", "Mutual fund", "Government / sovereign instrument",
              "InvIT", "REIT"], default="Other / unclassified")
         x["SERIES_GROUP"] = np.select(
-            [series.eq("EQ"), series.isin(["BE", "BZ"]), series.eq("SM"),
-             series.isin(["ST", "SZ"]), partly_paid_equity,
-             series.isin(["MF", "ME"]), series.isin(["GB", "GS", "SG", "TB"]),
-             series.isin(["IV", "ID"]), series.isin(["RR", "RT"])],
+            [series.eq("EQ").to_numpy(dtype=bool),
+             series.isin(["BE", "BZ"]).to_numpy(dtype=bool),
+             series.eq("SM").to_numpy(dtype=bool),
+             series.isin(["ST", "SZ"]).to_numpy(dtype=bool), partly_paid_equity,
+             series.isin(["MF", "ME"]).to_numpy(dtype=bool),
+             series.isin(["GB", "GS", "SG", "TB"]).to_numpy(dtype=bool),
+             series.isin(["IV", "ID"]).to_numpy(dtype=bool),
+             series.isin(["RR", "RT"]).to_numpy(dtype=bool)],
             ["Mainboard equity", "Mainboard equity · trade-to-trade", "SME equity",
              "SME equity · trade-to-trade", "Partly paid equity", "Mutual fund units",
              "Government / sovereign instrument", "InvIT units", "REIT units"],
