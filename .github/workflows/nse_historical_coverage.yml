@@ -4,16 +4,25 @@ on:
   push:
     branches: [main]
     paths:
-      - "scripts/**"
-      - "requirements.txt"
-      - ".github/workflows/**"
+      - ".github/workflows/nse_historical_coverage.yml"
+  schedule:
+    - cron: "25 0 * * 1-5"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Collection mode"
+        type: choice
+        required: true
+        default: smoke
+        options:
+          - smoke
+          - bootstrap
+          - incremental
       sessions:
-        description: "Number of verified trading sessions to collect"
+        description: "Number of sessions for a bootstrap"
+        type: string
         required: true
         default: "500"
-        type: string
 
 permissions:
   contents: write
@@ -44,9 +53,9 @@ jobs:
         run: python scripts/nse_historical_collector.py smoke
 
   collect-and-persist:
-    name: Collect 500 verified sessions
+    name: Collect and persist historical coverage
     needs: nse-connectivity-smoke-test
-    if: needs.nse-connectivity-smoke-test.result == 'success'
+    if: github.event_name == 'push' || github.event_name == 'schedule' || inputs.mode == 'bootstrap' || inputs.mode == 'incremental'
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
@@ -65,32 +74,39 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Download, validate and normalize NSE sessions
-        id: collect
-        env:
-          ATHENA_TARGET_SESSIONS: ${{ inputs.sessions || '500' }}
         shell: bash
         run: |
           set +e
-          python scripts/nse_historical_collector.py collect --sessions "$ATHENA_TARGET_SESSIONS" --max-calendar-days 1100
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ inputs.mode }}" = "incremental" ]; then
+            END_DATE="$(date -u +%F)"
+            START_DATE="$(date -u -d '7 days ago' +%F)"
+            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 1 --incremental --max-calendar-days 10
+          else
+            SESSION_COUNT="${{ inputs.sessions || '500' }}"
+            case "$SESSION_COUNT" in
+              ''|*[!0-9]*) echo "Invalid session count"; exit 2 ;;
+            esac
+            python scripts/nse_historical_collector.py collect --sessions "$SESSION_COUNT" --max-calendar-days 1100
+          fi
           rc=$?
           if [ "$rc" -eq 3 ]; then
-            echo "::warning::NSE returned fewer verified sessions than requested. Partial coverage and missing-date diagnostics will be retained."
+            echo "::warning::NSE returned fewer verified sessions than requested; partial results will be retained."
             exit 0
           fi
           exit "$rc"
 
       - name: Upload raw and normalized data artifact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: athena-nse-historical-${{ github.run_number }}
           path: data/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 90
           compression-level: 0
 
-      - name: Persist immutable raw archives and normalized partitions
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Persist raw archives and normalized partitions
+        if: always() && hashFiles('data/manifest.json') != ''
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -98,7 +114,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No new data files to commit."
           else
-            git commit -m "Add verified NSE historical data through $(date -u +%F)"
+            git commit -m "Update validated NSE historical data [skip ci]"
             git push
           fi
 
