@@ -67,7 +67,7 @@ jobs:
       - name: Download, validate and normalize NSE sessions
         id: collect
         env:
-          ATHENA_TARGET_SESSIONS: \${{ inputs.sessions || '500' }}
+          ATHENA_TARGET_SESSIONS: ${{ inputs.sessions || '500' }}
         shell: bash
         run: |
           set +e
@@ -82,7 +82,7 @@ jobs:
       - name: Upload raw and normalized data artifact
         uses: actions/upload-artifact@v4
         with:
-          name: athena-nse-historical-\${{ github.run_number }}
+          name: athena-nse-historical-${{ github.run_number }}
           path: data/
           if-no-files-found: error
           retention-days: 90
@@ -90,7 +90,7 @@ jobs:
 
       - name: Persist immutable raw archives and normalized partitions
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
