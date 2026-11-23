@@ -299,6 +299,8 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     session = make_session()
     attempts = 0
     newly_added = 0
+    recovery_quota = len(manifest.get("recovery_events", {}))
+    incremental_quota = target_sessions + recovery_quota
     for ds, record in list(sessions.items()):
         try:
             expected = date.fromisoformat(ds)
@@ -325,7 +327,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
 
     cursor = end_date
     oldest = start_date or (end_date - timedelta(days=max_calendar_days))
-    while cursor >= oldest and (newly_added < target_sessions if incremental else len(sessions) < target_sessions):
+    while cursor >= oldest and (newly_added < incremental_quota if incremental else len(sessions) < target_sessions):
         d = cursor
         cursor -= timedelta(days=1)
         if d.weekday() >= 5 or d.isoformat() in sessions:
@@ -375,6 +377,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             except Exception as sme_exc:
                 record["sme_error"] = str(sme_exc)
             sessions[d.isoformat()] = record
+            manifest.get("recovery_events", {}).pop(d.isoformat(), None)
             frames.append(df)
             newly_added += 1
             print(f"OK {d} rows={row_count} symbols={symbols} sessions={len(sessions)}/{target_sessions}")
@@ -411,7 +414,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
         "target_sessions": int(manifest.get("target_sessions", 500)),
         "coverage_complete": len(sessions) >= int(manifest.get("target_sessions", 500)),
     }, indent=2))
-    return 0 if (incremental or len(sessions) >= int(manifest.get("target_sessions", target_sessions))) else 3
+    return 0 if len(sessions) >= int(manifest.get("target_sessions", target_sessions)) else 3
 
 
 def main() -> int:
