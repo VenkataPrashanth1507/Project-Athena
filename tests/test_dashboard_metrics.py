@@ -32,18 +32,32 @@ def make_rows(missing_indexes=(), n=12):
 
 
 class SessionAlignmentTests(unittest.TestCase):
+    def with_market_calendar(self, df, n):
+        # A second security trades every day and supplies the full market-session calendar.
+        dates = pd.bdate_range("2025-01-01", periods=n)
+        anchor = pd.DataFrame([{
+            "DATE": d, "SYMBOL": "CALENDAR", "SERIES": "EQ",
+            "PREV_CLOSE": 199.0 + i, "OPEN_PRICE": 200.0 + i,
+            "HIGH_PRICE": 201.0 + i, "LOW_PRICE": 199.0 + i,
+            "CLOSE_PRICE": 200.0 + i, "TTL_TRD_QNTY": 1000.0,
+            "TURNOVER_CR": 20.0, "DELIV_PER": 50.0,
+        } for i, d in enumerate(dates)])
+        return pd.concat([df, anchor], ignore_index=True)
+
     def test_forward_horizon_is_exchange_session_not_symbol_observation(self):
-        df = add_market_session_features(make_rows(missing_indexes={2}, n=8))
+        source = self.with_market_calendar(make_rows(missing_indexes={2}, n=8), n=8)
+        df = add_market_session_features(source)
         date1 = pd.Timestamp("2025-01-02")
-        row = df.loc[df["DATE"].eq(date1)].iloc[0]
+        row = df.loc[df["SYMBOL"].eq("TEST") & df["DATE"].eq(date1)].iloc[0]
         # The next market session has no TEST row. The old per-symbol shift would
         # incorrectly jump to 5-Jan and report that as a one-session forward return.
         self.assertTrue(pd.isna(row["FWD1"]))
         self.assertAlmostEqual(row["FWD2"], (103.0 / 101.0) - 1.0, places=10)
 
     def test_historical_return_uses_exact_market_session_lag(self):
-        df = add_market_session_features(make_rows(missing_indexes={2}, n=8))
-        row = df.loc[df["DATE"].eq(pd.Timestamp("2025-01-08"))].iloc[0]
+        source = self.with_market_calendar(make_rows(missing_indexes={2}, n=8), n=8)
+        df = add_market_session_features(source)
+        row = df.loc[df["SYMBOL"].eq("TEST") & df["DATE"].eq(pd.Timestamp("2025-01-08"))].iloc[0]
         # Five exchange sessions before Jan-8 is Jan-1 (close 100), not the
         # fifth previous observation after skipping the missing row.
         self.assertAlmostEqual(row["RET5"], (105.0 / 100.0) - 1.0, places=10)
