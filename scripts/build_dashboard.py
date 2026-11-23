@@ -31,11 +31,13 @@ def liq_band(x):
 def record(r):
     return {
         "symbol": str(r.SYMBOL), "series": str(r.SERIES), "group": str(r.SERIES_GROUP),
+        "assetClass": str(r.ASSET_CLASS),
         "close": nval(r.CLOSE_PRICE), "ret1": pval(r.RET1), "ret5": pval(r.RET5),
         "ret20": pval(r.RET20), "volume": nval(r.TTL_TRD_QNTY, 0),
         "turnover": nval(r.TURNOVER_CR), "relVol": nval(r.REL_VOL20),
         "relTurn": nval(r.REL_TURN20), "delivery": nval(r.DELIV_PER),
-        "deliveryPremium": nval(r.DELIV_PREMIUM), "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else False,
+        "deliveryPremium": nval(r.DELIV_PREMIUM),
+        "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else False,
         "liquidity": str(r.LIQUIDITY_BAND), "medianTurnover": nval(r.LIQUIDITY_MED20_CR),
         "score": nval(r.RADAR_SCORE, 1), "evidence": str(r.EVIDENCE_LABEL),
         "discovery": str(r.DISCOVERY_CLASS),
@@ -193,7 +195,16 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Turnover regime</h3><div class="desc">Aggregate reported turnover · ₹ crore</div></div></div><canvas id="turnover" class="chart"></canvas></div><div class="panel"><h3>Latest extremes</h3><div id="extremes"></div></div></div>
 <div class="panel"><div class="panel-head"><div><h3>Latest-session gainers</h3><div class="desc">Observed moves, not predictions</div></div><button class="tabbtn" onclick="tab('radar')">Open Radar →</button></div><div id="gainers"></div></div></section>
-<section class="section" id="radar"><div class="head"><div><div class="eyebrow">02 / HIGH-RECALL DISCOVERY</div><h2>Exceptional-mover Radar</h2><p>Transparent 0–100 heuristic ranking, retaining thin-liquidity and SME names.</p></div></div><div class="notice">High discovery rank is not a calibrated probability. Thin liquidity is a risk annotation, not evidence of an executable trade. This table is a historical snapshot for <span id="radardate"></span>.</div><div class="filters"><input id="search" placeholder="Search symbol"><select id="rs"><option value="all">All series</option><option>EQ</option><option>BE</option><option>BZ</option><option>SM</option><option>ST</option><option>SZ</option><option value="other">Other equity series</option></select><select id="liq"><option value="all">All liquidity bands</option><option>Very thin</option><option>Thin</option><option>Lower liquidity</option><option>Moderate</option><option>Higher liquidity</option><option>Insufficient history</option></select><select id="rset"><option value="radar">Composite Radar score</option><option value="gainers">Daily gainers</option></select></div><div id="radartable"></div><div class="fine">Score weights: daily return percentile 22; 5-session return percentile 18; relative volume 20; 20-session breakout 15; delivery premium 10; turnover acceleration 10; low-liquidity discovery emphasis 5. These weights are research heuristics, not trained predictive probabilities.</div></section>
+<section class="section" id="radar"><div class="head"><div><div class="eyebrow">02 / HIGH-RECALL DISCOVERY</div><h2>Exceptional-mover Radar</h2><p>Transparent 0–100 heuristic ranking, retaining thin-liquidity and SME names.</p></div></div><div class="notice">High discovery rank is not a calibrated probability. Thin liquidity is a risk annotation, not evidence of an executable trade. This table is a historical snapshot for <span id="radardate"></span>.</div><div class="filters">
+<input id="search" placeholder="Search symbol">
+<select id="rs"><option value="all">All equity series</option><option>EQ</option><option>BE</option><option>BZ</option><option>SM</option><option>ST</option><option>SZ</option><option value="other">Other equity series</option></select>
+<select id="liq"><option value="all">All liquidity bands</option><option>Very thin</option><option>Thin</option><option>Lower liquidity</option><option>Moderate</option><option>Higher liquidity</option><option>Insufficient history</option></select>
+<select id="minscore"><option value="0">Any Radar score</option><option value="50">Score ≥ 50</option><option value="60">Score ≥ 60</option><option value="70">Score ≥ 70</option><option value="80">Score ≥ 80</option><option value="90">Score ≥ 90</option></select>
+<select id="minvol"><option value="0">Any relative volume</option><option value="1.5">Relative volume ≥ 1.5×</option><option value="2">Relative volume ≥ 2×</option><option value="3">Relative volume ≥ 3×</option><option value="5">Relative volume ≥ 5×</option></select>
+<select id="rset"><option value="radar">Composite Radar score</option><option value="gainers">Daily gainers</option></select>
+<button type="button" class="pill" id="csvExport">Export filtered CSV ↓</button>
+<span class="pill" id="radarCount">0 results</span>
+</div><div id="radartable"></div><div class="fine">Score weights: daily return percentile 22; 5-session return percentile 18; relative volume 20; 20-session breakout 15; delivery premium 10; turnover acceleration 10; low-liquidity discovery emphasis 5. These weights are research heuristics, not trained predictive probabilities.</div></section>
 <section class="section" id="activity"><div class="head"><div><div class="eyebrow">03 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Equity securities compared with their own preceding 20 NSE market sessions.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing 20-session median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing 20-session median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
 <section class="section" id="backtest"><div class="head"><div><div class="eyebrow">04 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
 <section class="section" id="quality"><div class="head"><div><div class="eyebrow">05 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
@@ -227,8 +238,36 @@ bars("seriesbars",S.seriesLatest);bars("allseries",S.seriesAll);bars("liqbars",D
 document.getElementById("extremes").innerHTML=[["Above +5%",S.g5],["Below −5%",S.l5],["SM/ST/SZ SME equity rows · history",S.smeEquityRows],["Non-equity / unclassified latest securities",S.nonEquityLatestSymbols],["SM/ST/SZ SME equity rows · history",S.smeEquityRows],["Non-equity / unclassified latest securities",S.nonEquityLatestSymbols],["Separate SME daily files",S.separateSmeFiles]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
 function table(rows,mode,limit){var cols=mode==="radar"?["Symbol","Score","1D","5D","Rel vol","Rel turn","Delivery","20D break","Liquidity"]:mode==="activity"?["Symbol","Rel vol","Qty","1D","Turnover","Liquidity"]:["Symbol","1D","5D","20D","Turnover","Liquidity"];var html="<div class='tablewrap'><table><thead><tr>"+cols.map(function(x){return "<th>"+x+"</th>"}).join("")+"</tr></thead><tbody>";rows.slice(0,limit||100).forEach(function(r){var sym='<span class="symbol">'+h(r.symbol)+'</span><span class="series">'+h(r.series)+'</span>',t="<tr><td>"+sym+"</td>";if(mode==="radar"){t+='<td><span class="score">'+f(r.score,0)+'</span></td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td>'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+(r.relTurn===null?"—":f(r.relTurn)+"×")+'</td><td>'+(r.delivery===null?"—":f(r.delivery)+"%")+'</td><td>'+(r.breakout?"Yes":"—")+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else if(mode==="activity"){t+='<td class="warn">'+(r.relVol===null?"—":f(r.relVol)+"×")+'</td><td>'+f(r.volume,0)+'</td><td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}else{t+='<td class="'+cls(r.ret1)+'">'+pc(r.ret1)+'</td><td class="'+cls(r.ret5)+'">'+pc(r.ret5)+'</td><td class="'+cls(r.ret20)+'">'+pc(r.ret20)+'</td><td>'+money(r.turnover)+'</td><td class="warn">'+h(r.liquidity)+'</td>'}html+=t+"</tr>"});return html+"</tbody></table></div>"}
 document.getElementById("gainers").innerHTML=table(D.gainers,"gainers",15);
-function renderRadar(){var rows=(document.getElementById("rset").value==="gainers"?D.gainers:D.radar).filter(function(r){var q=document.getElementById("search").value.toUpperCase().trim(),s=document.getElementById("rs").value,l=document.getElementById("liq").value;return (!q||r.symbol.indexOf(q)>=0)&&(s==="all"||(s==="other"?["EQ","BE","BZ","SM","ST","SZ"].indexOf(r.series)<0:r.series===s))&&(l==="all"||r.liquidity===l)});document.getElementById("radartable").innerHTML=table(rows,"radar",100)}
-["search","rs","liq","rset"].forEach(function(id){document.getElementById(id).addEventListener(id==="search"?"input":"change",renderRadar)});renderRadar();
+function renderRadar(){
+ var rows=(document.getElementById("rset").value==="gainers"?D.gainers:D.radar).filter(function(r){
+  var q=document.getElementById("search").value.toUpperCase().trim(),
+      s=document.getElementById("rs").value,l=document.getElementById("liq").value,
+      score=Number(document.getElementById("minscore").value||0),
+      relvol=Number(document.getElementById("minvol").value||0);
+  return (!q||r.symbol.indexOf(q)>=0)
+   &&(s==="all"||(s==="other"?["EQ","BE","BZ","SM","ST","SZ"].indexOf(r.series)<0:r.series===s))
+   &&(l==="all"||r.liquidity===l)
+   &&(r.score!==null&&r.score>=score)
+   &&(relvol===0||(r.relVol!==null&&r.relVol>=relvol));
+ });
+ window.athenaFilteredRadar=rows;
+ document.getElementById("radarCount").textContent=""+rows.length+" matches · showing "+Math.min(100,rows.length);
+ document.getElementById("radartable").innerHTML=table(rows,"radar",100);
+}
+["search","rs","liq","minscore","minvol","rset"].forEach(function(id){
+ document.getElementById(id).addEventListener(id==="search"?"input":"change",renderRadar);
+});
+document.getElementById("csvExport").addEventListener("click",function(){
+ var rows=window.athenaFilteredRadar||[];
+ var keys=["symbol","series","assetClass","close","score","ret1","ret5","ret20","relVol","relTurn","delivery","deliveryPremium","breakout","liquidity","medianTurnover","evidence","discovery"];
+ var quote=function(v){return '"'+String(v===null||v===undefined?"":v).replace(/"/g,'""')+'"';};
+ var csv=[keys.join(","),...rows.map(function(r){return keys.map(function(k){return quote(r[k])}).join(",")})].join("\r\n");
+ var blob=new Blob(["\\uFEFF",csv],{type:"text/csv;charset=utf-8"});
+ var url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="athena_radar_"+S.latest+"_filtered.csv";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+renderRadar();
 document.getElementById("voltable").innerHTML=table(D.volume,"activity",40);
 document.getElementById("turntable").innerHTML=table(D.turnoverLeaders,"activity",40);
 document.getElementById("btcards").innerHTML=D.backtest.map(function(b){return '<div class="bt"><h4>Forward '+b.horizon+'-session return</h4><div class="hint">Top 5% Radar selections</div><div class="big '+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</div><div class="stat"><span>Median</span><strong>'+pc(b.radar.median)+'</strong></div><div class="stat"><span>Win rate</span><strong>'+pc(b.radar.win)+'</strong></div><div class="stat"><span>Top 1% outcome rate</span><strong>'+pc(b.radar.top1)+'</strong></div><div class="stat"><span>Universe mean</span><strong>'+pc(b.universe.mean)+'</strong></div><div class="stat"><span>Down ≤ −5%</span><strong class="neg">'+pc(b.radar.down5)+'</strong></div><div class="stat"><span>Sessions tested</span><strong>'+f(b.sessions,0)+'</strong></div></div>'}).join("");
