@@ -16,9 +16,10 @@ permissions:
   contents: write
 
 # Serialize writes to main with the NSE collector workflow.
+# Keep at most one current build and one latest pending update for this shared branch.
 concurrency:
   group: athena-main-write
-  queue: max
+  cancel-in-progress: false
 
 jobs:
   build:
