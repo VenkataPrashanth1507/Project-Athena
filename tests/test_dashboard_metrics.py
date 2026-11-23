@@ -75,6 +75,26 @@ class SessionAlignmentTests(unittest.TestCase):
         self.assertEqual(set(df["LIQUIDITY_BAND"]), {"Insufficient history"})
         self.assertEqual(liquidity_band(np.nan), "Insufficient history")
 
+    def test_equity_series_are_separated_from_non_equity_instruments(self):
+        rows = []
+        for i, series in enumerate(["EQ", "BE", "BZ", "SM", "ST", "SZ", "E1", "X1", "GS", "GB", "MF", "IV", "RR"]):
+            close = 100.0 + i
+            rows.append({
+                "DATE": pd.Timestamp("2025-01-02"), "SYMBOL": f"S{i}", "SERIES": series,
+                "PREV_CLOSE": close - 1, "OPEN_PRICE": close, "HIGH_PRICE": close + 1,
+                "LOW_PRICE": close - 1, "CLOSE_PRICE": close, "TTL_TRD_QNTY": 1000.0,
+                "TURNOVER_CR": 1.0, "DELIV_PER": 50.0,
+            })
+        result = add_market_session_features(pd.DataFrame(rows))
+        classes = result.set_index("SERIES")["ASSET_CLASS"].to_dict()
+        for series in ("EQ", "BE", "BZ", "SM", "ST", "SZ", "E1", "X1"):
+            self.assertEqual(classes[series], "Equity")
+        for series in ("GS", "GB"):
+            self.assertEqual(classes[series], "Government / sovereign instrument")
+        self.assertEqual(classes["MF"], "Mutual fund")
+        self.assertEqual(classes["IV"], "InvIT")
+        self.assertEqual(classes["RR"], "REIT")
+
     def test_duplicate_security_session_key_is_rejected(self):
         df = make_rows(n=4)
         df = pd.concat([df, df.iloc[[0]]], ignore_index=True)
