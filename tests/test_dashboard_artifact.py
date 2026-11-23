@@ -35,7 +35,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_dashboard_sections_and_filters_exist(self):
         for section in ("overview", "radar", "activity", "backtest", "quality"):
             self.assertIn(f'id="{section}"', self.html)
-        for control in ('id="search"', 'id="rs"', 'id="liq"', 'id="rset"'):
+        for control in ('id="search"', 'id="rs"', 'id="liq"', 'id="rset"', 'id="minscore"', 'id="minvol"', 'id="csvExport"', 'id="radarCount"', 'id="assetbars"', 'id="unknownbars"'):
             self.assertIn(control, self.html)
         self.assertIn("Insufficient history", self.html)
 
