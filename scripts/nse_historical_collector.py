@@ -273,7 +273,7 @@ def smoke_test(end_date: date) -> int:
     return 2
 
 
-def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_date: date | None) -> int:
+def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_date: date | None, incremental: bool = False) -> int:
     manifest = load_manifest()
     sessions: dict[str, Any] = manifest.setdefault("sessions", {})
     frames: list[pd.DataFrame] = []
@@ -296,7 +296,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
 
     cursor = end_date
     oldest = start_date or (end_date - timedelta(days=max_calendar_days))
-    while cursor >= oldest and newly_added < target_sessions:
+    while cursor >= oldest and (newly_added < target_sessions if incremental else len(sessions) < target_sessions):
         d = cursor
         cursor -= timedelta(days=1)
         if d.weekday() >= 5 or d.isoformat() in sessions:
@@ -373,7 +373,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     }
     write_reports(manifest)
     print(json.dumps(manifest["last_collection"], indent=2))
-    return 0 if newly_added >= target_sessions else 3
+    return 0 if (incremental or len(sessions) >= target_sessions) else 3
 
 
 def main() -> int:
@@ -382,11 +382,15 @@ def main() -> int:
     parser.add_argument("--date", default=os.getenv("ATHENA_END_DATE"))
     parser.add_argument("--sessions", type=int, default=int(os.getenv("ATHENA_TARGET_SESSIONS", "500")))
     parser.add_argument("--max-calendar-days", type=int, default=1100)
+    parser.add_argument("--start-date", default=None)
+    parser.add_argument("--incremental", action="store_true",
+                        help="Collect only new sessions inside the supplied date window.")
     args = parser.parse_args()
     end = date.fromisoformat(args.date) if args.date else date.today()
+    start = date.fromisoformat(args.start_date) if args.start_date else None
     if args.mode == "smoke":
         return smoke_test(end)
-    return collect(args.sessions, end, args.max_calendar_days, None)
+    return collect(args.sessions, end, args.max_calendar_days, start, args.incremental)
 
 
 if __name__ == "__main__":
