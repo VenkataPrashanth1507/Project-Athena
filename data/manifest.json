@@ -97,14 +97,14 @@
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_10112026.csv"
     },
     "2026-11-24": {
-      "checked_utc": "2026-11-24T15:15:39.716391+00:00",
+      "checked_utc": "2026-11-24T21:10:49.368108+00:00",
       "error": "exchange_date_mismatch:line=2:expected=2026-11-24:found=2026-11-23",
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
     }
   },
   "last_collection": {
-    "attempted_weekdays": 1,
-    "end_date": "2026-11-24",
+    "attempted_weekdays": 2,
+    "end_date": "2026-11-25",
     "newly_added_sessions": 0,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
@@ -133,7 +133,7 @@
       "data/normalized/sec_bhavdata_full_2026-10.parquet",
       "data/normalized/sec_bhavdata_full_2026-11.parquet"
     ],
-    "updated_utc": "2026-11-24T15:15:49.795106+00:00",
+    "updated_utc": "2026-11-24T21:10:58.455164+00:00",
     "verified_sessions_total": 500
   },
   "project": "Project Athena",
@@ -15701,6 +15701,11 @@
       "checked_utc": "2026-11-23T18:38:05.624195+00:00",
       "http_status": 404,
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
+    },
+    "2026-11-25": {
+      "checked_utc": "2026-11-24T21:10:48.870558+00:00",
+      "http_status": 404,
+      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25112026.csv"
     }
   },
   "universe": "all NSE cash market series; SME archive collected separately where available"

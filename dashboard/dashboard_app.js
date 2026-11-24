@@ -7,7 +7,105 @@ function h(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,fun
 document.getElementById("datetag").textContent="Latest session · "+S.latest;
 document.getElementById("daterange").textContent=S.first+" to "+S.latest+" · "+f(S.sessions,0)+" verified sessions";
 document.getElementById("radardate").textContent=S.latest;
+
 document.getElementById("built").textContent=S.buildUtc;
+
+var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
+var LIVE_REFRESH_MS=15000;
+var liveLastSuccess=null;
+function liveState(label,state){
+ var el=document.getElementById("liveState");
+ el.className="live-status"+(state?" "+state:"");
+ document.getElementById("liveStateText").textContent=label;
+}
+function renderLive(payload){
+ var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
+ quotes=quotes.filter(function(q){return q&&q.symbol&&Number.isFinite(Number(q.changePct))&&Number.isFinite(Number(q.last))});
+ quotes.sort(function(a,b){return Number(b.changePct)-Number(a.changePct)});
+ var mode=String(payload.feedMode||payload.mode||"live").toLowerCase();
+ var isLive=mode==="live"||mode==="real_time"||mode==="realtime";
+ var source=payload.source||"Authorised provider";
+ var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
+ liveLastSuccess=Date.now();
+ liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
+ document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". Quotes are for monitoring; they are not order instructions.";
+ document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+ var best=quotes.length?quotes[0]:null;
+ document.getElementById("liveKpis").innerHTML=[
+  card("Instruments received",f(quotes.length,0),"Provider quote rows"),
+  card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
+  card("Feed source",h(source),"Provider supplied"),
+  card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
+  card("Refresh cycle","15 sec","Dashboard polling interval")
+ ].join("");
+ if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
+ var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
+ quotes.slice(0,100).forEach(function(q){
+  var tm=q.timestamp||q.asOf||updated;
+  html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
+   "<td>"+f(q.last)+"</td><td class='"+cls(q.changePct)+"'>"+pc(q.changePct)+"</td>"+
+   "<td>"+f(q.volume,0)+"</td><td>"+f(q.turnoverCr)+"</td>"+
+   "<td>"+f(q.high)+"</td><td>"+h(new Date(tm).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}))+"</td></tr>";
+ });
+ document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";
+}
+async function refreshLive(){
+ document.getElementById("liveChecked").textContent="Checked "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+ if(location.protocol==="file:"){
+  liveState("HOSTED LIVE ENDPOINT REQUIRED","");
+  document.getElementById("liveNotice").textContent="This downloaded HTML artifact is running locally. A hosted dashboard and server-side market-data endpoint are required for continuous updates.";
+  return;
+ }
+ try{
+  var response=await fetch(LIVE_ENDPOINT,{cache:"no-store",headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  var payload=await response.json();
+  if(!payload||!Array.isArray(payload.quotes)||!(payload.connected===true||payload.status==="connected"||payload.status==="live"||payload.status==="delayed")){
+   throw new Error("Feed response schema or connection status is invalid");
+  }
+  renderLive(payload);
+ }catch(error){
+  liveState("FEED NOT CONNECTED","");
+  document.getElementById("liveNotice").textContent="No authorised market-data endpoint is connected ("+String(error.message||error)+"). Historical dashboard data remains separate; no prices are fabricated.";
+  if(!liveLastSuccess)document.getElementById("liveTable").textContent="Live quotes unavailable until the server-side provider is configured.";
+ }
+}
+document.getElementById("refreshLive").addEventListener("click",refreshLive);
+refreshLive();
+window.setInterval(refreshLive,LIVE_REFRESH_MS);
+
+function renderSuggestions(){
+ var rows=Array.isArray(D.suggestions)?D.suggestions:[];
+ var marketCap=D.marketCap||D.analysis.marketCap||{};
+ document.getElementById("suggestionDate").textContent="Research as of "+S.latest;
+ document.getElementById("suggestionKpis").innerHTML=[
+  card("Eligible candidates",f(rows.length,0),"AMFI Small-/Mid-cap screen"),
+  card("Momentum candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Momentum continuation")>=0}).length,0),"Positive 1D and 5D + volume expansion"),
+  card("Breakout candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Volume-confirmed breakout")>=0}).length,0),"20-session high + volume expansion"),
+  card("AMFI map",marketCap.status==="available"?"Loaded":"Unavailable",marketCap.asOf||"Classification source")
+ ].join("");
+ if(marketCap.status!=="available"){
+  document.getElementById("suggestionNotice").textContent="Suggestions withheld: the official AMFI market-cap classification could not be loaded. Athena will not include Large-cap or unclassified stocks as a workaround.";
+ }else{
+  document.getElementById("suggestionNotice").textContent="Latest verified end-of-day screen. AMFI classification as of "+marketCap.asOf+". Large-cap and unclassified securities are excluded. These are research candidates, not calibrated probabilities or buy/sell instructions.";
+ }
+ if(!rows.length){
+  document.getElementById("suggestionList").innerHTML='<div class="fine">No Small-/Mid-cap securities currently meet the evidence rules. No candidates will be forced into the list.</div>';
+ }else{
+  document.getElementById("suggestionList").innerHTML=rows.map(function(r,i){
+   var signals=(r.signalTypes||[]).map(h).join(" · ");
+   var reasons=(r.rationale||[]).map(h).join(" ");
+   var risks=(r.riskFlags||[]);
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
+    '<div class="suggestion-meta"><span class="suggestion-chip">'+signals+'</span><span class="suggestion-chip">1D '+pc(r.ret1)+'</span><span class="suggestion-chip">5D '+pc(r.ret5)+'</span><span class="suggestion-chip">Rel vol '+(r.relVol===null?"—":f(r.relVol)+"×")+'</span></div>'+
+    '<p>'+reasons+'</p><div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
+    '<div class="stat"><span>Liquidity</span><strong class="warn">'+h(r.liquidity)+'</strong></div>'+
+    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div></article>';
+  }).join("");
+ }
+ document.getElementById("suggestionMethod").textContent="Method: latest-session positive momentum and/or close above the previous 20-session high, relative volume ≥1.5×, prior 20-session median turnover ≥₹0.25 crore, and Radar score ≥60 for momentum candidates. The 0–100 score is a heuristic, not a probability or expected return. No intraday feed is used in these suggestions.";
+}
+renderSuggestions();
 function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
 document.getElementById("kpis").innerHTML=[
 card("Securities scanned",f(S.latestSymbols,0),"All series · equity Radar "+f(S.latestEquitySymbols,0)),
