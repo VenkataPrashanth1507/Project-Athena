@@ -617,7 +617,7 @@ function renderLive(payload){
  var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
  liveLastSuccess=Date.now();
  liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
- document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". Quotes are for monitoring; they are not order instructions.";
+ document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". "+(payload.delayNote||"").trim()+" Quotes are for monitoring; they are not order instructions.";
  document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
  var best=quotes.length?quotes[0]:null;
  document.getElementById("liveKpis").innerHTML=[
@@ -625,7 +625,7 @@ function renderLive(payload){
   card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
   card("Feed source",h(source),"Provider supplied"),
   card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
-  card("Refresh cycle","15 sec","Dashboard polling interval")
+  card("Refresh cycle","60 sec","NSE delayed snapshot polling")
  ].join("");
  if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
  var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
