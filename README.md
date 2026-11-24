@@ -66,3 +66,21 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 - The Suggestions section has two distinct sources: (1) the frozen 08:00 ChatGPT forecast, if the Daily Equity Setups automation has published `data/suggestions/current.json`; and (2) Athena's independent EOD signal screen. Every assistant forecast candidate is revalidated against the official AMFI Small/Mid-cap mapping before display.
 - An update to `data/suggestions/**` triggers a dashboard rebuild so the morning assistant forecast can appear without waiting for the normal end-of-day schedule.
+
+
+## Delayed live dashboard (no broker account)
+
+- The dashboard backend uses NSE's official CM Market MCP via its documented `nse_get_market_movers` tool. It does not scrape NSE HTML or use undocumented endpoints.
+- The feed is approximately 1–3 minutes delayed. The dashboard polls every 60 seconds; NSE's mover cache may update less frequently.
+- The server filters returned movers using the official AMFI market-cap universe exported by the dashboard build. Only Small Cap and Mid Cap are displayed; Large-cap, unclassified and SME-platform series are excluded.
+- NSE MCP is for personal informational viewing only. It is not a real-time execution feed, and its access does not grant commercial-use, model-training or fine-tuning rights. Live quotes are held in short-lived server memory only; they are not committed to GitHub or used to train Athena.
+- ChatGPT morning forecasts and Athena's historical signal screen remain separate from the NSE delayed-price feed.
+
+### Deploy on Render Free
+
+1. Sign in to Render and connect your GitHub account with access to this private repository.
+2. Choose **New → Blueprint** and select this repository on the `main` branch. Render reads `render.yaml`.
+3. Set the required `ATHENA_DASHBOARD_PASSWORD` environment variable to a strong password. The dashboard uses server-side HTTP Basic Authentication; the password is never embedded in browser JavaScript.
+4. Deploy the Blueprint. Open the HTTPS `onrender.com` URL and enter the password when prompted.
+
+Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
