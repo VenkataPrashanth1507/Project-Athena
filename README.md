@@ -53,3 +53,13 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 - Daily OHLCV does not establish bid-ask spread, market impact or execution feasibility.
 - The separate SME archive feed is not yet complete.
 - No access cookies, session tokens or credentials are stored in the repository.
+
+
+## Live monitor and research suggestions
+
+- The dashboard includes a Live Monitor section that polls a server-side `/api/live/snapshot` endpoint every 15 seconds. The static GitHub Actions artifact cannot itself host a persistent feed or WebSocket; until an authorised provider and persistent runtime are configured, the UI explicitly reports that no live feed is connected.
+- The expected live endpoint must return connection status, source, feed mode, quote timestamps and quote rows. Provider credentials must remain server-side; the browser must never receive API secrets.
+- The Suggestions section is a separate end-of-day research shortlist, not a live forecast. It uses positive momentum and/or volume-confirmed breakout rules, with minimum turnover safeguards.
+- Suggestions are gated by the latest AMFI-published market-cap classification (30-Jun-2026 file as currently published). Only Small Cap and Mid Cap names are eligible. Large-cap and unclassified names are withheld. The build fails closed for suggestions if the AMFI workbook cannot be downloaded or parsed.
+- Suggestions are transparent research candidates, not calibrated probabilities, guaranteed gainers or buy/sell instructions. Their performance must continue to be forward-tested against next-session Top-10/Top-20 gainer outcomes.
+- Live-feed data licensing must explicitly permit the intended personal dashboard display and any storage or modelling use. No NSE website scraping or undocumented endpoints are used.
