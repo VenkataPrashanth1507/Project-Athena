@@ -483,6 +483,10 @@ def main():
     compact=compact.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     (OUT/"dashboard_data.json").write_text(pretty,encoding="utf-8")
     (OUT/"dashboard_app.js").write_text(APP_JS.rstrip()+"\n",encoding="utf-8")
+    (OUT/"market_cap_universe.json").write_text(
+        json.dumps(market_cap_map, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
+        encoding="utf-8",
+    )
     html=HTML.replace("__DATA__",compact)
     (OUT/"index.html").write_text(html,encoding="utf-8")
     print(json.dumps({"status":"built","sessions":summary["sessions"],"dateRange":[summary["first"],summary["latest"]],
@@ -543,7 +547,7 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
 <div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
 <div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
-<div class="card"><div class="label">Refresh cycle</div><div class="value">15 sec</div><div class="hint">Only while endpoint is connected</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">60 sec</div><div class="hint">NSE delayed snapshot polling</div></div>
 </div>
 <div class="notice" id="liveNotice">Live prices are not connected yet. The dashboard is ready to poll <code>/api/live/snapshot</code>, but a licensed market-data provider and a persistent server are required. Historical data is not substituted for live prices.</div>
 <div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
@@ -596,7 +600,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=15000;
+var LIVE_REFRESH_MS=60000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
