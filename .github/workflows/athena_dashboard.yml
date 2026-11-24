@@ -153,6 +153,7 @@ jobs:
               print(f"- Breadth: **{a['breadth']['advancers']:,} advancers / {a['breadth']['decliners']:,} decliners**")
               print(f"- Momentum watchlist: **{len(a['momentumWatch'])}**")
               print(f"- Breakout watchlist: **{len(a['breakoutWatch'])}**")
+          PY
       - name: Mark the run failed if NSE refresh did not complete
         if: ${{ always() && (steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure') }}
         run: |
