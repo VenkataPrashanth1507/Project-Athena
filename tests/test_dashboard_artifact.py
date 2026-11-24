@@ -46,7 +46,8 @@ class DashboardArtifactTests(unittest.TestCase):
             'id="csvExport"', 'id="jsonExport"', 'id="radarCount"',
             'id="pager"', 'id="assetbars"', 'id="unknownbars"',
             'id="analysisRegime"', 'id="analysisKpis"', 'id="analysisMomentum"', 'id="analysisBreakouts"',
-            'id="liveState"', 'id="liveTable"', 'id="refreshLive"', 'id="suggestionList"', 'id="suggestionNotice"'
+            'id="liveState"', 'id="liveTable"', 'id="refreshLive"', 'id="suggestionList"', 'id="suggestionNotice"',
+            'id="assistantSuggestionStatus"', 'id="assistantSuggestionList"'
         ):
             self.assertIn(control, self.html)
         self.assertIn("Insufficient history", self.html)
@@ -97,7 +98,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_json_is_a_real_data_export_not_application_source(self):
         self.assertEqual(set(self.payload.keys()), {
             "summary", "daily", "radar", "gainers", "volume",
-            "turnoverLeaders", "backtest", "liquidity", "method", "analysis", "suggestions", "marketCap"
+            "turnoverLeaders", "backtest", "liquidity", "method", "analysis", "suggestions", "marketCap", "assistantSuggestions"
         })
         self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
@@ -117,7 +118,7 @@ class DashboardArtifactTests(unittest.TestCase):
             "discovery", "sortBy", "sortOrder", "pageSize",
             "prevPage", "nextPage", "athenaFilteredRadar",
             "athena_radar_", "filtered.json", "/api/live/snapshot",
-            "setInterval(refreshLive", "renderSuggestions"
+            "setInterval(refreshLive", "renderSuggestions", "renderAssistantSuggestions"
         ):
             self.assertIn(feature, self.app_js)
 
