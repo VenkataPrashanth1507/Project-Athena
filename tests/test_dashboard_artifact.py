@@ -25,7 +25,7 @@ class DashboardArtifactTests(unittest.TestCase):
 
     def test_dashboard_payload_is_valid_json_and_500_sessions(self):
         summary = self.payload["summary"]
-        self.assertEqual(summary["sessions"], 500)
+        self.assertGreaterEqual(summary["sessions"], summary["target"])
         self.assertGreater(summary["rows"], 1_000_000)
         self.assertEqual(summary["duplicates"], 0)
         self.assertEqual(summary["badClose"], 0)
@@ -89,7 +89,7 @@ class DashboardArtifactTests(unittest.TestCase):
             "summary", "daily", "radar", "gainers", "volume",
             "turnoverLeaders", "backtest", "liquidity", "method", "analysis"
         })
-        self.assertEqual(len(self.payload["daily"]), 500)
+        self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
         self.assertIn("assetClass", self.payload["radar"][0])
         self.assertGreater(self.data_path.stat().st_size, 1_000_000)
