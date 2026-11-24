@@ -130,6 +130,14 @@ class DashboardArtifactTests(unittest.TestCase):
         ):
             self.assertIn(feature, self.app_js)
 
+    def test_live_server_javascript_parses(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is not installed")
+        server_path = ROOT / "server" / "index.js"
+        result = subprocess.run([node, "--check", str(server_path)], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dashboard_javascript_parses(self):
         node = shutil.which("node")
         if not node:
