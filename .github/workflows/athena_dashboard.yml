@@ -60,12 +60,11 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
-        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.modified, 'scripts/nse_historical_collector.py')) }}
         continue-on-error: true
         run: python scripts/nse_historical_collector.py smoke
       - name: Collect and validate NSE sessions
         id: collect
-        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.modified, 'scripts/nse_historical_collector.py'))) && steps.nse_smoke.outcome == 'success' }}
+        if: ${{ steps.nse_smoke.outcome == 'success' }}
         continue-on-error: true
         shell: bash
         env:
