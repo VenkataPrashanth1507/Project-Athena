@@ -63,3 +63,6 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 - Suggestions are gated by the latest AMFI-published market-cap classification (30-Jun-2026 file as currently published). Only Small Cap and Mid Cap names are eligible. Large-cap and unclassified names are withheld. The build fails closed for suggestions if the AMFI workbook cannot be downloaded or parsed.
 - Suggestions are transparent research candidates, not calibrated probabilities, guaranteed gainers or buy/sell instructions. Their performance must continue to be forward-tested against next-session Top-10/Top-20 gainer outcomes.
 - Live-feed data licensing must explicitly permit the intended personal dashboard display and any storage or modelling use. No NSE website scraping or undocumented endpoints are used.
+
+- The Suggestions section has two distinct sources: (1) the frozen 08:00 ChatGPT forecast, if the Daily Equity Setups automation has published `data/suggestions/current.json`; and (2) Athena's independent EOD signal screen. Every assistant forecast candidate is revalidated against the official AMFI Small/Mid-cap mapping before display.
+- An update to `data/suggestions/**` triggers a dashboard rebuild so the morning assistant forecast can appear without waiting for the normal end-of-day schedule.
