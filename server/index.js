@@ -123,10 +123,16 @@ async function fetchLiveSnapshot() {
   }
 
   const client = await getNseClient();
-  const result = await client.callTool({
-    name: "nse_get_market_movers",
-    arguments: { indexName: "", limit: 50 },
-  });
+  let result;
+  try {
+    result = await client.callTool({
+      name: "nse_get_market_movers",
+      arguments: { indexName: "", limit: 50 },
+    });
+  } catch (error) {
+    nseClientPromise = null;
+    throw error;
+  }
   const response = parseToolResult(result);
   const data = response.data && typeof response.data === "object" ? response.data : response;
   const gainers = Array.isArray(data.gainers) ? data.gainers : [];
@@ -153,7 +159,7 @@ async function fetchLiveSnapshot() {
     connected: true,
     source: "NSE CM Market MCP",
     feedMode: "delayed",
-    delayNote: "NSE describes this feed as approximately 1–3 minutes behind real time. The gainers/losers cache may refresh less frequently.",
+    delayNote: "NSE describes this feed as approximately 1–3 minutes behind real time. The request returns up to 50 gainers and 50 losers before Athena applies its AMFI Small-/Mid-cap filter; the upstream cache may refresh less frequently.",
     asOf: asOf || new Date().toISOString(),
     receivedAt: new Date().toISOString(),
     upstreamTimestampAvailable: Boolean(asOf),
