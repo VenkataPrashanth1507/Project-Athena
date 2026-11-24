@@ -74,6 +74,73 @@ def load_market_cap_map():
         metadata["message"] += " Reason: " + type(exc).__name__
         return {}, metadata
 
+
+def load_assistant_suggestions(market_cap_map):
+    """Read the latest frozen 08:00 assistant forecast and re-check AMFI membership."""
+    path = DATA / "suggestions" / "current.json"
+    empty = {
+        "status": "not_available",
+        "source": "Daily Equity Setups assistant forecast",
+        "forecastDate": None,
+        "batchId": None,
+        "publishedAt": None,
+        "candidates": [],
+        "message": "No assistant forecast has been published to the dashboard feed yet."
+    }
+    if not path.exists():
+        return empty
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict) or not isinstance(raw.get("candidates", []), list):
+            raise ValueError("Invalid assistant forecast schema")
+        forecast_date = str(raw.get("forecastDate") or "")
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", forecast_date):
+            raise ValueError("Missing or invalid forecastDate")
+        valid = []
+        excluded = 0
+        for item in raw.get("candidates", []):
+            if not isinstance(item, dict):
+                excluded += 1
+                continue
+            symbol = str(item.get("symbol") or item.get("ticker") or "").strip().upper()
+            category = market_cap_map.get(symbol)
+            if not symbol or category not in {"Small Cap", "Mid Cap"}:
+                excluded += 1
+                continue
+            supplied_category = str(item.get("marketCapClass") or category).strip().title()
+            if supplied_category != category:
+                excluded += 1
+                continue
+            row = dict(item)
+            row["symbol"] = symbol
+            row["marketCapClass"] = category
+            row["rank"] = int(row.get("rank") or len(valid) + 1)
+            row["rationale"] = row.get("rationale") or row.get("reason") or []
+            if isinstance(row["rationale"], str):
+                row["rationale"] = [row["rationale"]]
+            row["riskFlags"] = row.get("riskFlags") or row.get("risk_flags") or []
+            if isinstance(row["riskFlags"], str):
+                row["riskFlags"] = [row["riskFlags"]]
+            valid.append(row)
+        valid.sort(key=lambda row: row["rank"])
+        status = "available" if valid or raw.get("noQualifyingCandidates") else "empty"
+        return {
+            "status": status,
+            "source": str(raw.get("source") or "Daily Equity Setups assistant forecast"),
+            "forecastDate": forecast_date,
+            "batchId": raw.get("batchId"),
+            "publishedAt": raw.get("publishedAt"),
+            "dataCutoff": raw.get("dataCutoff"),
+            "noQualifyingCandidates": bool(raw.get("noQualifyingCandidates")) or not valid,
+            "excludedByAmfiGate": excluded,
+            "candidates": valid[:10],
+            "message": str(raw.get("message") or raw.get("summary") or "")
+        }
+    except Exception as exc:
+        empty["status"] = "invalid"
+        empty["message"] = "Assistant forecast file could not be validated: " + type(exc).__name__
+        return empty
+
 def nval(x, digits=2):
     return None if x is None or not np.isfinite(x) else round(float(x), digits)
 
@@ -160,6 +227,7 @@ def main():
     active["MARKET_CAP_CLASS"] = active["SYMBOL"].map(market_cap_map).fillna("Unclassified")
     market_cap_meta["matchedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"]), "SYMBOL"].nunique())
     market_cap_meta["unclassifiedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].eq("Unclassified"), "SYMBOL"].nunique())
+    assistant_suggestions = load_assistant_suggestions(market_cap_map)
     def latest_records(x,sortcol,ascending=False):
         z=x.sort_values(sortcol,ascending=ascending).head(100)
         return [record(r) for r in z.itertuples(index=False)]
@@ -401,6 +469,7 @@ def main():
       "turnoverLeaders":latest_records(active.dropna(subset=["REL_TURN20"]),"REL_TURN20",False),
       "backtest":backtest,"liquidity":liq_counts,"analysis":analysis,
       "suggestions":suggestions,"marketCap":market_cap_meta,
+      "assistantSuggestions":assistant_suggestions,
       "method":{
         "score":"22 × daily return percentile + 18 × five-session return percentile + 20 × relative-volume score + 15 × previous-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score + 5 × low-liquidity discovery bonus.",
         "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
@@ -484,7 +553,8 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="head"><div><div class="eyebrow">03 / RESEARCH SHORTLIST</div><h2>Athena suggestions</h2><p>Evidence-based Small-/Mid-cap candidates for further review, prioritised for unusual-gainer discovery.</p></div><span class="pill" id="suggestionDate"></span></div>
 <div class="notice" id="suggestionNotice">Suggestions are screened from the latest verified end-of-day data. They are not intraday live calls, calibrated probabilities, or guaranteed gainers. Large-cap and unclassified securities are excluded.</div>
 <div class="cards" id="suggestionKpis"></div>
-<div class="panel"><div class="panel-head"><div><h3>Current research candidates</h3><div class="desc">Momentum continuation and volume-confirmed breakout evidence.</div></div><span class="pill">Small + Mid Cap only</span></div><div id="suggestionList" class="suggestion-grid"></div></div>
+<div class="panel" style="margin-bottom:13px"><div class="panel-head"><div><h3>ChatGPT morning forecast</h3><div class="desc">Frozen candidates from the 08:00 Daily Equity Setups run.</div></div><span class="pill" id="assistantSuggestionStatus">No forecast published</span></div><div id="assistantSuggestionSummary" class="fine">The assistant forecast will appear here after the scheduled 08:00 run publishes its structured output.</div><div id="assistantSuggestionList" class="suggestion-grid" style="margin-top:12px"></div></div>
+<div class="panel"><div class="panel-head"><div><h3>Athena independent signal screen</h3><div class="desc">Momentum continuation and volume-confirmed breakout evidence.</div></div><span class="pill">Small + Mid Cap only</span></div><div id="suggestionList" class="suggestion-grid"></div></div>
 <div class="fine" id="suggestionMethod"></div>
 </section>
 
@@ -589,6 +659,40 @@ document.getElementById("refreshLive").addEventListener("click",refreshLive);
 refreshLive();
 window.setInterval(refreshLive,LIVE_REFRESH_MS);
 
+
+function renderAssistantSuggestions(){
+ var data=D.assistantSuggestions||{status:"not_available",candidates:[]};
+ var rows=Array.isArray(data.candidates)?data.candidates:[];
+ var status=data.status||"not_available";
+ var statusLabel=status==="available"?"Published":status==="empty"?"No qualifying picks":status==="invalid"?"Invalid forecast":"Awaiting 08:00 forecast";
+ document.getElementById("assistantSuggestionStatus").textContent=statusLabel;
+ document.getElementById("assistantSuggestionSummary").textContent=
+  (data.forecastDate?"Forecast date "+data.forecastDate+". ":"")+
+  (data.batchId?"Batch "+data.batchId+". ":"")+
+  (data.dataCutoff?"Information cutoff "+data.dataCutoff+". ":"")+
+  (data.message||"No assistant forecast has been published.");
+ if(!rows.length){
+  document.getElementById("assistantSuggestionList").innerHTML='<div class="fine">'+(data.noQualifyingCandidates?"The 08:00 forecast found no qualifying Small-/Mid-cap unusual-gainer candidates.":"No validated assistant suggestions are available in the latest dashboard build.")+'</div>';
+  return;
+ }
+ document.getElementById("assistantSuggestionList").innerHTML=rows.map(function(r,i){
+  var probs=[];
+  if(r.probTop10Pct!==null&&r.probTop10Pct!==undefined)probs.push("Top-10 "+pc(r.probTop10Pct));
+  if(r.probTop20Pct!==null&&r.probTop20Pct!==undefined)probs.push("Top-20 "+pc(r.probTop20Pct));
+  var upside=r.predictedReturnPct===null||r.predictedReturnPct===undefined?"Not estimated":pc(r.predictedReturnPct);
+  var close=r.predictedClosePrice===null||r.predictedClosePrice===undefined?"—":"₹"+f(r.predictedClosePrice);
+  var reasons=(Array.isArray(r.rationale)?r.rationale:[String(r.rationale||"")]).filter(Boolean).map(h).join(" ");
+  var risks=(Array.isArray(r.riskFlags)?r.riskFlags:[String(r.riskFlags||"")]).filter(Boolean);
+  return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">ASSISTANT RANK '+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"NSE")+'</span></h3></div><span class="score">'+(r.radarScore!==null&&r.radarScore!==undefined?f(r.radarScore,0):"—")+'</span></div>'+
+   '<div class="suggestion-meta"><span class="suggestion-chip">Forecast upside '+upside+'</span><span class="suggestion-chip">Forecast close '+close+'</span>'+(probs.length?'<span class="suggestion-chip">'+probs.map(h).join(" · ")+'</span>':'<span class="suggestion-chip">Top-gainer probability not calibrated</span>')+'</div>'+
+   '<p>'+reasons+'</p>'+(r.catalyst?'<p><strong>Catalyst:</strong> '+h(r.catalyst)+'</p>':'')+
+   '<div class="stat"><span>Tradeability</span><strong>'+h(r.tradeabilityStatus||r.tradeability||"Research only / review")+'</strong></div>'+
+   (r.entryConditions?'<div class="stat"><span>Entry condition</span><strong>'+h(r.entryConditions)+'</strong></div>':'')+
+   (r.invalidation?'<div class="stat"><span>Invalidation</span><strong>'+h(r.invalidation)+'</strong></div>':'')+
+   '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional risk flags supplied; market risk remains.")+'</div></article>';
+ }).join("");
+}
+renderAssistantSuggestions();
 function renderSuggestions(){
  var rows=Array.isArray(D.suggestions)?D.suggestions:[];
  var marketCap=D.marketCap||D.analysis.marketCap||{};
