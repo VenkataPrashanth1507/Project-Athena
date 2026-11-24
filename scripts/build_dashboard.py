@@ -33,7 +33,11 @@ def load_market_cap_map():
     try:
         response = requests.get(
             AMFI_MARKET_CAP_URL,
-            headers={"User-Agent": "Project-Athena/1.0 (personal research dashboard)"},
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+                "Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream,*/*",
+                "Referer": "https://www.amfiindia.com/otherdata/categorisation-of-stocks",
+            },
             timeout=30,
         )
         response.raise_for_status()
@@ -51,7 +55,7 @@ def load_market_cap_map():
         )
         category_col = next(
             (column for key, column in normalized.items()
-             if "CATEGORISATION" in key or "CLASSIFICATION" in key),
+             if "CATEGORISATION" in key or "CATEGORIZATION" in key or "CLASSIFICATION" in key),
             None,
         )
         if symbol_col is None or category_col is None:
