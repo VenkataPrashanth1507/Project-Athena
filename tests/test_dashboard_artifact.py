@@ -84,7 +84,10 @@ class DashboardArtifactTests(unittest.TestCase):
 
 
     def test_market_cap_universe_contains_only_official_categories(self):
-        self.assertTrue(self.market_cap_universe)
+        market_cap = self.payload["marketCap"]
+        self.assertEqual(market_cap["status"], "available", market_cap.get("message"))
+        self.assertGreater(len(self.market_cap_universe), 1000)
+        self.assertGreater(market_cap.get("mappedSymbols", 0), 1000)
         self.assertTrue(set(self.market_cap_universe.values()).issubset({"Small Cap", "Mid Cap", "Large Cap"}))
         for row in self.payload["suggestions"]:
             self.assertEqual(self.market_cap_universe[row["symbol"]], row["marketCapClass"])
