@@ -17,11 +17,13 @@ class DashboardArtifactTests(unittest.TestCase):
         cls.html_path = DASHBOARD / "index.html"
         cls.data_path = DASHBOARD / "dashboard_data.json"
         cls.app_path = DASHBOARD / "dashboard_app.js"
-        if not cls.html_path.exists() or not cls.data_path.exists() or not cls.app_path.exists():
+        cls.universe_path = DASHBOARD / "market_cap_universe.json"
+        if not cls.html_path.exists() or not cls.data_path.exists() or not cls.app_path.exists() or not cls.universe_path.exists():
             raise RuntimeError("Dashboard build must generate HTML, app JS and JSON data before artifact tests")
         cls.html = cls.html_path.read_text(encoding="utf-8")
         cls.app_js = cls.app_path.read_text(encoding="utf-8")
         cls.payload = json.loads(cls.data_path.read_text(encoding="utf-8"))
+        cls.market_cap_universe = json.loads(cls.universe_path.read_text(encoding="utf-8"))
 
     def test_dashboard_payload_is_valid_json_and_500_sessions(self):
         summary = self.payload["summary"]
@@ -80,6 +82,12 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertGreaterEqual(row["relVol"], 1.5)
             self.assertGreaterEqual(row["medianTurnover"], 0.25)
 
+
+    def test_market_cap_universe_contains_only_official_categories(self):
+        self.assertTrue(self.market_cap_universe)
+        self.assertTrue(set(self.market_cap_universe.values()).issubset({"Small Cap", "Mid Cap", "Large Cap"}))
+        for row in self.payload["suggestions"]:
+            self.assertEqual(self.market_cap_universe[row["symbol"]], row["marketCapClass"])
 
     def test_suggestions_are_amfi_gated_and_exclude_large_caps(self):
         market_cap = self.payload["marketCap"]
