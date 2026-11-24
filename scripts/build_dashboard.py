@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Build a standalone NSE research dashboard from Athena's verified Parquet history."""
 from __future__ import annotations
-import json, math
+import json, math, re
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
+import requests
 import numpy as np
 import pandas as pd
 from dashboard_metrics import add_market_session_features
@@ -13,6 +15,64 @@ DATA = ROOT / "data"
 OUT = ROOT / "dashboard"
 OUT.mkdir(parents=True, exist_ok=True)
 KEY = ["SYMBOL", "SERIES"]
+
+# Latest AMFI classification currently published on the official AMFI page.
+# As of 25 Nov 2026, the newest available file is based on 30-Jun-2026.
+AMFI_MARKET_CAP_URL = "https://portal.amfiindia.com/spages/AverageMarketCapitalization30Jun2026.xlsx"
+AMFI_MARKET_CAP_AS_OF = "2026-06-30"
+
+def load_market_cap_map():
+    """Load official AMFI NSE-symbol classifications; fail closed on errors."""
+    metadata = {
+        "status": "unavailable",
+        "source": "AMFI Categorisation of Stocks",
+        "url": AMFI_MARKET_CAP_URL,
+        "asOf": AMFI_MARKET_CAP_AS_OF,
+        "message": "AMFI market-cap list could not be loaded; suggestions are withheld rather than include unclassified or Large-cap securities."
+    }
+    try:
+        response = requests.get(
+            AMFI_MARKET_CAP_URL,
+            headers={"User-Agent": "Project-Athena/1.0 (personal research dashboard)"},
+            timeout=30,
+        )
+        response.raise_for_status()
+        if len(response.content) < 10000:
+            raise ValueError("AMFI workbook response was unexpectedly small")
+        workbook = pd.read_excel(BytesIO(response.content), engine="openpyxl")
+        normalized = {
+            re.sub(r"[^A-Z0-9]+", "", str(column).upper()): column
+            for column in workbook.columns
+        }
+        symbol_col = next(
+            (column for key, column in normalized.items()
+             if key in {"NSESYMBOL", "NSESTOCKSYMBOL"} or ("NSE" in key and "SYMBOL" in key)),
+            None,
+        )
+        category_col = next(
+            (column for key, column in normalized.items()
+             if "CATEGORISATION" in key or "CLASSIFICATION" in key),
+            None,
+        )
+        if symbol_col is None or category_col is None:
+            raise ValueError("Expected NSE Symbol and categorisation columns were not found")
+        mapping = {}
+        for symbol, category in zip(workbook[symbol_col], workbook[category_col]):
+            ticker = str(symbol).strip().upper()
+            label = str(category).strip().title()
+            if ticker and ticker not in {"-", "NAN", "NONE"} and label in {"Small Cap", "Mid Cap", "Large Cap"}:
+                mapping[ticker] = label
+        if not mapping:
+            raise ValueError("AMFI workbook contained no usable NSE-symbol classifications")
+        metadata.update({
+            "status": "available",
+            "mappedSymbols": len(mapping),
+            "message": "Suggestions are restricted to AMFI-classified Small Cap and Mid Cap securities; Large Cap and unclassified names are excluded."
+        })
+        return mapping, metadata
+    except Exception as exc:
+        metadata["message"] += " Reason: " + type(exc).__name__
+        return {}, metadata
 
 def nval(x, digits=2):
     return None if x is None or not np.isfinite(x) else round(float(x), digits)
@@ -32,6 +92,7 @@ def record(r):
     return {
         "symbol": str(r.SYMBOL), "series": str(r.SERIES), "group": str(r.SERIES_GROUP),
         "assetClass": str(r.ASSET_CLASS),
+        "marketCapClass": str(getattr(r, "MARKET_CAP_CLASS", "Unclassified")),
         "close": nval(r.CLOSE_PRICE), "ret1": pval(r.RET1), "ret5": pval(r.RET5),
         "ret20": pval(r.RET20), "ret60": pval(r.RET60), "ret120": pval(r.RET120),
         "volume": nval(r.TTL_TRD_QNTY, 0),
@@ -95,6 +156,10 @@ def main():
     # Retain all series in repository and market-mix panels, but keep non-equity
     # instruments out of the stock gainer/Radar universe.
     active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)&(latest["ASSET_CLASS"].astype(str).str.startswith("Equity"))].copy()
+    market_cap_map, market_cap_meta = load_market_cap_map()
+    active["MARKET_CAP_CLASS"] = active["SYMBOL"].map(market_cap_map).fillna("Unclassified")
+    market_cap_meta["matchedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"]), "SYMBOL"].nunique())
+    market_cap_meta["unclassifiedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].eq("Unclassified"), "SYMBOL"].nunique())
     def latest_records(x,sortcol,ascending=False):
         z=x.sort_values(sortcol,ascending=ascending).head(100)
         return [record(r) for r in z.itertuples(index=False)]
@@ -190,8 +255,56 @@ def main():
     breakout_watch = active.loc[confirmed_breakout_mask].sort_values(
         ["RADAR_SCORE", "REL_VOL20"], ascending=False
     ).head(15)
+
+    # The Suggestions panel is stricter than the broad historical Radar:
+    # only AMFI Small/Mid caps with momentum or confirmed breakout evidence.
+    suggestion_universe = active[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])].copy()
+    suggestion_momentum_mask = (
+        pd.to_numeric(suggestion_universe["RET1"], errors="coerce").gt(0)
+        & pd.to_numeric(suggestion_universe["RET5"], errors="coerce").gt(0)
+        & pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce").ge(1.5)
+        & pd.to_numeric(suggestion_universe["RADAR_SCORE"], errors="coerce").ge(60)
+        & pd.to_numeric(suggestion_universe["LIQUIDITY_MED20_CR"], errors="coerce").ge(0.25)
+    )
+    suggestion_breakout_mask = (
+        pd.to_numeric(suggestion_universe["BREAK20"], errors="coerce").eq(1)
+        & pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce").ge(1.5)
+        & pd.to_numeric(suggestion_universe["LIQUIDITY_MED20_CR"], errors="coerce").ge(0.25)
+    )
+    suggestion_map = {}
+    for signal_name, frame in (
+        ("Momentum continuation", suggestion_universe.loc[suggestion_momentum_mask]),
+        ("Volume-confirmed breakout", suggestion_universe.loc[suggestion_breakout_mask]),
+    ):
+        for r in frame.itertuples(index=False):
+            key = (str(r.SYMBOL), str(r.SERIES))
+            item = suggestion_map.setdefault(key, {
+                **record(r), "signalTypes": [], "rationale": [], "riskFlags": []
+            })
+            if signal_name not in item["signalTypes"]:
+                item["signalTypes"].append(signal_name)
+            if signal_name == "Momentum continuation":
+                item["rationale"].append("Positive 1-session and 5-session returns, relative volume at least 1.5×, and Radar score at least 60.")
+            else:
+                item["rationale"].append("Closed above the prior 20-session high with relative volume at least 1.5×.")
+            if str(r.LIQUIDITY_BAND) in {"Very thin", "Thin"}:
+                item["riskFlags"].append("Thin liquidity")
+            if pd.isna(r.DELIV_PER):
+                item["riskFlags"].append("Delivery data unavailable")
+            if pd.notna(r.RET1) and float(r.RET1) >= 10:
+                item["riskFlags"].append("Large one-session move; reversal and volatility risk")
+    suggestions = sorted(
+        suggestion_map.values(),
+        key=lambda item: (
+            float(item["score"] or 0),
+            float(item["relVol"] or 0),
+            float(item["ret1"] or 0),
+        ),
+        reverse=True,
+    )[:20]
     analysis = {
         "asOf": latest_date.strftime("%Y-%m-%d"),
+        "marketCap": market_cap_meta,
         "regime": regime,
         "rationale": rationale,
         "breadth": {
@@ -275,7 +388,9 @@ def main():
         "RET5/20/60/120 and FWD1/5/10 use exact NSE market-session endpoints. Forward labels are missing when the required future-session close is absent.",
         "Price returns use unadjusted close prices in this bhavcopy. Splits, bonuses, rights and other corporate actions can distort multi-session labels and require a corporate-action adjustment layer.",
         "Daily OHLCV does not provide bid-ask spread, market impact, queue position or actual execution feasibility.",
-        "Industry classification is not in this dataset, so sector rotation is intentionally omitted."
+        "Industry classification is not in this dataset, so sector rotation is intentionally omitted.",
+        "Suggestions use the latest AMFI-published market-cap classification (30 June 2026 as of this build) and exclude Large Cap and unclassified stocks. They are evidence-based research candidates, not calibrated predictions or buy/sell instructions.",
+        "Live Monitor polls a separately hosted, authorised market-data endpoint. The static GitHub Actions artifact cannot maintain a continuous market-data connection by itself."
       ]}
     def cv(x):return None if pd.isna(x) else float(x*100)
     payload={
@@ -285,6 +400,7 @@ def main():
       "volume":latest_records(active.dropna(subset=["REL_VOL20"]),"REL_VOL20",False),
       "turnoverLeaders":latest_records(active.dropna(subset=["REL_TURN20"]),"REL_TURN20",False),
       "backtest":backtest,"liquidity":liq_counts,"analysis":analysis,
+      "suggestions":suggestions,"marketCap":market_cap_meta,
       "method":{
         "score":"22 × daily return percentile + 18 × five-session return percentile + 20 × relative-volume score + 15 × previous-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score + 5 × low-liquidity discovery bonus.",
         "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
@@ -326,14 +442,51 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 .detail-item strong{font-size:13px;overflow-wrap:anywhere}
 .dialog-note{color:var(--m);font-size:10px;line-height:1.6;margin:14px 0 0}
 @media(max-width:600px){.detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-dialog{padding:14px}}
+
+.live-status{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:20px;padding:6px 10px;font-size:10px;color:var(--m)}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72;display:inline-block}
+.live-status.connected .live-dot{background:#61c99d;box-shadow:0 0 10px #61c99d88}
+.live-status.stale .live-dot{background:#ec8084}
+.suggestion-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.suggestion-card{background:linear-gradient(155deg,#142532,#101b25);border:1px solid var(--line);border-radius:11px;padding:13px;min-width:0}
+.suggestion-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.suggestion-card h3{font-size:15px;margin:0}
+.suggestion-card p{font-size:10px;color:var(--m);line-height:1.55;margin:9px 0}
+.suggestion-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.suggestion-chip{border:1px solid #365063;border-radius:20px;padding:4px 7px;color:#b8cbd5;font-size:9px}
+.suggestion-risk{color:var(--a);font-size:9px;margin-top:8px}
+.live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.live-actions button{background:#15313b;border:1px solid #355567;border-radius:8px;color:var(--t);padding:8px 12px;cursor:pointer}
+@media(max-width:700px){.suggestion-grid{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><span class="tag" id="datetag">Loading dataset…</span></header>
-<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="analysis"><b>02</b> Market Analysis</button><button data-tab="radar"><b>03</b> Exceptional Radar</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
+<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="suggestions"><b>03</b> Suggestions</button><button data-tab="analysis"><b>04</b> Market Analysis</button><button data-tab="radar"><b>05</b> Exceptional Radar</button><button data-tab="activity"><b>06</b> Volume & Activity</button><button data-tab="backtest"><b>07</b> Historical Test</button><button data-tab="quality"><b>08</b> Data Quality</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
 <main>
 <section class="section active" id="overview"><div class="head"><div><div class="eyebrow">01 / MARKET PULSE</div><h2>Market overview</h2><p id="daterange"></p></div></div><div class="cards" id="kpis"></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Turnover regime</h3><div class="desc">Aggregate reported turnover · ₹ crore</div></div></div><canvas id="turnover" class="chart"></canvas></div><div class="panel"><h3>Latest extremes</h3><div id="extremes"></div></div></div>
 <div class="panel"><div class="panel-head"><div><h3>Latest-session gainers</h3><div class="desc">Observed moves, not predictions</div></div><button class="tabbtn" onclick="tab('radar')">Open Radar →</button></div><div id="gainers"></div></div></section>
+
+<section class="section" id="live">
+<div class="head"><div><div class="eyebrow">02 / MARKET STREAM</div><h2>Live market monitor</h2><p>Continuous refresh from an authorised server-side market-data feed.</p></div><span class="live-status" id="liveState"><i class="live-dot"></i><span id="liveStateText">FEED NOT CONNECTED</span></span></div>
+<div class="cards" id="liveKpis">
+<div class="card"><div class="label">Live instruments</div><div class="value">—</div><div class="hint">Waiting for market feed</div></div>
+<div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
+<div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
+<div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">15 sec</div><div class="hint">Only while endpoint is connected</div></div>
+</div>
+<div class="notice" id="liveNotice">Live prices are not connected yet. The dashboard is ready to poll <code>/api/live/snapshot</code>, but a licensed market-data provider and a persistent server are required. Historical data is not substituted for live prices.</div>
+<div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
+<div class="fine">Expected server response: connected status, source, feed mode, timestamp, and quote rows. A stale or disconnected feed is always labelled. This static dashboard artifact does not host a persistent WebSocket itself.</div>
+</section>
+<section class="section" id="suggestions">
+<div class="head"><div><div class="eyebrow">03 / RESEARCH SHORTLIST</div><h2>Athena suggestions</h2><p>Evidence-based Small-/Mid-cap candidates for further review, prioritised for unusual-gainer discovery.</p></div><span class="pill" id="suggestionDate"></span></div>
+<div class="notice" id="suggestionNotice">Suggestions are screened from the latest verified end-of-day data. They are not intraday live calls, calibrated probabilities, or guaranteed gainers. Large-cap and unclassified securities are excluded.</div>
+<div class="cards" id="suggestionKpis"></div>
+<div class="panel"><div class="panel-head"><div><h3>Current research candidates</h3><div class="desc">Momentum continuation and volume-confirmed breakout evidence.</div></div><span class="pill">Small + Mid Cap only</span></div><div id="suggestionList" class="suggestion-grid"></div></div>
+<div class="fine" id="suggestionMethod"></div>
+</section>
 
 <section class="section" id="analysis"><div class="head"><div><div class="eyebrow">02 / MARKET DIAGNOSIS</div><h2>Market analysis</h2><p>Rule-based interpretation of participation, trend, activity and liquidity.</p></div><span class="pill" id="analysisDate"></span></div><div class="notice" id="analysisRegime"></div><div class="cards" id="analysisKpis"></div><div class="grid2"><div class="panel"><h3>What stands out</h3><div id="analysisObservations"></div></div><div class="panel"><h3>Participation & risk</h3><div id="analysisRisk"></div></div></div><div class="grid2"><div class="panel"><h3>Momentum watchlist</h3><div class="desc">Positive 1D and 5D returns, relative volume ≥ 1.5×, Radar score ≥ 60 and trailing median turnover ≥ ₹0.25 Cr.</div><div id="analysisMomentum" style="margin-top:12px"></div></div><div class="panel"><h3>Breakout watchlist</h3><div class="desc">Close above prior 20-session high, relative volume ≥ 1.5× and trailing median turnover ≥ ₹0.25 Cr.</div><div id="analysisBreakouts" style="margin-top:12px"></div></div></div><div class="fine">These are transparent screening rules, not forecasts or buy/sell signals. Thin liquidity, corporate actions, price limits and execution costs can invalidate an attractive-looking setup.</div></section>
 
@@ -356,7 +509,7 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <section class="section" id="activity"><div class="head"><div><div class="eyebrow">04 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Equity securities compared with their own preceding 20 NSE market sessions.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing 20-session median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing 20-session median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
 <section class="section" id="backtest"><div class="head"><div><div class="eyebrow">05 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
 <section class="section" id="quality"><div class="head"><div><div class="eyebrow">06 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div class="desc">Unique symbols per reported NSE series</div><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div class="desc">Equity universe · trailing median turnover</div><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="grid2"><div class="panel"><h3>Instrument classification</h3><div class="desc">Historical symbol membership by classified instrument type</div><div id="assetbars" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Unclassified NSE series</h3><div class="desc">These remain stored but are excluded from the stock Radar</div><div id="unknownbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
-<footer>Project Athena · Built <span id="built"></span> · Official NSE Full Bhavcopy · Historical research only, not financial advice.</footer>
+<footer>Project Athena · Built <span id="built"></span> · Official NSE Full Bhavcopy · Live market quotes are separately sourced and must show feed freshness · Historical research only, not financial advice.</footer>
 </main></div>
 <dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">__DATA__</script><script src="dashboard_app.js" defer></script></body></html>'''
 
@@ -369,7 +522,105 @@ function h(s){return String(s===null||s===undefined?"":s).replace(/[&<>"']/g,fun
 document.getElementById("datetag").textContent="Latest session · "+S.latest;
 document.getElementById("daterange").textContent=S.first+" to "+S.latest+" · "+f(S.sessions,0)+" verified sessions";
 document.getElementById("radardate").textContent=S.latest;
+
 document.getElementById("built").textContent=S.buildUtc;
+
+var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
+var LIVE_REFRESH_MS=15000;
+var liveLastSuccess=null;
+function liveState(label,state){
+ var el=document.getElementById("liveState");
+ el.className="live-status"+(state?" "+state:"");
+ document.getElementById("liveStateText").textContent=label;
+}
+function renderLive(payload){
+ var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
+ quotes=quotes.filter(function(q){return q&&q.symbol&&Number.isFinite(Number(q.changePct))&&Number.isFinite(Number(q.last))});
+ quotes.sort(function(a,b){return Number(b.changePct)-Number(a.changePct)});
+ var mode=String(payload.feedMode||payload.mode||"live").toLowerCase();
+ var isLive=mode==="live"||mode==="real_time"||mode==="realtime";
+ var source=payload.source||"Authorised provider";
+ var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
+ liveLastSuccess=Date.now();
+ liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
+ document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". Quotes are for monitoring; they are not order instructions.";
+ document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+ var best=quotes.length?quotes[0]:null;
+ document.getElementById("liveKpis").innerHTML=[
+  card("Instruments received",f(quotes.length,0),"Provider quote rows"),
+  card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
+  card("Feed source",h(source),"Provider supplied"),
+  card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
+  card("Refresh cycle","15 sec","Dashboard polling interval")
+ ].join("");
+ if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
+ var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
+ quotes.slice(0,100).forEach(function(q){
+  var tm=q.timestamp||q.asOf||updated;
+  html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
+   "<td>"+f(q.last)+"</td><td class='"+cls(q.changePct)+"'>"+pc(q.changePct)+"</td>"+
+   "<td>"+f(q.volume,0)+"</td><td>"+f(q.turnoverCr)+"</td>"+
+   "<td>"+f(q.high)+"</td><td>"+h(new Date(tm).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}))+"</td></tr>";
+ });
+ document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";
+}
+async function refreshLive(){
+ document.getElementById("liveChecked").textContent="Checked "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+ if(location.protocol==="file:"){
+  liveState("HOSTED LIVE ENDPOINT REQUIRED","");
+  document.getElementById("liveNotice").textContent="This downloaded HTML artifact is running locally. A hosted dashboard and server-side market-data endpoint are required for continuous updates.";
+  return;
+ }
+ try{
+  var response=await fetch(LIVE_ENDPOINT,{cache:"no-store",headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  var payload=await response.json();
+  if(!payload||!Array.isArray(payload.quotes)||!(payload.connected===true||payload.status==="connected"||payload.status==="live"||payload.status==="delayed")){
+   throw new Error("Feed response schema or connection status is invalid");
+  }
+  renderLive(payload);
+ }catch(error){
+  liveState("FEED NOT CONNECTED","");
+  document.getElementById("liveNotice").textContent="No authorised market-data endpoint is connected ("+String(error.message||error)+"). Historical dashboard data remains separate; no prices are fabricated.";
+  if(!liveLastSuccess)document.getElementById("liveTable").textContent="Live quotes unavailable until the server-side provider is configured.";
+ }
+}
+document.getElementById("refreshLive").addEventListener("click",refreshLive);
+refreshLive();
+window.setInterval(refreshLive,LIVE_REFRESH_MS);
+
+function renderSuggestions(){
+ var rows=Array.isArray(D.suggestions)?D.suggestions:[];
+ var marketCap=D.marketCap||D.analysis.marketCap||{};
+ document.getElementById("suggestionDate").textContent="Research as of "+S.latest;
+ document.getElementById("suggestionKpis").innerHTML=[
+  card("Eligible candidates",f(rows.length,0),"AMFI Small-/Mid-cap screen"),
+  card("Momentum candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Momentum continuation")>=0}).length,0),"Positive 1D and 5D + volume expansion"),
+  card("Breakout candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Volume-confirmed breakout")>=0}).length,0),"20-session high + volume expansion"),
+  card("AMFI map",marketCap.status==="available"?"Loaded":"Unavailable",marketCap.asOf||"Classification source")
+ ].join("");
+ if(marketCap.status!=="available"){
+  document.getElementById("suggestionNotice").textContent="Suggestions withheld: the official AMFI market-cap classification could not be loaded. Athena will not include Large-cap or unclassified stocks as a workaround.";
+ }else{
+  document.getElementById("suggestionNotice").textContent="Latest verified end-of-day screen. AMFI classification as of "+marketCap.asOf+". Large-cap and unclassified securities are excluded. These are research candidates, not calibrated probabilities or buy/sell instructions.";
+ }
+ if(!rows.length){
+  document.getElementById("suggestionList").innerHTML='<div class="fine">No Small-/Mid-cap securities currently meet the evidence rules. No candidates will be forced into the list.</div>';
+ }else{
+  document.getElementById("suggestionList").innerHTML=rows.map(function(r,i){
+   var signals=(r.signalTypes||[]).map(h).join(" · ");
+   var reasons=(r.rationale||[]).map(h).join(" ");
+   var risks=(r.riskFlags||[]);
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
+    '<div class="suggestion-meta"><span class="suggestion-chip">'+signals+'</span><span class="suggestion-chip">1D '+pc(r.ret1)+'</span><span class="suggestion-chip">5D '+pc(r.ret5)+'</span><span class="suggestion-chip">Rel vol '+(r.relVol===null?"—":f(r.relVol)+"×")+'</span></div>'+
+    '<p>'+reasons+'</p><div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
+    '<div class="stat"><span>Liquidity</span><strong class="warn">'+h(r.liquidity)+'</strong></div>'+
+    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div></article>';
+  }).join("");
+ }
+ document.getElementById("suggestionMethod").textContent="Method: latest-session positive momentum and/or close above the previous 20-session high, relative volume ≥1.5×, prior 20-session median turnover ≥₹0.25 crore, and Radar score ≥60 for momentum candidates. The 0–100 score is a heuristic, not a probability or expected return. No intraday feed is used in these suggestions.";
+}
+renderSuggestions();
 function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
 document.getElementById("kpis").innerHTML=[
 card("Securities scanned",f(S.latestSymbols,0),"All series · equity Radar "+f(S.latestEquitySymbols,0)),
