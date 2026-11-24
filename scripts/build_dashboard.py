@@ -94,7 +94,7 @@ def load_assistant_suggestions(market_cap_map):
         if not isinstance(raw, dict) or not isinstance(raw.get("candidates", []), list):
             raise ValueError("Invalid assistant forecast schema")
         forecast_date = str(raw.get("forecastDate") or "")
-        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", forecast_date):
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", forecast_date):
             raise ValueError("Missing or invalid forecastDate")
         valid = []
         excluded = 0
