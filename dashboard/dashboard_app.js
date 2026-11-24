@@ -74,6 +74,40 @@ document.getElementById("refreshLive").addEventListener("click",refreshLive);
 refreshLive();
 window.setInterval(refreshLive,LIVE_REFRESH_MS);
 
+
+function renderAssistantSuggestions(){
+ var data=D.assistantSuggestions||{status:"not_available",candidates:[]};
+ var rows=Array.isArray(data.candidates)?data.candidates:[];
+ var status=data.status||"not_available";
+ var statusLabel=status==="available"?"Published":status==="empty"?"No qualifying picks":status==="invalid"?"Invalid forecast":"Awaiting 08:00 forecast";
+ document.getElementById("assistantSuggestionStatus").textContent=statusLabel;
+ document.getElementById("assistantSuggestionSummary").textContent=
+  (data.forecastDate?"Forecast date "+data.forecastDate+". ":"")+
+  (data.batchId?"Batch "+data.batchId+". ":"")+
+  (data.dataCutoff?"Information cutoff "+data.dataCutoff+". ":"")+
+  (data.message||"No assistant forecast has been published.");
+ if(!rows.length){
+  document.getElementById("assistantSuggestionList").innerHTML='<div class="fine">'+(data.noQualifyingCandidates?"The 08:00 forecast found no qualifying Small-/Mid-cap unusual-gainer candidates.":"No validated assistant suggestions are available in the latest dashboard build.")+'</div>';
+  return;
+ }
+ document.getElementById("assistantSuggestionList").innerHTML=rows.map(function(r,i){
+  var probs=[];
+  if(r.probTop10Pct!==null&&r.probTop10Pct!==undefined)probs.push("Top-10 "+pc(r.probTop10Pct));
+  if(r.probTop20Pct!==null&&r.probTop20Pct!==undefined)probs.push("Top-20 "+pc(r.probTop20Pct));
+  var upside=r.predictedReturnPct===null||r.predictedReturnPct===undefined?"Not estimated":pc(r.predictedReturnPct);
+  var close=r.predictedClosePrice===null||r.predictedClosePrice===undefined?"—":"₹"+f(r.predictedClosePrice);
+  var reasons=(Array.isArray(r.rationale)?r.rationale:[String(r.rationale||"")]).filter(Boolean).map(h).join(" ");
+  var risks=(Array.isArray(r.riskFlags)?r.riskFlags:[String(r.riskFlags||"")]).filter(Boolean);
+  return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">ASSISTANT RANK '+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"NSE")+'</span></h3></div><span class="score">'+(r.radarScore!==null&&r.radarScore!==undefined?f(r.radarScore,0):"—")+'</span></div>'+
+   '<div class="suggestion-meta"><span class="suggestion-chip">Forecast upside '+upside+'</span><span class="suggestion-chip">Forecast close '+close+'</span>'+(probs.length?'<span class="suggestion-chip">'+probs.map(h).join(" · ")+'</span>':'<span class="suggestion-chip">Top-gainer probability not calibrated</span>')+'</div>'+
+   '<p>'+reasons+'</p>'+(r.catalyst?'<p><strong>Catalyst:</strong> '+h(r.catalyst)+'</p>':'')+
+   '<div class="stat"><span>Tradeability</span><strong>'+h(r.tradeabilityStatus||r.tradeability||"Research only / review")+'</strong></div>'+
+   (r.entryConditions?'<div class="stat"><span>Entry condition</span><strong>'+h(r.entryConditions)+'</strong></div>':'')+
+   (r.invalidation?'<div class="stat"><span>Invalidation</span><strong>'+h(r.invalidation)+'</strong></div>':'')+
+   '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional risk flags supplied; market risk remains.")+'</div></article>';
+ }).join("");
+}
+renderAssistantSuggestions();
 function renderSuggestions(){
  var rows=Array.isArray(D.suggestions)?D.suggestions:[];
  var marketCap=D.marketCap||D.analysis.marketCap||{};
