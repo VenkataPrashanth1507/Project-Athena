@@ -37,7 +37,7 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertGreater(len(self.payload["radar"]), 1000)
 
     def test_dashboard_sections_and_filters_exist(self):
-        for section in ("overview", "analysis", "radar", "activity", "backtest", "quality"):
+        for section in ("overview", "live", "suggestions", "analysis", "radar", "activity", "backtest", "quality"):
             self.assertIn(f'id="{section}"', self.html)
         for control in (
             'id="search"', 'id="rs"', 'id="liq"', 'id="discovery"',
@@ -45,7 +45,8 @@ class DashboardArtifactTests(unittest.TestCase):
             'id="sortOrder"', 'id="pageSize"', 'id="resetFilters"',
             'id="csvExport"', 'id="jsonExport"', 'id="radarCount"',
             'id="pager"', 'id="assetbars"', 'id="unknownbars"',
-            'id="analysisRegime"', 'id="analysisKpis"', 'id="analysisMomentum"', 'id="analysisBreakouts"'
+            'id="analysisRegime"', 'id="analysisKpis"', 'id="analysisMomentum"', 'id="analysisBreakouts"',
+            'id="liveState"', 'id="liveTable"', 'id="refreshLive"', 'id="suggestionList"', 'id="suggestionNotice"'
         ):
             self.assertIn(control, self.html)
         self.assertIn("Insufficient history", self.html)
@@ -78,6 +79,15 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertGreaterEqual(row["relVol"], 1.5)
             self.assertGreaterEqual(row["medianTurnover"], 0.25)
 
+
+    def test_suggestions_are_amfi_gated_and_exclude_large_caps(self):
+        market_cap = self.payload["marketCap"]
+        self.assertIn(market_cap["status"], {"available", "unavailable"})
+        for row in self.payload["suggestions"]:
+            self.assertIn(row["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertTrue(row["signalTypes"])
+            self.assertTrue(row["rationale"])
+
     def test_radar_scores_are_bounded(self):
         scores = [r["score"] for r in self.payload["radar"] if r["score"] is not None]
         self.assertTrue(scores)
@@ -87,7 +97,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_json_is_a_real_data_export_not_application_source(self):
         self.assertEqual(set(self.payload.keys()), {
             "summary", "daily", "radar", "gainers", "volume",
-            "turnoverLeaders", "backtest", "liquidity", "method", "analysis"
+            "turnoverLeaders", "backtest", "liquidity", "method", "analysis", "suggestions", "marketCap"
         })
         self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
@@ -106,7 +116,8 @@ class DashboardArtifactTests(unittest.TestCase):
         for feature in (
             "discovery", "sortBy", "sortOrder", "pageSize",
             "prevPage", "nextPage", "athenaFilteredRadar",
-            "athena_radar_", "filtered.json"
+            "athena_radar_", "filtered.json", "/api/live/snapshot",
+            "setInterval(refreshLive", "renderSuggestions"
         ):
             self.assertIn(feature, self.app_js)
 
