@@ -1,6 +1,6 @@
 # Athena live-dashboard data contract
 
-The dashboard polls a server-side endpoint at `/api/live/snapshot` every 15 seconds.
+The hosted dashboard polls its same-origin server endpoint at `/api/live/snapshot` every 60 seconds. The backend calls NSE's official CM Market MCP `nse_get_market_movers` tool. The feed is delayed (NSE describes it as approximately 1–3 minutes) and the mover cache can refresh less frequently; it is not tick-by-tick data.
 
 Expected JSON shape:
 
@@ -69,3 +69,13 @@ The daily 08:00 ChatGPT automation may publish `data/suggestions/current.json`. 
 ```
 
 The builder checks every candidate against AMFI's current classification. It excludes Large-cap, unclassified, or mismatched names. Null probabilities remain null; no probability is inferred from a heuristic score.
+
+
+## Current NSE implementation
+
+- Source endpoint: `https://mcp.nseindia.in/cmmkt/mcp` using the documented streamable HTTP MCP transport.
+- Tool: `nse_get_market_movers`, up to 50 gainers and 50 losers per request.
+- The backend filters each row against `dashboard/market_cap_universe.json`, generated from the latest AMFI categorisation workbook. Only AMFI Small Cap and Mid Cap are retained, and SME platform series are excluded.
+- The browser never contacts the NSE MCP endpoint directly. The server holds a short-lived in-memory cache and exposes the normalized snapshot through `/api/live/snapshot`.
+- No live quote is written to the repository, persistent database or training corpus. The NSE MCP terms do not grant commercial use or model-training/fine-tuning rights. Use it only for the private owner's personal informational view.
+- The Render service requires `ATHENA_DASHBOARD_PASSWORD`. Static dashboard files and the snapshot API use HTTP Basic Authentication; `/health` exposes only a minimal service-health response.
