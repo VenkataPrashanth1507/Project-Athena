@@ -64,8 +64,12 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
+      - name: Install live dashboard runtime dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
       - name: Test NSE live-feed normalizer
-        run: node --test server/normalizers.test.js
+        run: npm test
+      - name: Check live server syntax
+        run: node --check server/index.js
       - name: Test NSE collector
         run: python -m unittest discover -s tests -p "test_collector.py" -v
       - name: Test market-session feature calculations
