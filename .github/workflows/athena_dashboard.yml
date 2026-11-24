@@ -101,6 +101,7 @@ jobs:
             dashboard/index.html
             dashboard/dashboard_app.js
             dashboard/dashboard_data.json
+            dashboard/market_cap_universe.json
           if-no-files-found: error
           retention-days: 90
           compression-level: 6
