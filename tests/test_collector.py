@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import validate_full_bhavcopy
+from nse_historical_collector import clear_date_flags, collection_exit_code, validate_full_bhavcopy
 
 
 HEADER = (
@@ -46,6 +46,25 @@ class BhavcopyValidationTests(unittest.TestCase):
         malformed = "ABC,EQ,23-Nov-2026\n"
         with self.assertRaisesRegex(ValueError, "column_count_mismatch"):
             validate_full_bhavcopy((HEADER + malformed).encode(), date(2026, 11, 23))
+
+
+
+class CollectionRecoveryTests(unittest.TestCase):
+    def test_successful_recovery_clears_all_stale_date_flags(self):
+        manifest = {
+            "failed_dates": {"2026-11-24": {"error": "temporary"}},
+            "unavailable_dates": {"2026-11-24": {"http_status": 404}},
+            "recovery_events": {"2026-11-24": {"reason": "missing"}},
+        }
+        clear_date_flags(manifest, "2026-11-24")
+        self.assertEqual(manifest["failed_dates"], {})
+        self.assertEqual(manifest["unavailable_dates"], {})
+        self.assertEqual(manifest["recovery_events"], {})
+
+    def test_incremental_runs_can_persist_verified_progress(self):
+        self.assertEqual(collection_exit_code(420, 500, incremental=True), 0)
+        self.assertEqual(collection_exit_code(500, 500, incremental=False), 0)
+        self.assertEqual(collection_exit_code(420, 500, incremental=False), 3)
 
 
 if __name__ == "__main__":

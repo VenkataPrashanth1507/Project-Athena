@@ -37,17 +37,46 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertGreater(len(self.payload["radar"]), 1000)
 
     def test_dashboard_sections_and_filters_exist(self):
-        for section in ("overview", "radar", "activity", "backtest", "quality"):
+        for section in ("overview", "analysis", "radar", "activity", "backtest", "quality"):
             self.assertIn(f'id="{section}"', self.html)
         for control in (
             'id="search"', 'id="rs"', 'id="liq"', 'id="discovery"',
             'id="minscore"', 'id="minvol"', 'id="rset"', 'id="sortBy"',
             'id="sortOrder"', 'id="pageSize"', 'id="resetFilters"',
             'id="csvExport"', 'id="jsonExport"', 'id="radarCount"',
-            'id="pager"', 'id="assetbars"', 'id="unknownbars"'
+            'id="pager"', 'id="assetbars"', 'id="unknownbars"',
+            'id="analysisRegime"', 'id="analysisKpis"', 'id="analysisMomentum"', 'id="analysisBreakouts"'
         ):
             self.assertIn(control, self.html)
         self.assertIn("Insufficient history", self.html)
+
+
+    def test_market_analysis_is_grounded_and_watchlists_follow_the_rules(self):
+        analysis = self.payload["analysis"]
+        self.assertEqual(analysis["asOf"], self.payload["summary"]["latest"])
+        self.assertIn(analysis["regime"], {
+            "Insufficient breadth history", "Broad positive participation",
+            "Broad negative participation", "Positive but selective",
+            "Weak participation", "Mixed participation"
+        })
+        self.assertTrue(analysis["observations"])
+        for key in ("advancingPct", "positive5dPct", "positive20dPct"):
+            value = analysis["breadth"][key]
+            if value is not None:
+                self.assertGreaterEqual(value, 0)
+                self.assertLessEqual(value, 100)
+        self.assertLessEqual(len(analysis["momentumWatch"]), 15)
+        self.assertLessEqual(len(analysis["breakoutWatch"]), 15)
+        for row in analysis["momentumWatch"]:
+            self.assertGreater(row["ret1"], 0)
+            self.assertGreater(row["ret5"], 0)
+            self.assertGreaterEqual(row["relVol"], 1.5)
+            self.assertGreaterEqual(row["score"], 60)
+            self.assertGreaterEqual(row["medianTurnover"], 0.25)
+        for row in analysis["breakoutWatch"]:
+            self.assertTrue(row["breakout"])
+            self.assertGreaterEqual(row["relVol"], 1.5)
+            self.assertGreaterEqual(row["medianTurnover"], 0.25)
 
     def test_radar_scores_are_bounded(self):
         scores = [r["score"] for r in self.payload["radar"] if r["score"] is not None]
@@ -58,7 +87,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_json_is_a_real_data_export_not_application_source(self):
         self.assertEqual(set(self.payload.keys()), {
             "summary", "daily", "radar", "gainers", "volume",
-            "turnoverLeaders", "backtest", "liquidity", "method"
+            "turnoverLeaders", "backtest", "liquidity", "method", "analysis"
         })
         self.assertEqual(len(self.payload["daily"]), 500)
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)

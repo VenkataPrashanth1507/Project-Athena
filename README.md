@@ -1,41 +1,55 @@
-# Project Athena — NSE Historical Data Pipeline
+# Project Athena — NSE Historical Research Dashboard
 
-Cloud-hosted historical-data collection and research dashboard for NSE cash-market securities.
+A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
 
 ## Data scope
 
-- Target: 500 verified NSE trading sessions.
+- Target baseline: 500 verified NSE trading sessions.
 - Primary source: official NSE archive endpoints.
 - Retain raw archive responses losslessly with SHA-256 checksums.
 - Normalized Parquet partitions and dashboard exports are derived from validated source files.
 
-## Data sources
+## Automated pipeline
 
-- Full Bhavcopy: `sec_bhavdata_full_DDMMYYYY.csv`
-- SME Bhavcopy: `smeDDMMYYYY.csv`
-- UDiFF CM Bhavcopy: `BhavCopy_NSE_CM_0_0_0_YYYYMMDD_F_0000.csv.zip`
+There is one primary GitHub Actions workflow: **Athena Historical Research Pipeline**.
 
-Official report catalogue: https://www.nseindia.com/all-reports
+- Runs on weekdays at 19:53 Asia/Kolkata, after the cash-market session and away from the top of the hour.
+- Manual runs support incremental refresh or a 1–1,000-session bootstrap.
+- Collector and feature-engineering tests run before collection.
+- NSE availability is checked before fetching. A failed NSE refresh does not destroy the last verified dataset: the dashboard is still rebuilt from committed data, while the run is marked failed so the refresh problem remains visible.
+- Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
+- A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
 
-## Automated flow
+## Dashboard analysis
 
-1. **NSE coverage workflow** — validates the collector, checks the official archive, collects incremental sessions on weekdays (or runs a requested bootstrap), and commits data only when collection succeeds.
-2. **Dashboard workflow** — runs after a successful collector workflow, or when dashboard source/tests change, or when manually dispatched. It computes metrics in Python, validates the research features, builds the application, tests the JSON and JavaScript, and uploads the three-file dashboard bundle.
-3. **Dashboard output** — `dashboard/index.html` is the page shell, `dashboard/dashboard_app.js` is the interactive application, and `dashboard/dashboard_data.json` is the data export.
+The **Market Analysis** panel adds a deterministic research brief from the latest verified NSE session:
 
-The workflows use separate responsibilities but share one concurrency lock while committing to `main`. Data commits made with `GITHUB_TOKEN` do not trigger a normal `push` workflow, so the dashboard uses the collector's successful `workflow_run` completion as its hand-off. Failed or partial collector runs do not commit data.
+- Daily advancers/decliners and 5-/20-session participation.
+- Relative-volume expansion against each security's own preceding 20-session median.
+- Closing breakouts above the prior 20-session high.
+- Thin-liquidity exposure and daily return dispersion.
+- Momentum and volume-confirmed breakout watchlists with an explicit turnover floor.
+- 60- and 120-session returns in each security's detail view.
 
-## Open the dashboard
+The Exceptional Radar remains a discovery heuristic, not a calibrated probability or trading recommendation. Watchlists are screens for further review, not buy/sell signals. Sector rotation is intentionally omitted because the current source data has no dependable industry classification.
 
-For the latest build, open the successful **Athena Historical Research Dashboard** run under Actions and download the artifact named `athena-market-radar-dashboard-<run number>`. Extract the ZIP and open `index.html`; keep the HTML, JavaScript and JSON files in the same folder.
+## Dashboard files
 
-The repository is private and GitHub Pages is not enabled, so the Actions artifact is the current private dashboard delivery link. No public site is created.
+- dashboard/index.html — page shell and embedded, snapshot-specific payload.
+- dashboard/dashboard_app.js — interactive browser application.
+- dashboard/dashboard_data.json — readable data and analysis export.
 
-## Integrity and research limitations
+Open the latest pipeline run under Actions and download athena-market-radar-dashboard-<run number>. Extract the ZIP and open index.html, keeping all three files in the same directory.
+
+The repository is private and GitHub Pages is not enabled, so the Actions artifact is the private delivery link; this is not a public hosted site.
+
+## Data integrity and limitations
 
 - Reject weekends, holidays, HTML challenges, schema mismatches, date mismatches and duplicate security/series rows as verified sessions.
-- Keep all source series in the historical store; stock Radar membership is separately restricted to classified equity instruments.
-- Radar scores are discovery heuristics, not calibrated probabilities or investment recommendations.
-- Historical prices are not corporate-action adjusted. Daily OHLCV does not establish spreads, market impact or execution feasibility.
+- Recovered dates have stale failure markers cleared from the manifest.
+- Incremental collection commits verified progress without pretending the full baseline is complete; bootstrap still requires its selected target.
+- Keep all source series in the historical store; Radar membership is restricted to classified equity instruments.
+- Price returns use unadjusted close prices. Corporate actions can distort multi-session comparisons and need an adjustment layer.
+- Daily OHLCV does not establish bid-ask spread, market impact or execution feasibility.
 - The separate SME archive feed is not yet complete.
-- Store no access cookies, session tokens or credentials in the repository.
+- No access cookies, session tokens or credentials are stored in the repository.

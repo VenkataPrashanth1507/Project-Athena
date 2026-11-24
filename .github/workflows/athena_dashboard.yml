@@ -1,4 +1,4 @@
-name: Athena Historical Research Dashboard
+name: Athena Historical Research Pipeline
 
 on:
   push:
@@ -6,59 +6,93 @@ on:
     paths:
       - "scripts/build_dashboard.py"
       - "scripts/dashboard_metrics.py"
+      - "scripts/nse_historical_collector.py"
       - "tests/test_dashboard_*.py"
+      - "tests/test_collector.py"
       - "requirements.txt"
       - ".github/workflows/athena_dashboard.yml"
-  workflow_run:
-    workflows: ["Athena NSE Historical Coverage"]
-    types: [completed]
-    branches: [main]
+  schedule:
+    # 19:53 Asia/Kolkata; not at the top of the hour.
+    - cron: "23 14 * * 1-5"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Collection mode"
+        type: choice
+        required: true
+        default: incremental
+        options:
+          - incremental
+          - bootstrap
+      sessions:
+        description: "Target verified sessions for bootstrap"
+        type: string
+        required: true
+        default: "500"
 
 permissions:
   contents: write
 
-# The collector and dashboard both update main; serialize those writes.
 concurrency:
-  group: athena-main-write
+  group: athena-main-pipeline
   cancel-in-progress: false
 
 jobs:
-  build:
-    # GITHUB_TOKEN pushes do not start another workflow. Use workflow_run to
-    # rebuild after a successful data collection, rather than watching data/ pushes.
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       (github.event.workflow_run.event == 'schedule' ||
-        github.event.workflow_run.event == 'workflow_dispatch'))
+  pipeline:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 360
     steps:
       - name: Check out latest main
         uses: actions/checkout@v7
         with:
           ref: main
           persist-credentials: true
-
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
-
       - name: Install analytical dependencies
         run: python -m pip install -r requirements.txt
-
+      - name: Test NSE collector
+        run: python -m unittest discover -s tests -p "test_collector.py" -v
       - name: Test market-session feature calculations
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
-
-      - name: Build dashboard from verified NSE history
+      - name: Check official NSE archive connectivity
+        id: nse_smoke
+        if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.modified, 'scripts/nse_historical_collector.py')) }}
+        continue-on-error: true
+        run: python scripts/nse_historical_collector.py smoke
+      - name: Collect and validate NSE sessions
+        id: collect
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.modified, 'scripts/nse_historical_collector.py'))) && steps.nse_smoke.outcome == 'success' }}
+        continue-on-error: true
+        shell: bash
+        env:
+          COLLECTION_MODE: ${{ inputs.mode || 'incremental' }}
+          BOOTSTRAP_SESSIONS: ${{ inputs.sessions || '500' }}
+        run: |
+          set -euo pipefail
+          if [ "$COLLECTION_MODE" = "bootstrap" ]; then
+            case "$BOOTSTRAP_SESSIONS" in
+              ''|*[!0-9]*) echo "Invalid session count"; exit 2 ;;
+            esac
+            if [ "$BOOTSTRAP_SESSIONS" -lt 1 ] || [ "$BOOTSTRAP_SESSIONS" -gt 1000 ]; then
+              echo "Session count must be between 1 and 1000"; exit 2
+            fi
+            python scripts/nse_historical_collector.py collect --sessions "$BOOTSTRAP_SESSIONS" --max-calendar-days 2200
+          else
+            END_DATE="$(TZ=Asia/Kolkata date +%F)"
+            START_DATE="$(TZ=Asia/Kolkata date -d '10 days ago' +%F)"
+            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 1 --incremental --max-calendar-days 14
+          fi
+      - name: Discard incomplete data after an unsuccessful NSE refresh
+        if: ${{ steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure' }}
+        run: git restore --source=HEAD -- data/
+      - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
-
-      - name: Validate dashboard artifacts and application JavaScript
+      - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
-
       - name: Upload dashboard bundle
         uses: actions/upload-artifact@v7
         with:
@@ -70,19 +104,19 @@ jobs:
           if-no-files-found: error
           retention-days: 90
           compression-level: 6
-
-      - name: Persist generated dashboard
+      - name: Persist verified data and generated dashboard
+        if: success() && hashFiles('data/manifest.json') != ''
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dashboard/
+          git add data/ dashboard/
           if git diff --cached --quiet; then
-            echo "Dashboard output is already current."
+            echo "No verified data or dashboard changes to commit."
             exit 0
           fi
-          git commit -m "Build Athena historical research dashboard [skip ci]"
+          git commit -m "Refresh Athena market research dashboard [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
             if ! git rebase origin/main; then
@@ -91,7 +125,7 @@ jobs:
               exit 1
             fi
             if git push origin HEAD:main; then
-              echo "Dashboard committed successfully."
+              echo "Verified data and dashboard persisted."
               exit 0
             fi
             echo "Push race on attempt $attempt; retrying."
@@ -99,27 +133,29 @@ jobs:
           done
           echo "Could not persist dashboard after three safe retries."
           exit 1
-
-      - name: Publish dashboard summary
+      - name: Publish dashboard and data-health summary
         if: always()
         shell: bash
         run: |
-          if [ -f dashboard/dashboard_data.json ]; then
-            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           from pathlib import Path
-
-          payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
-          d = payload["summary"]
           print("## Athena Research Dashboard")
-          print(f"- Verified sessions: **{d['sessions']} / {d['target']}**")
-          print(f"- Data period: **{d['first']} to {d['latest']}**")
-          print(f"- Normalized records: **{d['rows']:,}**")
-          print(f"- Latest Radar universe: **{d['radarUniverseRows']:,}**")
-          print(f"- Dashboard HTML: **{Path('dashboard/index.html').stat().st_size:,} bytes**")
-          print(f"- Application JavaScript: **{Path('dashboard/dashboard_app.js').stat().st_size:,} bytes**")
-          print(f"- Data JSON: **{Path('dashboard/dashboard_data.json').stat().st_size:,} bytes**")
-          print()
-          print(f"[Download dashboard bundle](https://github.com/{__import__('os').environ['GITHUB_REPOSITORY']}/actions/runs/{__import__('os').environ['GITHUB_RUN_ID']})")
-          PY
-          fi
+          payload_path = Path("dashboard/dashboard_data.json")
+          if payload_path.exists():
+              payload = json.loads(payload_path.read_text(encoding="utf-8"))
+              s = payload["summary"]
+              a = payload["analysis"]
+              print(f"- Verified sessions: **{s['sessions']} / {s['target']}**")
+              print(f"- Data period: **{s['first']} to {s['latest']}**")
+              print(f"- Normalized records: **{s['rows']:,}**")
+              print(f"- Latest Radar universe: **{s['radarUniverseRows']:,}**")
+              print(f"- Market reading: **{a['regime']}**")
+              print(f"- Breadth: **{a['breadth']['advancers']:,} advancers / {a['breadth']['decliners']:,} decliners**")
+              print(f"- Momentum watchlist: **{len(a['momentumWatch'])}**")
+              print(f"- Breakout watchlist: **{len(a['breakoutWatch'])}**")
+      - name: Mark the run failed if NSE refresh did not complete
+        if: ${{ always() && (steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure') }}
+        run: |
+          echo "The verified dashboard was rebuilt, but the NSE refresh failed. See the NSE steps above." >&2
+          exit 1

@@ -288,6 +288,20 @@ def smoke_test(end_date: date) -> int:
     return 2
 
 
+
+def clear_date_flags(manifest: dict[str, Any], session_date: str) -> None:
+    """Remove stale failure markers once a date has been successfully collected."""
+    for field in ("failed_dates", "unavailable_dates", "recovery_events"):
+        bucket = manifest.get(field)
+        if isinstance(bucket, dict):
+            bucket.pop(session_date, None)
+
+
+def collection_exit_code(session_count: int, target_sessions: int, incremental: bool = False) -> int:
+    """Incremental runs persist verified progress; bootstrap requires its full target."""
+    return 0 if incremental or session_count >= target_sessions else 3
+
+
 def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_date: date | None, incremental: bool = False) -> int:
     manifest = load_manifest()
     sessions: dict[str, Any] = manifest.setdefault("sessions", {})
@@ -377,7 +391,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             except Exception as sme_exc:
                 record["sme_error"] = str(sme_exc)
             sessions[d.isoformat()] = record
-            manifest.get("recovery_events", {}).pop(d.isoformat(), None)
+            clear_date_flags(manifest, d.isoformat())
             frames.append(df)
             newly_added += 1
             print(f"OK {d} rows={row_count} symbols={symbols} sessions={len(sessions)}/{target_sessions}")
@@ -414,7 +428,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
         "target_sessions": int(manifest.get("target_sessions", 500)),
         "coverage_complete": len(sessions) >= int(manifest.get("target_sessions", 500)),
     }, indent=2))
-    return 0 if len(sessions) >= int(manifest.get("target_sessions", target_sessions)) else 3
+    return collection_exit_code(len(sessions), int(manifest.get("target_sessions", target_sessions)), incremental)
 
 
 def main() -> int:
