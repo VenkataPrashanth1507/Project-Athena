@@ -11,6 +11,11 @@ on:
       - "tests/test_collector.py"
       - "requirements.txt"
       - "data/suggestions/**"
+      - "server/**"
+      - "package.json"
+      - "render.yaml"
+      - "README.md"
+      - "docs/live-dashboard-data-contract.md"
       - ".github/workflows/athena_dashboard.yml"
   schedule:
     # 19:53 Asia/Kolkata; not at the top of the hour.
