@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: project-athena-dashboard
+    runtime: node
+    plan: free
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ATHENA_DASHBOARD_PASSWORD
+        sync: false

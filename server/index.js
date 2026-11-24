@@ -1,0 +1,264 @@
+import http from "node:http";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { timingSafeEqual } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { mapMover } from "./normalizers.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const DASHBOARD_DIR = path.join(ROOT, "dashboard");
+const PORT = Number(process.env.PORT || 3000);
+const NSE_MCP_URL = "https://mcp.nseindia.in/cmmkt/mcp";
+const CACHE_TTL_MS = 60_000;
+const MAX_QUOTE_ROWS = 100;
+
+let nseClientPromise = null;
+let snapshotCache = null;
+let snapshotCacheAt = 0;
+let inFlight = null;
+let universePromise = null;
+
+function safeEqual(a, b) {
+  const left = Buffer.from(String(a));
+  const right = Buffer.from(String(b));
+  return left.length === right.length && timingSafeEqual(left, right);
+}
+
+function authorized(req) {
+  const password = process.env.ATHENA_DASHBOARD_PASSWORD;
+  if (!password) return { ok: false, setupRequired: true };
+
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Basic ")) return { ok: false, setupRequired: false };
+
+  try {
+    const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+    const separator = decoded.indexOf(":");
+    if (separator < 0) return { ok: false, setupRequired: false };
+    return { ok: safeEqual(decoded.slice(separator + 1), password), setupRequired: false };
+  } catch {
+    return { ok: false, setupRequired: false };
+  }
+}
+
+function send(res, status, body, headers = {}) {
+  res.writeHead(status, {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    ...headers,
+  });
+  res.end(body);
+}
+
+function json(res, status, value) {
+  send(res, status, JSON.stringify(value), { "Content-Type": "application/json; charset=utf-8" });
+}
+
+async function loadUniverse() {
+  if (!universePromise) {
+    universePromise = fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8")
+      .then((raw) => {
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("AMFI universe map has an invalid shape");
+        }
+        return parsed;
+      })
+      .catch((error) => {
+        universePromise = null;
+        throw error;
+      });
+  }
+  return universePromise;
+}
+
+async function getNseClient() {
+  if (!nseClientPromise) {
+    nseClientPromise = (async () => {
+      const client = new Client(
+        { name: "project-athena-live-dashboard", version: "1.0.0" },
+        { capabilities: {} },
+      );
+      const transport = new StreamableHTTPClientTransport(new URL(NSE_MCP_URL));
+      await client.connect(transport);
+      return client;
+    })().catch((error) => {
+      nseClientPromise = null;
+      throw error;
+    });
+  }
+  return nseClientPromise;
+}
+
+function parseToolResult(result) {
+  if (result?.isError) throw new Error("NSE MCP returned a tool error");
+
+  if (result?.structuredContent && typeof result.structuredContent === "object") {
+    if (result.structuredContent.error) throw new Error(String(result.structuredContent.error));
+    return result.structuredContent;
+  }
+
+  const textBlocks = (result?.content || [])
+    .filter((item) => item?.type === "text")
+    .map((item) => item.text);
+  if (!textBlocks.length) throw new Error("NSE MCP response contained no text payload");
+
+  let data;
+  try {
+    data = JSON.parse(textBlocks.join("\n"));
+  } catch {
+    throw new Error("NSE MCP returned an unexpected response format");
+  }
+  if (data?.error) throw new Error(String(data.error));
+  return data;
+}
+
+async function fetchLiveSnapshot() {
+  const universe = await loadUniverse();
+  if (!Object.keys(universe).length) {
+    throw new Error("Official AMFI market-cap map is empty; refusing to show unclassified quotes");
+  }
+
+  const client = await getNseClient();
+  let result;
+  try {
+    result = await client.callTool({
+      name: "nse_get_market_movers",
+      arguments: { indexName: "", limit: 50 },
+    });
+  } catch (error) {
+    nseClientPromise = null;
+    throw error;
+  }
+  const response = parseToolResult(result);
+  const data = response.data && typeof response.data === "object" ? response.data : response;
+  const gainers = Array.isArray(data.gainers) ? data.gainers : [];
+  const losers = Array.isArray(data.losers) ? data.losers : [];
+
+  if (!gainers.length && !losers.length) {
+    throw new Error("NSE did not return mover rows");
+  }
+
+  const asOf = data.gainersUpdatedAt || data.losersUpdatedAt || data.updatedAt || null;
+  const mapped = [
+    ...gainers.map((row) => mapMover(row, universe, "gainer", asOf)),
+    ...losers.map((row) => mapMover(row, universe, "loser", asOf)),
+  ].filter(Boolean);
+
+  const unique = new Map();
+  for (const quote of mapped) unique.set(quote.symbol, quote);
+  const quotes = [...unique.values()]
+    .sort((a, b) => b.changePct - a.changePct)
+    .slice(0, MAX_QUOTE_ROWS);
+
+  return {
+    status: "connected",
+    connected: true,
+    source: "NSE CM Market MCP",
+    feedMode: "delayed",
+    delayNote: "NSE describes this feed as approximately 1–3 minutes behind real time. The request returns up to 50 gainers and 50 losers before Athena applies its AMFI Small-/Mid-cap filter; the upstream cache may refresh less frequently.",
+    asOf: asOf || new Date().toISOString(),
+    receivedAt: new Date().toISOString(),
+    upstreamTimestampAvailable: Boolean(asOf),
+    universe: "AMFI Small Cap + Mid Cap; SME platform excluded",
+    cacheTtlSeconds: CACHE_TTL_MS / 1000,
+    quotes,
+  };
+}
+
+async function getSnapshot() {
+  const now = Date.now();
+  if (snapshotCache && now - snapshotCacheAt < CACHE_TTL_MS) {
+    return { ...snapshotCache, cached: true };
+  }
+  if (inFlight) return inFlight;
+
+  inFlight = fetchLiveSnapshot()
+    .then((data) => {
+      snapshotCache = data;
+      snapshotCacheAt = Date.now();
+      return { ...data, cached: false };
+    })
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
+}
+
+async function serveStatic(res, pathname) {
+  const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
+  if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
+    send(res, 400, "Bad path");
+    return;
+  }
+
+  const filePath = path.resolve(DASHBOARD_DIR, relative);
+  if (!filePath.startsWith(DASHBOARD_DIR + path.sep)) {
+    send(res, 403, "Forbidden");
+    return;
+  }
+
+  try {
+    const body = await fs.readFile(filePath);
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = ext === ".html" ? "text/html; charset=utf-8" :
+      ext === ".js" ? "text/javascript; charset=utf-8" :
+      ext === ".json" ? "application/json; charset=utf-8" :
+      ext === ".css" ? "text/css; charset=utf-8" : "application/octet-stream";
+    send(res, 200, body, { "Content-Type": contentType });
+  } catch {
+    send(res, 404, "Not found");
+  }
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url || "/", "http://localhost");
+
+  if (url.pathname === "/health") {
+    json(res, 200, { ok: true, service: "project-athena-dashboard" });
+    return;
+  }
+
+  const auth = authorized(req);
+  if (auth.setupRequired) {
+    send(res, 503, "Set ATHENA_DASHBOARD_PASSWORD in the hosting service environment before using Athena.");
+    return;
+  }
+  if (!auth.ok) {
+    send(res, 401, "Authentication required", {
+      "WWW-Authenticate": 'Basic realm="Project Athena", charset="UTF-8"',
+    });
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/live/snapshot") {
+    try {
+      json(res, 200, await getSnapshot());
+    } catch (error) {
+      json(res, 503, {
+        status: "disconnected",
+        connected: false,
+        source: "NSE CM Market MCP",
+        feedMode: "delayed",
+        error: error instanceof Error ? error.message : "NSE feed unavailable",
+        asOf: null,
+        quotes: [],
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && (url.pathname === "/" || !url.pathname.startsWith("/api/"))) {
+    await serveStatic(res, url.pathname);
+    return;
+  }
+
+  json(res, 404, { error: "Not found" });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log("Project Athena dashboard listening on port " + PORT);
+});

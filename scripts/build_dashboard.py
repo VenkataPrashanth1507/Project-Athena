@@ -483,6 +483,10 @@ def main():
     compact=compact.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     (OUT/"dashboard_data.json").write_text(pretty,encoding="utf-8")
     (OUT/"dashboard_app.js").write_text(APP_JS.rstrip()+"\n",encoding="utf-8")
+    (OUT/"market_cap_universe.json").write_text(
+        json.dumps(market_cap_map, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
+        encoding="utf-8",
+    )
     html=HTML.replace("__DATA__",compact)
     (OUT/"index.html").write_text(html,encoding="utf-8")
     print(json.dumps({"status":"built","sessions":summary["sessions"],"dateRange":[summary["first"],summary["latest"]],
@@ -543,7 +547,7 @@ HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name
 <div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
 <div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
 <div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
-<div class="card"><div class="label">Refresh cycle</div><div class="value">15 sec</div><div class="hint">Only while endpoint is connected</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">60 sec</div><div class="hint">NSE delayed snapshot polling</div></div>
 </div>
 <div class="notice" id="liveNotice">Live prices are not connected yet. The dashboard is ready to poll <code>/api/live/snapshot</code>, but a licensed market-data provider and a persistent server are required. Historical data is not substituted for live prices.</div>
 <div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
@@ -596,7 +600,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=15000;
+var LIVE_REFRESH_MS=60000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
@@ -613,7 +617,7 @@ function renderLive(payload){
  var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
  liveLastSuccess=Date.now();
  liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
- document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". Quotes are for monitoring; they are not order instructions.";
+ document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". "+(payload.delayNote||"").trim()+" Quotes are for monitoring; they are not order instructions.";
  document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
  var best=quotes.length?quotes[0]:null;
  document.getElementById("liveKpis").innerHTML=[
@@ -621,7 +625,7 @@ function renderLive(payload){
   card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
   card("Feed source",h(source),"Provider supplied"),
   card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
-  card("Refresh cycle","15 sec","Dashboard polling interval")
+  card("Refresh cycle","60 sec","NSE delayed snapshot polling")
  ].join("");
  if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
  var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
