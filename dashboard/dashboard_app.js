@@ -11,7 +11,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=15000;
+var LIVE_REFRESH_MS=60000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
@@ -28,7 +28,7 @@ function renderLive(payload){
  var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
  liveLastSuccess=Date.now();
  liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
- document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". Quotes are for monitoring; they are not order instructions.";
+ document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". "+(payload.delayNote||"").trim()+" Quotes are for monitoring; they are not order instructions.";
  document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
  var best=quotes.length?quotes[0]:null;
  document.getElementById("liveKpis").innerHTML=[
@@ -36,7 +36,7 @@ function renderLive(payload){
   card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
   card("Feed source",h(source),"Provider supplied"),
   card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
-  card("Refresh cycle","15 sec","Dashboard polling interval")
+  card("Refresh cycle","60 sec","NSE delayed snapshot polling")
  ].join("");
  if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
  var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
@@ -114,8 +114,8 @@ function renderSuggestions(){
  document.getElementById("suggestionDate").textContent="Research as of "+S.latest;
  document.getElementById("suggestionKpis").innerHTML=[
   card("Eligible candidates",f(rows.length,0),"AMFI Small-/Mid-cap screen"),
-  card("Momentum candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Momentum continuation")>=0}).length,0),"Positive 1D and 5D + volume expansion"),
-  card("Breakout candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Volume-confirmed breakout")>=0}).length,0),"20-session high + volume expansion"),
+  card("Tier 1 exceptional",f(rows.filter(function(r){return r.candidateTier==="Tier 1 · Exceptional"}).length,0),"Higher evidence + stronger turnover"),
+  card("Tier 2 speculative",f(rows.filter(function(r){return r.candidateTier==="Tier 2 · Speculative"}).length,0),"Bounded-risk paper candidates"),
   card("AMFI map",marketCap.status==="available"?"Loaded":"Unavailable",marketCap.asOf||"Classification source")
  ].join("");
  if(marketCap.status!=="available"){
@@ -130,14 +130,16 @@ function renderSuggestions(){
    var signals=(r.signalTypes||[]).map(h).join(" · ");
    var reasons=(r.rationale||[]).map(h).join(" ");
    var risks=(r.riskFlags||[]);
-   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+' · '+h(r.candidateTier||"Radar")+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
     '<div class="suggestion-meta"><span class="suggestion-chip">'+signals+'</span><span class="suggestion-chip">1D '+pc(r.ret1)+'</span><span class="suggestion-chip">5D '+pc(r.ret5)+'</span><span class="suggestion-chip">Rel vol '+(r.relVol===null?"—":f(r.relVol)+"×")+'</span></div>'+
-    '<p>'+reasons+'</p><div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
+    '<p>'+reasons+'</p><div class="stat"><span>Paper-trade status</span><strong>'+h(r.tradeabilityStatus||"Research only")+'</strong></div>'+
+    '<div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
     '<div class="stat"><span>Liquidity</span><strong class="warn">'+h(r.liquidity)+'</strong></div>'+
-    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div></article>';
+    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div>'+
+    '<div class="suggestion-risk">Controls: '+(r.requiredControls||[]).map(h).join(" · ")+'</div></article>';
   }).join("");
  }
- document.getElementById("suggestionMethod").textContent="Method: latest-session positive momentum and/or close above the previous 20-session high, relative volume ≥1.5×, prior 20-session median turnover ≥₹0.25 crore, and Radar score ≥60 for momentum candidates. The 0–100 score is a heuristic, not a probability or expected return. No intraday feed is used in these suggestions.";
+ document.getElementById("suggestionMethod").textContent="Method: high-recall union of independent positive momentum, 20-session breakout, early relative-volume ignition and turnover-ignition signals. Tier 1/2 are conditional paper candidates only; confirm price bands, surveillance, live spread/depth, gap risk and stop feasibility. Radar score is a heuristic, not a probability or expected return. No intraday feed is used.";
 }
 renderSuggestions();
 function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
