@@ -20,6 +20,22 @@ There is one primary GitHub Actions workflow: **Athena Historical Research Pipel
 - Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
 - A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
 
+## Athena 2.0 discovery research
+
+The current Radar candidate list uses a transparent six-agent discovery ensemble:
+
+- Momentum continuation
+- Volume ignition
+- 20-session breakout
+- Turnover ignition
+- Early-reversal price-action proxy
+- Emerging multi-session trend
+
+Each agent ranks the eligible current cross-section independently. Candidate discovery is the union of triggered agents; the evidence count counts positive agent families, not merely non-null feature columns. The ensemble score is an uncalibrated 0–100 research ranking, **not** a probability, expected return or accuracy estimate.
+
+Catalyst intelligence is not yet connected to a verified corporate-announcement feed. Market regime is contextual, not yet a separately validated per-stock prediction agent. The current operating mode is research-only: all candidates have paper-trade eligibility disabled. BZ trade-to-trade securities may remain visible for discovery but are forced to Tier 3 research-only.
+
+The 500-session repository is a data foundation, not proof of 500-session model validation. Historical small/mid-cap backtests remain disabled until point-in-time AMFI constituents are available. No trained ensemble or calibrated Top-10/Top-20 probabilities are claimed.
 ## Dashboard analysis
 
 The **Market Analysis** panel adds a deterministic research brief from the latest verified NSE session:
