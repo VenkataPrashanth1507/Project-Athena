@@ -103,9 +103,9 @@
     }
   },
   "last_collection": {
-    "attempted_weekdays": 2,
+    "attempted_weekdays": 1,
     "end_date": "2026-11-25",
-    "newly_added_sessions": 0,
+    "newly_added_sessions": 1,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -133,8 +133,8 @@
       "data/normalized/sec_bhavdata_full_2026-10.parquet",
       "data/normalized/sec_bhavdata_full_2026-11.parquet"
     ],
-    "updated_utc": "2026-11-25T05:48:25.009827+00:00",
-    "verified_sessions_total": 500
+    "updated_utc": "2026-11-25T11:49:00.247463+00:00",
+    "verified_sessions_total": 501
   },
   "project": "Project Athena",
   "sessions": {
@@ -15637,6 +15637,37 @@
         "DELIV_QTY",
         "DELIV_PER"
       ]
+    },
+    "2026-11-25": {
+      "exchange_date": "2026-11-25",
+      "raw_bytes": 404275,
+      "rows": 3569,
+      "sec_content_type": "text/csv",
+      "sec_raw_path": "data/raw/sec_bhavdata_full/2026/11/20261125.csv.gz",
+      "sec_sha256": "23c95036d75c48b8b896e4a5b11ea7073e15c40cb62011958c189e623cb9cdca",
+      "sec_status": 200,
+      "sec_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25112026.csv",
+      "series_count": 10,
+      "sme_error": "non_csv_response",
+      "symbol_count": 3569,
+      "turnover_lacs": 13619174.58,
+      "validated_columns": [
+        "SYMBOL",
+        "SERIES",
+        "DATE1",
+        "PREV_CLOSE",
+        "OPEN_PRICE",
+        "HIGH_PRICE",
+        "LOW_PRICE",
+        "LAST_PRICE",
+        "CLOSE_PRICE",
+        "AVG_PRICE",
+        "TTL_TRD_QNTY",
+        "TURNOVER_LACS",
+        "NO_OF_TRADES",
+        "DELIV_QTY",
+        "DELIV_PER"
+      ]
     }
   },
   "source_policy": "official NSE archive endpoints only",
@@ -15701,11 +15732,6 @@
       "checked_utc": "2026-11-23T18:38:05.624195+00:00",
       "http_status": 404,
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
-    },
-    "2026-11-25": {
-      "checked_utc": "2026-11-25T05:48:12.290795+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25112026.csv"
     }
   },
   "universe": "all NSE cash market series; SME archive collected separately where available"
