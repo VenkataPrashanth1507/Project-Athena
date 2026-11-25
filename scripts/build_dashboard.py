@@ -20,6 +20,7 @@ KEY = ["SYMBOL", "SERIES"]
 # As of 25 Nov 2026, the newest available file is based on 30-Jun-2026.
 AMFI_MARKET_CAP_URL = "https://portal.amfiindia.com/spages/AverageMarketCapitalization30Jun2026.xlsx"
 AMFI_MARKET_CAP_AS_OF = "2026-06-30"
+NSE_SECURITY_MASTER_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 
 def load_market_cap_map():
     """Load official AMFI NSE-symbol classifications; fail closed on errors."""
@@ -28,7 +29,9 @@ def load_market_cap_map():
         "source": "AMFI Categorisation of Stocks",
         "url": AMFI_MARKET_CAP_URL,
         "asOf": AMFI_MARKET_CAP_AS_OF,
-        "message": "AMFI market-cap list could not be loaded; suggestions are withheld rather than include unclassified or Large-cap securities."
+        "message": "AMFI market-cap list could not be loaded; suggestions are withheld rather than include unclassified or Large-cap securities.",
+        "isinMappingStatus": "not_loaded",
+        "securityMasterSource": NSE_SECURITY_MASTER_URL
     }
     try:
         response = requests.get(
@@ -69,17 +72,20 @@ def load_market_cap_map():
              if "CATEGOR" in key or "CLASSIFICATION" in key),
             None,
         )
+        isin_col = next((column for key, column in normalized.items() if key in {"ISIN", "ISINNUMBER"}), None)
         rank_col = next(
             (column for key, column in normalized.items()
              if key in {"RANK", "AMFIRANK", "MARKETCAPRANK", "SRNO", "SERIALNO"}
              or ("RANK" in key and "AVERAGE" not in key)),
             None,
         )
-        if symbol_col is None or (category_col is None and rank_col is None):
-            raise ValueError("Expected NSE Symbol and AMFI category/rank columns were not found")
+        if symbol_col is None or isin_col is None or (category_col is None and rank_col is None):
+            raise ValueError("Expected NSE Symbol, ISIN and AMFI category/rank columns were not found")
         mapping = {}
+        isin_mapping = {}
         for _, row in workbook.iterrows():
             ticker = str(row.get(symbol_col, "")).strip().upper()
+            isin = str(row.get(isin_col, "")).strip().upper()
             label = str(row.get(category_col, "")).strip().title() if category_col else ""
             if label not in {"Small Cap", "Mid Cap", "Large Cap"} and rank_col:
                 try:
@@ -87,18 +93,65 @@ def load_market_cap_map():
                 except (TypeError, ValueError):
                     continue
                 label = "Large Cap" if rank <= 100 else "Mid Cap" if rank <= 250 else "Small Cap"
-            if ticker and ticker not in {"-", "NAN", "NONE"} and label in {"Small Cap", "Mid Cap", "Large Cap"}:
-                mapping[ticker] = label
+            if label in {"Small Cap", "Mid Cap", "Large Cap"}:
+                if ticker and ticker not in {"-", "NAN", "NONE"}:
+                    mapping[ticker] = label
+                if re.fullmatch(r"INE[A-Z0-9]{9}", isin):
+                    isin_mapping[isin] = label
         if not mapping:
             raise ValueError("AMFI workbook contained no usable NSE-symbol classifications")
+        if not isin_mapping:
+            raise ValueError("AMFI workbook contained no usable ISIN classifications")
         metadata.update({
             "status": "available",
             "mappedSymbols": len(mapping),
-            "message": "Suggestions are restricted to AMFI-classified Small Cap and Mid Cap securities; Large Cap and unclassified names are excluded."
+            "mappedIsins": len(isin_mapping),
+            "message": "Official AMFI categories are keyed by ISIN and cross-checked against NSE symbols. Large Cap and unclassified names are excluded."
         })
-        return mapping, metadata
+        return mapping, isin_mapping, metadata
     except Exception as exc:
         metadata["message"] += " Reason: " + type(exc).__name__
+        return {}, {}, metadata
+
+
+def load_nse_security_master():
+    """Load the official NSE main-board symbol/series/ISIN crosswalk."""
+    metadata = {"status": "unavailable", "source": NSE_SECURITY_MASTER_URL, "mappedSecurities": 0}
+    try:
+        response = requests.get(
+            NSE_SECURITY_MASTER_URL,
+            headers={
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
+                "Accept": "text/csv,*/*",
+            },
+            timeout=30,
+        )
+        response.raise_for_status()
+        if len(response.content) < 10000:
+            raise ValueError("NSE security master response was unexpectedly small")
+        master = pd.read_csv(BytesIO(response.content))
+        normalized = {
+            re.sub(r"[^A-Z0-9]+", "", str(column).upper()): column
+            for column in master.columns
+        }
+        symbol_col = next((column for key, column in normalized.items() if key == "SYMBOL"), None)
+        series_col = next((column for key, column in normalized.items() if key == "SERIES"), None)
+        isin_col = next((column for key, column in normalized.items() if key in {"ISINNUMBER", "ISIN"}), None)
+        if not all([symbol_col, series_col, isin_col]):
+            raise ValueError("NSE security master is missing SYMBOL, SERIES or ISIN NUMBER")
+        mapping = {}
+        for _, row in master.iterrows():
+            symbol = str(row.get(symbol_col, "")).strip().upper()
+            series = str(row.get(series_col, "")).strip().upper()
+            isin = str(row.get(isin_col, "")).strip().upper()
+            if symbol and series and re.fullmatch(r"INE[A-Z0-9]{9}", isin):
+                mapping[(symbol, series)] = isin
+        if not mapping:
+            raise ValueError("NSE security master contained no usable symbol/series/ISIN rows")
+        metadata.update({"status": "available", "mappedSecurities": len(mapping)})
+        return mapping, metadata
+    except Exception as exc:
+        metadata["message"] = "NSE security master unavailable: " + type(exc).__name__
         return {}, metadata
 
 
@@ -184,7 +237,7 @@ def liq_band(x):
 
 def record(r):
     return {
-        "symbol": str(r.SYMBOL), "series": str(r.SERIES), "group": str(r.SERIES_GROUP),
+        "symbol": str(r.SYMBOL), "series": str(r.SERIES), "isin": str(getattr(r, "ISIN", "")), "group": str(r.SERIES_GROUP),
         "assetClass": str(r.ASSET_CLASS),
         "marketCapClass": str(getattr(r, "MARKET_CAP_CLASS", "Unclassified")),
         "close": nval(r.CLOSE_PRICE), "ret1": pval(r.RET1), "ret5": pval(r.RET5),
@@ -257,8 +310,24 @@ def main():
         & (latest["CLOSE_PRICE"] > 0)
         & (latest["TTL_TRD_QNTY"] > 0)
     ].copy()
-    market_cap_map, market_cap_meta = load_market_cap_map()
-    mainboard["MARKET_CAP_CLASS"] = mainboard["SYMBOL"].map(market_cap_map).fillna("Unclassified")
+    market_cap_map, market_cap_isin_map, market_cap_meta = load_market_cap_map()
+    nse_security_map, nse_security_meta = load_nse_security_master()
+    mainboard["ISIN"] = [
+        nse_security_map.get((str(symbol).upper(), str(series).upper()), "")
+        for symbol, series in zip(mainboard["SYMBOL"], mainboard["SERIES"])
+    ]
+    mainboard["AMFI_SYMBOL_CLASS"] = mainboard["SYMBOL"].map(market_cap_map).fillna("Unclassified")
+    mainboard["MARKET_CAP_CLASS"] = mainboard["ISIN"].map(market_cap_isin_map).fillna("Unclassified")
+    mapping_conflict = (
+        mainboard["AMFI_SYMBOL_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"])
+        & mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"])
+        & mainboard["AMFI_SYMBOL_CLASS"].ne(mainboard["MARKET_CAP_CLASS"])
+    )
+    mainboard.loc[mapping_conflict, "MARKET_CAP_CLASS"] = "Unclassified"
+    market_cap_meta["isinMappingStatus"] = nse_security_meta["status"]
+    market_cap_meta["nseSecurityMasterSecurities"] = nse_security_meta["mappedSecurities"]
+    market_cap_meta["isinMatchedMainboardSymbols"] = int(mainboard["ISIN"].ne("").sum())
+    market_cap_meta["amfiSymbolIsinConflicts"] = int(mapping_conflict.sum())
     active = mainboard[mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])].copy()
     # Re-rank the current eligible cross-section only. Large caps and SME names
     # cannot influence today's small/mid-cap discovery score.
@@ -571,6 +640,10 @@ def main():
     (OUT/"dashboard_app.js").write_text(APP_JS.rstrip()+"\n",encoding="utf-8")
     (OUT/"market_cap_universe.json").write_text(
         json.dumps(market_cap_map, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
+        encoding="utf-8",
+    )
+    (OUT/"market_cap_isin_universe.json").write_text(
+        json.dumps(market_cap_isin_map, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
         encoding="utf-8",
     )
     html=HTML.replace("__DATA__",compact)
