@@ -20,6 +20,16 @@ AGENT_NAMES = (
     "Emerging trend",
 )
 
+# Prevent correlated indicators from masquerading as independent confirmation.
+EVIDENCE_GROUPS = {
+    "Momentum": "Price trend",
+    "Emerging trend": "Price trend",
+    "Volume ignition": "Participation",
+    "Turnover ignition": "Participation",
+    "Breakout": "Breakout structure",
+    "Early reversal": "Reversal structure",
+}
+
 
 def _numeric(frame: pd.DataFrame, name: str) -> pd.Series:
     if name not in frame:
@@ -73,9 +83,19 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
     score_frame = pd.DataFrame({
         name: scores[name].where(triggered[name], 0.0) for name in AGENT_NAMES
     }, index=frame.index)
-    evidence_count = triggered.sum(axis=1).astype(int)
+    group_masks = {
+        group: triggered[[agent for agent in AGENT_NAMES if EVIDENCE_GROUPS[agent] == group]].any(axis=1)
+        for group in dict.fromkeys(EVIDENCE_GROUPS.values())
+    }
+    group_scores = {}
+    for group in group_masks:
+        members = [agent for agent in AGENT_NAMES if EVIDENCE_GROUPS[agent] == group]
+        member_scores = score_frame[members].where(triggered[members])
+        group_scores[group] = member_scores.mean(axis=1).fillna(0.0).where(group_masks[group], 0.0)
+    group_score_frame = pd.DataFrame(group_scores, index=frame.index)
+    evidence_count = pd.DataFrame(group_masks, index=frame.index).sum(axis=1).astype(int)
     candidate_mask = evidence_count.gt(0)
-    ensemble_score = score_frame.sum(axis=1).div(evidence_count.replace(0, np.nan)).fillna(0.0) * 100.0
+    ensemble_score = group_score_frame.sum(axis=1).div(evidence_count.replace(0, np.nan)).fillna(0.0) * 100.0
 
     frame["__ENSEMBLE_SCORE"] = ensemble_score
     frame["__EVIDENCE_COUNT"] = evidence_count
@@ -95,12 +115,14 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
     for idx, row in ordered.iterrows():
         item = record_fn(SimpleNamespace(**row.to_dict()))
         agents = row["__AGENT_NAMES"]
+        evidence_families = list(dict.fromkeys(EVIDENCE_GROUPS[name] for name in agents))
         agent_scores = row["__AGENT_SCORES"]
         item["score"] = round(float(row["__ENSEMBLE_SCORE"]), 2)
         item["ensembleScore"] = item["score"]
         item["scoreType"] = "Uncalibrated cross-sectional discovery score (0-100)"
         item["evidenceComponents"] = int(row["__EVIDENCE_COUNT"])
-        item["evidenceFamilies"] = agents
+        item["evidenceFamilies"] = evidence_families
+        item["evidenceAgents"] = agents
         item["agentScores"] = {
             name: round(float(agent_scores[name]) * 100, 2) for name in AGENT_NAMES
         }
@@ -129,9 +151,9 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
         turnover = item.get("medianTurnover")
         if item.get("series") == "BZ":
             tier = "Tier 3 · Radar only"
-        elif item["score"] >= 70 and len(agents) >= 4 and turnover is not None and turnover >= 5:
+        elif item["score"] >= 70 and len(evidence_families) >= 4 and turnover is not None and turnover >= 5:
             tier = "Tier 1 · Exceptional"
-        elif item["score"] >= 45 and len(agents) >= 2 and turnover is not None and turnover >= 0.25:
+        elif item["score"] >= 45 and len(evidence_families) >= 2 and turnover is not None and turnover >= 0.25:
             tier = "Tier 2 · Speculative"
         else:
             tier = "Tier 3 · Radar only"
