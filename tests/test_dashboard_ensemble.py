@@ -65,5 +65,4 @@ class DiscoveryEnsembleTests(unittest.TestCase):
         frame["BREAK20"] = float("nan")
         frame["RET20"] = float("nan")
         results = build_discovery_ensemble(frame, record)
-        self.assertEqual(results[0]["evidenceComponents"], 0 if not results else 1)
-        self.assertEqual(results[0]["evidenceFamilies"], ["Momentum"] if results else [])
+        self.assertEqual(results, [])
