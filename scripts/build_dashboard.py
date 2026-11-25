@@ -393,10 +393,14 @@ def main():
             })
             if signal_name not in item["signalTypes"]:
                 item["signalTypes"].append(signal_name)
-            if signal_name == "Momentum continuation":
-                item["rationale"].append("Positive 1-session and 5-session returns, relative volume at least 1.5×, and Radar score at least 60.")
-            else:
-                item["rationale"].append("Closed above the prior 20-session high with relative volume at least 1.5×.")
+            rationale_by_signal = {
+                "Momentum continuation": "Positive 1-session and 5-session returns; treated as continuation potential, not assumed exhaustion.",
+                "Breakout discovery": "Closed above the prior 20-session high; volume confirmation is evaluated as a separate feature.",
+                "Early volume ignition": "Positive 1-session return with relative volume at least 1.25× its own trailing baseline.",
+                "Turnover ignition": "Positive 1-session return with relative turnover at least 1.25× its own trailing baseline.",
+                "Emerging trend": "Positive 1-session, 5-session and 20-session returns indicate a developing multi-session trend.",
+            }
+            item["rationale"].append(rationale_by_signal[signal_name])
             if str(r.LIQUIDITY_BAND) in {"Very thin", "Thin"}:
                 item["riskFlags"].append("Thin liquidity")
             if pd.isna(r.DELIV_PER):
