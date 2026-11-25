@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/build_dashboard.py"
+      - "scripts/collect_amfi_history.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/nse_historical_collector.py"
@@ -73,6 +74,8 @@ jobs:
         run: node --check server/index.js
       - name: Test NSE collector
         run: python -m unittest discover -s tests -p "test_collector.py" -v
+      - name: Test point-in-time AMFI history parser
+        run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
       - name: Test market-session feature calculations
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Check official NSE archive connectivity
@@ -105,6 +108,9 @@ jobs:
       - name: Discard incomplete data after an unsuccessful NSE refresh
         if: ${{ steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure' }}
         run: git restore --source=HEAD -- data/
+      - name: Collect official AMFI half-year classification history
+        continue-on-error: true
+        run: python scripts/collect_amfi_history.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
       - name: Test independent discovery ensemble
