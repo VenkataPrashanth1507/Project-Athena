@@ -115,13 +115,13 @@ function renderSuggestions(){
  document.getElementById("suggestionKpis").innerHTML=[
   card("Eligible candidates",f(rows.length,0),"AMFI Small-/Mid-cap screen"),
   card("Tier 1 exceptional",f(rows.filter(function(r){return r.candidateTier==="Tier 1 · Exceptional"}).length,0),"Higher evidence + stronger turnover"),
-  card("Tier 2 speculative",f(rows.filter(function(r){return r.candidateTier==="Tier 2 · Speculative"}).length,0),"Bounded-risk paper candidates"),
+  card("Tier 2 speculative",f(rows.filter(function(r){return r.candidateTier==="Tier 2 · Speculative"}).length,0),"Research-only ranking · not tradeable"),
   card("AMFI map",marketCap.status==="available"?"Loaded":"Unavailable",marketCap.asOf||"Classification source")
  ].join("");
  if(marketCap.status!=="available"){
   document.getElementById("suggestionNotice").textContent="Suggestions withheld: the official AMFI market-cap classification could not be loaded. Athena will not include Large-cap or unclassified stocks as a workaround.";
  }else{
-  document.getElementById("suggestionNotice").textContent="Latest verified end-of-day screen. AMFI classification as of "+marketCap.asOf+". Large-cap and unclassified securities are excluded. These are research candidates, not calibrated probabilities or buy/sell instructions.";
+  document.getElementById("suggestionNotice").textContent="Latest verified end-of-day research screen. AMFI classification as of "+marketCap.asOf+". Large-cap and unclassified securities are excluded. Scores are uncalibrated cross-sectional discovery ranks, not probabilities. Research mode: no trade or paper-trade eligibility.";
  }
  if(!rows.length){
   document.getElementById("suggestionList").innerHTML='<div class="fine">No Small-/Mid-cap securities currently meet the evidence rules. No candidates will be forced into the list.</div>';
