@@ -18,12 +18,14 @@ class DashboardArtifactTests(unittest.TestCase):
         cls.data_path = DASHBOARD / "dashboard_data.json"
         cls.app_path = DASHBOARD / "dashboard_app.js"
         cls.universe_path = DASHBOARD / "market_cap_universe.json"
-        if not cls.html_path.exists() or not cls.data_path.exists() or not cls.app_path.exists() or not cls.universe_path.exists():
-            raise RuntimeError("Dashboard build must generate HTML, app JS and JSON data before artifact tests")
+        cls.isin_universe_path = DASHBOARD / "market_cap_isin_universe.json"
+        if not cls.html_path.exists() or not cls.data_path.exists() or not cls.app_path.exists() or not cls.universe_path.exists() or not cls.isin_universe_path.exists():
+            raise RuntimeError("Dashboard build must generate HTML, app JS, JSON data and ISIN universe before artifact tests")
         cls.html = cls.html_path.read_text(encoding="utf-8")
         cls.app_js = cls.app_path.read_text(encoding="utf-8")
         cls.payload = json.loads(cls.data_path.read_text(encoding="utf-8"))
         cls.market_cap_universe = json.loads(cls.universe_path.read_text(encoding="utf-8"))
+        cls.market_cap_isin_universe = json.loads(cls.isin_universe_path.read_text(encoding="utf-8"))
 
     def test_dashboard_payload_is_valid_json_and_500_sessions(self):
         summary = self.payload["summary"]
@@ -39,6 +41,7 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertGreater(len(self.payload["radar"]), 1000)
         for row in self.payload["radar"]:
             self.assertIn(row["series"], {"EQ", "BZ"})
+            self.assertRegex(row["isin"], r"^INE[A-Z0-9]{9}$")
             self.assertIn(row["marketCapClass"], {"Small Cap", "Mid Cap"})
             self.assertIn(row["assetClass"], {"Equity"})
 
@@ -92,6 +95,9 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertEqual(market_cap["status"], "available", market_cap.get("message"))
         self.assertGreater(len(self.market_cap_universe), 1000)
         self.assertGreater(market_cap.get("mappedSymbols", 0), 1000)
+        self.assertEqual(market_cap.get("isinMappingStatus"), "available")
+        self.assertGreater(len(self.market_cap_isin_universe), 1000)
+        self.assertTrue(set(self.market_cap_isin_universe.values()).issubset({"Small Cap", "Mid Cap", "Large Cap"}))
         self.assertTrue(set(self.market_cap_universe.values()).issubset({"Small Cap", "Mid Cap", "Large Cap"}))
         for row in self.payload["suggestions"]:
             self.assertEqual(self.market_cap_universe[row["symbol"]], row["marketCapClass"])
