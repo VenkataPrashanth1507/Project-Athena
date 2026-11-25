@@ -33,10 +33,14 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertEqual(summary["badClose"], 0)
         self.assertEqual(summary["dateMismatch"], 0)
 
-    def test_radar_search_dataset_contains_full_latest_universe(self):
+    def test_radar_search_dataset_contains_only_eligible_mainboard_small_mid_caps(self):
         summary = self.payload["summary"]
         self.assertEqual(len(self.payload["radar"]), summary["radarUniverseRows"])
         self.assertGreater(len(self.payload["radar"]), 1000)
+        for row in self.payload["radar"]:
+            self.assertIn(row["series"], {"EQ", "BZ"})
+            self.assertIn(row["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertIn(row["assetClass"], {"Equity"})
 
     def test_dashboard_sections_and_filters_exist(self):
         for section in ("overview", "live", "suggestions", "analysis", "radar", "activity", "backtest", "quality"):
@@ -97,8 +101,12 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertIn(market_cap["status"], {"available", "unavailable"})
         for row in self.payload["suggestions"]:
             self.assertIn(row["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertIn(row["series"], {"EQ", "BZ"})
             self.assertTrue(row["signalTypes"])
             self.assertTrue(row["rationale"])
+            self.assertIn(row["candidateTier"], {"Tier 1 · Exceptional", "Tier 2 · Speculative", "Tier 3 · Radar only"})
+            self.assertIsInstance(row["paperTradeEligible"], bool)
+            self.assertTrue(row["requiredControls"])
 
     def test_radar_scores_are_bounded(self):
         scores = [r["score"] for r in self.payload["radar"] if r["score"] is not None]
