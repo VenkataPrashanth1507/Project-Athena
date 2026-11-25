@@ -324,6 +324,16 @@ def main():
         & mainboard["AMFI_SYMBOL_CLASS"].ne(mainboard["MARKET_CAP_CLASS"])
     )
     mainboard.loc[mapping_conflict, "MARKET_CAP_CLASS"] = "Unclassified"
+    verified_market_cap_map = {}
+    for (symbol, series), isin in nse_security_map.items():
+        category = market_cap_isin_map.get(isin)
+        if series in {"EQ", "BZ"} and category in {"Small Cap", "Mid Cap", "Large Cap"}:
+            if market_cap_map.get(symbol) == category:
+                verified_market_cap_map[symbol] = category
+    market_cap_map = verified_market_cap_map
+    if nse_security_meta["status"] != "available":
+        market_cap_meta["status"] = "unavailable"
+        market_cap_meta["message"] += " Official NSE ISIN security-master crosswalk is unavailable; candidate classification is withheld."
     market_cap_meta["isinMappingStatus"] = nse_security_meta["status"]
     market_cap_meta["nseSecurityMasterSecurities"] = nse_security_meta["mappedSecurities"]
     market_cap_meta["isinMatchedMainboardSymbols"] = int(mainboard["ISIN"].ne("").sum())
