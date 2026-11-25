@@ -286,8 +286,7 @@ def main():
     df["VOL_SCORE"] = (np.log(df["REL_VOL20"].clip(lower=.01))/math.log(5)).clip(0,1)
     df["TURN_SCORE"] = (np.log(df["REL_TURN20"].clip(lower=.01))/math.log(5)).clip(0,1)
     df["DELIV_SCORE"] = ((df["DELIV_PREMIUM"]-.8)/1.0).clip(0,1)
-    df["THIN_BOOST"] = np.where(df["LIQUIDITY_MED20_CR"].notna(),(df["LIQUIDITY_MED20_CR"]<2).astype(float),np.nan)
-    weights = [("RANK_RET1",22),("RANK_RET5",18),("VOL_SCORE",20),("BREAK20",15),("DELIV_SCORE",10),("TURN_SCORE",10),("THIN_BOOST",5)]
+    weights = [("RANK_RET1",25),("RANK_RET5",20),("VOL_SCORE",20),("BREAK20",15),("DELIV_SCORE",10),("TURN_SCORE",10)]
     score = pd.Series(0.0,index=df.index); evidence = pd.Series(0,index=df.index,dtype="int8")
     for col,w in weights:
         v=pd.to_numeric(df[col],errors="coerce"); valid=v.notna()
@@ -318,12 +317,13 @@ def main():
     ]
     mainboard["AMFI_SYMBOL_CLASS"] = mainboard["SYMBOL"].map(market_cap_map).fillna("Unclassified")
     mainboard["MARKET_CAP_CLASS"] = mainboard["ISIN"].map(market_cap_isin_map).fillna("Unclassified")
-    mapping_conflict = (
+    both_classified = (
         mainboard["AMFI_SYMBOL_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"])
         & mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"])
-        & mainboard["AMFI_SYMBOL_CLASS"].ne(mainboard["MARKET_CAP_CLASS"])
     )
-    mainboard.loc[mapping_conflict, "MARKET_CAP_CLASS"] = "Unclassified"
+    mapping_conflict = both_classified & mainboard["AMFI_SYMBOL_CLASS"].ne(mainboard["MARKET_CAP_CLASS"])
+    mapping_unverified = ~both_classified
+    mainboard.loc[mapping_conflict | mapping_unverified, "MARKET_CAP_CLASS"] = "Unclassified"
     verified_market_cap_map = {}
     for (symbol, series), isin in nse_security_map.items():
         category = market_cap_isin_map.get(isin)
@@ -338,6 +338,7 @@ def main():
     market_cap_meta["nseSecurityMasterSecurities"] = nse_security_meta["mappedSecurities"]
     market_cap_meta["isinMatchedMainboardSymbols"] = int(mainboard["ISIN"].ne("").sum())
     market_cap_meta["amfiSymbolIsinConflicts"] = int(mapping_conflict.sum())
+    market_cap_meta["unverifiedSymbolIsinPairs"] = int(mapping_unverified.sum())
     active = mainboard[mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])].copy()
     # Re-rank the current eligible cross-section only. Large caps and SME names
     # cannot influence today's small/mid-cap discovery score.
