@@ -53,18 +53,22 @@ def load_market_cap_map():
              if key in {"NSESYMBOL", "NSESTOCKSYMBOL"} or ("NSE" in key and "SYMBOL" in key)),
             None,
         )
-        category_col = next(
+        rank_col = next(
             (column for key, column in normalized.items()
-             if "CATEGORISATION" in key or "CATEGORIZATION" in key or "CLASSIFICATION" in key),
+             if key in {"RANK", "AMFIRANK", "MARKETCAPRANK"} or ("RANK" in key and "AVERAGE" not in key)),
             None,
         )
-        if symbol_col is None or category_col is None:
-            raise ValueError("Expected NSE Symbol and categorisation columns were not found")
+        if symbol_col is None or rank_col is None:
+            raise ValueError("Expected NSE Symbol and AMFI rank columns were not found")
         mapping = {}
-        for symbol, category in zip(workbook[symbol_col], workbook[category_col]):
+        for symbol, rank_value in zip(workbook[symbol_col], workbook[rank_col]):
             ticker = str(symbol).strip().upper()
-            label = str(category).strip().title()
-            if ticker and ticker not in {"-", "NAN", "NONE"} and label in {"Small Cap", "Mid Cap", "Large Cap"}:
+            try:
+                rank = int(float(rank_value))
+            except (TypeError, ValueError):
+                continue
+            label = "Large Cap" if rank <= 100 else "Mid Cap" if rank <= 250 else "Small Cap"
+            if ticker and ticker not in {"-", "NAN", "NONE"} and rank > 0:
                 mapping[ticker] = label
         if not mapping:
             raise ValueError("AMFI workbook contained no usable NSE-symbol classifications")
@@ -224,11 +228,46 @@ def main():
         default="Broader equity universe")
     latest_date = df["DATE"].max()
     latest = df[df["DATE"].eq(latest_date)].copy()
-    # Retain all series in repository and market-mix panels, but keep non-equity
-    # instruments out of the stock gainer/Radar universe.
-    active = latest[(latest["CLOSE_PRICE"]>0)&(latest["TTL_TRD_QNTY"]>0)&(latest["ASSET_CLASS"].astype(str).str.startswith("Equity"))].copy()
+    # Candidate universe: NSE main-board common-equity EQ/BZ series only.
+    # SME, partly-paid, BE rights-entitlement ambiguity, non-equity and other
+    # unclassified series remain in source history but never enter the Radar.
+    mainboard = latest[
+        latest["SERIES"].astype(str).str.upper().isin(["EQ", "BZ"])
+        & latest["ASSET_CLASS"].eq("Equity")
+        & (latest["CLOSE_PRICE"] > 0)
+        & (latest["TTL_TRD_QNTY"] > 0)
+    ].copy()
     market_cap_map, market_cap_meta = load_market_cap_map()
-    active["MARKET_CAP_CLASS"] = active["SYMBOL"].map(market_cap_map).fillna("Unclassified")
+    mainboard["MARKET_CAP_CLASS"] = mainboard["SYMBOL"].map(market_cap_map).fillna("Unclassified")
+    active = mainboard[mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])].copy()
+    # Re-rank the current eligible cross-section only. Large caps and SME names
+    # cannot influence today's small/mid-cap discovery score.
+    active["RANK_RET1"] = pd.to_numeric(active["RET1"], errors="coerce").rank(pct=True)
+    active["RANK_RET5"] = pd.to_numeric(active["RET5"], errors="coerce").rank(pct=True)
+    active["VOL_SCORE"] = (np.log(pd.to_numeric(active["REL_VOL20"], errors="coerce").clip(lower=.01)) / math.log(5)).clip(0, 1)
+    active["TURN_SCORE"] = (np.log(pd.to_numeric(active["REL_TURN20"], errors="coerce").clip(lower=.01)) / math.log(5)).clip(0, 1)
+    active["DELIV_SCORE"] = ((pd.to_numeric(active["DELIV_PREMIUM"], errors="coerce") - .8) / 1.0).clip(0, 1)
+    active_score = pd.Series(0.0, index=active.index)
+    active_evidence = pd.Series(0, index=active.index, dtype="int8")
+    for column, weight in [("RANK_RET1", 25), ("RANK_RET5", 20), ("VOL_SCORE", 20),
+                           ("BREAK20", 15), ("DELIV_SCORE", 10), ("TURN_SCORE", 10)]:
+        values = pd.to_numeric(active[column], errors="coerce")
+        valid = values.notna()
+        active_score.loc[valid] += values.loc[valid].clip(0, 1) * weight
+        active_evidence.loc[valid] += 1
+    active["RADAR_SCORE"] = active_score
+    active["EVIDENCE_COMPONENTS"] = active_evidence
+    active["EVIDENCE_LABEL"] = np.select(
+        [active_evidence >= 5, active_evidence >= 3, active_evidence >= 2],
+        ["Broad evidence", "Moderate evidence", "Limited evidence"],
+        default="Insufficient evidence",
+    )
+    active["DISCOVERY_CLASS"] = np.select(
+        [active["LIQUIDITY_MED20_CR"] < .25, active["LIQUIDITY_MED20_CR"] < 1,
+         active["LIQUIDITY_MED20_CR"] < 5],
+        ["Very thin liquidity", "Thin liquidity", "Lower-liquidity focus"],
+        default="Broader mainboard small/mid-cap universe",
+    )
     market_cap_meta["matchedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"]), "SYMBOL"].nunique())
     market_cap_meta["unclassifiedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].eq("Unclassified"), "SYMBOL"].nunique())
     assistant_suggestions = load_assistant_suggestions(market_cap_map)
@@ -328,26 +367,24 @@ def main():
         ["RADAR_SCORE", "REL_VOL20"], ascending=False
     ).head(15)
 
-    # The Suggestions panel is stricter than the broad historical Radar:
-    # only AMFI Small/Mid caps with momentum or confirmed breakout evidence.
-    suggestion_universe = active[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])].copy()
-    suggestion_momentum_mask = (
-        pd.to_numeric(suggestion_universe["RET1"], errors="coerce").gt(0)
-        & pd.to_numeric(suggestion_universe["RET5"], errors="coerce").gt(0)
-        & pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce").ge(1.5)
-        & pd.to_numeric(suggestion_universe["RADAR_SCORE"], errors="coerce").ge(60)
-        & pd.to_numeric(suggestion_universe["LIQUIDITY_MED20_CR"], errors="coerce").ge(0.25)
-    )
-    suggestion_breakout_mask = (
-        pd.to_numeric(suggestion_universe["BREAK20"], errors="coerce").eq(1)
-        & pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce").ge(1.5)
-        & pd.to_numeric(suggestion_universe["LIQUIDITY_MED20_CR"], errors="coerce").ge(0.25)
-    )
+    # High-recall discovery: independent signals contribute to a union. No
+    # universal 1.5x-volume, score-60 or turnover floor is imposed at discovery.
+    suggestion_universe = active.copy()
+    ret1 = pd.to_numeric(suggestion_universe["RET1"], errors="coerce")
+    ret5 = pd.to_numeric(suggestion_universe["RET5"], errors="coerce")
+    ret20 = pd.to_numeric(suggestion_universe["RET20"], errors="coerce")
+    relvol = pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce")
+    relturn = pd.to_numeric(suggestion_universe["REL_TURN20"], errors="coerce")
+    suggestion_signal_masks = [
+        ("Momentum continuation", ret1.gt(0) & ret5.gt(0)),
+        ("Breakout discovery", pd.to_numeric(suggestion_universe["BREAK20"], errors="coerce").eq(1)),
+        ("Early volume ignition", ret1.gt(0) & relvol.ge(1.25)),
+        ("Turnover ignition", ret1.gt(0) & relturn.ge(1.25)),
+        ("Emerging trend", ret1.gt(0) & ret5.gt(0) & ret20.gt(0)),
+    ]
     suggestion_map = {}
-    for signal_name, frame in (
-        ("Momentum continuation", suggestion_universe.loc[suggestion_momentum_mask]),
-        ("Volume-confirmed breakout", suggestion_universe.loc[suggestion_breakout_mask]),
-    ):
+    for signal_name, mask in suggestion_signal_masks:
+        frame = suggestion_universe.loc[mask.fillna(False)] if hasattr(mask, "fillna") else suggestion_universe.loc[mask]
         for r in frame.itertuples(index=False):
             key = (str(r.SYMBOL), str(r.SERIES))
             item = suggestion_map.setdefault(key, {
@@ -363,8 +400,29 @@ def main():
                 item["riskFlags"].append("Thin liquidity")
             if pd.isna(r.DELIV_PER):
                 item["riskFlags"].append("Delivery data unavailable")
-            if pd.notna(r.RET1) and float(r.RET1) >= 10:
-                item["riskFlags"].append("Large one-session move; reversal and volatility risk")
+            if pd.notna(r.RET1) and float(r.RET1) >= 8:
+                item["riskFlags"].append("Sharp one-session move: continuation and exhaustion both possible")
+            if pd.isna(r.REL_VOL20) or pd.isna(r.REL_TURN20):
+                item["riskFlags"].append("Activity baseline incomplete")
+    for item in suggestion_map.values():
+        turnover = item.get("medianTurnover")
+        score = item.get("score") or 0
+        evidence_count = int(item.get("evidenceComponents") or 0)
+        if score >= 70 and evidence_count >= 4 and turnover is not None and turnover >= 5:
+            item["candidateTier"] = "Tier 1 · Exceptional"
+            item["paperTradeEligible"] = True
+            item["tradeabilityStatus"] = "Conditional paper candidate"
+            item["requiredControls"] = ["Confirm official price band and surveillance status", "Verify live spread/depth and entry slippage", "Define gap-aware stop and position size"]
+        elif score >= 45 and evidence_count >= 2 and turnover is not None and turnover >= .25:
+            item["candidateTier"] = "Tier 2 · Speculative"
+            item["paperTradeEligible"] = True
+            item["tradeabilityStatus"] = "Speculative paper candidate · reduced size"
+            item["requiredControls"] = ["Use reduced paper allocation", "Require a defined invalidation level", "Reject locked/near-circuit or unfillable setups", "Verify live spread/depth before entry"]
+        else:
+            item["candidateTier"] = "Tier 3 · Radar only"
+            item["paperTradeEligible"] = False
+            item["tradeabilityStatus"] = "Research only"
+            item["requiredControls"] = ["No paper entry until liquidity and risk controls are satisfied"]
     suggestions = sorted(
         suggestion_map.values(),
         key=lambda item: (
@@ -373,7 +431,7 @@ def main():
             float(item["ret1"] or 0),
         ),
         reverse=True,
-    )[:20]
+    )[:50]
     analysis = {
         "asOf": latest_date.strftime("%Y-%m-%d"),
         "marketCap": market_cap_meta,
@@ -411,16 +469,10 @@ def main():
         return {"count":int(len(r)),"mean":float(r.mean()*100),"median":float(r.median()*100),
           "win":float((r>0).mean()*100),"top1":float(a["FWD_TOP1"].mean()*100),
           "down5":float((r<=-.05).mean()*100)}
+    # Do not backtest today's AMFI categories against historical sessions:
+    # that would introduce survivorship/category look-ahead bias. Re-enable only
+    # after point-in-time AMFI constituent snapshots have been ingested.
     backtest=[]
-    for h in [1,5,10]:
-        f="FWD"+str(h)
-        x=df[df["ASSET_CLASS"].eq("Equity")].dropna(subset=["RADAR_SCORE",f]).copy()
-        x=x[np.isfinite(x[f])]
-        if x.empty:continue
-        x["SRANK"]=x.groupby("DATE")["RADAR_SCORE"].rank(pct=True,ascending=False)
-        x["FWD_TOP1"]=x.groupby("DATE")[f].rank(pct=True,ascending=False)<=.01
-        picks=x[x["SRANK"]<=.05]
-        backtest.append({"horizon":h,"sessions":int(picks["DATE"].nunique()),"radar":stats(picks,h),"universe":stats(x,h)})
     dates=sorted(df["DATE"].dropna().unique()); ret=active["RET1"].dropna()
     series_counts=df.groupby("SERIES",observed=True)["SYMBOL"].nunique().sort_values(ascending=False).to_dict()
     latest_series={str(k):int(v) for k,v in latest.groupby("SERIES",observed=True)["SYMBOL"].nunique().to_dict().items()}
@@ -455,13 +507,16 @@ def main():
         "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
         "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
         "SM, ST and SZ are treated as SME equity series. Separate SME daily archive files were not successfully retrieved in this collection.",
-        "Radar score is a transparent 0–100 discovery heuristic, not a calibrated probability or investment recommendation.",
+        "The live Radar is restricted to current AMFI Small/Mid-cap main-board EQ/BZ common-equity names; Large Cap, unclassified, SME, BE rights-entitlement ambiguity and non-equity instruments are excluded.",
+        "Radar score is a transparent 0–100 discovery heuristic, not a calibrated probability or investment recommendation. Low liquidity is a risk flag, never a positive score bonus.",
+        "Independent momentum, breakout, early-volume and turnover-ignition signals are unioned for high-recall discovery; execution suitability is assessed separately by tiers.",
         "Relative volume and turnover compare today's value with the median of the preceding 20 NSE market sessions; at least 10 prior observations are required. Missing security rows are not compressed out of the calendar.",
         "RET5/20/60/120 and FWD1/5/10 use exact NSE market-session endpoints. Forward labels are missing when the required future-session close is absent.",
         "Price returns use unadjusted close prices in this bhavcopy. Splits, bonuses, rights and other corporate actions can distort multi-session labels and require a corporate-action adjustment layer.",
         "Daily OHLCV does not provide bid-ask spread, market impact, queue position or actual execution feasibility.",
         "Industry classification is not in this dataset, so sector rotation is intentionally omitted.",
-        "Suggestions use the latest AMFI-published market-cap classification (30 June 2026 as of this build) and exclude Large Cap and unclassified stocks. They are evidence-based research candidates, not calibrated predictions or buy/sell instructions.",
+        "Historical AMFI point-in-time constituents are not yet ingested. Category-specific historical backtests are therefore disabled rather than use today's membership retrospectively.",
+        "Suggestions use the latest AMFI-published market-cap classification (30 June 2026 as of this build), exclude Large Cap/unclassified/SME names, and preserve a high-recall discovery union. Tier 1 and Tier 2 are conditional paper candidates only; live spread, depth, price-band and surveillance checks remain mandatory.",
         "Live Monitor polls a separately hosted, authorised market-data endpoint. The static GitHub Actions artifact cannot maintain a continuous market-data connection by itself."
       ]}
     def cv(x):return None if pd.isna(x) else float(x*100)
@@ -475,9 +530,11 @@ def main():
       "suggestions":suggestions,"marketCap":market_cap_meta,
       "assistantSuggestions":assistant_suggestions,
       "method":{
-        "score":"22 × daily return percentile + 18 × five-session return percentile + 20 × relative-volume score + 15 × previous-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score + 5 × low-liquidity discovery bonus.",
+        "score":"25 × current eligible-universe 1-session return percentile + 20 × 5-session return percentile + 20 × relative-volume score + 15 × prior-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score. Missing features contribute no points; evidence count is displayed. No low-liquidity bonus.",
+        "discovery":"Union of independent momentum continuation, breakout, early-volume ignition and turnover-ignition signals. Discovery has no universal score, relative-volume or turnover gate.",
+        "tiers":"Tier 1 Exceptional: score ≥70, at least 4 evidence components and trailing median turnover ≥₹5 Cr. Tier 2 Speculative: score ≥45, at least 2 components and turnover ≥₹0.25 Cr; eligible for reduced-size paper testing with explicit controls. Tier 3 remains Radar-only.",
         "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
-        "backtest":"Per date, select the highest-scoring 5% and compare subsequent compounded returns with the eligible full universe for 1, 5 and 10 sessions. Not a costed strategy or validated out-of-sample deployment."
+        "backtest":"Disabled for AMFI-category-specific claims until point-in-time historical AMFI constituent snapshots are available. No retrospective use of current membership."
       }}
     # Keep the export human-readable JSON; embed a compact safe copy in the
     # self-contained HTML application to avoid an extra fetch/CORS dependency.
