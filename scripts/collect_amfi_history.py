@@ -28,7 +28,9 @@ SNAPSHOTS = [
 ]
 
 def _norm(value: object) -> str:
-    return re.sub(r"[^A-Z0-9]+", "", str(value or "").upper())
+    if value is None or pd.isna(value):
+        return ""
+    return re.sub(r"[^A-Z0-9]+", "", str(value).upper())
 
 def normalize_workbook(raw: pd.DataFrame, snapshot: dict) -> list[dict]:
     """Normalize an AMFI workbook while preserving its printed ISIN/category mapping."""
