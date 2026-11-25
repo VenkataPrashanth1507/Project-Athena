@@ -42,6 +42,13 @@ class DiscoveryEnsembleTests(unittest.TestCase):
         self.assertNotIn("NONE", symbols)
         self.assertTrue(all(row["evidenceComponents"] == len(row["evidenceFamilies"]) for row in results))
 
+    def test_correlated_momentum_signals_count_as_one_evidence_family(self):
+        frame = self.make_universe().iloc[[0]].copy()
+        results = build_discovery_ensemble(frame, record)
+        self.assertEqual(results[0]["evidenceComponents"], 1)
+        self.assertEqual(results[0]["evidenceFamilies"], ["Price trend"])
+        self.assertEqual(set(results[0]["evidenceAgents"]), {"Momentum", "Emerging trend"})
+
     def test_scores_are_not_probabilities_and_research_mode_never_trades(self):
         results = build_discovery_ensemble(self.make_universe(), record)
         for row in results:
