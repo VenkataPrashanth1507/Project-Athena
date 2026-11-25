@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/build_dashboard.py"
+      - "scripts/discovery_ensemble.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/nse_historical_collector.py"
       - "tests/test_dashboard_*.py"
@@ -106,6 +107,8 @@ jobs:
         run: git restore --source=HEAD -- data/
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
+      - name: Test independent discovery ensemble
+        run: python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
       - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
       - name: Upload dashboard bundle
