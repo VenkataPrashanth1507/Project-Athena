@@ -20,6 +20,13 @@ There is one primary GitHub Actions workflow: **Athena Historical Research Pipel
 - Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
 - A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
 
+## Point-in-time AMFI classification archive
+
+`scripts/collect_amfi_history.py` archives official AMFI half-year workbooks for the 2024H1 through 2026H1 measurement windows. It preserves the original XLSX files, SHA-256 hashes and normalized ISIN-keyed category snapshots under `data/raw/amfi_market_cap/` and `data/amfi_history/`.
+
+The conservative validity policy starts a snapshot six calendar days after its measurement-window end, leaving the first five transition days unclassified because SEBI requires AMFI publication within five calendar days. This avoids using a newly published classification before it could have been available. Monthly newly-listed-stock classifications and historical symbol-change/corporate-action crosswalks still require separate handling; missing or ambiguous mappings must remain excluded.
+
+Historical small/mid-cap backtests stay disabled until the snapshots are collected and audited and the monthly-new-listing / symbol-history gaps are addressed. Having 500 price sessions alone does not establish a leakage-safe 500-session category universe.
 ## Athena 2.0 discovery research
 
 The current Radar candidate list uses a transparent six-agent discovery ensemble:
@@ -35,7 +42,7 @@ Each agent ranks the eligible current cross-section independently. Candidate dis
 
 Catalyst intelligence is not yet connected to a verified corporate-announcement feed. Market regime is contextual, not yet a separately validated per-stock prediction agent. The current operating mode is research-only: all candidates have paper-trade eligibility disabled. BZ trade-to-trade securities may remain visible for discovery but are forced to Tier 3 research-only.
 
-The 500-session repository is a data foundation, not proof of 500-session model validation. Historical small/mid-cap backtests remain disabled until point-in-time AMFI constituents are available. No trained ensemble or calibrated Top-10/Top-20 probabilities are claimed.
+The 500-session repository is a data foundation, not proof of 500-session model validation. Historical small/mid-cap backtests remain disabled until point-in-time AMFI snapshots are collected and audited and monthly new listings / symbol changes are handled. No trained ensemble or calibrated Top-10/Top-20 probabilities are claimed.
 ## Dashboard analysis
 
 The **Market Analysis** panel adds a deterministic research brief from the latest verified NSE session:
