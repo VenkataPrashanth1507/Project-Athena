@@ -556,7 +556,7 @@ def main():
         "Daily OHLCV does not provide bid-ask spread, market impact, queue position or actual execution feasibility.",
         "Industry classification is not in this dataset, so sector rotation is intentionally omitted.",
         "Historical AMFI point-in-time constituents are not yet ingested. Category-specific historical backtests are therefore disabled rather than use today's membership retrospectively.",
-        "Suggestions use the latest AMFI-published market-cap classification (30 June 2026 as of this build), exclude Large Cap/unclassified/SME names, and preserve a high-recall discovery union. Tier 1 and Tier 2 are conditional paper candidates only; live spread, depth, price-band and surveillance checks remain mandatory.",
+        "Suggestions use the latest AMFI-published market-cap classification (30 June 2026 as of this build), exclude Large Cap/unclassified/SME names, and preserve a high-recall six-agent discovery union. This run is research-only: every candidate has paper-trade eligibility disabled. BZ trade-to-trade names are forced to Tier 3.",
         "Live Monitor polls a separately hosted, authorised market-data endpoint. The static GitHub Actions artifact cannot maintain a continuous market-data connection by itself."
       ]}
     def cv(x):return None if pd.isna(x) else float(x*100)
@@ -570,9 +570,9 @@ def main():
       "suggestions":suggestions,"marketCap":market_cap_meta,
       "assistantSuggestions":assistant_suggestions,
       "method":{
-        "score":"25 × current eligible-universe 1-session return percentile + 20 × 5-session return percentile + 20 × relative-volume score + 15 × prior-20-session breakout + 10 × delivery-premium score + 10 × relative-turnover score. Missing features contribute no points; evidence count is displayed. No low-liquidity bonus.",
-        "discovery":"Union of independent momentum continuation, breakout, early-volume ignition and turnover-ignition signals. Discovery has no universal score, relative-volume or turnover gate.",
-        "tiers":"Tier 1 Exceptional: score ≥70, at least 4 evidence components and trailing median turnover ≥₹5 Cr. Tier 2 Speculative: score ≥45, at least 2 components and turnover ≥₹0.25 Cr; eligible for reduced-size paper testing with explicit controls. Tier 3 remains Radar-only.",
+        "score":"The suggestion list uses an uncalibrated 0–100 cross-sectional ensemble score: average percentile score across triggered independent agents. It is not a probability or expected return. The general Radar browse table retains the legacy indicator score and should not be confused with the suggestion ensemble.",
+        "discovery":"High-recall union of six independent agent families: momentum, volume ignition, breakout, turnover ignition, early-reversal price-action proxy and emerging trend. Catalyst feed is not connected; market regime is contextual. Evidence count is the number of triggered agent families, not non-null columns.",
+        "tiers":"Tier 1 Exceptional, Tier 2 Speculative and Tier 3 Radar-only are research-priority labels based on unvalidated heuristic cutoffs, not execution permissions. Research mode disables paper-trade eligibility for every candidate; BZ is always Tier 3.",
         "liquidity":"Very thin < ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
         "backtest":"Disabled for AMFI-category-specific claims until point-in-time historical AMFI constituent snapshots are available. No retrospective use of current membership."
       }}
