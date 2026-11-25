@@ -1,8 +1,8 @@
 """High-recall, independent-agent discovery ensemble for NSE cash equities.
 
 This module produces a transparent research ranking, not a trained prediction
-probability. Each agent is scored independently; evidence counts represent
-positive agent families rather than non-null feature availability.
+probability. Each agent is scored independently; correlated agents are grouped
+into four evidence families before aggregation and evidence counting.
 """
 from __future__ import annotations
 
