@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from types import SimpleNamespace
 
 
 AGENT_NAMES = (
@@ -86,21 +87,19 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
     ]
 
     results = []
-    for row in frame.loc[candidate_mask].sort_values(
+    ordered = frame.loc[candidate_mask].sort_values(
         ["__ENSEMBLE_SCORE", "__EVIDENCE_COUNT", "RET1"],
         ascending=[False, False, False],
         na_position="last",
-    ).head(limit).itertuples(index=False):
-        item = record_fn(row)
-        # itertuples names for double-underscore columns are renamed by pandas;
-        # use the original index to retrieve stable values below instead.
-        idx = row.Index
-        agents = frame.at[idx, "__AGENT_NAMES"]
-        agent_scores = frame.at[idx, "__AGENT_SCORES"]
-        item["score"] = round(float(frame.at[idx, "__ENSEMBLE_SCORE"]), 2)
+    ).head(limit)
+    for idx, row in ordered.iterrows():
+        item = record_fn(SimpleNamespace(**row.to_dict()))
+        agents = row["__AGENT_NAMES"]
+        agent_scores = row["__AGENT_SCORES"]
+        item["score"] = round(float(row["__ENSEMBLE_SCORE"]), 2)
         item["ensembleScore"] = item["score"]
         item["scoreType"] = "Uncalibrated cross-sectional discovery score (0-100)"
-        item["evidenceComponents"] = int(frame.at[idx, "__EVIDENCE_COUNT"])
+        item["evidenceComponents"] = int(row["__EVIDENCE_COUNT"])
         item["evidenceFamilies"] = agents
         item["agentScores"] = {
             name: round(float(agent_scores[name]) * 100, 2) for name in AGENT_NAMES
