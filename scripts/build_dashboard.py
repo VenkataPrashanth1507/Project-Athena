@@ -43,7 +43,18 @@ def load_market_cap_map():
         response.raise_for_status()
         if len(response.content) < 10000:
             raise ValueError("AMFI workbook response was unexpectedly small")
-        workbook = pd.read_excel(BytesIO(response.content), engine="openpyxl")
+        raw_workbook = pd.read_excel(BytesIO(response.content), engine="openpyxl", header=None)
+        header_idx = next(
+            (idx for idx, row in raw_workbook.iterrows()
+             if any("NSE" in re.sub(r"[^A-Z0-9]+", "", str(value).upper())
+                    and "SYMBOL" in re.sub(r"[^A-Z0-9]+", "", str(value).upper())
+                    for value in row.values)),
+            None,
+        )
+        if header_idx is None:
+            raise ValueError("AMFI workbook header row containing NSE Symbol was not found")
+        workbook = raw_workbook.iloc[header_idx + 1:].copy()
+        workbook.columns = [str(value).strip() for value in raw_workbook.iloc[header_idx].values]
         normalized = {
             re.sub(r"[^A-Z0-9]+", "", str(column).upper()): column
             for column in workbook.columns
@@ -53,22 +64,30 @@ def load_market_cap_map():
              if key in {"NSESYMBOL", "NSESTOCKSYMBOL"} or ("NSE" in key and "SYMBOL" in key)),
             None,
         )
-        rank_col = next(
+        category_col = next(
             (column for key, column in normalized.items()
-             if key in {"RANK", "AMFIRANK", "MARKETCAPRANK"} or ("RANK" in key and "AVERAGE" not in key)),
+             if "CATEGOR" in key or "CLASSIFICATION" in key),
             None,
         )
-        if symbol_col is None or rank_col is None:
-            raise ValueError("Expected NSE Symbol and AMFI rank columns were not found")
+        rank_col = next(
+            (column for key, column in normalized.items()
+             if key in {"RANK", "AMFIRANK", "MARKETCAPRANK", "SRNO", "SERIALNO"}
+             or ("RANK" in key and "AVERAGE" not in key)),
+            None,
+        )
+        if symbol_col is None or (category_col is None and rank_col is None):
+            raise ValueError("Expected NSE Symbol and AMFI category/rank columns were not found")
         mapping = {}
-        for symbol, rank_value in zip(workbook[symbol_col], workbook[rank_col]):
-            ticker = str(symbol).strip().upper()
-            try:
-                rank = int(float(rank_value))
-            except (TypeError, ValueError):
-                continue
-            label = "Large Cap" if rank <= 100 else "Mid Cap" if rank <= 250 else "Small Cap"
-            if ticker and ticker not in {"-", "NAN", "NONE"} and rank > 0:
+        for _, row in workbook.iterrows():
+            ticker = str(row.get(symbol_col, "")).strip().upper()
+            label = str(row.get(category_col, "")).strip().title() if category_col else ""
+            if label not in {"Small Cap", "Mid Cap", "Large Cap"} and rank_col:
+                try:
+                    rank = int(float(row.get(rank_col)))
+                except (TypeError, ValueError):
+                    continue
+                label = "Large Cap" if rank <= 100 else "Mid Cap" if rank <= 250 else "Small Cap"
+            if ticker and ticker not in {"-", "NAN", "NONE"} and label in {"Small Cap", "Mid Cap", "Large Cap"}:
                 mapping[ticker] = label
         if not mapping:
             raise ValueError("AMFI workbook contained no usable NSE-symbol classifications")
