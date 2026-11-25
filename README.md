@@ -31,7 +31,7 @@ The current Radar candidate list uses a transparent six-agent discovery ensemble
 - Early-reversal price-action proxy
 - Emerging multi-session trend
 
-Each agent ranks the eligible current cross-section independently. Candidate discovery is the union of triggered agents; the evidence count counts positive agent families, not merely non-null feature columns. The ensemble score is an uncalibrated 0–100 research ranking, **not** a probability, expected return or accuracy estimate.
+Each agent ranks the eligible current cross-section independently. Candidate discovery is the union of triggered agents; the evidence count counts four deduplicated evidence families (price trend, participation, breakout structure and reversal structure), not non-null columns or correlated sub-signals. The ensemble score is an uncalibrated 0–100 research ranking, **not** a probability, expected return or accuracy estimate.
 
 Catalyst intelligence is not yet connected to a verified corporate-announcement feed. Market regime is contextual, not yet a separately validated per-stock prediction agent. The current operating mode is research-only: all candidates have paper-trade eligibility disabled. BZ trade-to-trade securities may remain visible for discovery but are forced to Tier 3 research-only.
 
