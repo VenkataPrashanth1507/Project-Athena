@@ -177,6 +177,7 @@ def record(r):
         "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else False,
         "liquidity": str(r.LIQUIDITY_BAND), "medianTurnover": nval(r.LIQUIDITY_MED20_CR),
         "score": nval(r.RADAR_SCORE, 1), "evidence": str(r.EVIDENCE_LABEL),
+        "evidenceComponents": int(getattr(r, "EVIDENCE_COMPONENTS", 0)),
         "discovery": str(r.DISCOVERY_CLASS),
         "fwd1": pval(r.FWD1), "fwd5": pval(r.FWD5), "fwd10": pval(r.FWD10)
     }
@@ -771,8 +772,8 @@ function renderSuggestions(){
  document.getElementById("suggestionDate").textContent="Research as of "+S.latest;
  document.getElementById("suggestionKpis").innerHTML=[
   card("Eligible candidates",f(rows.length,0),"AMFI Small-/Mid-cap screen"),
-  card("Momentum candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Momentum continuation")>=0}).length,0),"Positive 1D and 5D + volume expansion"),
-  card("Breakout candidates",f(rows.filter(function(r){return (r.signalTypes||[]).indexOf("Volume-confirmed breakout")>=0}).length,0),"20-session high + volume expansion"),
+  card("Tier 1 exceptional",f(rows.filter(function(r){return r.candidateTier==="Tier 1 · Exceptional"}).length,0),"Higher evidence + stronger turnover"),
+  card("Tier 2 speculative",f(rows.filter(function(r){return r.candidateTier==="Tier 2 · Speculative"}).length,0),"Bounded-risk paper candidates"),
   card("AMFI map",marketCap.status==="available"?"Loaded":"Unavailable",marketCap.asOf||"Classification source")
  ].join("");
  if(marketCap.status!=="available"){
@@ -787,14 +788,16 @@ function renderSuggestions(){
    var signals=(r.signalTypes||[]).map(h).join(" · ");
    var reasons=(r.rationale||[]).map(h).join(" ");
    var risks=(r.riskFlags||[]);
-   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">RANK '+(i+1)+' · '+h(r.marketCapClass)+' · '+h(r.candidateTier||"Radar")+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series)+'</span></h3></div><span class="score">'+f(r.score,0)+'/100</span></div>'+
     '<div class="suggestion-meta"><span class="suggestion-chip">'+signals+'</span><span class="suggestion-chip">1D '+pc(r.ret1)+'</span><span class="suggestion-chip">5D '+pc(r.ret5)+'</span><span class="suggestion-chip">Rel vol '+(r.relVol===null?"—":f(r.relVol)+"×")+'</span></div>'+
-    '<p>'+reasons+'</p><div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
+    '<p>'+reasons+'</p><div class="stat"><span>Paper-trade status</span><strong>'+h(r.tradeabilityStatus||"Research only")+'</strong></div>'+
+    '<div class="stat"><span>Turnover baseline</span><strong>₹'+f(r.medianTurnover)+' Cr</strong></div>'+
     '<div class="stat"><span>Liquidity</span><strong class="warn">'+h(r.liquidity)+'</strong></div>'+
-    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div></article>';
+    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional automated risk flag; normal market risk remains.")+'</div>'+
+    '<div class="suggestion-risk">Controls: '+(r.requiredControls||[]).map(h).join(" · ")+'</div></article>';
   }).join("");
  }
- document.getElementById("suggestionMethod").textContent="Method: latest-session positive momentum and/or close above the previous 20-session high, relative volume ≥1.5×, prior 20-session median turnover ≥₹0.25 crore, and Radar score ≥60 for momentum candidates. The 0–100 score is a heuristic, not a probability or expected return. No intraday feed is used in these suggestions.";
+ document.getElementById("suggestionMethod").textContent="Method: high-recall union of independent positive momentum, 20-session breakout, early relative-volume ignition and turnover-ignition signals. Tier 1/2 are conditional paper candidates only; confirm price bands, surveillance, live spread/depth, gap risk and stop feasibility. Radar score is a heuristic, not a probability or expected return. No intraday feed is used.";
 }
 renderSuggestions();
 function card(a,b,c,k){return '<div class="card"><div class="label">'+a+'</div><div class="value '+(k||'')+'">'+b+'</div><div class="hint">'+c+'</div></div>'}
