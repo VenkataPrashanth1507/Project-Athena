@@ -9,6 +9,7 @@ import requests
 import numpy as np
 import pandas as pd
 from dashboard_metrics import add_market_session_features
+from discovery_ensemble import build_discovery_ensemble
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -468,75 +469,9 @@ def main():
         ["RADAR_SCORE", "REL_VOL20"], ascending=False
     ).head(15)
 
-    # High-recall discovery: independent signals contribute to a union. No
-    # universal 1.5x-volume, score-60 or turnover floor is imposed at discovery.
-    suggestion_universe = active.copy()
-    ret1 = pd.to_numeric(suggestion_universe["RET1"], errors="coerce")
-    ret5 = pd.to_numeric(suggestion_universe["RET5"], errors="coerce")
-    ret20 = pd.to_numeric(suggestion_universe["RET20"], errors="coerce")
-    relvol = pd.to_numeric(suggestion_universe["REL_VOL20"], errors="coerce")
-    relturn = pd.to_numeric(suggestion_universe["REL_TURN20"], errors="coerce")
-    suggestion_signal_masks = [
-        ("Momentum continuation", ret1.gt(0) & ret5.gt(0)),
-        ("Breakout discovery", pd.to_numeric(suggestion_universe["BREAK20"], errors="coerce").eq(1)),
-        ("Early volume ignition", ret1.gt(0) & relvol.ge(1.25)),
-        ("Turnover ignition", ret1.gt(0) & relturn.ge(1.25)),
-        ("Emerging trend", ret1.gt(0) & ret5.gt(0) & ret20.gt(0)),
-    ]
-    suggestion_map = {}
-    for signal_name, mask in suggestion_signal_masks:
-        frame = suggestion_universe.loc[mask.fillna(False)] if hasattr(mask, "fillna") else suggestion_universe.loc[mask]
-        for r in frame.itertuples(index=False):
-            key = (str(r.SYMBOL), str(r.SERIES))
-            item = suggestion_map.setdefault(key, {
-                **record(r), "signalTypes": [], "rationale": [], "riskFlags": []
-            })
-            if signal_name not in item["signalTypes"]:
-                item["signalTypes"].append(signal_name)
-            rationale_by_signal = {
-                "Momentum continuation": "Positive 1-session and 5-session returns; treated as continuation potential, not assumed exhaustion.",
-                "Breakout discovery": "Closed above the prior 20-session high; volume confirmation is evaluated as a separate feature.",
-                "Early volume ignition": "Positive 1-session return with relative volume at least 1.25× its own trailing baseline.",
-                "Turnover ignition": "Positive 1-session return with relative turnover at least 1.25× its own trailing baseline.",
-                "Emerging trend": "Positive 1-session, 5-session and 20-session returns indicate a developing multi-session trend.",
-            }
-            item["rationale"].append(rationale_by_signal[signal_name])
-            if str(r.LIQUIDITY_BAND) in {"Very thin", "Thin"}:
-                item["riskFlags"].append("Thin liquidity")
-            if pd.isna(r.DELIV_PER):
-                item["riskFlags"].append("Delivery data unavailable")
-            if pd.notna(r.RET1) and float(r.RET1) >= 8:
-                item["riskFlags"].append("Sharp one-session move: continuation and exhaustion both possible")
-            if pd.isna(r.REL_VOL20) or pd.isna(r.REL_TURN20):
-                item["riskFlags"].append("Activity baseline incomplete")
-    for item in suggestion_map.values():
-        turnover = item.get("medianTurnover")
-        score = item.get("score") or 0
-        evidence_count = int(item.get("evidenceComponents") or 0)
-        if score >= 70 and evidence_count >= 4 and turnover is not None and turnover >= 5:
-            item["candidateTier"] = "Tier 1 · Exceptional"
-            item["paperTradeEligible"] = True
-            item["tradeabilityStatus"] = "Conditional paper candidate"
-            item["requiredControls"] = ["Confirm official price band and surveillance status", "Verify live spread/depth and entry slippage", "Define gap-aware stop and position size"]
-        elif score >= 45 and evidence_count >= 2 and turnover is not None and turnover >= .25:
-            item["candidateTier"] = "Tier 2 · Speculative"
-            item["paperTradeEligible"] = True
-            item["tradeabilityStatus"] = "Speculative paper candidate · reduced size"
-            item["requiredControls"] = ["Use reduced paper allocation", "Require a defined invalidation level", "Reject locked/near-circuit or unfillable setups", "Verify live spread/depth before entry"]
-        else:
-            item["candidateTier"] = "Tier 3 · Radar only"
-            item["paperTradeEligible"] = False
-            item["tradeabilityStatus"] = "Research only"
-            item["requiredControls"] = ["No paper entry until liquidity and risk controls are satisfied"]
-    suggestions = sorted(
-        suggestion_map.values(),
-        key=lambda item: (
-            float(item["score"] or 0),
-            float(item["relVol"] or 0),
-            float(item["ret1"] or 0),
-        ),
-        reverse=True,
-    )[:50]
+    # Independent discovery agents form a high-recall union. The ensemble
+    # score is a transparent cross-sectional rank, not a trained probability.
+    suggestions = build_discovery_ensemble(active, record, limit=50)
     analysis = {
         "asOf": latest_date.strftime("%Y-%m-%d"),
         "marketCap": market_cap_meta,
