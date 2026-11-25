@@ -74,7 +74,7 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
     }, index=frame.index)
     evidence_count = triggered.sum(axis=1).astype(int)
     candidate_mask = evidence_count.gt(0)
-    ensemble_score = score_frame.mean(axis=1) * 100.0
+    ensemble_score = score_frame.sum(axis=1).div(evidence_count.replace(0, np.nan)).fillna(0.0) * 100.0
 
     frame["__ENSEMBLE_SCORE"] = ensemble_score
     frame["__EVIDENCE_COUNT"] = evidence_count
@@ -118,7 +118,7 @@ def build_discovery_ensemble(active: pd.DataFrame, record_fn, limit: int = 50) -
             for name in agents
         ]
         item["riskFlags"] = []
-        if item.get("liquidity") in {"Very thin liquidity", "Thin liquidity"}:
+        if item.get("liquidity") in {"Very thin", "Thin", "Very thin liquidity", "Thin liquidity"}:
             item["riskFlags"].append("Thin liquidity")
         if item.get("series") == "BZ":
             item["riskFlags"].append("BZ trade-to-trade series: research visibility only")
