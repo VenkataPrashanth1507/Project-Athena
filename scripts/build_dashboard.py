@@ -288,8 +288,9 @@ def main():
         ["Very thin liquidity", "Thin liquidity", "Lower-liquidity focus"],
         default="Broader mainboard small/mid-cap universe",
     )
-    market_cap_meta["matchedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"]), "SYMBOL"].nunique())
-    market_cap_meta["unclassifiedLatestSymbols"] = int(active.loc[active["MARKET_CAP_CLASS"].eq("Unclassified"), "SYMBOL"].nunique())
+    market_cap_meta["matchedLatestSymbols"] = int(mainboard.loc[mainboard["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap", "Large Cap"]), "SYMBOL"].nunique())
+    market_cap_meta["eligibleSmallMidMainboardSymbols"] = int(active["SYMBOL"].nunique())
+    market_cap_meta["unclassifiedLatestSymbols"] = int(mainboard.loc[mainboard["MARKET_CAP_CLASS"].eq("Unclassified"), "SYMBOL"].nunique())
     assistant_suggestions = load_assistant_suggestions(market_cap_map)
     def latest_records(x,sortcol,ascending=False):
         z=x.sort_values(sortcol,ascending=ascending).head(100)
