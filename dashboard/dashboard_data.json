@@ -77,7 +77,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-11-25T11:53:32.887470+00:00",
+    "buildUtc": "2026-11-25T11:56:19.376420+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -75548,7 +75548,7 @@
       "medianTurnover": 10.78,
       "score": 99.91,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -75556,6 +75556,11 @@
       "ensembleScore": 99.91,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -75587,7 +75592,7 @@
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
       ],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -75621,7 +75626,7 @@
       "medianTurnover": 0.14,
       "score": 99.7,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -75629,6 +75634,11 @@
       "ensembleScore": 99.7,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -75693,16 +75703,21 @@
       "breakout": true,
       "liquidity": "Lower liquidity",
       "medianTurnover": 4.03,
-      "score": 99.65,
+      "score": 99.61,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 99.65,
+      "ensembleScore": 99.61,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -75768,7 +75783,7 @@
       "medianTurnover": 13.67,
       "score": 99.49,
       "evidence": "Broad evidence",
-      "evidenceComponents": 4,
+      "evidenceComponents": 2,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -75776,6 +75791,10 @@
       "ensembleScore": 99.49,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Turnover ignition",
@@ -75804,80 +75823,7 @@
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
       ],
-      "candidateTier": "Tier 1 · Exceptional",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "GREAVESCOT",
-      "series": "EQ",
-      "isin": "INE224A01026",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 309.44,
-      "ret1": 14.98,
-      "ret5": 27.08,
-      "ret20": 69.72,
-      "ret60": 58.18,
-      "ret120": 71.05,
-      "volume": 40970322.0,
-      "turnover": 1249.24,
-      "relVol": 20.65,
-      "relTurn": 30.91,
-      "delivery": 13.08,
-      "deliveryPremium": 0.38,
-      "breakout": true,
-      "liquidity": "Higher liquidity",
-      "medianTurnover": 40.41,
-      "score": 99.46,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 5,
-      "discovery": "Broader mainboard small/mid-cap universe",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 99.46,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "agentScores": {
-        "Momentum": 99.82,
-        "Volume ignition": 98.94,
-        "Breakout": 99.37,
-        "Turnover ignition": 99.29,
-        "Early reversal": 0.0,
-        "Emerging trend": 99.87
-      },
-      "signalTypes": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "rationale": [
-        "Positive 1-session and 5-session returns.",
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Closed above the prior 20-session high.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
-        "Positive 1-, 5- and 20-session returns."
-      ],
-      "riskFlags": [
-        "Sharp one-session move: continuation and exhaustion both possible"
-      ],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -75911,7 +75857,7 @@
       "medianTurnover": 1.85,
       "score": 99.44,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -75919,6 +75865,9 @@
       "ensembleScore": 99.44,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -75937,6 +75886,84 @@
       "rationale": [
         "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
+      ],
+      "riskFlags": [
+        "Sharp one-session move: continuation and exhaustion both possible"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
+      "symbol": "GREAVESCOT",
+      "series": "EQ",
+      "isin": "INE224A01026",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 309.44,
+      "ret1": 14.98,
+      "ret5": 27.08,
+      "ret20": 69.72,
+      "ret60": 58.18,
+      "ret120": 71.05,
+      "volume": 40970322.0,
+      "turnover": 1249.24,
+      "relVol": 20.65,
+      "relTurn": 30.91,
+      "delivery": 13.08,
+      "deliveryPremium": 0.38,
+      "breakout": true,
+      "liquidity": "Higher liquidity",
+      "medianTurnover": 40.41,
+      "score": 99.44,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 3,
+      "discovery": "Broader mainboard small/mid-cap universe",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 99.44,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "agentScores": {
+        "Momentum": 99.82,
+        "Volume ignition": 98.94,
+        "Breakout": 99.37,
+        "Turnover ignition": 99.29,
+        "Early reversal": 0.0,
+        "Emerging trend": 99.87
+      },
+      "signalTypes": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "rationale": [
+        "Positive 1-session and 5-session returns.",
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Closed above the prior 20-session high.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
+        "Positive 1-, 5- and 20-session returns."
       ],
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
@@ -75973,16 +76000,21 @@
       "breakout": true,
       "liquidity": "Higher liquidity",
       "medianTurnover": 23.97,
-      "score": 99.34,
+      "score": 99.43,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 99.34,
+      "ensembleScore": 99.43,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76014,7 +76046,7 @@
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
       ],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76046,16 +76078,21 @@
       "breakout": true,
       "liquidity": "Lower liquidity",
       "medianTurnover": 4.59,
-      "score": 99.26,
+      "score": 99.28,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 99.26,
+      "ensembleScore": 99.28,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76121,7 +76158,7 @@
       "medianTurnover": 1.79,
       "score": 99.01,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -76129,6 +76166,9 @@
       "ensembleScore": 99.01,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -76149,7 +76189,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76181,16 +76221,21 @@
       "breakout": true,
       "liquidity": "Higher liquidity",
       "medianTurnover": 25.38,
-      "score": 98.95,
+      "score": 98.94,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 98.95,
+      "ensembleScore": 98.94,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76222,7 +76267,7 @@
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
       ],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76264,6 +76309,9 @@
       "ensembleScore": 98.79,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -76323,6 +76371,9 @@
       "ensembleScore": 98.74,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -76340,70 +76391,6 @@
         "Positive 1-session return after a negative 5-session return, with a strong close-location proxy."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 3 · Radar only",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "BCPL",
-      "series": "EQ",
-      "isin": "INE00SW01015",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 64.67,
-      "ret1": 3.64,
-      "ret5": -0.57,
-      "ret20": 5.58,
-      "ret60": -7.36,
-      "ret120": -16.23,
-      "volume": 95022.0,
-      "turnover": 0.61,
-      "relVol": 12.61,
-      "relTurn": 12.5,
-      "delivery": 28.66,
-      "deliveryPremium": 0.39,
-      "breakout": false,
-      "liquidity": "Very thin",
-      "medianTurnover": 0.05,
-      "score": 98.5,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 2,
-      "discovery": "Very thin liquidity",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 98.5,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "agentScores": {
-        "Momentum": 0.0,
-        "Volume ignition": 98.53,
-        "Breakout": 0.0,
-        "Turnover ignition": 98.48,
-        "Early reversal": 0.0,
-        "Emerging trend": 0.0
-      },
-      "signalTypes": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "rationale": [
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
-      ],
-      "riskFlags": [
-        "Thin liquidity"
-      ],
       "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
@@ -76436,16 +76423,21 @@
       "breakout": true,
       "liquidity": "Very thin",
       "medianTurnover": 0.01,
-      "score": 98.5,
+      "score": 98.64,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 98.5,
+      "ensembleScore": 98.64,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76489,6 +76481,73 @@
       ]
     },
     {
+      "symbol": "BCPL",
+      "series": "EQ",
+      "isin": "INE00SW01015",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 64.67,
+      "ret1": 3.64,
+      "ret5": -0.57,
+      "ret20": 5.58,
+      "ret60": -7.36,
+      "ret120": -16.23,
+      "volume": 95022.0,
+      "turnover": 0.61,
+      "relVol": 12.61,
+      "relTurn": 12.5,
+      "delivery": 28.66,
+      "deliveryPremium": 0.39,
+      "breakout": false,
+      "liquidity": "Very thin",
+      "medianTurnover": 0.05,
+      "score": 98.5,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 1,
+      "discovery": "Very thin liquidity",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 98.5,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "agentScores": {
+        "Momentum": 0.0,
+        "Volume ignition": 98.53,
+        "Breakout": 0.0,
+        "Turnover ignition": 98.48,
+        "Early reversal": 0.0,
+        "Emerging trend": 0.0
+      },
+      "signalTypes": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "rationale": [
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
+      ],
+      "riskFlags": [
+        "Thin liquidity"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
       "symbol": "DABUR",
       "series": "EQ",
       "isin": "INE016A01026",
@@ -76510,16 +76569,21 @@
       "breakout": true,
       "liquidity": "Higher liquidity",
       "medianTurnover": 54.3,
-      "score": 98.35,
+      "score": 98.43,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 98.35,
+      "ensembleScore": 98.43,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76549,7 +76613,7 @@
         "Positive 1-, 5- and 20-session returns."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76583,7 +76647,7 @@
       "medianTurnover": 0.39,
       "score": 98.31,
       "evidence": "Broad evidence",
-      "evidenceComponents": 4,
+      "evidenceComponents": 2,
       "discovery": "Thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -76591,6 +76655,10 @@
       "ensembleScore": 98.31,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Turnover ignition",
@@ -76653,7 +76721,7 @@
       "medianTurnover": 0.0,
       "score": 98.24,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -76661,6 +76729,9 @@
       "ensembleScore": 98.24,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Emerging trend"
       ],
@@ -76718,7 +76789,7 @@
       "medianTurnover": 1.02,
       "score": 98.2,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -76726,6 +76797,9 @@
       "ensembleScore": 98.2,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -76746,7 +76820,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76778,16 +76852,21 @@
       "breakout": true,
       "liquidity": "Very thin",
       "medianTurnover": 0.17,
-      "score": 98.14,
+      "score": 98.02,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 98.14,
+      "ensembleScore": 98.02,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -76830,71 +76909,6 @@
       ]
     },
     {
-      "symbol": "SHALPAINTS",
-      "series": "EQ",
-      "isin": "INE849C01026",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 107.61,
-      "ret1": 3.5,
-      "ret5": 9.22,
-      "ret20": null,
-      "ret60": null,
-      "ret120": 113.85,
-      "volume": 7082909.0,
-      "turnover": 77.75,
-      "relVol": 16.69,
-      "relTurn": 20.09,
-      "delivery": 12.3,
-      "deliveryPremium": 0.23,
-      "breakout": false,
-      "liquidity": "Lower liquidity",
-      "medianTurnover": 3.87,
-      "score": 97.99,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 3,
-      "discovery": "Lower-liquidity focus",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 97.99,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Momentum",
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "agentScores": {
-        "Momentum": 96.46,
-        "Volume ignition": 98.68,
-        "Breakout": 0.0,
-        "Turnover ignition": 98.83,
-        "Early reversal": 0.0,
-        "Emerging trend": 0.0
-      },
-      "signalTypes": [
-        "Momentum",
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "rationale": [
-        "Positive 1-session and 5-session returns.",
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
-      ],
-      "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
       "symbol": "KOPRAN",
       "series": "EQ",
       "isin": "INE082A01010",
@@ -76918,7 +76932,7 @@
       "medianTurnover": 6.29,
       "score": 97.86,
       "evidence": "Broad evidence",
-      "evidenceComponents": 4,
+      "evidenceComponents": 2,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -76926,6 +76940,10 @@
       "ensembleScore": 97.86,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Turnover ignition",
@@ -76954,7 +76972,7 @@
       "riskFlags": [
         "Sharp one-session move: continuation and exhaustion both possible"
       ],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -76965,58 +76983,138 @@
       ]
     },
     {
-      "symbol": "DEVYANI",
+      "symbol": "BAJAJHCARE",
       "series": "EQ",
-      "isin": "INE872J01023",
+      "isin": "INE411U01027",
       "group": "Mainboard equity",
       "assetClass": "Equity",
       "marketCapClass": "Small Cap",
-      "close": 125.57,
-      "ret1": 4.89,
-      "ret5": -1.25,
-      "ret20": 4.54,
-      "ret60": -15.93,
-      "ret120": 12.29,
-      "volume": 6927053.0,
-      "turnover": 86.58,
-      "relVol": 10.04,
-      "relTurn": 10.24,
-      "delivery": 13.02,
-      "deliveryPremium": 0.31,
-      "breakout": false,
-      "liquidity": "Moderate",
-      "medianTurnover": 8.45,
-      "score": 97.52,
+      "close": 344.7,
+      "ret1": 7.82,
+      "ret5": 7.17,
+      "ret20": 12.12,
+      "ret60": 5.59,
+      "ret120": 14.98,
+      "volume": 1240377.0,
+      "turnover": 42.54,
+      "relVol": 17.58,
+      "relTurn": 19.56,
+      "delivery": 19.12,
+      "deliveryPremium": 0.39,
+      "breakout": true,
+      "liquidity": "Lower liquidity",
+      "medianTurnover": 2.17,
+      "score": 97.67,
       "evidence": "Broad evidence",
       "evidenceComponents": 3,
-      "discovery": "Broader mainboard small/mid-cap universe",
+      "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 97.52,
+      "ensembleScore": 97.67,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
+        "Momentum",
         "Volume ignition",
+        "Breakout",
         "Turnover ignition",
-        "Early reversal"
+        "Emerging trend"
       ],
       "agentScores": {
-        "Momentum": 0.0,
-        "Volume ignition": 98.38,
+        "Momentum": 97.94,
+        "Volume ignition": 98.83,
+        "Breakout": 98.99,
+        "Turnover ignition": 98.73,
+        "Early reversal": 0.0,
+        "Emerging trend": 92.52
+      },
+      "signalTypes": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "rationale": [
+        "Positive 1-session and 5-session returns.",
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Closed above the prior 20-session high.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
+        "Positive 1-, 5- and 20-session returns."
+      ],
+      "riskFlags": [],
+      "candidateTier": "Tier 2 · Speculative",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
+      "symbol": "SHALPAINTS",
+      "series": "EQ",
+      "isin": "INE849C01026",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 107.61,
+      "ret1": 3.5,
+      "ret5": 9.22,
+      "ret20": null,
+      "ret60": null,
+      "ret120": 113.85,
+      "volume": 7082909.0,
+      "turnover": 77.75,
+      "relVol": 16.69,
+      "relTurn": 20.09,
+      "delivery": 12.3,
+      "deliveryPremium": 0.23,
+      "breakout": false,
+      "liquidity": "Lower liquidity",
+      "medianTurnover": 3.87,
+      "score": 97.61,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 2,
+      "discovery": "Lower-liquidity focus",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 97.61,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "agentScores": {
+        "Momentum": 96.46,
+        "Volume ignition": 98.68,
         "Breakout": 0.0,
-        "Turnover ignition": 98.28,
-        "Early reversal": 95.91,
+        "Turnover ignition": 98.83,
+        "Early reversal": 0.0,
         "Emerging trend": 0.0
       },
       "signalTypes": [
+        "Momentum",
         "Volume ignition",
-        "Turnover ignition",
-        "Early reversal"
+        "Turnover ignition"
       ],
       "rationale": [
+        "Positive 1-session and 5-session returns.",
         "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
-        "Positive 1-session return after a negative 5-session return, with a strong close-location proxy."
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
       "candidateTier": "Tier 2 · Speculative",
@@ -77053,7 +77151,7 @@
       "medianTurnover": 1.09,
       "score": 97.49,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -77061,6 +77159,9 @@
       "ensembleScore": 97.49,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77081,7 +77182,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -77115,7 +77216,7 @@
       "medianTurnover": 2.81,
       "score": 97.47,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -77123,6 +77224,9 @@
       "ensembleScore": 97.47,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77143,7 +77247,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -77177,7 +77281,7 @@
       "medianTurnover": 0.01,
       "score": 97.47,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -77185,6 +77289,9 @@
       "ensembleScore": 97.47,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77241,7 +77348,7 @@
       "medianTurnover": 8.17,
       "score": 97.42,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -77249,6 +77356,9 @@
       "ensembleScore": 97.42,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77269,78 +77379,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "BAJAJHCARE",
-      "series": "EQ",
-      "isin": "INE411U01027",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 344.7,
-      "ret1": 7.82,
-      "ret5": 7.17,
-      "ret20": 12.12,
-      "ret60": 5.59,
-      "ret120": 14.98,
-      "volume": 1240377.0,
-      "turnover": 42.54,
-      "relVol": 17.58,
-      "relTurn": 19.56,
-      "delivery": 19.12,
-      "deliveryPremium": 0.39,
-      "breakout": true,
-      "liquidity": "Lower liquidity",
-      "medianTurnover": 2.17,
-      "score": 97.4,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 5,
-      "discovery": "Lower-liquidity focus",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 97.4,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "agentScores": {
-        "Momentum": 97.94,
-        "Volume ignition": 98.83,
-        "Breakout": 98.99,
-        "Turnover ignition": 98.73,
-        "Early reversal": 0.0,
-        "Emerging trend": 92.52
-      },
-      "signalTypes": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "rationale": [
-        "Positive 1-session and 5-session returns.",
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Closed above the prior 20-session high.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
-        "Positive 1-, 5- and 20-session returns."
-      ],
-      "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -77374,7 +77413,7 @@
       "medianTurnover": 0.03,
       "score": 97.14,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -77382,6 +77421,9 @@
       "ensembleScore": 97.14,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77405,6 +77447,75 @@
         "Thin liquidity"
       ],
       "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
+      "symbol": "DEVYANI",
+      "series": "EQ",
+      "isin": "INE872J01023",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 125.57,
+      "ret1": 4.89,
+      "ret5": -1.25,
+      "ret20": 4.54,
+      "ret60": -15.93,
+      "ret120": 12.29,
+      "volume": 6927053.0,
+      "turnover": 86.58,
+      "relVol": 10.04,
+      "relTurn": 10.24,
+      "delivery": 13.02,
+      "deliveryPremium": 0.31,
+      "breakout": false,
+      "liquidity": "Moderate",
+      "medianTurnover": 8.45,
+      "score": 97.12,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 2,
+      "discovery": "Broader mainboard small/mid-cap universe",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 97.12,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Participation",
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition",
+        "Early reversal"
+      ],
+      "agentScores": {
+        "Momentum": 0.0,
+        "Volume ignition": 98.38,
+        "Breakout": 0.0,
+        "Turnover ignition": 98.28,
+        "Early reversal": 95.91,
+        "Emerging trend": 0.0
+      },
+      "signalTypes": [
+        "Volume ignition",
+        "Turnover ignition",
+        "Early reversal"
+      ],
+      "rationale": [
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
+        "Positive 1-session return after a negative 5-session return, with a strong close-location proxy."
+      ],
+      "riskFlags": [],
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -77446,6 +77557,9 @@
       "ensembleScore": 97.09,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -77505,6 +77619,9 @@
       "ensembleScore": 96.94,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -77556,7 +77673,7 @@
       "medianTurnover": 0.0,
       "score": 96.93,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -77564,6 +77681,9 @@
       "ensembleScore": 96.93,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -77629,6 +77749,9 @@
       "ensembleScore": 96.87,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -77649,132 +77772,6 @@
         "Thin liquidity"
       ],
       "candidateTier": "Tier 3 · Radar only",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "MERCURYEV",
-      "series": "EQ",
-      "isin": "INE763M01028",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 31.09,
-      "ret1": 0.16,
-      "ret5": -3.51,
-      "ret20": -0.32,
-      "ret60": -19.73,
-      "ret120": null,
-      "volume": 899138.0,
-      "turnover": 2.8,
-      "relVol": 6.71,
-      "relTurn": 6.8,
-      "delivery": 90.69,
-      "deliveryPremium": 1.56,
-      "breakout": false,
-      "liquidity": "Thin",
-      "medianTurnover": 0.41,
-      "score": 96.71,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 2,
-      "discovery": "Thin liquidity",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 96.71,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "agentScores": {
-        "Momentum": 0.0,
-        "Volume ignition": 96.6,
-        "Breakout": 0.0,
-        "Turnover ignition": 96.81,
-        "Early reversal": 0.0,
-        "Emerging trend": 0.0
-      },
-      "signalTypes": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "rationale": [
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
-      ],
-      "riskFlags": [
-        "Thin liquidity"
-      ],
-      "candidateTier": "Tier 2 · Speculative",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "SAPPHIRE",
-      "series": "EQ",
-      "isin": "INE806T01020",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 203.66,
-      "ret1": 5.27,
-      "ret5": -2.35,
-      "ret20": 4.15,
-      "ret60": -18.43,
-      "ret120": 16.97,
-      "volume": 1596168.0,
-      "turnover": 32.47,
-      "relVol": 6.74,
-      "relTurn": 6.72,
-      "delivery": 19.46,
-      "deliveryPremium": 0.38,
-      "breakout": false,
-      "liquidity": "Lower liquidity",
-      "medianTurnover": 4.83,
-      "score": 96.68,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 2,
-      "discovery": "Lower-liquidity focus",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 96.68,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "agentScores": {
-        "Momentum": 0.0,
-        "Volume ignition": 96.71,
-        "Breakout": 0.0,
-        "Turnover ignition": 96.65,
-        "Early reversal": 0.0,
-        "Emerging trend": 0.0
-      },
-      "signalTypes": [
-        "Volume ignition",
-        "Turnover ignition"
-      ],
-      "rationale": [
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
-      ],
-      "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -77806,16 +77803,21 @@
       "breakout": true,
       "liquidity": "Very thin",
       "medianTurnover": 0.03,
-      "score": 96.63,
+      "score": 96.85,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 96.63,
+      "ensembleScore": 96.85,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -77859,6 +77861,138 @@
       ]
     },
     {
+      "symbol": "MERCURYEV",
+      "series": "EQ",
+      "isin": "INE763M01028",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 31.09,
+      "ret1": 0.16,
+      "ret5": -3.51,
+      "ret20": -0.32,
+      "ret60": -19.73,
+      "ret120": null,
+      "volume": 899138.0,
+      "turnover": 2.8,
+      "relVol": 6.71,
+      "relTurn": 6.8,
+      "delivery": 90.69,
+      "deliveryPremium": 1.56,
+      "breakout": false,
+      "liquidity": "Thin",
+      "medianTurnover": 0.41,
+      "score": 96.71,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 1,
+      "discovery": "Thin liquidity",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 96.71,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "agentScores": {
+        "Momentum": 0.0,
+        "Volume ignition": 96.6,
+        "Breakout": 0.0,
+        "Turnover ignition": 96.81,
+        "Early reversal": 0.0,
+        "Emerging trend": 0.0
+      },
+      "signalTypes": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "rationale": [
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
+      ],
+      "riskFlags": [
+        "Thin liquidity"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
+      "symbol": "SAPPHIRE",
+      "series": "EQ",
+      "isin": "INE806T01020",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 203.66,
+      "ret1": 5.27,
+      "ret5": -2.35,
+      "ret20": 4.15,
+      "ret60": -18.43,
+      "ret120": 16.97,
+      "volume": 1596168.0,
+      "turnover": 32.47,
+      "relVol": 6.74,
+      "relTurn": 6.72,
+      "delivery": 19.46,
+      "deliveryPremium": 0.38,
+      "breakout": false,
+      "liquidity": "Lower liquidity",
+      "medianTurnover": 4.83,
+      "score": 96.68,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 1,
+      "discovery": "Lower-liquidity focus",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 96.68,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "agentScores": {
+        "Momentum": 0.0,
+        "Volume ignition": 96.71,
+        "Breakout": 0.0,
+        "Turnover ignition": 96.65,
+        "Early reversal": 0.0,
+        "Emerging trend": 0.0
+      },
+      "signalTypes": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "rationale": [
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
+      ],
+      "riskFlags": [],
+      "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
       "symbol": "VIJAYA",
       "series": "EQ",
       "isin": "INE043W01024",
@@ -77882,7 +78016,7 @@
       "medianTurnover": 16.07,
       "score": 96.57,
       "evidence": "Broad evidence",
-      "evidenceComponents": 4,
+      "evidenceComponents": 2,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -77890,6 +78024,10 @@
       "ensembleScore": 96.57,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Turnover ignition",
@@ -77916,78 +78054,7 @@
         "Positive 1-, 5- and 20-session returns."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 1 · Exceptional",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "J\u0026KBANK",
-      "series": "EQ",
-      "isin": "INE168A01041",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 155.32,
-      "ret1": 5.85,
-      "ret5": 10.98,
-      "ret20": 32.73,
-      "ret60": 2.16,
-      "ret120": 9.44,
-      "volume": 8566684.0,
-      "turnover": 130.79,
-      "relVol": 3.8,
-      "relTurn": 4.12,
-      "delivery": 36.31,
-      "deliveryPremium": 0.86,
-      "breakout": true,
-      "liquidity": "Higher liquidity",
-      "medianTurnover": 31.73,
-      "score": 96.45,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 5,
-      "discovery": "Broader mainboard small/mid-cap universe",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 96.45,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "agentScores": {
-        "Momentum": 98.67,
-        "Volume ignition": 94.02,
-        "Breakout": 96.28,
-        "Turnover ignition": 94.63,
-        "Early reversal": 0.0,
-        "Emerging trend": 98.65
-      },
-      "signalTypes": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "rationale": [
-        "Positive 1-session and 5-session returns.",
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Closed above the prior 20-session high.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
-        "Positive 1-, 5- and 20-session returns."
-      ],
-      "riskFlags": [],
-      "candidateTier": "Tier 1 · Exceptional",
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -78021,7 +78088,7 @@
       "medianTurnover": 0.01,
       "score": 96.43,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78029,6 +78096,9 @@
       "ensembleScore": 96.43,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78062,6 +78132,82 @@
       ]
     },
     {
+      "symbol": "J\u0026KBANK",
+      "series": "EQ",
+      "isin": "INE168A01041",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 155.32,
+      "ret1": 5.85,
+      "ret5": 10.98,
+      "ret20": 32.73,
+      "ret60": 2.16,
+      "ret120": 9.44,
+      "volume": 8566684.0,
+      "turnover": 130.79,
+      "relVol": 3.8,
+      "relTurn": 4.12,
+      "delivery": 36.31,
+      "deliveryPremium": 0.86,
+      "breakout": true,
+      "liquidity": "Higher liquidity",
+      "medianTurnover": 31.73,
+      "score": 96.42,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 3,
+      "discovery": "Broader mainboard small/mid-cap universe",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 96.42,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "agentScores": {
+        "Momentum": 98.67,
+        "Volume ignition": 94.02,
+        "Breakout": 96.28,
+        "Turnover ignition": 94.63,
+        "Early reversal": 0.0,
+        "Emerging trend": 98.65
+      },
+      "signalTypes": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "rationale": [
+        "Positive 1-session and 5-session returns.",
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Closed above the prior 20-session high.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
+        "Positive 1-, 5- and 20-session returns."
+      ],
+      "riskFlags": [],
+      "candidateTier": "Tier 2 · Speculative",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
       "symbol": "CREDITACC",
       "series": "EQ",
       "isin": "INE741K01010",
@@ -78085,7 +78231,7 @@
       "medianTurnover": 35.8,
       "score": 96.33,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Broader mainboard small/mid-cap universe",
       "fwd1": null,
       "fwd5": null,
@@ -78093,6 +78239,9 @@
       "ensembleScore": 96.33,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78113,7 +78262,7 @@
         "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline."
       ],
       "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
+      "candidateTier": "Tier 3 · Radar only",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -78147,7 +78296,7 @@
       "medianTurnover": 0.02,
       "score": 96.15,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78155,6 +78304,9 @@
       "ensembleScore": 96.15,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78211,7 +78363,7 @@
       "medianTurnover": 3.25,
       "score": 96.02,
       "evidence": "Broad evidence",
-      "evidenceComponents": 4,
+      "evidenceComponents": 2,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
@@ -78219,6 +78371,10 @@
       "ensembleScore": 96.02,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Turnover ignition",
@@ -78279,7 +78435,7 @@
       "medianTurnover": 0.03,
       "score": 95.95,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78287,6 +78443,9 @@
       "ensembleScore": 95.95,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78343,7 +78502,7 @@
       "medianTurnover": 0.24,
       "score": 95.92,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78351,6 +78510,9 @@
       "ensembleScore": 95.92,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78374,77 +78536,6 @@
         "Thin liquidity"
       ],
       "candidateTier": "Tier 3 · Radar only",
-      "paperTradeEligible": false,
-      "tradeabilityStatus": "Not assessed for execution · research mode",
-      "requiredControls": [
-        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
-        "Check official price band, surveillance and corporate actions",
-        "Obtain spread/depth data before any future execution assessment",
-        "Validate gap risk and realistic exit feasibility"
-      ]
-    },
-    {
-      "symbol": "WEL",
-      "series": "EQ",
-      "isin": "INE02WG01024",
-      "group": "Mainboard equity",
-      "assetClass": "Equity",
-      "marketCapClass": "Small Cap",
-      "close": 87.15,
-      "ret1": 4.94,
-      "ret5": 16.0,
-      "ret20": 25.7,
-      "ret60": -44.11,
-      "ret120": -7.01,
-      "volume": 479015.0,
-      "turnover": 4.1,
-      "relVol": 3.46,
-      "relTurn": 4.03,
-      "delivery": 82.06,
-      "deliveryPremium": 1.42,
-      "breakout": true,
-      "liquidity": "Lower liquidity",
-      "medianTurnover": 1.02,
-      "score": 95.9,
-      "evidence": "Broad evidence",
-      "evidenceComponents": 5,
-      "discovery": "Lower-liquidity focus",
-      "fwd1": null,
-      "fwd5": null,
-      "fwd10": null,
-      "ensembleScore": 95.9,
-      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
-      "evidenceFamilies": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "agentScores": {
-        "Momentum": 98.67,
-        "Volume ignition": 92.95,
-        "Breakout": 95.4,
-        "Turnover ignition": 94.42,
-        "Early reversal": 0.0,
-        "Emerging trend": 98.05
-      },
-      "signalTypes": [
-        "Momentum",
-        "Volume ignition",
-        "Breakout",
-        "Turnover ignition",
-        "Emerging trend"
-      ],
-      "rationale": [
-        "Positive 1-session and 5-session returns.",
-        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
-        "Closed above the prior 20-session high.",
-        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
-        "Positive 1-, 5- and 20-session returns."
-      ],
-      "riskFlags": [],
-      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -78486,6 +78577,9 @@
       "ensembleScore": 95.89,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -78504,6 +78598,82 @@
       ],
       "riskFlags": [],
       "candidateTier": "Tier 3 · Radar only",
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Not assessed for execution · research mode",
+      "requiredControls": [
+        "Verify point-in-time AMFI category and NSE symbol/ISIN mapping",
+        "Check official price band, surveillance and corporate actions",
+        "Obtain spread/depth data before any future execution assessment",
+        "Validate gap risk and realistic exit feasibility"
+      ]
+    },
+    {
+      "symbol": "WEL",
+      "series": "EQ",
+      "isin": "INE02WG01024",
+      "group": "Mainboard equity",
+      "assetClass": "Equity",
+      "marketCapClass": "Small Cap",
+      "close": 87.15,
+      "ret1": 4.94,
+      "ret5": 16.0,
+      "ret20": 25.7,
+      "ret60": -44.11,
+      "ret120": -7.01,
+      "volume": 479015.0,
+      "turnover": 4.1,
+      "relVol": 3.46,
+      "relTurn": 4.03,
+      "delivery": 82.06,
+      "deliveryPremium": 1.42,
+      "breakout": true,
+      "liquidity": "Lower liquidity",
+      "medianTurnover": 1.02,
+      "score": 95.82,
+      "evidence": "Broad evidence",
+      "evidenceComponents": 3,
+      "discovery": "Lower-liquidity focus",
+      "fwd1": null,
+      "fwd5": null,
+      "fwd10": null,
+      "ensembleScore": 95.82,
+      "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "agentScores": {
+        "Momentum": 98.67,
+        "Volume ignition": 92.95,
+        "Breakout": 95.4,
+        "Turnover ignition": 94.42,
+        "Early reversal": 0.0,
+        "Emerging trend": 98.05
+      },
+      "signalTypes": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "rationale": [
+        "Positive 1-session and 5-session returns.",
+        "Positive 1-session return with relative volume at least 1.25× its prior-session baseline.",
+        "Closed above the prior 20-session high.",
+        "Positive 1-session return with relative turnover at least 1.25× its prior-session baseline.",
+        "Positive 1-, 5- and 20-session returns."
+      ],
+      "riskFlags": [],
+      "candidateTier": "Tier 2 · Speculative",
       "paperTradeEligible": false,
       "tradeabilityStatus": "Not assessed for execution · research mode",
       "requiredControls": [
@@ -78545,6 +78715,9 @@
       "ensembleScore": 95.76,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -78596,16 +78769,21 @@
       "breakout": true,
       "liquidity": "Lower liquidity",
       "medianTurnover": 4.51,
-      "score": 95.74,
+      "score": 95.75,
       "evidence": "Broad evidence",
-      "evidenceComponents": 5,
+      "evidenceComponents": 3,
       "discovery": "Lower-liquidity focus",
       "fwd1": null,
       "fwd5": null,
       "fwd10": null,
-      "ensembleScore": 95.74,
+      "ensembleScore": 95.75,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "evidenceAgents": [
         "Momentum",
         "Volume ignition",
         "Breakout",
@@ -78677,6 +78855,9 @@
       "ensembleScore": 95.52,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "evidenceAgents": [
         "Early reversal"
       ],
       "agentScores": {
@@ -78728,7 +78909,7 @@
       "medianTurnover": 0.19,
       "score": 95.49,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78736,6 +78917,9 @@
       "ensembleScore": 95.49,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78792,7 +78976,7 @@
       "medianTurnover": 0.01,
       "score": 95.41,
       "evidence": "Broad evidence",
-      "evidenceComponents": 2,
+      "evidenceComponents": 1,
       "discovery": "Very thin liquidity",
       "fwd1": null,
       "fwd5": null,
@@ -78800,6 +78984,9 @@
       "ensembleScore": 95.41,
       "scoreType": "Uncalibrated cross-sectional discovery score (0-100)",
       "evidenceFamilies": [
+        "Participation"
+      ],
+      "evidenceAgents": [
         "Volume ignition",
         "Turnover ignition"
       ],
@@ -78865,7 +79052,7 @@
   },
   "method": {
     "score": "The suggestion list uses an uncalibrated 0–100 cross-sectional ensemble score: average percentile score across triggered independent agents. It is not a probability or expected return. The general Radar browse table retains the legacy indicator score and should not be confused with the suggestion ensemble.",
-    "discovery": "High-recall union of six independent agent families: momentum, volume ignition, breakout, turnover ignition, early-reversal price-action proxy and emerging trend. Catalyst feed is not connected; market regime is contextual. Evidence count is the number of triggered agent families, not non-null columns.",
+    "discovery": "High-recall union of six independent agent families: momentum, volume ignition, breakout, turnover ignition, early-reversal price-action proxy and emerging trend. Catalyst feed is not connected; market regime is contextual. Evidence count is the number of triggered deduplicated evidence families (price trend, participation, breakout structure, reversal structure), not non-null columns or correlated sub-signals.",
     "tiers": "Tier 1 Exceptional, Tier 2 Speculative and Tier 3 Radar-only are research-priority labels based on unvalidated heuristic cutoffs, not execution permissions. Research mode disables paper-trade eligibility for every candidate; BZ is always Tier 3.",
     "liquidity": "Very thin \u003c ₹0.25 Cr; Thin ₹0.25–1 Cr; Lower ₹1–5 Cr; Moderate ₹5–20 Cr; Higher ≥ ₹20 Cr, using preceding 20-observation median turnover where available.",
     "backtest": "Disabled for AMFI-category-specific claims until point-in-time historical AMFI constituent snapshots are available. No retrospective use of current membership."
