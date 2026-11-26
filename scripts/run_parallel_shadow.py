@@ -113,7 +113,21 @@ def main() -> int:
     dated = SHADOW / "daily" / f"{as_of}.json"
     dated.parent.mkdir(parents=True, exist_ok=True)
     if dated.exists():
-        raise FileExistsError(f"Refusing to overwrite immutable shadow archive: {dated}")
+        # Multiple successful upstream runs can fire workflow_run more than
+        # once per session. Preserve the first frozen archive and make retries
+        # idempotent by restoring the current pointer from that archive.
+        frozen_text = dated.read_text(encoding="utf-8")
+        frozen = json.loads(frozen_text)
+        if frozen.get("asOf") != as_of:
+            raise ValueError("Existing dated shadow archive has a mismatched session date")
+        (SHADOW / "current.json").write_text(frozen_text, encoding="utf-8")
+        print(json.dumps({
+            "status": "archive_already_frozen",
+            "asOf": as_of,
+            "archive": str(dated.relative_to(ROOT)),
+            "message": "Immutable daily archive preserved; current pointer synced from frozen record.",
+        }))
+        return 0
     text = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
     dated.write_text(text, encoding="utf-8")
     (SHADOW / "current.json").write_text(text, encoding="utf-8")
