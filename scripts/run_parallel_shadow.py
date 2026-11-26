@@ -66,8 +66,24 @@ def main() -> int:
                   "ACCELERATION", "REL_VOL20", "REL_TURN20", "RET5", "RET20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "RADAR_SCORE"]
     v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
-    v2 = frame.sort_values(["RADAR_SCORE", "SYMBOL"], ascending=[False, True]).head(50)
-    v2_rows = v2[["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "RADAR_SCORE"]].to_dict("records")
+    # V2 control candidates come from its actual independent discovery-ensemble
+    # output, not from the dashboard's separate legacy weighted Radar score.
+    v2_source = pd.DataFrame(payload.get("suggestions", []))
+    v2_rows = []
+    if not v2_source.empty:
+        score_col = "ensembleScore" if "ensembleScore" in v2_source else "score"
+        v2_source["__V2_SCORE"] = pd.to_numeric(v2_source.get(score_col), errors="coerce")
+        v2_source = v2_source.sort_values(["__V2_SCORE", "symbol"], ascending=[False, True]).head(50)
+        for rank, item in enumerate(v2_source.to_dict("records"), start=1):
+            v2_rows.append({
+                "rank": rank, "symbol": str(item.get("symbol", "")),
+                "series": str(item.get("series", "")), "isin": str(item.get("isin", "")),
+                "marketCapClass": str(item.get("marketCapClass", "")),
+                "v2DiscoveryScore": None if pd.isna(item.get("__V2_SCORE")) else float(item["__V2_SCORE"]),
+                "evidenceAgents": item.get("evidenceAgents", []),
+                "evidenceFamilies": item.get("evidenceFamilies", []),
+                "candidateTier": item.get("candidateTier", ""),
+            })
     result = {
         "schemaVersion": 1,
         "status": "shadow_rankings_only",
