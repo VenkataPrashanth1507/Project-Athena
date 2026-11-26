@@ -35,7 +35,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if git diff --quiet -- data/shadow/; then
+          if [ -z "$(git status --porcelain -- data/shadow/)" ]; then
             echo "No new trading-session shadow output."
             exit 0
           fi
