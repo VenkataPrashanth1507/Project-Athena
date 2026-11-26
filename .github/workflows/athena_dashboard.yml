@@ -9,7 +9,9 @@ on:
       - "scripts/discovery_ensemble.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/nse_historical_collector.py"
+      - "scripts/prediction_engine.py"
       - "tests/test_dashboard_*.py"
+      - "tests/test_prediction_engine.py"
       - "tests/test_collector.py"
       - "requirements.txt"
       - "data/suggestions/**"
@@ -17,7 +19,7 @@ on:
       - "package.json"
       - "render.yaml"
       - "README.md"
-      - "docs/live-dashboard-data-contract.md"
+      - "docs/**"
       - ".github/workflows/athena_dashboard.yml"
   schedule:
     # 19:53 Asia/Kolkata; not at the top of the hour.
@@ -78,6 +80,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
       - name: Test market-session feature calculations
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
+      - name: Test Athena 3.0 prediction targets, baselines and release gate
+        run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
         continue-on-error: true
@@ -108,8 +112,7 @@ jobs:
       - name: Discard incomplete data after an unsuccessful NSE refresh
         if: ${{ steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure' }}
         run: git restore --source=HEAD -- data/
-      - name: Collect official AMFI half-year classification history
-        continue-on-error: true
+      - name: Collect and validate official AMFI half-year classification history
         run: python scripts/collect_amfi_history.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
