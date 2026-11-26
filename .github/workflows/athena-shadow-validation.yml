@@ -1,0 +1,29 @@
+name: Athena Parallel Shadow Validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/prediction_engine_v3.py"
+      - "tests/test_prediction_engine_v3.py"
+      - "docs/athena-parallel-shadow-mode.md"
+      - ".github/workflows/athena-shadow-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  v3-unit-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Compile shadow runner and V3 engine
+        run: python -m py_compile scripts/prediction_engine_v3.py scripts/run_parallel_shadow.py
+      - name: Test Athena 3.0 feature and ranking primitives
+        run: python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v

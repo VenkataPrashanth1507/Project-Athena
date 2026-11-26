@@ -1,0 +1,184 @@
+"""Athena 3.0 prediction-first shadow ranking and evaluation primitives.
+
+This module deliberately does not emit probabilities or predicted returns.
+It ranks candidates using point-in-time features, then evaluates rankings only
+when a historical point-in-time eligible-universe flag is explicitly supplied.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+FEATURES = {
+    "acceleration": ("ACCELERATION", 0.20),
+    "relative_volume": ("REL_VOL20", 0.18),
+    "relative_turnover": ("REL_TURN20", 0.18),
+    "momentum_5d": ("RET5", 0.12),
+    "momentum_20d": ("RET20", 0.06),
+    "breakout": ("BREAK20", 0.12),
+    "close_location": ("CLOSE_LOCATION", 0.08),
+    "volatility_scaled_momentum": ("VOL_NORM_MOM", 0.06),
+}
+
+BASELINES = {
+    "dashboard_weighted_radar_score": "RADAR_SCORE",
+    "previous_session_momentum": "RET1",
+    "three_session_momentum": "RET3",
+    "five_session_momentum": "RET5",
+    "turnover_surprise": "REL_TURN20",
+    "volume_surprise": "REL_VOL20",
+    "breakout_only": "BREAK20",
+}
+
+
+def _num(frame: pd.DataFrame, col: str) -> pd.Series:
+    if col not in frame:
+        return pd.Series(np.nan, index=frame.index, dtype="float64")
+    return pd.to_numeric(frame[col], errors="coerce").replace([np.inf, -np.inf], np.nan)
+
+
+def add_prediction_features(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add cross-sectional V3 features using data available at each row's date."""
+    required = {"DATE", "SYMBOL", "SERIES", "RET1", "RET5", "RET20",
+                "REL_VOL20", "REL_TURN20", "BREAK20"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError("Missing V3 feature inputs: " + ", ".join(sorted(missing)))
+    out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    if out["DATE"].isna().any():
+        raise ValueError("DATE contains invalid values")
+    if out.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
+        raise ValueError("Duplicate DATE/SYMBOL/SERIES rows")
+    ret1, ret5 = _num(out, "RET1"), _num(out, "RET5")
+    out["ACCELERATION"] = ret1 - ret5 / 5.0
+    high, low, close = _num(out, "HIGH_PRICE"), _num(out, "LOW_PRICE"), _num(out, "CLOSE_PRICE")
+    span = (high - low).where((high - low) > 0)
+    out["CLOSE_LOCATION"] = ((close - low) / span).clip(0, 1) if {"HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE"}.issubset(out.columns) else np.nan
+    # RET20 is a completed-session feature. Volatility is supplied by the
+    # upstream feature builder when available; absent volatility stays missing.
+    vol = _num(out, "VOLATILITY20")
+    out["VOL_NORM_MOM"] = _num(out, "RET5").div(vol.where(vol > 0))
+    return out
+
+
+def _rank_pct(values: pd.Series) -> pd.Series:
+    values = _num(pd.DataFrame({"x": values}), "x")
+    return values.rank(method="average", pct=True)
+
+
+def rank_v3(cross_section: pd.DataFrame) -> pd.DataFrame:
+    """Rank one date's eligible cross-section; never reads forward labels."""
+    if cross_section.empty:
+        return cross_section.assign(V3_SCORE=pd.Series(dtype="float64"), V3_RANK=pd.Series(dtype="int64"))
+    if cross_section["DATE"].nunique() != 1:
+        raise ValueError("rank_v3 accepts exactly one forecast date")
+    data = cross_section.copy()
+    total = pd.Series(0.0, index=data.index)
+    weight = pd.Series(0.0, index=data.index)
+    for _, (column, w) in FEATURES.items():
+        values = _num(data, column)
+        ranked = _rank_pct(values)
+        valid = values.notna()
+        total.loc[valid] += ranked.loc[valid] * w
+        weight.loc[valid] += w
+    data["V3_SCORE"] = (total / weight.replace(0, np.nan)) * 100.0
+    data["V3_RANK"] = data["V3_SCORE"].rank(method="first", ascending=False).astype("Int64")
+    return data.sort_values(["V3_RANK", "SYMBOL"], na_position="last")
+
+
+def _dcg(relevance: np.ndarray) -> float:
+    if len(relevance) == 0:
+        return 0.0
+    discounts = np.log2(np.arange(2, len(relevance) + 2))
+    return float(np.sum((2.0 ** relevance - 1.0) / discounts))
+
+
+def _ranking_metrics(group: pd.DataFrame, score_col: str, k: int) -> dict:
+    data = group.dropna(subset=[score_col, "FWD1"]).copy()
+    n = len(data)
+    if n == 0:
+        return {"n": 0}
+    actual = data.nlargest(min(k, n), "FWD1").index
+    selected = data.nlargest(min(k, n), score_col)
+    actual_set = set(actual)
+    selected_set = set(selected.index)
+    precision = len(actual_set & selected_set) / max(1, len(selected_set))
+    recall = len(actual_set & selected_set) / max(1, len(actual_set))
+    ordered_relevance = data["FWD1"].rank(method="min", ascending=False).le(k).astype(int)
+    rel = ordered_relevance.loc[selected.index].to_numpy(dtype=float)
+    ideal = np.sort(ordered_relevance.to_numpy(dtype=float))[::-1][:len(rel)]
+    ndcg = _dcg(rel) / _dcg(ideal) if _dcg(ideal) else 0.0
+    selected_returns = selected["FWD1"]
+    return {
+        "n": int(n), "precision_at_k": float(precision), "recall_at_k": float(recall),
+        "ndcg_at_k": float(ndcg), "selected_positive_pct": float((selected_returns > 0).mean() * 100),
+        "selected_gt3_pct": float((selected_returns > .03).mean() * 100),
+        "selected_gt5_pct": float((selected_returns > .05).mean() * 100),
+        "selected_mean_return_pct": float(selected_returns.mean() * 100),
+        "selected_median_return_pct": float(selected_returns.median() * 100),
+    }
+
+
+def evaluate_rankings(panel: pd.DataFrame, eligible_col: str = "PIT_ELIGIBLE",
+                      min_universe: int = 25) -> dict:
+    """Chronological descriptive ranking evaluation, gated on PIT membership.
+
+    This evaluates frozen feature rankings against next-session outcomes. It is
+    not a fitted ML walk-forward model and cannot establish calibrated odds.
+    """
+    required = {"DATE", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS", "FWD1", eligible_col}
+    missing = required - set(panel.columns)
+    if missing:
+        raise ValueError("Missing evaluation inputs: " + ", ".join(sorted(missing)))
+    eligible = panel.loc[
+        panel[eligible_col].fillna(False).astype(bool)
+        & panel["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
+        & panel["SERIES"].astype(str).str.upper().isin(["EQ", "BZ"])
+        & panel["ASSET_CLASS"].eq("Equity")
+        & panel["ISIN"].astype(str).str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+    ].copy()
+    eligible["DATE"] = pd.to_datetime(eligible["DATE"]).dt.normalize()
+    if eligible.empty:
+        return {"status": "blocked_no_point_in_time_universe", "dates_evaluated": 0, "methods": {}}
+    eligible = add_prediction_features(eligible)
+    methods = {name: [] for name in ["athena_3_score", *BASELINES]}
+    evaluated_dates = []
+    for date, daily in eligible.groupby("DATE", sort=True):
+        if len(daily) < min_universe or daily["FWD1"].notna().sum() < min_universe:
+            continue
+        evaluated_dates.append(pd.Timestamp(date))
+        ranked = rank_v3(daily)
+        ranked = ranked.copy()
+        ranked["__RET1_SCORE"] = _rank_pct(_num(ranked, "RET1"))
+        for name, col in BASELINES.items():
+            ranked["__BASELINE"] = _rank_pct(_num(ranked, col))
+            if ranked["__BASELINE"].notna().any():
+                for k in (10, 20):
+                    metrics = _ranking_metrics(ranked, "__BASELINE", k)
+                    if metrics.get("n", 0):
+                        methods[name].append({"k": k, **metrics})
+        for k in (10, 20):
+            metrics = _ranking_metrics(ranked, "V3_SCORE", k)
+            if metrics.get("n", 0):
+                methods["athena_3_score"].append({"k": k, **metrics})
+    summary = {}
+    for name, rows in methods.items():
+        summary[name] = {}
+        for k in (10, 20):
+            subset = [r for r in rows if r["k"] == k]
+            fields = [f for f in subset[0] if f not in {"k", "n"}] if subset else []
+            summary[name][str(k)] = {
+                "sessions": len(subset),
+                "mean_universe_n": float(np.mean([r["n"] for r in subset])) if subset else None,
+                **{field: float(np.mean([r[field] for r in subset])) for field in fields},
+            }
+    dates = evaluated_dates
+    return {
+        "status": "evaluated" if dates else "no_evaluable_sessions",
+        "dates_evaluated": len(dates),
+        "first_date": pd.Timestamp(dates[0]).date().isoformat() if dates else None,
+        "last_date": pd.Timestamp(dates[-1]).date().isoformat() if dates else None,
+        "methods": summary,
+        "interpretation": "Descriptive historical ranking comparison only; no fitted model, calibration or execution-cost adjustment.",
+    }

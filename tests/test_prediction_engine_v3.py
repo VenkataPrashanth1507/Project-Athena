@@ -1,0 +1,60 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from prediction_engine_v3 import add_prediction_features, rank_v3, evaluate_rankings
+
+
+def sample():
+    return pd.DataFrame([
+        {"DATE":"2026-01-02","SYMBOL":"A","SERIES":"EQ","ISIN":"INE000000001","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":50,"RET1":.08,"RET5":.12,"RET20":.15,"REL_VOL20":4.0,"REL_TURN20":3.5,"BREAK20":1,"HIGH_PRICE":110,"LOW_PRICE":95,"CLOSE_PRICE":109,"VOLATILITY20":.04,"FWD1":.02,"PIT_ELIGIBLE":True},
+        {"DATE":"2026-01-02","SYMBOL":"B","SERIES":"EQ","ISIN":"INE000000002","MARKET_CAP_CLASS":"Mid Cap","ASSET_CLASS":"Equity","RADAR_SCORE":75,"RET1":.01,"RET5":.02,"RET20":.03,"REL_VOL20":1.1,"REL_TURN20":1.0,"BREAK20":0,"HIGH_PRICE":105,"LOW_PRICE":95,"CLOSE_PRICE":99,"VOLATILITY20":.02,"FWD1":.08,"PIT_ELIGIBLE":True},
+        {"DATE":"2026-01-02","SYMBOL":"C","SERIES":"EQ","ISIN":"INE000000003","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":25,"RET1":.03,"RET5":.04,"RET20":.05,"REL_VOL20":2.0,"REL_TURN20":2.1,"BREAK20":0,"HIGH_PRICE":108,"LOW_PRICE":95,"CLOSE_PRICE":106,"VOLATILITY20":.03,"FWD1":-.01,"PIT_ELIGIBLE":True},
+    ])
+
+
+class PredictionEngineV3Tests(unittest.TestCase):
+    def test_features_are_point_in_time_and_no_forward_label_used(self):
+        frame = add_prediction_features(sample())
+        self.assertAlmostEqual(frame.loc[frame.SYMBOL.eq("A"), "ACCELERATION"].iloc[0], .056)
+        self.assertAlmostEqual(frame.loc[frame.SYMBOL.eq("A"), "CLOSE_LOCATION"].iloc[0], 14/15)
+        self.assertAlmostEqual(frame.loc[frame.SYMBOL.eq("A"), "VOL_NORM_MOM"].iloc[0], 3.0)
+        ranked1 = rank_v3(frame.drop(columns=["FWD1"]))
+        ranked2 = rank_v3(frame.assign(FWD1=[-1, 100, 50]))
+        self.assertEqual(ranked1["SYMBOL"].tolist(), ranked2["SYMBOL"].tolist())
+
+    def test_duplicate_keys_rejected(self):
+        frame = sample()
+        frame = pd.concat([frame, frame.iloc[[0]]], ignore_index=True)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            add_prediction_features(frame)
+
+    def test_rank_v3_requires_one_cross_section(self):
+        frame = sample()
+        other = frame.copy()
+        other["DATE"] = "2026-01-05"
+        with self.assertRaisesRegex(ValueError, "exactly one"):
+            rank_v3(pd.concat([frame, other], ignore_index=True))
+
+    def test_evaluation_fails_closed_without_pit_universe(self):
+        frame = sample().drop(columns=["PIT_ELIGIBLE"])
+        with self.assertRaisesRegex(ValueError, "PIT_ELIGIBLE"):
+            evaluate_rankings(frame)
+
+    def test_empty_pit_universe_is_blocked_not_guessed(self):
+        frame = sample().assign(PIT_ELIGIBLE=False)
+        result = evaluate_rankings(frame)
+        self.assertEqual(result["status"], "blocked_no_point_in_time_universe")
+        self.assertEqual(result["dates_evaluated"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
