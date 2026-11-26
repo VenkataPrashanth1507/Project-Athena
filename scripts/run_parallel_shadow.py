@@ -31,11 +31,20 @@ def main() -> int:
         return 0
     payload = json.loads(DASHBOARD_DATA.read_text(encoding="utf-8"))
     as_of = str(payload.get("summary", {}).get("latest") or "")
-    if as_of != today.isoformat():
+    try:
+        session_date = date.fromisoformat(as_of)
+    except ValueError:
+        raise RuntimeError("Dashboard summary.latest is missing or is not an ISO exchange date")
+    session_age_days = (today - session_date).days
+    # A successful EOD pipeline commonly finishes before the next session close.
+    # Rank the latest verified completed session rather than requiring today's date.
+    # Seven calendar days accommodates weekends and ordinary exchange holidays.
+    if session_age_days < 0 or session_age_days > 7:
         print(json.dumps({
             "status": "skipped",
-            "reason": "no verified NSE cash-equity session for current India-local date",
-            "today": today.isoformat(), "latest_verified_session": as_of or None,
+            "reason": "latest verified NSE session is future-dated or stale",
+            "today": today.isoformat(), "latest_verified_session": as_of,
+            "session_age_days": session_age_days,
         }))
         return 0
 
@@ -91,7 +100,7 @@ def main() -> int:
         "createdAt": now.isoformat(),
         "control": "Athena 2.0 existing RADAR_SCORE ranking",
         "challenger": "Athena 3.0 independent feature-percentile ranking",
-        "targetSession": None,
+        "targetSession": None,\n        "sessionAgeCalendarDays": session_age_days,
         "predictedReturns": False,
         "probabilities": False,
         "historicalValidation": "blocked_pending_audited_point_in_time_amfi_and_isin_history",
