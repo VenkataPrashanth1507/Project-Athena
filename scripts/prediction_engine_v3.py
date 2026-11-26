@@ -40,8 +40,7 @@ def _num(frame: pd.DataFrame, col: str) -> pd.Series:
 def add_prediction_features(frame: pd.DataFrame) -> pd.DataFrame:
     """Add cross-sectional V3 features using data available at each row's date."""
     required = {"DATE", "SYMBOL", "SERIES", "RET1", "RET5", "RET20",
-                "REL_VOL20", "REL_TURN20", "BREAK20", "HIGH_PRICE",
-                "LOW_PRICE", "CLOSE_PRICE"}
+                "REL_VOL20", "REL_TURN20", "BREAK20"}
     missing = required - set(frame.columns)
     if missing:
         raise ValueError("Missing V3 feature inputs: " + ", ".join(sorted(missing)))
@@ -55,7 +54,7 @@ def add_prediction_features(frame: pd.DataFrame) -> pd.DataFrame:
     out["ACCELERATION"] = ret1 - ret5 / 5.0
     high, low, close = _num(out, "HIGH_PRICE"), _num(out, "LOW_PRICE"), _num(out, "CLOSE_PRICE")
     span = (high - low).where((high - low) > 0)
-    out["CLOSE_LOCATION"] = ((close - low) / span).clip(0, 1)
+    out["CLOSE_LOCATION"] = ((close - low) / span).clip(0, 1) if {"HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE"}.issubset(out.columns) else np.nan
     # RET20 is a completed-session feature. Volatility is supplied by the
     # upstream feature builder when available; absent volatility stays missing.
     vol = _num(out, "VOLATILITY20")
