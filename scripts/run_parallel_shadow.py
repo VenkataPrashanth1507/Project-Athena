@@ -65,7 +65,7 @@ def main() -> int:
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
                   "ACCELERATION", "REL_VOL20", "REL_TURN20", "RET5", "RET20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "RADAR_SCORE"]
-    v3_rows = ranked.head(50)[v3_columns].where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
+    v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
     v2 = frame.sort_values(["RADAR_SCORE", "SYMBOL"], ascending=[False, True]).head(50)
     v2_rows = v2[["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "RADAR_SCORE"]].to_dict("records")
     result = {
