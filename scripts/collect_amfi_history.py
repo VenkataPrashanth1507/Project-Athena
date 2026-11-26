@@ -20,7 +20,7 @@ MANIFEST_PATH = OUT_DIR / "manifest.json"
 # Official Excel links exposed by AMFI's Categorisation of Stocks page.
 # data_as_of is the six-month measurement-window end, not the publication date.
 SNAPSHOTS = [
-    {"id":"2024H1","data_as_of":"2024-06-30","data_window":"Jan-Jun 2024","url":"https://www.amfiindia.com/uploads/Average_Market_Capitalization_30_Jun_2024_2a1ab4c1d8.xlsx","filename":"Average_Market_Capitalization_30_Jun_2024.xlsx"},
+    {"id":"2024H1","data_as_of":"2024-06-30","data_window":"Jan-Jun 2024","url":"https://www.amfiindia.com/uploads/Average_Market_Capitalization_30_Jun2024_2a1ab4c1d8.xlsx","filename":"Average_Market_Capitalization_30_Jun_2024.xlsx"},
     {"id":"2024H2","data_as_of":"2024-12-31","data_window":"Jul-Dec 2024","url":"https://www.amfiindia.com/Themes/Theme1/downloads/AverageMarketCapitalizationoflistedcompaniesduringthesixmonthsended31Dec2024.xlsx","filename":"AverageMarketCapitalization31Dec2024.xlsx"},
     {"id":"2025H1","data_as_of":"2025-06-30","data_window":"Jan-Jun 2025","url":"https://www.amfiindia.com/Themes/Theme1/downloads/AverageMarketCapitalization30Jun2025.xlsx","filename":"AverageMarketCapitalization30Jun2025.xlsx"},
     {"id":"2025H2","data_as_of":"2025-12-31","data_window":"Jul-Dec 2025","url":"https://www.amfiindia.com/Themes/Theme1/downloads/AverageMarketCapitalization31Dec2025.xlsx","filename":"AverageMarketCapitalization31Dec2025.xlsx"},
