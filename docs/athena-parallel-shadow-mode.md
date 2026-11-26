@@ -48,6 +48,6 @@ Until then, keep both outputs in shadow research and publish no forecast from th
 
 ## Daily shadow operation
 
-After merge, the existing V2 end-of-day pipeline remains the control and runs on its existing schedule. A separate V3 shadow workflow is scheduled for 20:15 Asia/Kolkata, after the V2 dashboard/data build. It reads only the verified current dashboard cross-section, writes independent V2 and V3 top-50 rankings under `data/shadow/daily/YYYY-MM-DD.json`, and refuses to overwrite an existing dated archive. It also updates `data/shadow/current.json`.
+After merge, the existing V2 end-of-day pipeline remains the control and runs on its existing schedule. A separate V3 shadow workflow triggers when the existing V2 end-of-day pipeline completes successfully, avoiding a race against its data refresh. It reads only the verified current dashboard cross-section, writes independent V2 and V3 top-50 rankings under `data/shadow/daily/YYYY-MM-DD.json`, and refuses to overwrite an existing dated archive. It also updates `data/shadow/current.json`.
 
 The daily workflow skips if the verified dashboard does not contain a session dated today in Asia/Kolkata (including weekends, holidays and upstream collection failures). It does not produce a forecast, expected return, probability, paper trade or execution instruction. Historical evaluation remains blocked until the audited point-in-time universe is available.
