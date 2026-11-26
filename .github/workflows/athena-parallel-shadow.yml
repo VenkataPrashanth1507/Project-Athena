@@ -1,0 +1,55 @@
+name: Athena Parallel Shadow Rankings
+
+on:
+  schedule:
+    # 20:15 Asia/Kolkata, after the 19:53 NSE history/dashboard pipeline.
+    - cron: "45 14 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-parallel-shadow
+  cancel-in-progress: false
+
+jobs:
+  shadow-rankings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Test Athena 3.0 primitives
+        run: python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+      - name: Generate independent V2 and V3 shadow rankings
+        run: python scripts/run_parallel_shadow.py
+      - name: Persist shadow rankings without overwriting immutable archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- data/shadow/; then
+            echo "No new trading-session shadow output."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/shadow/
+          git commit -m "Record parallel Athena 2.0 and 3.0 shadow rankings [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "Failed to persist shadow rankings after safe retries." >&2
+          exit 1
