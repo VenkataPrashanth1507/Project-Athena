@@ -100,8 +100,11 @@ def evaluate_rankings(frame: pd.DataFrame, score_map: dict[str, pd.Series],
     """Evaluate daily cross-sectional ranks against realized next-session labels."""
     labelled = add_extreme_gainer_targets(frame)
     daily = {}
-    aggregate = {name: {f"precision@{k}": [], f"recall@{k}": [], f"ndcg@{k}": []}
-                 for name in score_map for k in ks}
+    metric_names = [metric for k in ks for metric in
+                    (f"precision@{k}", f"recall@{k}", f"ndcg@{k}",
+                     f"top1pct_capture@{k}", f"positive_hit_rate@{k}",
+                     f"gt3_hit_rate@{k}", f"gt5_hit_rate@{k}")]
+    aggregate = {name: {metric: [] for metric in metric_names} for name in score_map}
     for date, day in labelled.groupby("DATE", sort=True):
         day_scores = {}
         actual = day["FWD1"].to_numpy(dtype=float)
@@ -130,10 +133,17 @@ def evaluate_rankings(frame: pd.DataFrame, score_map: dict[str, pd.Series],
                 gains = np.maximum(actual, 0.0)
                 metrics[f"precision@{k}"] = precision
                 metrics[f"recall@{k}"] = recall
+                selected = day.iloc[positions[:kk]]
+                top1_truth = selected["TOP1PCT"].to_numpy(dtype=bool)
+                top1_total = int(day["TOP1PCT"].sum())
                 metrics[f"ndcg@{k}"] = _ndcg(gains, positions, kk)
-                aggregate[name][f"precision@{k}"].append(precision)
-                aggregate[name][f"recall@{k}"].append(recall)
-                aggregate[name][f"ndcg@{k}"].append(metrics[f"ndcg@{k}"])
+                metrics[f"top1pct_capture@{k}"] = int(top1_truth.sum()) / top1_total if top1_total else 0.0
+                metrics[f"positive_hit_rate@{k}"] = float(selected["POSITIVE"].mean())
+                metrics[f"gt3_hit_rate@{k}"] = float(selected["GT3"].mean())
+                metrics[f"gt5_hit_rate@{k}"] = float(selected["GT5"].mean())
+                for metric in metric_names:
+                    if metric in metrics:
+                        aggregate[name][metric].append(metrics[metric])
             day_results[name] = metrics
         daily[str(pd.Timestamp(date).date())] = day_results
     summary = {
