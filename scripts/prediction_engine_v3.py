@@ -21,6 +21,7 @@ FEATURES = {
 }
 
 BASELINES = {
+    "athena_2_radar_score": "RADAR_SCORE",
     "previous_session_momentum": "RET1",
     "three_session_momentum": "RET3",
     "five_session_momentum": "RET5",
@@ -127,19 +128,27 @@ def evaluate_rankings(panel: pd.DataFrame, eligible_col: str = "PIT_ELIGIBLE",
     This evaluates frozen feature rankings against next-session outcomes. It is
     not a fitted ML walk-forward model and cannot establish calibrated odds.
     """
-    required = {"DATE", "SYMBOL", "SERIES", "FWD1", eligible_col}
+    required = {"DATE", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS", "FWD1", eligible_col}
     missing = required - set(panel.columns)
     if missing:
         raise ValueError("Missing evaluation inputs: " + ", ".join(sorted(missing)))
-    eligible = panel.loc[panel[eligible_col].fillna(False).astype(bool)].copy()
+    eligible = panel.loc[
+        panel[eligible_col].fillna(False).astype(bool)
+        & panel["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
+        & panel["SERIES"].astype(str).str.upper().isin(["EQ", "BZ"])
+        & panel["ASSET_CLASS"].eq("Equity")
+        & panel["ISIN"].astype(str).str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+    ].copy()
     eligible["DATE"] = pd.to_datetime(eligible["DATE"]).dt.normalize()
     if eligible.empty:
         return {"status": "blocked_no_point_in_time_universe", "dates_evaluated": 0, "methods": {}}
     eligible = add_prediction_features(eligible)
     methods = {name: [] for name in ["athena_3_score", *BASELINES]}
-    for _, daily in eligible.groupby("DATE", sort=True):
+    evaluated_dates = []
+    for date, daily in eligible.groupby("DATE", sort=True):
         if len(daily) < min_universe or daily["FWD1"].notna().sum() < min_universe:
             continue
+        evaluated_dates.append(pd.Timestamp(date))
         ranked = rank_v3(daily)
         ranked = ranked.copy()
         ranked["__RET1_SCORE"] = _rank_pct(_num(ranked, "RET1"))
@@ -165,7 +174,7 @@ def evaluate_rankings(panel: pd.DataFrame, eligible_col: str = "PIT_ELIGIBLE",
                 "mean_universe_n": float(np.mean([r["n"] for r in subset])) if subset else None,
                 **{field: float(np.mean([r[field] for r in subset])) for field in fields},
             }
-    dates = sorted(eligible["DATE"].unique())
+    dates = evaluated_dates
     return {
         "status": "evaluated" if dates else "no_evaluable_sessions",
         "dates_evaluated": len(dates),
