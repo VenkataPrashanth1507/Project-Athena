@@ -21,7 +21,7 @@ FEATURES = {
 }
 
 BASELINES = {
-    "athena_2_radar_score": "RADAR_SCORE",
+    "dashboard_weighted_radar_score": "RADAR_SCORE",
     "previous_session_momentum": "RET1",
     "three_session_momentum": "RET3",
     "five_session_momentum": "RET5",
