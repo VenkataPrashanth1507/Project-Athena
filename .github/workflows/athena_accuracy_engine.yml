@@ -1,0 +1,83 @@
+name: Athena 3.2 Accuracy Engine
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/accuracy_engine.py"
+      - "scripts/prediction_engine.py"
+      - "scripts/prediction_engine_v3.py"
+      - "scripts/discovery_ensemble.py"
+      - "scripts/dashboard_metrics.py"
+      - "tests/test_accuracy_engine.py"
+      - "data/normalized/**"
+      - "data/amfi_history/**"
+      - ".github/workflows/athena_accuracy_engine.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: athena-accuracy-\${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out the pull request or selected ref
+        uses: actions/checkout@v7
+        with:
+          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install analytical dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test accuracy engine
+        run: python -m unittest discover -s tests -p "test_accuracy_engine.py" -v
+      - name: Run historical walk-forward benchmark and latest research ranking
+        run: python scripts/accuracy_engine.py --root . --output-dir artifacts/accuracy
+      - name: Upload benchmark and latest research batch
+        uses: actions/upload-artifact@v7
+        with:
+          name: athena-3-2-accuracy-\${{ github.run_number }}
+          path: artifacts/accuracy/
+          if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Publish accuracy summary
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          p = Path("artifacts/accuracy/accuracy_report.json")
+          if not p.exists():
+              print("Accuracy report was not produced.")
+          else:
+              r = json.loads(p.read_text())
+              print("## Athena 3.2 Accuracy Engine")
+              print(f"- Verified price sessions: **{r['coverage']['price_sessions']}**")
+              print(f"- Latest session: **{r['coverage']['last_price_session']}**")
+              print(f"- Point-in-time eligible sessions: **{r['coverage']['pit_eligible_sessions']}**")
+              print(f"- Adaptive out-of-sample sessions: **{r['walkForward']['outOfSampleSessions']}**")
+              print(f"- Selected latest-session model: **{r['selectionPolicy']['selectedModelForLatestSession']}**")
+              print(f"- Release gate: **{'READY' if r['releaseGate']['ready'] else 'BLOCKED'}**")
+          PY
+      - name: Persist manually requested frozen research ledger
+        if: success() && github.event_name == 'workflow_dispatch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p data/predictions
+          python scripts/accuracy_engine.py --root . --output-dir data/predictions
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/predictions/
+          if git diff --cached --quiet; then
+            echo "No new prediction ledger entries."
+            exit 0
+          fi
+          git commit -m "Freeze Athena research prediction ledger [skip ci]"
+          git push origin HEAD:main
