@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import email.utils
 import hashlib
+import io
 import html
 import json
 import re
