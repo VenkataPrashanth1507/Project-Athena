@@ -87,6 +87,7 @@ def evaluate_one(day: pd.DataFrame, score: pd.Series, k: int=10) -> dict|None:
     score = pd.to_numeric(score.reindex(valid.index),errors="coerce")
     order = pd.DataFrame({"score":score,"symbol":valid["SYMBOL"].astype(str),
                           "series":valid["SERIES"].astype(str)},index=valid.index)
+    if order["score"].notna().sum() == 0: return None
     selected_idx = order.dropna(subset=["score"]).sort_values(["score","symbol","series"],ascending=[False,True,True],
                                      na_position="last",kind="mergesort").head(min(k,len(valid))).index
     truth_idx = valid.sort_values(["FWD1","SYMBOL"],ascending=[False,True],kind="mergesort").head(min(k,len(valid))).index
@@ -117,7 +118,7 @@ def _round_or_none(value: Any):
 def make_current_candidates(day: pd.DataFrame, score: pd.Series, model: str, as_of: str) -> list[dict]:
     order=pd.DataFrame({"score":pd.to_numeric(score.reindex(day.index),errors="coerce"),
                         "symbol":day["SYMBOL"].astype(str),"series":day["SERIES"].astype(str)},index=day.index)
-    order=order.sort_values(["score","symbol","series"],ascending=[False,True,True],na_position="last",kind="mergesort")
+    order=order.dropna(subset=["score"]).sort_values(["score","symbol","series"],ascending=[False,True,True],na_position="last",kind="mergesort")
     result=[]
     for rank,idx in enumerate(order.head(10).index,start=1):
         row=day.loc[idx]; turnover=row.get("LIQUIDITY_MED20_CR")
