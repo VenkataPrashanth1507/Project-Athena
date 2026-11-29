@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "catalysts"
 NSE_MASTER_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 FEEDS = {
-    "announcements": "https://archives.nseindia.com/content/RSS/Online_announcements.xml",
+    "announcements": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
     "financial_results": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml",
     "board_meetings": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml",
     "corporate_actions": "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml",
@@ -53,6 +53,7 @@ EVENT_RULES = [
 MONEY_RE = re.compile(r"(?:₹|INR|Rs\.?\s*)\s?[\d,]+(?:\.\d+)?\s?(?:crore|cr|lakh|lakhs|million|billion)?", re.I)
 PERCENT_RE = re.compile(r"\b\d+(?:\.\d+)?\s?%")
 TAG_RE = re.compile(r"<[^>]+>")
+HREF_RE = re.compile(r'href\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]', re.I)
 SYMBOL_RE = re.compile(r"(?<![A-Z0-9])[A-Z][A-Z0-9&.-]{1,19}(?![A-Z0-9])")
 
 
@@ -165,6 +166,19 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
         if not link:
             atom_link = entry.find("{http://www.w3.org/2005/Atom}link")
             link = atom_link.attrib.get("href", "") if atom_link is not None else ""
+        attachment_urls = []
+        raw_description = child_text("description", "summary", "{http://www.w3.org/2005/Atom}summary")
+        for raw_url in HREF_RE.findall(raw_description):
+            raw_url = html.unescape(raw_url)
+            parsed_url = urlparse(raw_url)
+            if parsed_url.scheme == "https" and parsed_url.hostname and parsed_url.hostname.endswith("nseindia.com"):
+                attachment_urls.append(raw_url)
+        for node in list(entry):
+            if node.tag.endswith("enclosure") and node.attrib.get("url"):
+                raw_url = node.attrib["url"]
+                parsed_url = urlparse(raw_url)
+                if parsed_url.scheme == "https" and parsed_url.hostname and parsed_url.hostname.endswith("nseindia.com"):
+                    attachment_urls.append(raw_url)
         guid = child_text("guid", "id", "{http://www.w3.org/2005/Atom}id") or link or f"{title}|{description}"
         published = child_text("pubDate", "published", "updated", "{http://www.w3.org/2005/Atom}published",
                                "{http://www.w3.org/2005/Atom}updated")
@@ -186,6 +200,9 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
             "collectedAt": collected_at,
             "sourceUrl": link if urlparse(link).scheme in {"http", "https"} else feed_url,
             "sourceHost": urlparse(link).hostname if urlparse(link).hostname else urlparse(feed_url).hostname,
+            "feedSourceVerified": (urlparse(feed_url).hostname or "").endswith("nseindia.com"),
+            "itemSourceVerified": (urlparse(link).hostname or "").endswith("nseindia.com"),
+            "attachmentUrls": sorted(set(attachment_urls)),
             "issuers": issuers,
             "issuerMatchStatus": match_status,
             "eventCategory": category,
