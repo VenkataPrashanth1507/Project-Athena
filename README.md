@@ -121,3 +121,14 @@ Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, norm
 
 The new prediction module is a benchmark/evaluation harness, not yet a trained model and not a forecast generator. A green CI run does not by itself authorize forecast resumption.
 
+
+
+## Athena 3.1 — Corporate Catalyst Intelligence (initial ingestion layer)
+
+- Collects NSE-hosted RSS feeds for announcements, financial results, board meetings, corporate actions, integrated financials, shareholding, insider trading and circulars.
+- Resolves issuer names conservatively against the official NSE equity security master; ambiguous and unresolved items remain flagged for review.
+- Preserves feed snapshots with SHA-256 hashes and appends deduplicated event records to `data/catalysts/events.jsonl`.
+- Stores original publication timestamps, collection timestamps, source links, feed provenance, extracted money/percentage mentions and deterministic event categories.
+- Catalyst direction, materiality and review status intentionally remain unassessed/pending. The ingestion layer does not claim that an announcement is positive or price-sensitive merely because it is official.
+- The collector is scheduled every 30 minutes during the India cash-market window. RSS is a discovery layer, not a complete archival guarantee; NSE corporate-filings CSV/XBRL reconciliation and attachment retrieval/verification are follow-on stages.
+- Catalyst data is isolated from Athena 2.0 and 3.0 ranking features until point-in-time backtesting demonstrates incremental value. It must not rewrite or retrospectively explain frozen predictions.
