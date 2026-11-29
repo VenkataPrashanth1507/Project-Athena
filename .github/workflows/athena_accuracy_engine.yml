@@ -16,7 +16,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: athena-accuracy-\${{ github.ref }}
+  group: athena-accuracy-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   benchmark:
@@ -26,7 +26,7 @@ jobs:
       - name: Check out the pull request or selected ref
         uses: actions/checkout@v7
         with:
-          ref: \${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -41,7 +41,7 @@ jobs:
       - name: Upload benchmark and latest research batch
         uses: actions/upload-artifact@v7
         with:
-          name: athena-3-2-accuracy-\${{ github.run_number }}
+          name: athena-3-2-accuracy-${{ github.run_number }}
           path: artifacts/accuracy/
           if-no-files-found: error
           retention-days: 90
