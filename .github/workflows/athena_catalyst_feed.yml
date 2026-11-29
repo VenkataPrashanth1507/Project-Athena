@@ -5,6 +5,8 @@ on:
     # Every 30 minutes during the India cash-market window (UTC).
     - cron: "0,30 4-10 * * 1-5"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
     branches: [main]
     paths:
@@ -27,7 +29,6 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@v7
         with:
-          ref: main
           persist-credentials: true
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -38,8 +39,10 @@ jobs:
       - name: Test catalyst ingestion and matching
         run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
       - name: Collect official NSE RSS disclosures
+        if: github.event_name != 'pull_request'
         run: python scripts/catalyst_intelligence.py
       - name: Persist immutable event ledger
+        if: github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
