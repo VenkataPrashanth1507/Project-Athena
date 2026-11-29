@@ -132,3 +132,15 @@ The new prediction module is a benchmark/evaluation harness, not yet a trained m
 - Catalyst direction, materiality and review status intentionally remain unassessed/pending. The ingestion layer does not claim that an announcement is positive or price-sensitive merely because it is official.
 - The collector is scheduled every 30 minutes during the India cash-market window. RSS is a discovery layer, not a complete archival guarantee; NSE corporate-filings CSV/XBRL reconciliation and attachment retrieval/verification are follow-on stages.
 - Catalyst data is isolated from Athena 2.0 and 3.0 ranking features until point-in-time backtesting demonstrates incremental value. It must not rewrite or retrospectively explain frozen predictions.
+
+
+## Athena 3.2 — Accuracy Engine
+
+- Adds a chronological benchmark across six simple baselines, Athena 2.0 discovery and Athena 3.0 ranking.
+- Uses a trailing 60-labelled-session selector, choosing the model for each date only from prior-session Precision@10 results.
+- Applies conservative AMFI snapshot effective dates and excludes ambiguous symbol/ISIN matches and non-EQ series.
+- Produces an immutable dated research batch, current pointer and model-comparison JSON artifact. A pull-request run evaluates and uploads an artifact; a manual workflow dispatch on main persists the dated research ledger.
+- The latest Top-10 remains research-only. Forecast release is blocked pending historical symbol/ISIN and new-listing audit, corporate-action-adjusted labels, locked holdout validation and realistic execution-cost analysis.
+- A 10/10 hit rate is an aspiration, not a guaranteed outcome or model acceptance criterion.
+
+See docs/ATHENA_3_2.md for the methodology and release gate.
