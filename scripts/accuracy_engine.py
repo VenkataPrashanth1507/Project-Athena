@@ -1,6 +1,6 @@
 """Athena 3.2 accuracy engine: chronological baseline selection and frozen research ledger."""
 from __future__ import annotations
-import argparse, json
+import argparse, hashlib, json
 from pathlib import Path
 from typing import Any
 import numpy as np
@@ -71,7 +71,7 @@ def attach_point_in_time_universe(panel: pd.DataFrame, snapshots: list[dict]) ->
 def _v2_scores(day: pd.DataFrame) -> pd.Series:
     rows = build_discovery_ensemble(day, lambda r:{"symbol":str(r.SYMBOL),"series":str(r.SERIES)}, limit=len(day))
     lookup = {(r["symbol"],r["series"]):float(r["score"]) for r in rows}
-    return pd.Series([lookup.get((str(r.SYMBOL),str(r.SERIES)),0.0) for r in day.itertuples()],
+    return pd.Series([lookup.get((str(r.SYMBOL),str(r.SERIES)),np.nan) for r in day.itertuples()],
                      index=day.index,dtype=float)
 
 def score_methods(day: pd.DataFrame) -> dict[str,pd.Series]:
@@ -87,7 +87,7 @@ def evaluate_one(day: pd.DataFrame, score: pd.Series, k: int=10) -> dict|None:
     score = pd.to_numeric(score.reindex(valid.index),errors="coerce")
     order = pd.DataFrame({"score":score,"symbol":valid["SYMBOL"].astype(str),
                           "series":valid["SERIES"].astype(str)},index=valid.index)
-    selected_idx = order.sort_values(["score","symbol","series"],ascending=[False,True,True],
+    selected_idx = order.dropna(subset=["score"]).sort_values(["score","symbol","series"],ascending=[False,True,True],
                                      na_position="last",kind="mergesort").head(min(k,len(valid))).index
     truth_idx = valid.sort_values(["FWD1","SYMBOL"],ascending=[False,True],kind="mergesort").head(min(k,len(valid))).index
     selected = valid.loc[selected_idx]
@@ -99,7 +99,7 @@ def evaluate_one(day: pd.DataFrame, score: pd.Series, k: int=10) -> dict|None:
     dcg = float(np.sum(gains[positions]*discounts))
     ideal = np.sort(gains)[::-1][:len(positions)]
     idcg = float(np.sum(ideal*discounts))
-    return {"n":int(len(valid)),"precision":hits/max(1,len(selected_idx)),
+    return {"n":int(len(valid)),"precision":hits/max(1,k),
             "recall":hits/max(1,len(truth_idx)),"ndcg":dcg/idcg if idcg>0 else 0.0,
             "positive_hit_rate":float(returns.gt(0).mean()),"gt3_hit_rate":float(returns.gt(.03).mean()),
             "gt5_hit_rate":float(returns.gt(.05).mean()),"mean_return":float(returns.mean()),
@@ -141,6 +141,22 @@ def _summarize(rows: list[dict]) -> dict:
     if not rows:return {"sessions":0,**{v:None for v in keys.values()}}
     return {"sessions":len(rows),**{label:float(np.mean([r[key] for r in rows])) for key,label in keys.items()}}
 
+def freeze_batch(output_dir: Path, batch: dict) -> dict:
+    daily = output_dir / 'daily'
+    daily.mkdir(parents=True, exist_ok=True)
+    dated = daily / (str(batch['asOf']) + '.json')
+    if dated.exists():
+        frozen = json.loads(dated.read_text(encoding='utf-8'))
+        if frozen.get('asOf') != batch['asOf']:
+            raise ValueError('Existing frozen batch has a mismatched date')
+    else:
+        canonical = json.dumps(batch, sort_keys=True, ensure_ascii=False, allow_nan=False)
+        batch['batchId'] = hashlib.sha256(canonical.encode('utf-8')).hexdigest()
+        dated.write_text(json.dumps(batch, indent=2, ensure_ascii=False, allow_nan=False) + chr(10), encoding='utf-8')
+        frozen = batch
+    (output_dir / 'current.json').write_text(json.dumps(frozen, indent=2, ensure_ascii=False, allow_nan=False) + chr(10), encoding='utf-8')
+    return frozen
+
 def run(root: Path, output_dir: Path) -> dict:
     output_dir.mkdir(parents=True,exist_ok=True)
     snapshots=load_amfi_snapshots(root)
@@ -173,6 +189,11 @@ def run(root: Path, output_dir: Path) -> dict:
     selected=select_model(history) or "simple_momentum_volume"
     latest_scores=score_methods(latest_day)
     candidates=make_current_candidates(latest_day,latest_scores[selected],selected,latest_date.date().isoformat())
+    batch={'schemaVersion':1,'asOf':latest_date.date().isoformat(),'targetSession':None,
+      'createdAtUtc':pd.Timestamp.now(tz='UTC').isoformat(),'selectedModel':selected,
+      'selectionMetric':'Trailing 60-session Precision@10','candidates':candidates,
+      'probabilities':False,'predictedReturns':False,'paperTradeEligible':False,'status':'frozen_research_only'}
+    batch=freeze_batch(output_dir,batch)
     summaries={name:_summarize(rows) for name,rows in oos.items()}
     best=sorted([(n,v["precision@10"]) for n,v in summaries.items() if v["precision@10"] is not None],
                 key=lambda x:(-x[1],x[0]))[0][0] if any(v["precision@10"] is not None for v in summaries.values()) else None
@@ -194,8 +215,7 @@ def run(root: Path, output_dir: Path) -> dict:
         "selectedModelForLatestSession":selected,"bestStaticBaselineOnOOS":best},
       "walkForward":{"trainingWindowSessions":TRAIN_WINDOW,"outOfSampleSessions":len(adaptive),
         "adaptivePrecisionAt10":_summarize(adaptive),"methodComparison":summaries,"adaptiveSelectionHistory":adaptive},
-      "latestResearchBatch":{"asOf":latest_date.date().isoformat(),"targetSession":None,"selectedModel":selected,
-        "candidates":candidates,"probabilities":False,"predictedReturns":False,"paperTradeEligible":False},
+      "latestResearchBatch":batch,
       "releaseGate":{"ready":False,"reasons":blockers},
       "methodology":["Features are calculated only from information available at each forecast close.",
         "AMFI category is joined by conservative snapshot effective date and unique symbol/ISIN mapping.",
