@@ -52,8 +52,12 @@ EVENT_RULES = [
 ]
 MONEY_RE = re.compile(r"(?:₹|INR|Rs\.?\s*)\s?[\d,]+(?:\.\d+)?\s?(?:crore|cr|lakh|lakhs|million|billion)?", re.I)
 PERCENT_RE = re.compile(r"\b\d+(?:\.\d+)?\s?%")
+
+def is_official_nse_host(host: str | None) -> bool:
+    host = (host or "").lower().rstrip(".")
+    return host in {"nseindia.in", "nseindia.com"} or host.endswith(".nseindia.in") or host.endswith(".nseindia.com")
 TAG_RE = re.compile(r"<[^>]+>")
-HREF_RE = re.compile(r'href\\s*=\\s*["\\x27]([^"\\x27]+)["\\x27]', re.I)
+HREF_RE = re.compile(r'href\s*=\s*["\x27]([^"\x27]+)["\x27]', re.I)
 SYMBOL_RE = re.compile(r"(?<![A-Z0-9])[A-Z][A-Z0-9&.-]{1,19}(?![A-Z0-9])")
 
 
@@ -171,13 +175,13 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
         for raw_url in HREF_RE.findall(raw_description):
             raw_url = html.unescape(raw_url)
             parsed_url = urlparse(raw_url)
-            if parsed_url.scheme == "https" and parsed_url.hostname and parsed_url.hostname.endswith("nseindia.com"):
+            if parsed_url.scheme == "https" and parsed_url.hostname and is_official_nse_host(parsed_url.hostname):
                 attachment_urls.append(raw_url)
         for node in list(entry):
             if node.tag.endswith("enclosure") and node.attrib.get("url"):
                 raw_url = node.attrib["url"]
                 parsed_url = urlparse(raw_url)
-                if parsed_url.scheme == "https" and parsed_url.hostname and parsed_url.hostname.endswith("nseindia.com"):
+                if parsed_url.scheme == "https" and parsed_url.hostname and is_official_nse_host(parsed_url.hostname):
                     attachment_urls.append(raw_url)
         guid = child_text("guid", "id", "{http://www.w3.org/2005/Atom}id") or link or f"{title}|{description}"
         published = child_text("pubDate", "published", "updated", "{http://www.w3.org/2005/Atom}published",
@@ -200,8 +204,8 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
             "collectedAt": collected_at,
             "sourceUrl": link if urlparse(link).scheme in {"http", "https"} else feed_url,
             "sourceHost": urlparse(link).hostname if urlparse(link).hostname else urlparse(feed_url).hostname,
-            "feedSourceVerified": (urlparse(feed_url).hostname or "").endswith("nseindia.com"),
-            "itemSourceVerified": (urlparse(link).hostname or "").endswith("nseindia.com"),
+            "feedSourceVerified": is_official_nse_host(urlparse(feed_url).hostname),
+            "itemSourceVerified": is_official_nse_host(urlparse(link).hostname),
             "attachmentUrls": sorted(set(attachment_urls)),
             "issuers": issuers,
             "issuerMatchStatus": match_status,
