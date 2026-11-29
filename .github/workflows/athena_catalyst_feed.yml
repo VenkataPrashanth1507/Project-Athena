@@ -1,0 +1,70 @@
+name: Athena Corporate Catalyst Feed
+
+on:
+  schedule:
+    # Every 30 minutes during the India cash-market window (UTC).
+    - cron: "0,30 4-10 * * 1-5"
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    paths:
+      - "scripts/catalyst_intelligence.py"
+      - "tests/test_catalyst_intelligence.py"
+      - ".github/workflows/athena_catalyst_feed.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-catalyst-feed
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test catalyst ingestion and matching
+        run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
+      - name: Collect official NSE RSS disclosures
+        if: github.event_name != 'pull_request'
+        run: python scripts/catalyst_intelligence.py
+      - name: Persist immutable event ledger
+        if: github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/catalysts/
+          if git diff --cached --quiet; then
+            echo "No new catalyst disclosures."
+            exit 0
+          fi
+          git commit -m "Collect official NSE catalyst disclosures [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; refusing to overwrite main."
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Catalyst ledger persisted."
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "Unable to persist catalyst ledger safely." >&2
+          exit 1
