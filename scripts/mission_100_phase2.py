@@ -211,54 +211,70 @@ def _ndcg_returns(labelled, selected, k):
 
 
 def _daily_metrics(day, scores, k):
-    labelled = day.dropna(subset=["FWD1"]).copy()
-    n = len(labelled)
-    if n == 0:
+    # Rank the full point-in-time universe, including securities whose next
+    # session outcome is unavailable. Unknown outcomes remain in the shortlist
+    # denominator and are reported separately; they are never dropped before
+    # candidate selection.
+    universe = day.copy()
+    labelled = universe.dropna(subset=["FWD1"]).copy()
+    n_universe = len(universe)
+    n_labelled = len(labelled)
+    if n_universe == 0 or n_labelled == 0:
         return {}
-    kk = min(k, n)
+    kk = min(k, n_universe)
     actual = labelled.sort_values(
         ["FWD1", "SYMBOL", "SERIES"], ascending=[False, True, True], kind="mergesort"
     )
-    top10 = set(actual.head(min(10, n))["SECURITY_KEY"])
-    top20 = set(actual.head(min(20, n))["SECURITY_KEY"])
-    top1_n = max(1, int(math.ceil(n * 0.01)))
+    top10 = set(actual.head(min(10, n_labelled))["SECURITY_KEY"])
+    top20 = set(actual.head(min(20, n_labelled))["SECURITY_KEY"])
+    top1_n = max(1, int(math.ceil(n_labelled * 0.01)))
     top1 = set(actual.head(top1_n)["SECURITY_KEY"])
     base_gt3 = float(labelled["FWD1"].gt(0.03).mean())
     base_gt5 = float(labelled["FWD1"].gt(0.05).mean())
     base_positive = float(labelled["FWD1"].gt(0).mean())
+    security_keys = universe["SYMBOL"].astype(str) + "|" + universe["SERIES"].astype(str)
     rows = {}
     selected_symbols = {}
     for method in METHODS:
-        security_keys = labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)
         series = pd.to_numeric(scores[method].reindex(security_keys), errors="coerce")
         ranking = pd.DataFrame({
-            "SYMBOL": labelled["SYMBOL"].to_numpy(),
+            "SYMBOL": universe["SYMBOL"].to_numpy(),
+            "SERIES": universe["SERIES"].to_numpy(),
             "SECURITY_KEY": security_keys.to_numpy(),
             "score": series.to_numpy(),
-            "FWD1": labelled["FWD1"].to_numpy(),
-        }).sort_values(["score", "SYMBOL", "SECURITY_KEY"], ascending=[False, True, True],
+            "FWD1": pd.to_numeric(universe["FWD1"], errors="coerce").to_numpy(),
+        }).sort_values(["score", "SYMBOL", "SERIES"], ascending=[False, True, True],
                        na_position="last", kind="mergesort")
         selected = ranking.head(kk)
         names = set(selected["SECURITY_KEY"])
         selected_symbols[method] = names
-        returns = selected["FWD1"]
+        selected_labelled = selected.dropna(subset=["FWD1"])
+        returns = selected_labelled["FWD1"]
+        selected_label_coverage = len(selected_labelled) / kk
         hits10 = len(names & top10)
         hits20 = len(names & top20)
         hits1 = len(names & top1)
         hit3 = int(returns.gt(0.03).sum())
         hit5 = int(returns.gt(0.05).sum())
         positive = int(returns.gt(0).sum())
-        ideal_n = min(10, n)
+        ideal_n = min(10, n_labelled)
         rows[method] = {
-            "universe_n": n, "k": kk,
+            "universe_n": n_universe, "labelled_universe_n": n_labelled,
+            "label_coverage_universe": n_labelled / n_universe,
+            "k": kk, "selected_label_coverage": selected_label_coverage,
+            "unlabelled_selected": int(kk - len(selected_labelled)),
             "top10_hits": hits10, "top10_precision": hits10 / kk,
             "top10_recall": hits10 / ideal_n,
             "top20_hits": hits20, "top20_precision": hits20 / kk,
-            "top20_recall": hits20 / min(20, n),
+            "top20_recall": hits20 / min(20, n_labelled),
             "top1pct_hits": hits1, "top1pct_capture": hits1 / top1_n,
             "top1pct_precision": hits1 / kk,
-            "top1pct_lift": (hits1 / kk) / (top1_n / n),
-            "ndcg_returns": _ndcg_returns(labelled, selected, kk),
+            "top1pct_lift": (hits1 / kk) / (top1_n / n_labelled),
+            "ndcg_returns": _ndcg_returns(
+                labelled,
+                selected_labelled.assign(FWD1=selected_labelled["FWD1"]),
+                min(kk, len(selected_labelled)),
+            ) if len(selected_labelled) else None,
             "gt3_hits": hit3, "gt3_hit_rate": hit3 / kk,
             "gt3_lift": (hit3 / kk / base_gt3) if base_gt3 else None,
             "gt5_hits": hit5, "gt5_hit_rate": hit5 / kk,
@@ -269,15 +285,15 @@ def _daily_metrics(day, scores, k):
             "base_gt5_count": int(labelled["FWD1"].gt(0.05).sum()),
             "base_positive_count": int(labelled["FWD1"].gt(0).sum()),
             "top1pct_n": top1_n, "actual_top10_n": len(top10), "actual_top20_n": len(top20),
-            "selected_mean_return_pct": float(returns.mean() * 100),
-            "selected_median_return_pct": float(returns.median() * 100),
+            "selected_mean_return_pct": float(returns.mean() * 100) if len(returns) else None,
+            "selected_median_return_pct": float(returns.median() * 100) if len(returns) else None,
         }
-    truth_top10 = top10
-    actual_top10_rows = actual.head(min(10, n))
+
+    actual_top10_rows = actual.head(min(10, n_labelled))
     precision_ranking = pd.DataFrame({
-        "SECURITY_KEY": labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str),
+        "SECURITY_KEY": security_keys.to_numpy(),
         "precision_score": pd.to_numeric(
-            scores["mission_100_precision_first"].reindex(labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)),
+            scores["mission_100_precision_first"].reindex(security_keys),
             errors="coerce",
         ).to_numpy(),
     }).sort_values(["precision_score", "SECURITY_KEY"], ascending=[False, True],
@@ -289,7 +305,7 @@ def _daily_metrics(day, scores, k):
     misses = actual_top10_rows.loc[~actual_top10_rows["SECURITY_KEY"].isin(precision_top)]
     missed_rows = []
     for row in misses.itertuples():
-        evidence = day.loc[day["SECURITY_KEY"].eq(row.SECURITY_KEY)].iloc[0]
+        evidence = universe.loc[universe["SECURITY_KEY"].eq(row.SECURITY_KEY)].iloc[0]
         family_count = int(evidence.get("PRECISION_EVIDENCE_FAMILIES", 0))
         missed_rows.append({
             "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
@@ -309,22 +325,40 @@ def _daily_metrics(day, scores, k):
             "breakout": None if pd.isna(evidence.get("BREAK20")) else bool(evidence["BREAK20"]),
         })
     false_positives = []
-    for key in precision_top - top10:
-        selected_row = labelled.loc[
-            (labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)).eq(key)
-        ].iloc[0]
-        false_positives.append({
-            "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
-            "symbol": str(selected_row["SYMBOL"]), "security_key": key,
-            "next_session_return_pct": float(selected_row["FWD1"] * 100),
-            "precision_first_rank": int(rank_lookup[key]),
-            "precision_score": None if pd.isna(score_lookup[key]) else float(score_lookup[key]),
-            "market_cap_class": str(selected_row["MARKET_CAP_CLASS"]),
-            "series": str(selected_row["SERIES"]),
-        })
-    return rows, selected_symbols, missed_rows, false_positives, {
+    unlabelled_selected = []
+    precision_selected = next(
+        ranking for ranking in [pd.DataFrame({
+            "SECURITY_KEY": security_keys.to_numpy(),
+            "score": pd.to_numeric(scores["mission_100_precision_first"].reindex(security_keys), errors="coerce").to_numpy(),
+            "FWD1": pd.to_numeric(universe["FWD1"], errors="coerce").to_numpy(),
+            "SYMBOL": universe["SYMBOL"].to_numpy(),
+            "SERIES": universe["SERIES"].to_numpy(),
+        }).sort_values(["score", "SYMBOL", "SERIES"], ascending=[False, True, True], na_position="last", kind="mergesort").head(kk)]
+    )
+    for row in precision_selected.itertuples():
+        key = row.SECURITY_KEY
+        if pd.isna(row.FWD1):
+            unlabelled_selected.append({
+                "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+                "symbol": str(row.SYMBOL), "security_key": key,
+                "precision_first_rank": int(rank_lookup[key]),
+                "status": "outcome_unavailable",
+            })
+        elif key not in top10:
+            evidence = universe.loc[universe["SECURITY_KEY"].eq(key)].iloc[0]
+            false_positives.append({
+                "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+                "symbol": str(row.SYMBOL), "security_key": key,
+                "next_session_return_pct": float(row.FWD1 * 100),
+                "precision_first_rank": int(rank_lookup[key]),
+                "precision_score": None if pd.isna(score_lookup[key]) else float(score_lookup[key]),
+                "market_cap_class": str(evidence["MARKET_CAP_CLASS"]),
+                "series": str(row.SERIES),
+            })
+    return rows, selected_symbols, missed_rows, false_positives, unlabelled_selected, {
         "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
-        "universe_n": n, "top1pct_n": top1_n,
+        "universe_n": n_universe, "labelled_universe_n": n_labelled,
+        "top1pct_n": top1_n,
         "actual_top10": sorted(top10), "actual_top20": sorted(top20),
         "actual_top1pct": sorted(top1),
     }
@@ -335,6 +369,7 @@ def evaluate(frame):
     daily_records = []
     missed_records = []
     false_positive_records = []
+    unlabelled_selected_records = []
     top_lists = {method: {} for method in METHODS}
     family_attribution = Counter()
     for date, day in frame.groupby("DATE", sort=True):
@@ -351,11 +386,12 @@ def evaluate(frame):
             result = _daily_metrics(featured, scores, k)
             if not result:
                 continue
-            metrics, selected, misses, false_positives, truth = result
+            metrics, selected, misses, false_positives, unlabelled_selected, truth = result
             metric_by_k[k] = metrics
             selected_by_k[k] = selected
             day_misses.extend([{**row, "shortlist_k": k} for row in misses])
             false_positive_records.extend([{**row, "shortlist_k": k} for row in false_positives])
+            unlabelled_selected_records.extend([{**row, "shortlist_k": k} for row in unlabelled_selected])
             for method, values in metrics.items():
                 daily_records.append({"date": str(pd.Timestamp(date).date()), "k": k, "method": method, **values})
             day_truth = truth
@@ -387,7 +423,7 @@ def evaluate(frame):
                 actual = set(day_truth["actual_top10"])
                 for symbol in selected[method]:
                     row = featured.loc[(featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).eq(symbol)].iloc[0]
-                    outcome = "hit" if symbol in actual else "false_positive"
+                    outcome = "unlabelled" if pd.isna(row.get("FWD1")) else ("hit" if symbol in actual else "false_positive")
                     family_attribution[(outcome, "momentum")] += int(
                         pd.notna(row.get("RET1")) or pd.notna(row.get("RET5")) or pd.notna(row.get("RET20"))
                     )
@@ -434,6 +470,7 @@ def evaluate(frame):
                 "top20_recall": total_top20_hits / sum(row["actual_top20_n"] for row in observations),
                 "top1pct_capture": total_top1_hits / total_top1_truth if total_top1_truth else None,
                 "top1pct_precision": total_top1_hits / total_k if total_k else None,
+                "top1pct_lift": (total_top1_hits / total_k) / (total_top1_truth / sum(row["labelled_universe_n"] for row in observations)) if total_top1_truth else None,
                 "gt3_hit_rate": total_gt3 / total_k if total_k else None,
                 "gt3_lift": (total_gt3 / total_k) / (total_gt3_base / sum(row["universe_n"] for row in observations)) if total_gt3_base else None,
                 "gt5_hit_rate": total_gt5 / total_k if total_k else None,
@@ -446,6 +483,7 @@ def evaluate(frame):
                 "selected_median_return_pct_session_average": float(np.mean(
                     [row["selected_median_return_pct"] for row in observations])),
                 "total_universe_observations": int(sum(row["universe_n"] for row in observations)),
+                "total_labelled_observations": int(sum(row["labelled_universe_n"] for row in observations)),
                 "total_selected_slots": total_k,
             }
             micro["mean_universe_n"] = float(np.mean([row["universe_n"] for row in observations]))
@@ -532,6 +570,7 @@ def evaluate(frame):
         "top_missed_gainers": top_missed,
         "missed_gainer_events": missed_records,
         "false_positive_events": false_positive_records,
+        "unlabelled_selected_events": unlabelled_selected_records,
         "daily_metrics": daily_records,
         "evidence_family_presence": {
             f"{outcome}_{family}": count
@@ -580,6 +619,9 @@ def main():
     )
     pd.DataFrame(report.get("false_positive_events", [])).to_csv(
         OUT / "false_positive_events.csv", index=False
+    )
+    pd.DataFrame(report.get("unlabelled_selected_events", [])).to_csv(
+        OUT / "unlabelled_selected_events.csv", index=False
     )
     pd.DataFrame(report.get("daily_metrics", [])).to_csv(
         OUT / "daily_metrics.csv", index=False
