@@ -45,6 +45,7 @@ jobs:
             data/reports/mission_100_phase2/daily_metrics.csv
             data/reports/mission_100_phase2/missed_gainer_events.csv
             data/reports/mission_100_phase2/false_positive_events.csv
+            data/reports/mission_100_phase2/unlabelled_selected_events.csv
             data/reports/mission_100_phase2/top_missed_gainers.csv
           if-no-files-found: error
           retention-days: 90
