@@ -64,6 +64,13 @@ class PredictionEngineV3Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "PIT_ELIGIBLE"):
             evaluate_rankings(frame)
 
+    def test_precision_first_challenger_is_in_walk_forward_metrics(self):
+        result = evaluate_rankings(sample(), min_universe=2)
+        self.assertEqual(result["status"], "evaluated")
+        self.assertIn("precision_first_consensus", result["methods"])
+        self.assertIsNotNone(result["methods"]["precision_first_consensus"]["10"]["precision_at_k"])
+        self.assertIsNotNone(result["methods"]["precision_first_consensus"]["20"]["precision_at_k"])
+
     def test_empty_pit_universe_is_blocked_not_guessed(self):
         frame = sample().assign(PIT_ELIGIBLE=False)
         result = evaluate_rankings(frame)
