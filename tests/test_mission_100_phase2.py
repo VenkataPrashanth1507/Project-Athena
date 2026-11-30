@@ -47,7 +47,7 @@ class Mission100Phase2Tests(unittest.TestCase):
         frame = panel()
         featured, scores = score_cross_section(frame)
         result = _daily_metrics(featured, scores, 5)
-        metrics, selected, misses, false_positives, truth = result
+        metrics, selected, misses, false_positives, unlabelled, truth = result
         self.assertEqual(set(metrics), set(METHODS))
         self.assertEqual(metrics["mission_100_precision_first"]["k"], 5)
         self.assertIn("top1pct_capture", metrics["mission_100_precision_first"])
@@ -57,6 +57,19 @@ class Mission100Phase2Tests(unittest.TestCase):
         self.assertTrue(all(row["precision_first_rank"] <= 40 for row in false_positives))
         self.assertLessEqual(len(selected["mission_100_precision_first"]), 5)
         self.assertEqual(truth["universe_n"], 40)
+
+    def test_unlabelled_candidates_remain_in_the_fixed_k_denominator(self):
+        frame = panel()
+        frame.loc[frame.SYMBOL.eq("S039"), "FWD1"] = np.nan
+        featured, scores = score_cross_section(frame)
+        metrics, selected, misses, false_positives, unlabelled, truth = _daily_metrics(featured, scores, 5)
+        row = metrics["mission_100_precision_first"]
+        self.assertEqual(row["universe_n"], 40)
+        self.assertEqual(row["labelled_universe_n"], 39)
+        self.assertEqual(row["k"], 5)
+        self.assertLess(row["selected_label_coverage"], 1.0)
+        self.assertGreaterEqual(row["unlabelled_selected"], 1)
+        self.assertTrue(any(item["symbol"] == "S039" for item in unlabelled))
 
     def test_evaluation_reports_session_average_and_pooled_metrics(self):
         result = evaluate(panel())
