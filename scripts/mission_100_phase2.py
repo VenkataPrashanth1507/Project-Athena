@@ -494,8 +494,12 @@ def evaluate(frame):
                     if any(row["selected_mean_return_pct"] is not None for row in observations)
                     else None
                 ),
-                "selected_median_return_pct_session_average": float(np.mean(
-                    [row["selected_median_return_pct"] for row in observations])),
+                "selected_median_return_pct_session_average": (
+                    float(np.mean([row["selected_median_return_pct"] for row in observations
+                                   if row["selected_median_return_pct"] is not None]))
+                    if any(row["selected_median_return_pct"] is not None for row in observations)
+                    else None
+                ),
                 "total_universe_observations": int(sum(row["universe_n"] for row in observations)),
                 "total_labelled_observations": int(sum(row["labelled_universe_n"] for row in observations)),
                 "total_selected_slots": total_k,
