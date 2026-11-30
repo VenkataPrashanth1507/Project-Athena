@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from prediction_engine_v3 import add_prediction_features, rank_v3
+from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DATA = ROOT / "dashboard" / "dashboard_data.json"
@@ -70,11 +70,20 @@ def main() -> int:
     frame["ISIN"] = frame["isin"].astype(str).str.upper()
     frame["MARKET_CAP_CLASS"] = frame["marketCapClass"].astype(str)
     frame["ASSET_CLASS"] = frame["assetClass"].astype(str)
-    ranked = rank_v3(add_prediction_features(frame))
+    featured = add_prediction_features(frame)
+    ranked = rank_v3(featured)
+    precision_ranked = rank_precision_first(featured, min_families=2)
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
                   "ACCELERATION", "REL_VOL20", "REL_TURN20", "RET5", "RET20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "RADAR_SCORE"]
     v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
+    precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
+                         "PRECISION_RANK", "PRECISION_SCORE",
+                         "PRECISION_EVIDENCE_FAMILIES", "RET1", "RET5", "RET20",
+                         "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION"]
+    precision_rows = precision_ranked.head(50)[precision_columns].astype(object).where(
+        pd.notna(precision_ranked.head(50)[precision_columns]), None
+    ).to_dict("records")
     # V2 control candidates come from its actual independent discovery-ensemble
     # output, not from the dashboard's separate legacy weighted Radar score.
     v2_source = pd.DataFrame(payload.get("suggestions", []))
@@ -111,9 +120,9 @@ def main() -> int:
             "series": sorted(frame["SERIES"].dropna().unique().tolist()),
         },
         "v2Top50": v2_rows,
-        "v3Top50": v3_rows,
+        "v3Top50": v3_rows,\n        "precisionFirstTop50": precision_rows,\n        "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure; heuristic only, not fitted or calibrated.",
         "limitations": [
-            "Daily ranking comparison only; no next-session return prediction.",
+            "Daily ranking comparison only; no next-session return prediction.",\n            "Precision-first list is an untrained heuristic challenger and must be evaluated chronologically before promotion.",
             "V3 score is a research ranking, not a probability or expected return.",
             "Historical category-specific validation is disabled until point-in-time AMFI and ISIN membership is audited.",
             "Spread, depth, order flow, price-band headroom and execution feasibility are not inferred from daily OHLCV.",
