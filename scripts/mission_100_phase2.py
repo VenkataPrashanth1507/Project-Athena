@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""Mission 100 Phase 2: full-universe, point-in-time discovery evaluation.
+
+Uses verified NSE normalized Parquet and archived AMFI half-year snapshots.
+Outputs descriptive research metrics only. Raw bhavcopy close prices are not
+corporate-action adjusted; this report must not authorise forecast release.
+"""
+from __future__ import annotations
+
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+from dashboard_metrics import add_market_session_features
+from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+OUT = DATA / "reports" / "mission_100_phase2"
+KS = (3, 5, 10, 20)
+MIN_UNIVERSE = 25
+METHODS = (
+    "mission_100_precision_first",
+    "athena_3_v3",
+    "athena_2_radar",
+    "previous_session_momentum",
+    "five_session_momentum",
+    "twenty_session_momentum",
+    "relative_volume",
+    "relative_turnover",
+    "breakout_only",
+)
+
+
+def load_amfi_snapshots():
+    folder = DATA / "amfi_history"
+    manifest_path = folder / "manifest.json"
+    if not manifest_path.exists():
+        raise RuntimeError("AMFI point-in-time manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    snapshots = []
+    for item in manifest.get("snapshots", []):
+        path = folder / (str(item["snapshot_id"]) + ".json")
+        if not path.exists():
+            raise RuntimeError("AMFI snapshot file missing: " + path.name)
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("snapshot_id") != item.get("snapshot_id"):
+            raise ValueError("AMFI snapshot ID mismatch: " + path.name)
+        mapping = {}
+        ambiguous = set()
+        for row in payload.get("rows", []):
+            symbol = str(row.get("nse_symbol") or "").strip().upper()
+            isin = str(row.get("isin") or "").strip().upper()
+            category = str(row.get("category") or "").strip().title()
+            if not symbol or category not in {"Small Cap", "Mid Cap", "Large Cap"}:
+                continue
+            previous = mapping.get(symbol)
+            if previous and previous["isin"] != isin:
+                ambiguous.add(symbol)
+            else:
+                mapping[symbol] = {"category": category, "isin": isin}
+        for symbol in ambiguous:
+            mapping.pop(symbol, None)
+        snapshots.append({
+            "id": payload["snapshot_id"],
+            "valid_from": pd.Timestamp(payload["valid_from_conservative"]),
+            "valid_to": pd.Timestamp(payload["valid_to"]),
+            "mapping": mapping,
+            "ambiguous_symbols": len(ambiguous),
+            "rows": int(payload.get("row_count", len(payload.get("rows", [])))),
+        })
+    snapshots.sort(key=lambda x: x["valid_from"])
+    if not snapshots:
+        raise RuntimeError("No AMFI snapshots available")
+    return snapshots, manifest
+
+
+def load_market_panel():
+    paths = sorted((DATA / "normalized").glob("sec_bhavdata_full_*.parquet"))
+    if not paths:
+        raise RuntimeError("No normalized NSE Parquet partitions found")
+    frames = [pd.read_parquet(path) for path in paths]
+    frame = pd.concat(frames, ignore_index=True, sort=False)
+    frame.columns = [str(c).strip().upper() for c in frame.columns]
+    required = {
+        "SYMBOL", "SERIES", "EXCHANGE_DATE", "PREV_CLOSE", "HIGH_PRICE",
+        "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS",
+    }
+    missing = required - set(frame.columns)
+    if missing:
+        raise RuntimeError("Normalized NSE data missing: " + ", ".join(sorted(missing)))
+    numeric = [
+        "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE",
+        "TTL_TRD_QNTY", "TURNOVER_LACS", "DELIV_PER",
+    ]
+    for col in numeric:
+        if col in frame:
+            frame[col] = pd.to_numeric(frame[col], errors="coerce")
+    frame["SYMBOL"] = frame["SYMBOL"].astype(str).str.strip().str.upper()
+    frame["SERIES"] = frame["SERIES"].astype(str).str.strip().str.upper()
+    frame["DATE"] = pd.to_datetime(frame["EXCHANGE_DATE"], errors="coerce").dt.normalize()
+    frame = frame.dropna(subset=["DATE", "SYMBOL", "SERIES"])
+    if frame.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
+        raise ValueError("Duplicate date/symbol/series rows in normalized NSE history")
+    frame["TURNOVER_CR"] = frame["TURNOVER_LACS"] / 100.0
+    frame = add_market_session_features(frame)
+    return frame, paths
+
+
+def attach_point_in_time_amfi(frame, snapshots):
+    out = frame.copy()
+    out["MARKET_CAP_CLASS"] = pd.NA
+    out["AMFI_SNAPSHOT_ID"] = pd.NA
+    for snapshot in snapshots:
+        mask = out["DATE"].between(snapshot["valid_from"], snapshot["valid_to"])
+        if not mask.any():
+            continue
+        symbols = out.loc[mask, "SYMBOL"]
+        out.loc[mask, "MARKET_CAP_CLASS"] = symbols.map(
+            {symbol: row["category"] for symbol, row in snapshot["mapping"].items()}
+        )
+        out.loc[mask, "AMFI_SNAPSHOT_ID"] = snapshot["id"]
+    # AMFI's published NSE-symbol mapping is used because historical NSE
+    # security-master/ISIN crosswalks are not archived in the source dataset.
+    # Ambiguous symbols are removed in each snapshot before this join.
+    out["ASSET_CLASS"] = out["ASSET_CLASS"].astype(str)
+    eligible = out.loc[
+        out["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
+        & out["SERIES"].isin(["EQ", "BZ"])
+        & out["ASSET_CLASS"].eq("Equity")
+        & out["CLOSE_PRICE"].gt(0)
+        & out["TTL_TRD_QNTY"].gt(0)
+    ].copy()
+    return eligible
+
+
+def _rank_score(values):
+    return pd.to_numeric(values, errors="coerce").rank(method="average", pct=True)
+
+
+def score_cross_section(day):
+    featured = add_prediction_features(day)
+    precision = rank_precision_first(featured, min_families=2)
+    v3 = rank_v3(featured)
+    scores = {
+        "mission_100_precision_first": precision.set_index("SYMBOL")["PRECISION_SCORE"],
+        "athena_3_v3": v3.set_index("SYMBOL")["V3_SCORE"],
+        "athena_2_radar": _rank_score(featured.set_index("SYMBOL")["RADAR_SCORE"]),
+        "previous_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET1"]),
+        "five_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET5"]),
+        "twenty_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET20"]),
+        "relative_volume": _rank_score(featured.set_index("SYMBOL")["REL_VOL20"]),
+        "relative_turnover": _rank_score(featured.set_index("SYMBOL")["REL_TURN20"]),
+        "breakout_only": _rank_score(featured.set_index("SYMBOL")["BREAK20"]),
+    }
+    return featured, scores
+
+
+def _daily_metrics(day, scores, k):
+    labelled = day.dropna(subset=["FWD1"]).copy()
+    n = len(labelled)
+    if n == 0:
+        return {}
+    kk = min(k, n)
+    actual = labelled.sort_values(
+        ["FWD1", "SYMBOL"], ascending=[False, True], kind="mergesort"
+    )
+    top10 = set(actual.head(min(10, n))["SYMBOL"])
+    top20 = set(actual.head(min(20, n))["SYMBOL"])
+    top1_n = max(1, int(math.ceil(n * 0.01)))
+    top1 = set(actual.head(top1_n)["SYMBOL"])
+    base_gt3 = float(labelled["FWD1"].gt(0.03).mean())
+    base_gt5 = float(labelled["FWD1"].gt(0.05).mean())
+    base_positive = float(labelled["FWD1"].gt(0).mean())
+    rows = {}
+    selected_symbols = {}
+    for method in METHODS:
+        series = pd.to_numeric(scores[method].reindex(labelled["SYMBOL"]), errors="coerce")
+        ranking = pd.DataFrame({
+            "SYMBOL": labelled["SYMBOL"].to_numpy(),
+            "score": series.to_numpy(),
+            "FWD1": labelled["FWD1"].to_numpy(),
+        }).sort_values(["score", "SYMBOL"], ascending=[False, True],
+                       na_position="last", kind="mergesort")
+        selected = ranking.head(kk)
+        names = set(selected["SYMBOL"])
+        selected_symbols[method] = names
+        returns = selected["FWD1"]
+        hits10 = len(names & top10)
+        hits20 = len(names & top20)
+        hits1 = len(names & top1)
+        hit3 = int(returns.gt(0.03).sum())
+        hit5 = int(returns.gt(0.05).sum())
+        positive = int(returns.gt(0).sum())
+        ideal_n = min(10, n)
+        rows[method] = {
+            "universe_n": n, "k": kk,
+            "top10_hits": hits10, "top10_precision": hits10 / kk,
+            "top10_recall": hits10 / ideal_n,
+            "top20_hits": hits20, "top20_precision": hits20 / kk,
+            "top20_recall": hits20 / min(20, n),
+            "top1pct_hits": hits1, "top1pct_capture": hits1 / top1_n,
+            "top1pct_precision": hits1 / kk,
+            "gt3_hits": hit3, "gt3_hit_rate": hit3 / kk,
+            "gt3_lift": (hit3 / kk / base_gt3) if base_gt3 else None,
+            "gt5_hits": hit5, "gt5_hit_rate": hit5 / kk,
+            "gt5_lift": (hit5 / kk / base_gt5) if base_gt5 else None,
+            "positive_hit_rate": positive / kk,
+            "positive_lift": (positive / kk / base_positive) if base_positive else None,
+            "selected_mean_return_pct": float(returns.mean() * 100),
+            "selected_median_return_pct": float(returns.median() * 100),
+        }
+    truth_top10 = top10
+    misses = actual.loc[~actual["SYMBOL"].isin(selected_symbols["mission_100_precision_first"])].head(20)
+    missed_rows = [{
+        "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+        "symbol": str(row.SYMBOL),
+        "next_session_return_pct": float(row.FWD1 * 100),
+        "precision_first_rank": None,
+        "miss_reason": "not_in_precision_first_top_k",
+        "market_cap_class": str(day.loc[day["SYMBOL"].eq(row.SYMBOL), "MARKET_CAP_CLASS"].iloc[0]),
+        "series": str(row.SERIES),
+    } for row in misses.itertuples()]
+    return rows, selected_symbols, missed_rows, {
+        "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+        "universe_n": n, "top1pct_n": top1_n,
+        "actual_top10": sorted(top10), "actual_top20": sorted(top20),
+        "actual_top1pct": sorted(top1),
+    }
+
+
+def evaluate(frame):
+    session_results = []
+    daily_records = []
+    missed_records = []
+    top_lists = {method: {} for method in METHODS}
+    family_attribution = Counter()
+    for date, day in frame.groupby("DATE", sort=True):
+        day = day.copy()
+        if len(day) < MIN_UNIVERSE or day["FWD1"].notna().sum() < MIN_UNIVERSE:
+            continue
+        featured, scores = score_cross_section(day)
+        # Map back by stable symbol key; universe is unique by date/symbol/series.
+        metric_by_k = {}
+        selected_by_k = {}
+        day_misses = []
+        day_truth = None
+        for k in KS:
+            result = _daily_metrics(featured, scores, k)
+            if not result:
+                continue
+            metrics, selected, misses, truth = result
+            metric_by_k[k] = metrics
+            selected_by_k[k] = selected
+            day_misses.extend([{**row, "shortlist_k": k} for row in misses[:min(20, k * 4)]])
+            day_truth = truth
+        if not metric_by_k:
+            continue
+        session_results.append({"date": str(pd.Timestamp(date).date()), "metrics": metric_by_k})
+        for method in METHODS:
+            for k, selected in selected_by_k.items():
+                top_lists[method].setdefault(k, {})[str(pd.Timestamp(date).date())] = selected[method]
+        missed_records.extend(day_misses)
+        for method in METHODS:
+            for k, selected in selected_by_k.items():
+                if method != "mission_100_precision_first":
+                    continue
+                actual = set(day_truth["actual_top10"])
+                for symbol in selected[method]:
+                    row = featured.loc[featured["SYMBOL"].eq(symbol)].iloc[0]
+                    outcome = "hit" if symbol in actual else "false_positive"
+                    family_attribution[(outcome, "momentum")] += int(
+                        pd.notna(row.get("RET1")) or pd.notna(row.get("RET5")) or pd.notna(row.get("RET20"))
+                    )
+                    family_attribution[(outcome, "participation")] += int(
+                        pd.notna(row.get("REL_VOL20")) or pd.notna(row.get("REL_TURN20"))
+                    )
+                    family_attribution[(outcome, "structure")] += int(
+                        pd.notna(row.get("BREAK20")) or pd.notna(row.get("CLOSE_LOCATION"))
+                    )
+    if not session_results:
+        return {"status": "blocked_no_evaluable_sessions", "sessions": 0}
+
+    summaries = {}
+    for method in METHODS:
+        summaries[method] = {}
+        for k in KS:
+            observations = [
+                result["metrics"][k][method]
+                for result in session_results if k in result["metrics"]
+            ]
+            if not observations:
+                summaries[method][str(k)] = {"sessions": 0}
+                continue
+            numeric_fields = [
+                key for key, value in observations[0].items()
+                if key not in {"universe_n", "k"} and isinstance(value, (int, float))
+                and value is not None
+            ]
+            micro = {}
+            for field in numeric_fields:
+                if field.endswith("_hits"):
+                    continue
+                micro[field] = float(np.mean([row[field] for row in observations if row.get(field) is not None]))
+            micro["total_universe_observations"] = int(sum(row["universe_n"] for row in observations))
+            micro["mean_universe_n"] = float(np.mean([row["universe_n"] for row in observations]))
+            micro["sessions"] = len(observations)
+            summaries[method][str(k)] = {
+                "session_average": {
+                    field: (float(np.mean([row[field] for row in observations if row.get(field) is not None]))
+                            if any(row.get(field) is not None for row in observations) else None)
+                    for field in numeric_fields
+                },
+                "pooled": micro,
+            }
+
+    stability = {}
+    for method in METHODS:
+        stability[method] = {}
+        for k in KS:
+            by_date = top_lists[method].get(k, {})
+            dates = sorted(by_date)
+            overlaps = []
+            for prev, current in zip(dates, dates[1:]):
+                a, b = by_date[prev], by_date[current]
+                union = a | b
+                overlaps.append(len(a & b) / len(union) if union else 0.0)
+            stability[method][str(k)] = {
+                "adjacent_session_pairs": len(overlaps),
+                "mean_jaccard": float(np.mean(overlaps)) if overlaps else None,
+            }
+
+    missed_counter = Counter(row["symbol"] for row in missed_records
+                             if row["shortlist_k"] == 10)
+    top_missed = [
+        {"symbol": symbol, "missed_top10_events": count}
+        for symbol, count in missed_counter.most_common(100)
+    ]
+    return {
+        "status": "evaluated",
+        "phase": "Mission 100 Phase 2",
+        "sessions_evaluated": len(session_results),
+        "first_date": session_results[0]["date"],
+        "last_date": session_results[-1]["date"],
+        "methods": summaries,
+        "ranking_stability": stability,
+        "top_missed_gainers": top_missed,
+        "evidence_family_presence": {
+            f"{outcome}_{family}": count
+            for (outcome, family), count in sorted(family_attribution.items())
+        },
+        "limitations": [
+            "AMFI point-in-time categories are assigned by archived NSE symbol; historical ISIN security-master crosswalks are not present in this source archive, so ambiguous AMFI symbols are excluded.",
+            "Forward returns use unadjusted NSE bhavcopy close prices. Corporate actions can distort labels; these results are descriptive and not a production release gate.",
+            "BZ trade-to-trade equity is included in discovery universe and must be separately excluded by the execution filter.",
+            "No bid/ask spread, order-book depth, market impact, slippage or fill simulation is available from daily bhavcopy.",
+            "The first five calendar days after each AMFI half-year boundary are excluded under the repository's conservative publication policy.",
+            "This is historical ranking evaluation, not a fitted or calibrated probability model.",
+        ],
+    }
+
+
+def main():
+    panel, paths = load_market_panel()
+    snapshots, amfi_manifest = load_amfi_snapshots()
+    eligible = attach_point_in_time_amfi(panel, snapshots)
+    report = evaluate(eligible)
+    report["data_audit"] = {
+        "parquet_partitions": len(paths),
+        "raw_rows": int(len(panel)),
+        "point_in_time_eligible_rows": int(len(eligible)),
+        "unique_eligible_symbols": int(eligible["SYMBOL"].nunique()) if not eligible.empty else 0,
+        "sessions_in_source": int(panel["DATE"].nunique()),
+        "sessions_with_amfi_membership": int(eligible["DATE"].nunique()) if not eligible.empty else 0,
+        "amfi_snapshots": [
+            {"id": s["id"], "valid_from": s["valid_from"].date().isoformat(),
+             "valid_to": s["valid_to"].date().isoformat(),
+             "mapped_symbols": len(s["mapping"]), "ambiguous_symbols_excluded": s["ambiguous_symbols"]}
+            for s in snapshots
+        ],
+        "amfi_manifest_sha256": __import__("hashlib").sha256(
+            (DATA / "amfi_history" / "manifest.json").read_bytes()
+        ).hexdigest(),
+    }
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    daily = []
+    for session in report.get("daily", []):
+        daily.append(session)
+    pd.DataFrame(report.get("top_missed_gainers", [])).to_csv(
+        OUT / "top_missed_gainers.csv", index=False
+    )
+    summary_rows = []
+    for method, by_k in report.get("methods", {}).items():
+        for k, values in by_k.items():
+            avg = values.get("session_average", {})
+            pooled = values.get("pooled", {})
+            summary_rows.append({"method": method, "k": int(k), **avg,
+                                 "mean_universe_n": pooled.get("mean_universe_n"),
+                                 "sessions": pooled.get("sessions")})
+    pd.DataFrame(summary_rows).to_csv(OUT / "method_summary.csv", index=False)
+    print(json.dumps({
+        "status": report["status"],
+        "sessions_evaluated": report.get("sessions_evaluated", 0),
+        "first_date": report.get("first_date"),
+        "last_date": report.get("last_date"),
+        "eligible_rows": report["data_audit"]["point_in_time_eligible_rows"],
+        "report": str((OUT / "report.json").relative_to(ROOT)),
+        "limitations": report.get("limitations", []),
+    }, indent=2))
+
+
+if __name__ == "__main__":
+    main()
