@@ -47,12 +47,14 @@ class Mission100Phase2Tests(unittest.TestCase):
         frame = panel()
         featured, scores = score_cross_section(frame)
         result = _daily_metrics(featured, scores, 5)
-        metrics, selected, misses, truth = result
+        metrics, selected, misses, false_positives, truth = result
         self.assertEqual(set(metrics), set(METHODS))
         self.assertEqual(metrics["mission_100_precision_first"]["k"], 5)
         self.assertIn("top1pct_capture", metrics["mission_100_precision_first"])
         self.assertIn("gt5_lift", metrics["mission_100_precision_first"])
-        self.assertTrue(all(row["miss_reason"] == "actual_next_session_top10_not_selected" for row in misses))
+        self.assertTrue(all(row["miss_reason"] in {"insufficient_independent_evidence", "rank_below_fixed_shortlist"} for row in misses))
+        self.assertTrue(all(row["precision_first_rank"] >= 1 for row in misses))
+        self.assertTrue(all(row["precision_first_rank"] <= 40 for row in false_positives))
         self.assertLessEqual(len(selected["mission_100_precision_first"]), 5)
         self.assertEqual(truth["universe_n"], 40)
 
