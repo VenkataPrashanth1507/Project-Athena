@@ -50,6 +50,10 @@ def load_amfi_snapshots():
         payload = json.loads(path.read_text(encoding="utf-8"))
         if payload.get("snapshot_id") != item.get("snapshot_id"):
             raise ValueError("AMFI snapshot ID mismatch: " + path.name)
+        if int(payload.get("row_count", -1)) != len(payload.get("rows", [])):
+            raise ValueError("AMFI snapshot row-count mismatch: " + path.name)
+        if int(item.get("row_count", -1)) != int(payload.get("row_count", -2)):
+            raise ValueError("AMFI manifest/snapshot row-count mismatch: " + path.name)
         mapping = {}
         ambiguous = set()
         for row in payload.get("rows", []):
@@ -108,7 +112,40 @@ def load_market_panel():
         raise ValueError("Duplicate date/symbol/series rows in normalized NSE history")
     frame["TURNOVER_CR"] = frame["TURNOVER_LACS"] / 100.0
     frame = add_market_session_features(frame)
+    frame = add_athena2_radar_score(frame)
     return frame, paths
+
+
+def add_athena2_radar_score(frame):
+    """Reproduce the dashboard's legacy Radar score for a fair control."""
+    out = frame.copy()
+    equity_mask = out["ASSET_CLASS"].astype(str).str.startswith("Equity")
+    out["RANK_RET1"] = np.nan
+    out["RANK_RET5"] = np.nan
+    equity_daily = out.loc[equity_mask].groupby("DATE", sort=False, observed=True)
+    out.loc[equity_mask, "RANK_RET1"] = equity_daily["RET1"].rank(pct=True).to_numpy()
+    out.loc[equity_mask, "RANK_RET5"] = equity_daily["RET5"].rank(pct=True).to_numpy()
+    out["VOL_SCORE"] = (
+        np.log(pd.to_numeric(out["REL_VOL20"], errors="coerce").clip(lower=0.01))
+        / math.log(5)
+    ).clip(0, 1)
+    out["TURN_SCORE"] = (
+        np.log(pd.to_numeric(out["REL_TURN20"], errors="coerce").clip(lower=0.01))
+        / math.log(5)
+    ).clip(0, 1)
+    out["DELIV_SCORE"] = (
+        (pd.to_numeric(out.get("DELIV_PREMIUM"), errors="coerce") - 0.8) / 1.0
+    ).clip(0, 1)
+    total = pd.Series(0.0, index=out.index)
+    for column, weight in [
+        ("RANK_RET1", 25), ("RANK_RET5", 20), ("VOL_SCORE", 20),
+        ("BREAK20", 15), ("DELIV_SCORE", 10), ("TURN_SCORE", 10),
+    ]:
+        values = pd.to_numeric(out[column], errors="coerce")
+        valid = values.notna()
+        total.loc[valid] += values.loc[valid].clip(0, 1) * weight
+    out["RADAR_SCORE"] = total
+    return out
 
 
 def attach_point_in_time_amfi(frame, snapshots):
