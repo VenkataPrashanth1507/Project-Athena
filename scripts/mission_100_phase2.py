@@ -198,6 +198,15 @@ def score_cross_section(day):
     return featured, scores
 
 
+def _ndcg_returns(labelled, selected, k):
+    discounts = 1.0 / np.log2(np.arange(2, k + 2))
+    gains = np.maximum(selected["FWD1"].to_numpy(dtype=float), 0.0)
+    ideal_gains = np.sort(np.maximum(labelled["FWD1"].to_numpy(dtype=float), 0.0))[::-1][:k]
+    dcg = float(np.sum(gains[:len(discounts)] * discounts[:len(gains)]))
+    idcg = float(np.sum(ideal_gains * discounts[:len(ideal_gains)]))
+    return dcg / idcg if idcg > 0 else None
+
+
 def _daily_metrics(day, scores, k):
     labelled = day.dropna(subset=["FWD1"]).copy()
     n = len(labelled)
@@ -245,6 +254,8 @@ def _daily_metrics(day, scores, k):
             "top20_recall": hits20 / min(20, n),
             "top1pct_hits": hits1, "top1pct_capture": hits1 / top1_n,
             "top1pct_precision": hits1 / kk,
+            "top1pct_lift": (hits1 / kk) / (top1_n / n),
+            "ndcg_returns": _ndcg_returns(labelled, selected, kk),
             "gt3_hits": hit3, "gt3_hit_rate": hit3 / kk,
             "gt3_lift": (hit3 / kk / base_gt3) if base_gt3 else None,
             "gt5_hits": hit5, "gt5_hit_rate": hit5 / kk,
@@ -347,7 +358,21 @@ def evaluate(frame):
             day_truth = truth
         if not metric_by_k:
             continue
-        session_results.append({"date": str(pd.Timestamp(date).date()), "metrics": metric_by_k})
+        median_ret1 = pd.to_numeric(day["RET1"], errors="coerce").median()
+        breadth_positive = int(pd.to_numeric(day["RET1"], errors="coerce").gt(0).sum())
+        breadth_negative = int(pd.to_numeric(day["RET1"], errors="coerce").lt(0).sum())
+        if pd.notna(median_ret1) and median_ret1 > 0 and breadth_positive > breadth_negative:
+            regime = "positive_breadth"
+        elif pd.notna(median_ret1) and median_ret1 < 0 and breadth_negative > breadth_positive:
+            regime = "negative_breadth"
+        else:
+            regime = "mixed_breadth"
+        session_results.append({
+            "date": str(pd.Timestamp(date).date()),
+            "year": int(pd.Timestamp(date).year),
+            "breadth_regime": regime,
+            "metrics": metric_by_k,
+        })
         for method in METHODS:
             for k, selected in selected_by_k.items():
                 top_lists[method].setdefault(k, {})[str(pd.Timestamp(date).date())] = selected[method]
@@ -447,6 +472,44 @@ def evaluate(frame):
                 "mean_jaccard": float(np.mean(overlaps)) if overlaps else None,
             }
 
+    regime_performance = {}
+    for regime in sorted({item["breadth_regime"] for item in session_results}):
+        regime_performance[regime] = {}
+        regime_sessions = [item for item in session_results if item["breadth_regime"] == regime]
+        for method in METHODS:
+            regime_performance[regime][method] = {}
+            for k in KS:
+                values = [
+                    item["metrics"][k][method]
+                    for item in regime_sessions if k in item["metrics"]
+                ]
+                regime_performance[regime][method][str(k)] = {
+                    "sessions": len(values),
+                    "top10_precision": float(np.mean([v["top10_precision"] for v in values])) if values else None,
+                    "top1pct_capture": float(np.mean([v["top1pct_capture"] for v in values])) if values else None,
+                    "gt5_hit_rate": float(np.mean([v["gt5_hit_rate"] for v in values])) if values else None,
+                    "ndcg_returns": float(np.mean([v["ndcg_returns"] for v in values if v["ndcg_returns"] is not None])) if any(v["ndcg_returns"] is not None for v in values) else None,
+                }
+
+    yearly_performance = {}
+    for year in sorted({item["year"] for item in session_results}):
+        yearly_performance[str(year)] = {}
+        year_sessions = [item for item in session_results if item["year"] == year]
+        for method in METHODS:
+            yearly_performance[str(year)][method] = {}
+            for k in KS:
+                values = [
+                    item["metrics"][k][method]
+                    for item in year_sessions if k in item["metrics"]
+                ]
+                yearly_performance[str(year)][method][str(k)] = {
+                    "sessions": len(values),
+                    "top10_precision": float(np.mean([v["top10_precision"] for v in values])) if values else None,
+                    "top1pct_capture": float(np.mean([v["top1pct_capture"] for v in values])) if values else None,
+                    "gt5_hit_rate": float(np.mean([v["gt5_hit_rate"] for v in values])) if values else None,
+                    "ndcg_returns": float(np.mean([v["ndcg_returns"] for v in values if v["ndcg_returns"] is not None])) if any(v["ndcg_returns"] is not None for v in values) else None,
+                }
+
     missed_counter = Counter(row["symbol"] for row in missed_records
                              if row["shortlist_k"] == 10)
     top_missed = [
@@ -461,6 +524,8 @@ def evaluate(frame):
         "last_date": session_results[-1]["date"],
         "methods": summaries,
         "ranking_stability": stability,
+        "performance_by_universe_breadth_regime": regime_performance,
+        "performance_by_year": yearly_performance,
         "top_missed_gainers": top_missed,
         "missed_gainer_events": missed_records,
         "false_positive_events": false_positive_records,
