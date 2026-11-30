@@ -186,6 +186,10 @@ def score_cross_section(day):
     featured = add_prediction_features(day)
     featured["SECURITY_KEY"] = featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)
     precision = rank_precision_first(featured, min_families=2)
+    evidence_lookup = precision.set_index("SECURITY_KEY")["PRECISION_EVIDENCE_FAMILIES"]
+    featured["PRECISION_EVIDENCE_FAMILIES"] = (
+        featured["SECURITY_KEY"].map(evidence_lookup).fillna(0).astype(int)
+    )
     v3 = rank_v3(featured)
     scores = {
         "mission_100_precision_first": precision.set_index("SECURITY_KEY")["PRECISION_SCORE"],
@@ -326,15 +330,18 @@ def _daily_metrics(day, scores, k):
         })
     false_positives = []
     unlabelled_selected = []
-    precision_selected = next(
-        ranking for ranking in [pd.DataFrame({
-            "SECURITY_KEY": security_keys.to_numpy(),
-            "score": pd.to_numeric(scores["mission_100_precision_first"].reindex(security_keys), errors="coerce").to_numpy(),
-            "FWD1": pd.to_numeric(universe["FWD1"], errors="coerce").to_numpy(),
-            "SYMBOL": universe["SYMBOL"].to_numpy(),
-            "SERIES": universe["SERIES"].to_numpy(),
-        }).sort_values(["score", "SYMBOL", "SERIES"], ascending=[False, True, True], na_position="last", kind="mergesort").head(kk)]
-    )
+    precision_selected = pd.DataFrame({
+        "SECURITY_KEY": security_keys.to_numpy(),
+        "score": pd.to_numeric(
+            scores["mission_100_precision_first"].reindex(security_keys), errors="coerce"
+        ).to_numpy(),
+        "FWD1": pd.to_numeric(universe["FWD1"], errors="coerce").to_numpy(),
+        "SYMBOL": universe["SYMBOL"].to_numpy(),
+        "SERIES": universe["SERIES"].to_numpy(),
+    }).sort_values(
+        ["score", "SYMBOL", "SERIES"], ascending=[False, True, True],
+        na_position="last", kind="mergesort"
+    ).head(kk)
     for row in precision_selected.itertuples():
         key = row.SECURITY_KEY
         if pd.isna(row.FWD1):
