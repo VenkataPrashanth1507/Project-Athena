@@ -36,6 +36,7 @@ def panel():
             "CLOSE_PRICE": 108 + i,
             "VOLATILITY20": 0.03,
             "RADAR_SCORE": float(i),
+            "TTL_TRD_QNTY": 1000 + i,
             "FWD1": (39 - i) / 1000,
         })
     return pd.DataFrame(rows)
