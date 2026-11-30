@@ -168,7 +168,7 @@ def _daily_metrics(day, scores, k):
         return {}
     kk = min(k, n)
     actual = labelled.sort_values(
-        ["FWD1", "SYMBOL"], ascending=[False, True], kind="mergesort"
+        ["FWD1", "SYMBOL", "SERIES"], ascending=[False, True, True], kind="mergesort"
     )
     top10 = set(actual.head(min(10, n))["SECURITY_KEY"])
     top20 = set(actual.head(min(20, n))["SECURITY_KEY"])
@@ -187,7 +187,7 @@ def _daily_metrics(day, scores, k):
             "SECURITY_KEY": security_keys.to_numpy(),
             "score": series.to_numpy(),
             "FWD1": labelled["FWD1"].to_numpy(),
-        }).sort_values(["score", "SYMBOL"], ascending=[False, True],
+        }).sort_values(["score", "SYMBOL", "SECURITY_KEY"], ascending=[False, True, True],
                        na_position="last", kind="mergesort")
         selected = ranking.head(kk)
         names = set(selected["SECURITY_KEY"])
@@ -223,18 +223,55 @@ def _daily_metrics(day, scores, k):
         }
     truth_top10 = top10
     actual_top10_rows = actual.head(min(10, n))
-    misses = actual_top10_rows.loc[~actual_top10_rows["SECURITY_KEY"].isin(selected_symbols["mission_100_precision_first"])]
-    missed_rows = [{
-        "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
-        "symbol": str(row.SYMBOL),
-        "security_key": str(row.SECURITY_KEY),
-        "next_session_return_pct": float(row.FWD1 * 100),
-        "precision_first_rank": None,
-        "miss_reason": "actual_next_session_top10_not_selected",
-        "market_cap_class": str(day.loc[day["SECURITY_KEY"].eq(row.SECURITY_KEY), "MARKET_CAP_CLASS"].iloc[0]),
-        "series": str(row.SERIES),
-    } for row in misses.itertuples()]
-    return rows, selected_symbols, missed_rows, {
+    precision_ranking = pd.DataFrame({
+        "SECURITY_KEY": labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str),
+        "precision_score": pd.to_numeric(
+            scores["mission_100_precision_first"].reindex(labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)),
+            errors="coerce",
+        ).to_numpy(),
+    }).sort_values(["precision_score", "SECURITY_KEY"], ascending=[False, True],
+                   na_position="last", kind="mergesort")
+    precision_ranking["precision_first_rank"] = np.arange(1, len(precision_ranking) + 1)
+    rank_lookup = precision_ranking.set_index("SECURITY_KEY")["precision_first_rank"].to_dict()
+    score_lookup = precision_ranking.set_index("SECURITY_KEY")["precision_score"].to_dict()
+    precision_top = selected_symbols["mission_100_precision_first"]
+    misses = actual_top10_rows.loc[~actual_top10_rows["SECURITY_KEY"].isin(precision_top)]
+    missed_rows = []
+    for row in misses.itertuples():
+        evidence = day.loc[day["SECURITY_KEY"].eq(row.SECURITY_KEY)].iloc[0]
+        family_count = int(evidence.get("PRECISION_EVIDENCE_FAMILIES", 0))
+        missed_rows.append({
+            "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+            "symbol": str(row.SYMBOL), "security_key": str(row.SECURITY_KEY),
+            "next_session_return_pct": float(row.FWD1 * 100),
+            "precision_first_rank": int(rank_lookup[row.SECURITY_KEY]),
+            "precision_score": None if pd.isna(score_lookup[row.SECURITY_KEY]) else float(score_lookup[row.SECURITY_KEY]),
+            "evidence_families": family_count,
+            "miss_reason": "insufficient_independent_evidence" if family_count < 2 else "rank_below_fixed_shortlist",
+            "market_cap_class": str(evidence["MARKET_CAP_CLASS"]),
+            "series": str(row.SERIES),
+            "ret1": None if pd.isna(evidence.get("RET1")) else float(evidence["RET1"] * 100),
+            "ret5": None if pd.isna(evidence.get("RET5")) else float(evidence["RET5"] * 100),
+            "ret20": None if pd.isna(evidence.get("RET20")) else float(evidence["RET20"] * 100),
+            "relative_volume": None if pd.isna(evidence.get("REL_VOL20")) else float(evidence["REL_VOL20"]),
+            "relative_turnover": None if pd.isna(evidence.get("REL_TURN20")) else float(evidence["REL_TURN20"]),
+            "breakout": None if pd.isna(evidence.get("BREAK20")) else bool(evidence["BREAK20"]),
+        })
+    false_positives = []
+    for key in precision_top - top10:
+        selected_row = labelled.loc[
+            (labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)).eq(key)
+        ].iloc[0]
+        false_positives.append({
+            "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
+            "symbol": str(selected_row["SYMBOL"]), "security_key": key,
+            "next_session_return_pct": float(selected_row["FWD1"] * 100),
+            "precision_first_rank": int(rank_lookup[key]),
+            "precision_score": None if pd.isna(score_lookup[key]) else float(score_lookup[key]),
+            "market_cap_class": str(selected_row["MARKET_CAP_CLASS"]),
+            "series": str(selected_row["SERIES"]),
+        })
+    return rows, selected_symbols, missed_rows, false_positives, {
         "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
         "universe_n": n, "top1pct_n": top1_n,
         "actual_top10": sorted(top10), "actual_top20": sorted(top20),
@@ -246,6 +283,7 @@ def evaluate(frame):
     session_results = []
     daily_records = []
     missed_records = []
+    false_positive_records = []
     top_lists = {method: {} for method in METHODS}
     family_attribution = Counter()
     for date, day in frame.groupby("DATE", sort=True):
@@ -262,10 +300,11 @@ def evaluate(frame):
             result = _daily_metrics(featured, scores, k)
             if not result:
                 continue
-            metrics, selected, misses, truth = result
+            metrics, selected, misses, false_positives, truth = result
             metric_by_k[k] = metrics
             selected_by_k[k] = selected
             day_misses.extend([{**row, "shortlist_k": k} for row in misses])
+            false_positive_records.extend([{**row, "shortlist_k": k} for row in false_positives])
             for method, values in metrics.items():
                 daily_records.append({"date": str(pd.Timestamp(date).date()), "k": k, "method": method, **values})
             day_truth = truth
@@ -387,6 +426,7 @@ def evaluate(frame):
         "ranking_stability": stability,
         "top_missed_gainers": top_missed,
         "missed_gainer_events": missed_records,
+        "false_positive_events": false_positive_records,
         "daily_metrics": daily_records,
         "evidence_family_presence": {
             f"{outcome}_{family}": count
@@ -432,6 +472,9 @@ def main():
     )
     pd.DataFrame(report.get("missed_gainer_events", [])).to_csv(
         OUT / "missed_gainer_events.csv", index=False
+    )
+    pd.DataFrame(report.get("false_positive_events", [])).to_csv(
+        OUT / "false_positive_events.csv", index=False
     )
     pd.DataFrame(report.get("daily_metrics", [])).to_csv(
         OUT / "daily_metrics.csv", index=False
