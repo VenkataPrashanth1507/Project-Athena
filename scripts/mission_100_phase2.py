@@ -455,9 +455,10 @@ def evaluate(frame):
                 summaries[method][str(k)] = {"sessions": 0}
                 continue
             numeric_fields = [
-                key for key, value in observations[0].items()
-                if key not in {"universe_n", "k"} and isinstance(value, (int, float))
-                and value is not None
+                key for key in observations[0]
+                if key not in {"universe_n", "k"}
+                and any(isinstance(row.get(key), (int, float)) and row.get(key) is not None
+                        for row in observations)
             ]
             total_k = int(sum(row["k"] for row in observations))
             total_top10_hits = int(sum(row["top10_hits"] for row in observations))
