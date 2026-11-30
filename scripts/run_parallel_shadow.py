@@ -81,8 +81,9 @@ def main() -> int:
                          "PRECISION_RANK", "PRECISION_SCORE",
                          "PRECISION_EVIDENCE_FAMILIES", "RET1", "RET5", "RET20",
                          "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION"]
-    precision_rows = precision_ranked.head(50)[precision_columns].astype(object).where(
-        pd.notna(precision_ranked.head(50)[precision_columns]), None
+    precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
+    precision_rows = precision_candidates[precision_columns].astype(object).where(
+        pd.notna(precision_candidates[precision_columns]), None
     ).to_dict("records")
     # V2 control candidates come from its actual independent discovery-ensemble
     # output, not from the dashboard's separate legacy weighted Radar score.
