@@ -10,7 +10,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from prediction_engine_v3 import add_prediction_features, rank_v3, evaluate_rankings
+from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, evaluate_rankings
 
 
 def sample():
@@ -30,6 +30,21 @@ class PredictionEngineV3Tests(unittest.TestCase):
         ranked1 = rank_v3(frame.drop(columns=["FWD1"]))
         ranked2 = rank_v3(frame.assign(FWD1=[-1, 100, 50]))
         self.assertEqual(ranked1["SYMBOL"].tolist(), ranked2["SYMBOL"].tolist())
+
+    def test_precision_first_requires_two_independent_evidence_families(self):
+        frame = sample().drop(columns=["FWD1"])
+        # A retains momentum only; B and C retain at least two families.
+        frame.loc[frame.SYMBOL.eq("A"), ["REL_VOL20", "REL_TURN20", "BREAK20", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE"]] = np.nan
+        ranked = rank_precision_first(add_prediction_features(frame), min_families=2)
+        a = ranked.loc[ranked.SYMBOL.eq("A")].iloc[0]
+        self.assertEqual(int(a["PRECISION_EVIDENCE_FAMILIES"]), 1)
+        self.assertTrue(pd.isna(a["PRECISION_SCORE"]))
+        self.assertTrue(ranked.loc[ranked.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all())
+        self.assertEqual(ranked.loc[ranked.PRECISION_SCORE.notna(), "PRECISION_RANK"].min(), 1)
+
+    def test_precision_first_rejects_invalid_family_threshold(self):
+        with self.assertRaisesRegex(ValueError, "min_families"):
+            rank_precision_first(sample(), min_families=4)
 
     def test_duplicate_keys_rejected(self):
         frame = sample()
