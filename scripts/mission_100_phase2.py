@@ -144,18 +144,19 @@ def _rank_score(values):
 
 def score_cross_section(day):
     featured = add_prediction_features(day)
+    featured["SECURITY_KEY"] = featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)
     precision = rank_precision_first(featured, min_families=2)
     v3 = rank_v3(featured)
     scores = {
-        "mission_100_precision_first": precision.set_index("SYMBOL")["PRECISION_SCORE"],
-        "athena_3_v3": v3.set_index("SYMBOL")["V3_SCORE"],
-        "athena_2_radar": _rank_score(featured.set_index("SYMBOL")["RADAR_SCORE"]),
-        "previous_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET1"]),
-        "five_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET5"]),
-        "twenty_session_momentum": _rank_score(featured.set_index("SYMBOL")["RET20"]),
-        "relative_volume": _rank_score(featured.set_index("SYMBOL")["REL_VOL20"]),
-        "relative_turnover": _rank_score(featured.set_index("SYMBOL")["REL_TURN20"]),
-        "breakout_only": _rank_score(featured.set_index("SYMBOL")["BREAK20"]),
+        "mission_100_precision_first": precision.set_index("SECURITY_KEY")["PRECISION_SCORE"],
+        "athena_3_v3": v3.assign(SECURITY_KEY=v3["SYMBOL"].astype(str) + "|" + v3["SERIES"].astype(str)).set_index("SECURITY_KEY")["V3_SCORE"],
+        "athena_2_radar": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["RADAR_SCORE"]),
+        "previous_session_momentum": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["RET1"]),
+        "five_session_momentum": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["RET5"]),
+        "twenty_session_momentum": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["RET20"]),
+        "relative_volume": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["REL_VOL20"]),
+        "relative_turnover": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["REL_TURN20"]),
+        "breakout_only": _rank_score(featured.assign(SECURITY_KEY=featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).set_index("SECURITY_KEY")["BREAK20"]),
     }
     return featured, scores
 
@@ -169,25 +170,27 @@ def _daily_metrics(day, scores, k):
     actual = labelled.sort_values(
         ["FWD1", "SYMBOL"], ascending=[False, True], kind="mergesort"
     )
-    top10 = set(actual.head(min(10, n))["SYMBOL"])
-    top20 = set(actual.head(min(20, n))["SYMBOL"])
+    top10 = set(actual.head(min(10, n))["SECURITY_KEY"])
+    top20 = set(actual.head(min(20, n))["SECURITY_KEY"])
     top1_n = max(1, int(math.ceil(n * 0.01)))
-    top1 = set(actual.head(top1_n)["SYMBOL"])
+    top1 = set(actual.head(top1_n)["SECURITY_KEY"])
     base_gt3 = float(labelled["FWD1"].gt(0.03).mean())
     base_gt5 = float(labelled["FWD1"].gt(0.05).mean())
     base_positive = float(labelled["FWD1"].gt(0).mean())
     rows = {}
     selected_symbols = {}
     for method in METHODS:
-        series = pd.to_numeric(scores[method].reindex(labelled["SYMBOL"]), errors="coerce")
+        security_keys = labelled["SYMBOL"].astype(str) + "|" + labelled["SERIES"].astype(str)
+        series = pd.to_numeric(scores[method].reindex(security_keys), errors="coerce")
         ranking = pd.DataFrame({
             "SYMBOL": labelled["SYMBOL"].to_numpy(),
+            "SECURITY_KEY": security_keys.to_numpy(),
             "score": series.to_numpy(),
             "FWD1": labelled["FWD1"].to_numpy(),
         }).sort_values(["score", "SYMBOL"], ascending=[False, True],
                        na_position="last", kind="mergesort")
         selected = ranking.head(kk)
-        names = set(selected["SYMBOL"])
+        names = set(selected["SECURITY_KEY"])
         selected_symbols[method] = names
         returns = selected["FWD1"]
         hits10 = len(names & top10)
@@ -220,14 +223,15 @@ def _daily_metrics(day, scores, k):
         }
     truth_top10 = top10
     actual_top10_rows = actual.head(min(10, n))
-    misses = actual_top10_rows.loc[~actual_top10_rows["SYMBOL"].isin(selected_symbols["mission_100_precision_first"])]
+    misses = actual_top10_rows.loc[~actual_top10_rows["SECURITY_KEY"].isin(selected_symbols["mission_100_precision_first"])]
     missed_rows = [{
         "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
         "symbol": str(row.SYMBOL),
+        "security_key": str(row.SECURITY_KEY),
         "next_session_return_pct": float(row.FWD1 * 100),
         "precision_first_rank": None,
         "miss_reason": "actual_next_session_top10_not_selected",
-        "market_cap_class": str(day.loc[day["SYMBOL"].eq(row.SYMBOL), "MARKET_CAP_CLASS"].iloc[0]),
+        "market_cap_class": str(day.loc[day["SECURITY_KEY"].eq(row.SECURITY_KEY), "MARKET_CAP_CLASS"].iloc[0]),
         "series": str(row.SERIES),
     } for row in misses.itertuples()]
     return rows, selected_symbols, missed_rows, {
@@ -278,7 +282,7 @@ def evaluate(frame):
                     continue
                 actual = set(day_truth["actual_top10"])
                 for symbol in selected[method]:
-                    row = featured.loc[featured["SYMBOL"].eq(symbol)].iloc[0]
+                    row = featured.loc[(featured["SYMBOL"].astype(str) + "|" + featured["SERIES"].astype(str)).eq(symbol)].iloc[0]
                     outcome = "hit" if symbol in actual else "false_positive"
                     family_attribution[(outcome, "momentum")] += int(
                         pd.notna(row.get("RET1")) or pd.notna(row.get("RET5")) or pd.notna(row.get("RET20"))
