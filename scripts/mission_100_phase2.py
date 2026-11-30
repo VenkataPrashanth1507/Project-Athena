@@ -211,17 +211,22 @@ def _daily_metrics(day, scores, k):
             "gt5_lift": (hit5 / kk / base_gt5) if base_gt5 else None,
             "positive_hit_rate": positive / kk,
             "positive_lift": (positive / kk / base_positive) if base_positive else None,
+            "base_gt3_count": int(labelled["FWD1"].gt(0.03).sum()),
+            "base_gt5_count": int(labelled["FWD1"].gt(0.05).sum()),
+            "base_positive_count": int(labelled["FWD1"].gt(0).sum()),
+            "top1pct_n": top1_n, "actual_top10_n": len(top10), "actual_top20_n": len(top20),
             "selected_mean_return_pct": float(returns.mean() * 100),
             "selected_median_return_pct": float(returns.median() * 100),
         }
     truth_top10 = top10
-    misses = actual.loc[~actual["SYMBOL"].isin(selected_symbols["mission_100_precision_first"])].head(20)
+    actual_top10_rows = actual.head(min(10, n))
+    misses = actual_top10_rows.loc[~actual_top10_rows["SYMBOL"].isin(selected_symbols["mission_100_precision_first"])]
     missed_rows = [{
         "date": str(pd.Timestamp(day["DATE"].iloc[0]).date()),
         "symbol": str(row.SYMBOL),
         "next_session_return_pct": float(row.FWD1 * 100),
         "precision_first_rank": None,
-        "miss_reason": "not_in_precision_first_top_k",
+        "miss_reason": "actual_next_session_top10_not_selected",
         "market_cap_class": str(day.loc[day["SYMBOL"].eq(row.SYMBOL), "MARKET_CAP_CLASS"].iloc[0]),
         "series": str(row.SERIES),
     } for row in misses.itertuples()]
@@ -256,7 +261,9 @@ def evaluate(frame):
             metrics, selected, misses, truth = result
             metric_by_k[k] = metrics
             selected_by_k[k] = selected
-            day_misses.extend([{**row, "shortlist_k": k} for row in misses[:min(20, k * 4)]])
+            day_misses.extend([{**row, "shortlist_k": k} for row in misses])
+            for method, values in metrics.items():
+                daily_records.append({"date": str(pd.Timestamp(date).date()), "k": k, "method": method, **values})
             day_truth = truth
         if not metric_by_k:
             continue
@@ -301,12 +308,38 @@ def evaluate(frame):
                 if key not in {"universe_n", "k"} and isinstance(value, (int, float))
                 and value is not None
             ]
-            micro = {}
-            for field in numeric_fields:
-                if field.endswith("_hits"):
-                    continue
-                micro[field] = float(np.mean([row[field] for row in observations if row.get(field) is not None]))
-            micro["total_universe_observations"] = int(sum(row["universe_n"] for row in observations))
+            total_k = int(sum(row["k"] for row in observations))
+            total_top10_hits = int(sum(row["top10_hits"] for row in observations))
+            total_top20_hits = int(sum(row["top20_hits"] for row in observations))
+            total_top1_hits = int(sum(row["top1pct_hits"] for row in observations))
+            total_top1_truth = int(sum(row["top1pct_n"] for row in observations))
+            total_gt3 = int(sum(row["gt3_hits"] for row in observations))
+            total_gt5 = int(sum(row["gt5_hits"] for row in observations))
+            total_positive = int(sum(round(row["positive_hit_rate"] * row["k"]) for row in observations))
+            total_gt3_base = int(sum(row["base_gt3_count"] for row in observations))
+            total_gt5_base = int(sum(row["base_gt5_count"] for row in observations))
+            total_positive_base = int(sum(row["base_positive_count"] for row in observations))
+            micro = {
+                "top10_precision": total_top10_hits / total_k if total_k else None,
+                "top10_recall": total_top10_hits / sum(row["actual_top10_n"] for row in observations),
+                "top20_precision": total_top20_hits / total_k if total_k else None,
+                "top20_recall": total_top20_hits / sum(row["actual_top20_n"] for row in observations),
+                "top1pct_capture": total_top1_hits / total_top1_truth if total_top1_truth else None,
+                "top1pct_precision": total_top1_hits / total_k if total_k else None,
+                "gt3_hit_rate": total_gt3 / total_k if total_k else None,
+                "gt3_lift": (total_gt3 / total_k) / (total_gt3_base / sum(row["universe_n"] for row in observations)) if total_gt3_base else None,
+                "gt5_hit_rate": total_gt5 / total_k if total_k else None,
+                "gt5_lift": (total_gt5 / total_k) / (total_gt5_base / sum(row["universe_n"] for row in observations)) if total_gt5_base else None,
+                "positive_hit_rate": total_positive / total_k if total_k else None,
+                "positive_lift": (total_positive / total_k) / (total_positive_base / sum(row["universe_n"] for row in observations)) if total_positive_base else None,
+                "selected_mean_return_pct": float(np.average(
+                    [row["selected_mean_return_pct"] for row in observations],
+                    weights=[row["k"] for row in observations])),
+                "selected_median_return_pct_session_average": float(np.mean(
+                    [row["selected_median_return_pct"] for row in observations])),
+                "total_universe_observations": int(sum(row["universe_n"] for row in observations)),
+                "total_selected_slots": total_k,
+            }
             micro["mean_universe_n"] = float(np.mean([row["universe_n"] for row in observations]))
             micro["sessions"] = len(observations)
             summaries[method][str(k)] = {
@@ -349,6 +382,8 @@ def evaluate(frame):
         "methods": summaries,
         "ranking_stability": stability,
         "top_missed_gainers": top_missed,
+        "missed_gainer_events": missed_records,
+        "daily_metrics": daily_records,
         "evidence_family_presence": {
             f"{outcome}_{family}": count
             for (outcome, family), count in sorted(family_attribution.items())
@@ -391,9 +426,12 @@ def main():
         json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
-    daily = []
-    for session in report.get("daily", []):
-        daily.append(session)
+    pd.DataFrame(report.get("missed_gainer_events", [])).to_csv(
+        OUT / "missed_gainer_events.csv", index=False
+    )
+    pd.DataFrame(report.get("daily_metrics", [])).to_csv(
+        OUT / "daily_metrics.csv", index=False
+    )
     pd.DataFrame(report.get("top_missed_gainers", [])).to_csv(
         OUT / "top_missed_gainers.csv", index=False
     )
