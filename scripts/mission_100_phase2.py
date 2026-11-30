@@ -479,14 +479,14 @@ def evaluate(frame):
                 "top1pct_precision": total_top1_hits / total_k if total_k else None,
                 "top1pct_lift": (total_top1_hits / total_k) / (total_top1_truth / sum(row["labelled_universe_n"] for row in observations)) if total_top1_truth else None,
                 "gt3_hit_rate": total_gt3 / total_k if total_k else None,
-                "gt3_lift": (total_gt3 / total_k) / (total_gt3_base / sum(row["universe_n"] for row in observations)) if total_gt3_base else None,
+                "gt3_lift": (total_gt3 / total_k) / (total_gt3_base / sum(row["labelled_universe_n"] for row in observations)) if total_gt3_base else None,
                 "gt5_hit_rate": total_gt5 / total_k if total_k else None,
-                "gt5_lift": (total_gt5 / total_k) / (total_gt5_base / sum(row["universe_n"] for row in observations)) if total_gt5_base else None,
+                "gt5_lift": (total_gt5 / total_k) / (total_gt5_base / sum(row["labelled_universe_n"] for row in observations)) if total_gt5_base else None,
                 "positive_hit_rate": total_positive / total_k if total_k else None,
-                "positive_lift": (total_positive / total_k) / (total_positive_base / sum(row["universe_n"] for row in observations)) if total_positive_base else None,
+                "positive_lift": (total_positive / total_k) / (total_positive_base / sum(row["labelled_universe_n"] for row in observations)) if total_positive_base else None,
                 "selected_mean_return_pct": float(np.average(
                     [row["selected_mean_return_pct"] for row in observations],
-                    weights=[row["k"] for row in observations])),
+                    weights=[row["selected_label_coverage"] * row["k"] for row in observations])),
                 "selected_median_return_pct_session_average": float(np.mean(
                     [row["selected_median_return_pct"] for row in observations])),
                 "total_universe_observations": int(sum(row["universe_n"] for row in observations)),
