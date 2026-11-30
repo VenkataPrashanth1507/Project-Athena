@@ -87,6 +87,65 @@ def rank_v3(cross_section: pd.DataFrame) -> pd.DataFrame:
     return data.sort_values(["V3_RANK", "SYMBOL"], na_position="last")
 
 
+
+def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> pd.DataFrame:
+    """Precision-oriented cross-sectional screen; heuristic only, never a probability.
+
+    Independent evidence families are momentum, participation, and structure.
+    A row must have at least min_families populated. Family scores are percentile
+    ranks, with equal family weights renormalized over available families.
+    """
+    if min_families < 1 or min_families > 3:
+        raise ValueError("min_families must be between 1 and 3")
+    if cross_section.empty:
+        return cross_section.assign(
+            PRECISION_SCORE=pd.Series(dtype="float64"),
+            PRECISION_RANK=pd.Series(dtype="Int64"),
+            PRECISION_EVIDENCE_FAMILIES=pd.Series(dtype="int64"),
+        )
+    if "DATE" not in cross_section or cross_section["DATE"].nunique() != 1:
+        raise ValueError("rank_precision_first accepts exactly one forecast date")
+
+    data = cross_section.copy()
+    family_inputs = {
+        "momentum": ["RET1", "RET5", "RET20"],
+        "participation": ["REL_VOL20", "REL_TURN20"],
+        "structure": ["BREAK20", "CLOSE_LOCATION"],
+    }
+    family_weights = {"momentum": 0.40, "participation": 0.40, "structure": 0.20}
+    family_scores = {}
+    for family, columns in family_inputs.items():
+        available = [c for c in columns if c in data.columns]
+        if not available:
+            family_scores[family] = pd.Series(np.nan, index=data.index, dtype="float64")
+            continue
+        ranked = pd.concat(
+            [_rank_pct(_num(data, c)) for c in available], axis=1
+        )
+        family_scores[family] = ranked.mean(axis=1, skipna=True).where(ranked.notna().any(axis=1))
+
+    family_frame = pd.DataFrame(family_scores, index=data.index)
+    evidence_count = family_frame.notna().sum(axis=1)
+    weighted_total = pd.Series(0.0, index=data.index)
+    available_weight = pd.Series(0.0, index=data.index)
+    for family, weight in family_weights.items():
+        valid = family_frame[family].notna()
+        weighted_total.loc[valid] += family_frame.loc[valid, family] * weight
+        available_weight.loc[valid] += weight
+
+    data["PRECISION_EVIDENCE_FAMILIES"] = evidence_count.astype(int)
+    data["PRECISION_SCORE"] = (
+        weighted_total / available_weight.replace(0, np.nan)
+    ).where(evidence_count >= min_families) * 100.0
+    data["PRECISION_RANK"] = data["PRECISION_SCORE"].rank(
+        method="first", ascending=False
+    ).astype("Int64")
+    return data.sort_values(
+        ["PRECISION_RANK", "SYMBOL"], na_position="last"
+    )
+
+
+
 def _dcg(relevance: np.ndarray) -> float:
     if len(relevance) == 0:
         return 0.0
