@@ -201,7 +201,7 @@ def evaluate_rankings(panel: pd.DataFrame, eligible_col: str = "PIT_ELIGIBLE",
     if eligible.empty:
         return {"status": "blocked_no_point_in_time_universe", "dates_evaluated": 0, "methods": {}}
     eligible = add_prediction_features(eligible)
-    methods = {name: [] for name in ["athena_3_score", *BASELINES]}
+    methods = {name: [] for name in ["athena_3_score", "precision_first_consensus", *BASELINES]}
     evaluated_dates = []
     for date, daily in eligible.groupby("DATE", sort=True):
         if len(daily) < min_universe or daily["FWD1"].notna().sum() < min_universe:
@@ -209,6 +209,15 @@ def evaluate_rankings(panel: pd.DataFrame, eligible_col: str = "PIT_ELIGIBLE",
         evaluated_dates.append(pd.Timestamp(date))
         ranked = rank_v3(daily)
         ranked = ranked.copy()
+        precision_ranked = rank_precision_first(daily, min_families=2)
+        # Keep every eligible security in the denominator. Candidates without
+        # two evidence families are ranked last, not silently removed.
+        precision_scores = precision_ranked.set_index(precision_ranked.index)["PRECISION_SCORE"]
+        ranked["__PRECISION_SCORE"] = precision_scores.reindex(ranked.index).fillna(-1.0)
+        for k in (10, 20):
+            metrics = _ranking_metrics(ranked, "__PRECISION_SCORE", k)
+            if metrics.get("n", 0):
+                methods["precision_first_consensus"].append({"k": k, **metrics})
         ranked["__RET1_SCORE"] = _rank_pct(_num(ranked, "RET1"))
         for name, col in BASELINES.items():
             ranked["__BASELINE"] = _rank_pct(_num(ranked, col))
