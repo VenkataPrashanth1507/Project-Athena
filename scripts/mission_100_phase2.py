@@ -150,6 +150,9 @@ def add_athena2_radar_score(frame):
 
 def attach_point_in_time_amfi(frame, snapshots):
     out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    if out["DATE"].isna().any():
+        raise ValueError("Invalid dates in point-in-time AMFI join")
     out["MARKET_CAP_CLASS"] = pd.NA
     out["AMFI_SNAPSHOT_ID"] = pd.NA
     for snapshot in snapshots:
