@@ -15,7 +15,7 @@ test("CM Market ingestion scans every supported symbol prefix and reports incomp
       if (name === "cm_get_allstocks_status") return result({
         available: true, segmentCounts: { EQUITY: 3157, TOTAL: 10299 },
       });
-      if (name === "cm_get_live_indices") return result({ indices: [{ indexName: "NIFTY 50", last: 25000 }] });
+      if (name === "cm_get_live_indices") return result({ indices: { broad: [{ indexName: "NIFTY 50", last: 25000 }] } });
       if (name === "nse_get_market_movers") return result({ gainers: [{ symbol: "ABC" }], losers: [] });
       if (name === "cm_get_equity_stocks") {
         assert.equal(args.limit, 500);
@@ -36,7 +36,7 @@ test("CM Market ingestion scans every supported symbol prefix and reports incomp
   assert.equal(snapshot.universe.coverage, "partial");
   assert.equal(snapshot.stocks[0].symbol, "ABC");
   assert.equal(snapshot.stocks[0].turnoverValue, 2.1);
-  assert.equal(snapshot.indices.length, 1);
+  assert.equal(snapshot.indices.length, 1);\n  assert.equal(snapshot.indices[0].group, "broad");
   assert.equal(snapshot.movers.gainers.length, 1);
   assert.equal(calls.filter((x) => x.name === "cm_get_equity_stocks").length, CM_MARKET_PREFIXES.length);
   assert.equal(CM_MARKET_PREFIXES.length, 36);
