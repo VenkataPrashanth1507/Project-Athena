@@ -54,7 +54,7 @@ function normaliseStock(row, receivedAt, prefix) {
     change: numberOrNull(row.change ?? row.net_price),
     changePct: numberOrNull(row.perChange ?? row.perChange ?? row.changePct),
     volume: numberOrNull(row.volume ?? row.trade_quantity),
-    turnoverCr: numberOrNull(row.value ?? row.turnover),
+    turnoverValue: numberOrNull(row.value ?? row.turnover),
     high52Week: numberOrNull(row.fiftyTwoWeekHigh),
     low52Week: numberOrNull(row.fiftyTwoWeekLow),
     change30dPct: numberOrNull(row.perChange30d),
@@ -103,10 +103,15 @@ export async function fetchCmMarketSnapshot(client, now = new Date()) {
   const coverage = expected === null ? "unverified" :
     stocks.length >= expected && truncatedPrefixes.length === 0 ? "complete" :
     stocks.length < expected ? "partial" : "ambiguous";
+  const indexGroups = indices?.indices && typeof indices.indices === "object" && !Array.isArray(indices.indices)
+    ? indices.indices : null;
   const indexRows = Array.isArray(indices.indices) ? indices.indices :
+    indexGroups ? Object.entries(indexGroups).flatMap(([group, rows]) =>
+      Array.isArray(rows) ? rows.map((row) => ({ ...row, group })) : []) :
     Array.isArray(indices.data) ? indices.data : [];
-  const gainers = Array.isArray(movers.gainers) ? movers.gainers : [];
-  const losers = Array.isArray(movers.losers) ? movers.losers : [];
+  const moverData = movers?.data && typeof movers.data === "object" ? movers.data : movers;
+  const gainers = Array.isArray(moverData.gainers) ? moverData.gainers : [];
+  const losers = Array.isArray(moverData.losers) ? moverData.losers : [];
 
   return {
     status: "connected",
@@ -136,7 +141,7 @@ export async function fetchCmMarketSnapshot(client, now = new Date()) {
       "Feed snapshots are periodically refreshed; source timestamps are retained per record.",
       "This feed does not provide a complete Level 1/2 order book, executable spread, depth or validated market-impact estimate.",
       "A complete universe scan requires every prefix partition to be retrieved and reconciled against the provider's segment count.",
-      "Turnover units are preserved from the source field; confirm the provider's unit contract before using it in rupee-denominated thresholds.",
+      "The provider value/turnover field is preserved as turnoverValue; confirm its unit contract before using it in rupee-denominated thresholds.",
     ],
   };
 }
