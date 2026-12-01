@@ -1,11 +1,9 @@
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-import subprocess
-import json
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
