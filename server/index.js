@@ -13,7 +13,8 @@ const ROOT = path.resolve(__dirname, "..");
 const DASHBOARD_DIR = path.join(ROOT, "dashboard");
 const PORT = Number(process.env.PORT || 3000);
 const NSE_MCP_URL = "https://mcp.nseindia.in/cmmkt/mcp";
-const CACHE_TTL_MS = 60_000;\nconst CM_MARKET_CACHE_TTL_MS = 120_000;
+const CACHE_TTL_MS = 60_000;
+const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
 
 let nseClientPromise = null;
@@ -205,7 +206,7 @@ async function getCmMarketSnapshot() {
       const snapshot = await fetchCmMarketSnapshot(client);
       cmMarketCache = snapshot;
       cmMarketCacheAt = Date.now();
-      return { ...snapshot, cached: false, cacheTtlSeconds: CACHE_TTL_MS / 1000 };
+      return { ...snapshot, cached: false, cacheTtlSeconds: CM_MARKET_CACHE_TTL_MS / 1000 };
     } catch (error) {
       nseClientPromise = null;
       throw error;
@@ -215,7 +216,8 @@ async function getCmMarketSnapshot() {
   });
   return cmMarketInFlight;
 }
-\nasync function serveStatic(res, pathname) {
+
+async function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
     send(res, 400, "Bad path");
