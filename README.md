@@ -121,9 +121,9 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
-## Athena 3.0 — prediction-first rebuild (forecasting suspended)
+## Athena 3.0 — prediction-first research and daily focus list
 
-Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. The scheduled morning forecast automation is paused until the release gate passes.
+Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. Fitted ML forecasts and calibrated probabilities remain suspended until the release gate passes. The separately scheduled Daily Equity Setups assistant workflow is a research process; its qualitative shortlist is not a validated ML forecast or an order instruction.
 
 - `scripts/prediction_engine.py` defines strict point-in-time AMFI Small/Mid-cap main-board EQ eligibility, next-session cross-sectional extreme-gainer targets, simple ranking baselines, Top-10/Top-20 precision and recall, NDCG, Top-1% capture and >3%/>5% hit rates.
 - `tests/test_prediction_engine.py` covers universe exclusion, target construction, ranking metrics and the release gate.
@@ -131,5 +131,5 @@ Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, norm
 - Forecasts remain suspended until audited point-in-time AMFI snapshots, corporate-action-adjusted labels, at least 60 chronological out-of-sample sessions, baseline superiority and a locked-holdout pass are demonstrated. Probabilities require a separate calibration pass.
 - The AMFI history collector's 2024H1 workbook URL has been corrected, and its CI step now fails visibly instead of silently continuing after a snapshot-collection error.
 
-The new prediction module is a benchmark/evaluation harness, not yet a trained model and not a forecast generator. A green CI run does not by itself authorize forecast resumption.
+The prediction module is a benchmark/evaluation harness, not yet a trained model and not a forecast generator. The feature branch adds a daily Top-5 research-focus layer that fuses V2, V3 and Precision-first ordinal rankings using Reciprocal Rank Fusion; it requires at least two rankers and two evidence families, and only allows verified Small/Mid-cap main-board EQ instruments. It writes data/focus/current.json and an immutable data/focus/daily/YYYY-MM-DD.json archive. This is a prioritised research watchlist, not a probability model or an executable trade list. A green CI run does not authorize fitted-model forecasts.
 
