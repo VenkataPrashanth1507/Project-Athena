@@ -229,7 +229,13 @@ async function getCmMarketSnapshot() {
   }
 
   try {
-    const body = await fs.readFile(filePath);
+    let body = await fs.readFile(filePath);
+    if (relative === "index.html") {
+      const html = body.toString("utf8");
+      if (!html.includes('src="cm_market.js"')) {
+        body = Buffer.from(html.replace("</body>", '<script src="cm_market.js" defer></script></body>'));
+      }
+    }
     const ext = path.extname(filePath).toLowerCase();
     const contentType = ext === ".html" ? "text/html; charset=utf-8" :
       ext === ".js" ? "text/javascript; charset=utf-8" :
