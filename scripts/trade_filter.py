@@ -71,6 +71,7 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     category = str(candidate.get("marketCapClass") or "").strip()
     flags = list(tier_flags)
     checks: list[dict] = []
+    has_observation = isinstance(observation, dict) and bool(observation)
 
     def check(name: str, passed: bool | None, detail: str):
         # No observation payload means these controls are unknown, not proven
@@ -92,7 +93,6 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     check("Radar tier", tier in TIER_RULES,
           "Tier 3 is discovery-only." if tier not in TIER_RULES else "Tier 1/2 heuristic qualification.")
 
-    has_observation = isinstance(observation, dict) and bool(observation)
     if not isinstance(observation, dict):
         observation = {}
     source = str(observation.get("source") or "").strip()
