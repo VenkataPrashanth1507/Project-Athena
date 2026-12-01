@@ -52,7 +52,7 @@ function normaliseStock(row, receivedAt, prefix) {
     low: numberOrNull(row.lowPrice ?? row.low),
     previousClose: numberOrNull(row.preClosePrice ?? row.prev_price),
     change: numberOrNull(row.change ?? row.net_price),
-    changePct: numberOrNull(row.perChange ?? row.perChange ?? row.changePct),
+    changePct: numberOrNull(row.perChange ?? row.changePct),
     volume: numberOrNull(row.volume ?? row.trade_quantity),
     turnoverValue: numberOrNull(row.value ?? row.turnover),
     high52Week: numberOrNull(row.fiftyTwoWeekHigh),
