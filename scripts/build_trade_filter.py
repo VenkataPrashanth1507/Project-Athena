@@ -18,14 +18,27 @@ def main():
     observations_path = ROOT / "data" / "tradeability" / "observations.json"
     payload = json.loads(data_path.read_text(encoding="utf-8"))
     observations = {}
+    observation_file_status = "missing"
+    observation_file_error = None
     if observations_path.exists():
-        raw = json.loads(observations_path.read_text(encoding="utf-8"))
-        if isinstance(raw, dict) and isinstance(raw.get("observations", {}), dict):
+        try:
+            raw = json.loads(observations_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict) or not isinstance(raw.get("observations"), dict):
+                raise ValueError("Expected an object with an observations map")
             observations = raw["observations"]
+            observation_file_status = "loaded"
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            observation_file_status = "invalid"
+            observation_file_error = type(exc).__name__
+            observations = {}
     candidates = payload.get("suggestions", [])
     report = evaluate_universe(candidates, observations)
     report["source"] = "Project Athena independent Trade Filter"
     report["observationFile"] = "data/tradeability/observations.json"
+    report["observationFileStatus"] = observation_file_status
+    report["observationFileError"] = observation_file_error
+    if observation_file_status != "loaded":
+        report["dataLimitations"].append("Observation file status: " + observation_file_status + "; all execution observations are treated as unverified.")
     payload["tradeFilter"] = report
     pretty = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False)
     compact = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
