@@ -80,6 +80,7 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 ## Live monitor and research suggestions
 
+- The dashboard includes a separate Trade Filter panel showing per-candidate pass/fail/unverified controls, independent of the high-recall Radar. It remains fail-closed when no licensed execution observations are supplied.
 - The dashboard includes a Live Monitor section that polls a server-side `/api/live/snapshot` endpoint every 15 seconds. The static GitHub Actions artifact cannot itself host a persistent feed or WebSocket; until an authorised provider and persistent runtime are configured, the UI explicitly reports that no live feed is connected.
 - The expected live endpoint must return connection status, source, feed mode, quote timestamps and quote rows. Provider credentials must remain server-side; the browser must never receive API secrets.
 - The Suggestions section is a separate end-of-day high-recall discovery shortlist, not a live forecast. Independent positive-momentum, breakout, early relative-volume ignition and turnover-ignition signals are unioned; one missing confirmation does not veto another valid discovery path.
