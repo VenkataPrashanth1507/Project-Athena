@@ -16,6 +16,7 @@ class TradeFilterTests(unittest.TestCase):
                           "score":76,"evidenceComponents":4,"medianTurnover":8.0}
         self.observation = {
             "source":"Licensed test feed", "asOf":self.now.isoformat(),
+            "referenceOrderSize":"Provider reference unit",
             "instrumentVerified":True, "halted":False, "restricted":False,
             "spreadPct":0.2, "depthCoverageMultiple":8,
             "marketImpactPct":0.1, "priceBandHeadroomPct":5,
