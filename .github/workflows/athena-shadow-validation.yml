@@ -7,7 +7,11 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "tests/test_prediction_engine_v3.py"
       - "docs/athena-parallel-shadow-mode.md"
-      - "scripts/indian_prediction_model.py"\n      - "tests/test_indian_prediction_model.py"\n      - "docs/INDIAN_PREDICTION_MODEL.md"\n      - "requirements.txt"\n      - "scripts/paper_trading.py"
+      - "scripts/indian_prediction_model.py"
+      - "tests/test_indian_prediction_model.py"
+      - "docs/INDIAN_PREDICTION_MODEL.md"
+      - "requirements.txt"
+      - "scripts/paper_trading.py"
       - "tests/test_paper_trading.py"
       - "docs/PROFITABILITY_UPGRADE.md"
       - ".github/workflows/athena-shadow-validation.yml"
@@ -30,7 +34,11 @@ jobs:
         run: python -m py_compile scripts/prediction_engine_v3.py scripts/run_parallel_shadow.py
       - name: Test Athena 3.0 feature and ranking primitives
         run: python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
-      - name: Compile Indian equity prediction model\n        run: python -m py_compile scripts/indian_prediction_model.py\n      - name: Test Indian equity model and walk-forward validation\n        run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v\n      - name: Compile paper trading engine
+      - name: Compile Indian equity prediction model
+        run: python -m py_compile scripts/indian_prediction_model.py
+      - name: Test Indian equity model and walk-forward validation
+        run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
+      - name: Compile paper trading engine
         run: python -m py_compile scripts/paper_trading.py
       - name: Test paper trading risk and P&L primitives
         run: python -m unittest discover -s tests -p "test_paper_trading.py" -v
