@@ -48,6 +48,14 @@ class TradeFilterTests(unittest.TestCase):
         self.assertFalse(evaluate_candidate(bz, self.observation, self.now)["paperTradeEligible"])
         self.assertFalse(evaluate_candidate(large, self.observation, self.now)["paperTradeEligible"])
 
+    def test_bz_is_forced_to_radar_only_even_with_high_score(self):
+        bz = dict(self.candidate, series="BZ")
+        self.assertEqual(tier_qualification(bz)[0], "Tier 3 · Radar only")
+
+    def test_naive_clock_is_rejected_for_freshness_validation(self):
+        with self.assertRaises(ValueError):
+            evaluate_candidate(self.candidate, self.observation, datetime(2026, 12, 1, 3, 0))
+
     def test_tier_heuristics_are_separate_from_execution_controls(self):
         tier, _ = tier_qualification(self.candidate)
         self.assertEqual(tier, "Tier 1 · Exceptional")
