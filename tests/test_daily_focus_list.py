@@ -113,8 +113,8 @@ class DailyFocusListTests(unittest.TestCase):
             archive = output_dir / "daily" / "2026-12-01.json"
             current = output_dir / "current.json"
             original_archive = archive.read_bytes()
-            self.assertTrue(original_archive.endswith(b"\\n"))
-            self.assertNotIn(b"\\\\n", original_archive)
+            self.assertTrue(original_archive.endswith(bytes([10])))
+            self.assertNotIn(bytes([92, 110]), original_archive)
             payload["v2Top50"][0]["rank"] = 50
             input_path.write_text(json.dumps(payload), encoding="utf-8")
             second = subprocess.run(command, capture_output=True, text=True, check=False)
