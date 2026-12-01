@@ -1,0 +1,10 @@
+{
+  "source": "Daily Equity Setups assistant forecast",
+  "forecastDate": "2026-12-01",
+  "batchId": "ATHENA-20261201-080319",
+  "publishedAt": "2026-12-01T08:03:19+05:30",
+  "dataCutoff": "2026-12-01T08:03:19+05:30",
+  "noQualifyingCandidates": true,
+  "message": "No qualifying unusual gainer candidates for 01-Dec-2026. The 30-Nov core V2 Radar contains 50 AMFI Small/Mid-cap main-board discoveries (32 Tier-2 heuristic and 18 Tier-3; zero Tier-1); V2, V3 and Precision-first together surface 76 unique names. Highest-priority unusual-activity discoveries include GOYALALUM, KITEX, PDSL, INDOBORAX, OMINFRAL and DELTACORP, retained as research-only rather than executable candidates. The BSE 27-Nov GSM annexure remains inaccessible, candidate-level surveillance/price-band and bid-ask/depth/market-impact checks are unverified, and no bounded entry/invalidation can be established; no reproducible next-session return/close estimate or calibrated Top-10/Top-20 probability exists. The 30-Nov parallel shadow-ranking workflow succeeded, but it produced discovery rankings only. No pre-open or intraday inputs were used.",
+  "candidates": []
+}
