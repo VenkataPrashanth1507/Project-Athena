@@ -45,7 +45,7 @@ The example values are illustrative only, not live data or recommended threshold
 - Observation source and timestamp must be present; source authorisation must be explicitly attested by the trusted ingestion adapter and include a licence/permission reference; the static file itself does not cryptographically prove a licence.
 - The candidate must have a valid NSE symbol/series/ISIN mapping.
 - Corporate-action/event-risk clearance must be explicitly confirmed.
--  timestamp must be timezone-aware, not in the future and no older than 15 minutes.
+- Observation timestamp must be timezone-aware, not in the future and no older than 15 minutes.
 - Instrument must be verified, not halted and not restricted.
 - Only AMFI Small Cap/Mid Cap, main-board common-equity EQ series can pass.
 - Tier 1 initial heuristic: score ≥70, at least four independent evidence families and trailing 20-session median turnover ≥₹5 crore.
