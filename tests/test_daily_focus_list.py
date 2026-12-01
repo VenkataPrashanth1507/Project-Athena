@@ -137,6 +137,27 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertGreaterEqual(candidate["evidenceFamilyCount"], 2)
             self.assertIsNone(candidate["probability"])
 
+        # Exercise the actual CLI against the checked-in snapshot, not just the
+        # pure ranking function, and verify both current + immutable outputs.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "focus"
+            command = [
+                sys.executable,
+                str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(shadow_path),
+                "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            current_path = output_dir / "current.json"
+            archive_path = output_dir / "daily" / f"{result['asOf']}.json"
+            self.assertTrue(current_path.is_file())
+            self.assertTrue(archive_path.is_file())
+            actual = json.loads(current_path.read_text(encoding="utf-8"))
+            self.assertEqual(actual["asOf"], result["asOf"])
+            self.assertLessEqual(len(actual["candidates"]), 5)
+            self.assertTrue(archive_path.read_bytes().endswith(bytes([10])))
+
     def test_invalid_snapshot_fails_closed(self):
         result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
         self.assertEqual(result["status"], "blocked_invalid_shadow_input")
