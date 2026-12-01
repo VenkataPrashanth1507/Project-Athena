@@ -90,6 +90,8 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     fresh = bool(source and observed_at and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
     check("Timestamped licensed observations", fresh,
           "No fresh (≤15-minute), timestamped execution observation from a named source." if not fresh else "Fresh source observation.")
+    check("Reference order-size basis", bool(str(observation.get("referenceOrderSize") or "").strip()),
+          "Depth and impact observations lack a declared reference paper-order size.")
     check("Instrument status", observation.get("instrumentVerified") is True
           and observation.get("halted") is False and observation.get("restricted") is False,
           "Instrument identity, halt and restriction status are not all verified clear.")
