@@ -122,6 +122,21 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertEqual(archive.read_bytes(), original_archive)
             self.assertEqual(json.loads(current.read_text(encoding="utf-8"))["candidates"][0]["symbol"], "AAA")
 
+    def test_real_repository_shadow_snapshot_is_compatible(self):
+        shadow_path = ROOT / "data" / "shadow" / "current.json"
+        if not shadow_path.is_file():
+            self.skipTest("Repository shadow snapshot is not present in this checkout")
+        shadow = json.loads(shadow_path.read_text(encoding="utf-8"))
+        result = build_focus_list(shadow)
+        self.assertIn(result["status"], {"shortlist_ready", "no_qualifying_candidates"})
+        self.assertLessEqual(len(result["candidates"]), 5)
+        for candidate in result["candidates"]:
+            self.assertEqual(candidate["series"], "EQ")
+            self.assertIn(candidate["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertGreaterEqual(candidate["rankerSupport"], 2)
+            self.assertGreaterEqual(candidate["evidenceFamilyCount"], 2)
+            self.assertIsNone(candidate["probability"])
+
     def test_invalid_snapshot_fails_closed(self):
         result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
         self.assertEqual(result["status"], "blocked_invalid_shadow_input")
