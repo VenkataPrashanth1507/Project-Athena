@@ -6,6 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
+import { fetchCmMarketSnapshot } from "./cm_market.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -20,6 +21,9 @@ let snapshotCache = null;
 let snapshotCacheAt = 0;
 let inFlight = null;
 let universePromise = null;
+let cmMarketCache = null;
+let cmMarketCacheAt = 0;
+let cmMarketInFlight = null;
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -188,7 +192,30 @@ async function getSnapshot() {
   return inFlight;
 }
 
-async function serveStatic(res, pathname) {
+
+async function getCmMarketSnapshot() {
+  const now = Date.now();
+  if (cmMarketCache && now - cmMarketCacheAt < CACHE_TTL_MS) {
+    return { ...cmMarketCache, cached: true };
+  }
+  if (cmMarketInFlight) return cmMarketInFlight;
+  cmMarketInFlight = (async () => {
+    try {
+      const client = await getNseClient();
+      const snapshot = await fetchCmMarketSnapshot(client);
+      cmMarketCache = snapshot;
+      cmMarketCacheAt = Date.now();
+      return { ...snapshot, cached: false, cacheTtlSeconds: CACHE_TTL_MS / 1000 };
+    } catch (error) {
+      nseClientPromise = null;
+      throw error;
+    }
+  })().finally(() => {
+    cmMarketInFlight = null;
+  });
+  return cmMarketInFlight;
+}
+\nasync function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
     send(res, 400, "Bad path");
@@ -231,6 +258,25 @@ const server = http.createServer(async (req, res) => {
     send(res, 401, "Authentication required", {
       "WWW-Authenticate": 'Basic realm="Project Athena", charset="UTF-8"',
     });
+    return;
+  }
+
+
+  if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
+    try {
+      json(res, 200, await getCmMarketSnapshot());
+    } catch (error) {
+      json(res, 503, {
+        status: "disconnected",
+        source: "NSE CM Market MCP",
+        error: error instanceof Error ? error.message : "NSE CM Market feed unavailable",
+        receivedAt: new Date().toISOString(),
+        universe: { coverage: "unverified", expectedCount: null, retrievedUniqueCount: 0 },
+        stocks: [],
+        indices: [],
+        movers: { gainers: [], losers: [] },
+      });
+    }
     return;
   }
 
