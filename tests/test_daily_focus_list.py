@@ -3,6 +3,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+import subprocess
+import json
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -95,6 +98,31 @@ class DailyFocusListTests(unittest.TestCase):
         ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
         self.assertTrue(ccc["riskFlags"])
         self.assertIn("Prior-session move", ccc["riskFlags"][0])
+
+    def test_builder_writes_newline_and_preserves_daily_archive(self):
+        payload = snapshot()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            output_dir = root / "focus"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--output-dir", str(output_dir),
+            ]
+            first = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            archive = output_dir / "daily" / "2026-12-01.json"
+            current = output_dir / "current.json"
+            original_archive = archive.read_bytes()
+            self.assertTrue(original_archive.endswith(b"\\n"))
+            self.assertNotIn(b"\\\\n", original_archive)
+            payload["v2Top50"][0]["rank"] = 50
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            second = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(archive.read_bytes(), original_archive)
+            self.assertEqual(json.loads(current.read_text(encoding="utf-8"))["candidates"][0]["symbol"], "AAA")
 
     def test_invalid_snapshot_fails_closed(self):
         result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
