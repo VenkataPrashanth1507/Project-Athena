@@ -13,7 +13,7 @@ def make_panel(nd=155,ns=15):
  return pd.DataFrame(rows)
 class ModelTests(unittest.TestCase):
  def test_fail_closed_universe(self):
-  p=make_panel(3,3);p.loc[0,"SERIES"]="BE";p.loc[1,"PIT_ELIGIBLE"]=False;p.loc[2,"CORPORATE_ACTION_ADJUSTED"]=False
+  p=make_panel(3,3);p.loc[p.SYMBOL.eq("S000"),"SERIES"]="BE";p.loc[p.SYMBOL.eq("S001"),"PIT_ELIGIBLE"]=False;p.loc[p.SYMBOL.eq("S002"),"CORPORATE_ACTION_ADJUSTED"]=False
   self.assertTrue(validate_panel(p).empty)
  def test_duplicates_rejected(self):
   p=make_panel(2,2);p=pd.concat([p,p.iloc[[0]]])
