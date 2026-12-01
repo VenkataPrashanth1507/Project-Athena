@@ -7,6 +7,7 @@ paper eligibility; daily OHLCV is not a substitute for those observations.
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import re
 from typing import Any
 
 ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
@@ -77,7 +78,7 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
             flags.append(detail)
 
     isin = str(candidate.get("isin") or "").strip().upper()
-    check("NSE instrument identity", bool(symbol and series and __import__("re").fullmatch(r"INE[A-Z0-9]{9}", isin)),
+    check("NSE instrument identity", bool(symbol and series and re.fullmatch(r"INE[A-Z0-9]{9}", isin)),
           "NSE symbol/series/ISIN mapping is missing or invalid.")
     check("AMFI category", category in ELIGIBLE_CLASSES,
           "AMFI Small/Mid-cap category is not verified as eligible." if category not in ELIGIBLE_CLASSES else "AMFI category eligible.")
