@@ -1,6 +1,13 @@
-"""Leakage-aware ML ensemble for Indian cash-equity ranking."""
+"""Leakage-aware ML challengers for cross-sectional Indian cash-equity ranking.
+
+This module consumes a separately prepared, audited panel. It does not create
+corporate-action-adjusted labels or point-in-time AMFI memberships itself.
+"""
 from __future__ import annotations
+
 from dataclasses import dataclass
+from typing import Any
+
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import ExtraTreesRegressor, HistGradientBoostingRegressor, RandomForestRegressor
@@ -9,107 +16,333 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-IDENTITY=["DATE","SYMBOL","SERIES","ISIN"]
-FEATURES=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","DELIVERY_PREMIUM","SECTOR_RET5","NIFTY_RET5","INDIA_VIX_CHANGE"]
-TARGET="FWD1_ADJ"
+IDENTITY = ["DATE", "SYMBOL", "SERIES", "ISIN"]
+FEATURES = [
+    "RET1", "RET3", "RET5", "RET10", "RET20", "RET60", "REL_VOL20",
+    "REL_TURN20", "BREAK20", "CLOSE_LOCATION", "RSI14", "MACD_HIST",
+    "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20",
+    "DELIVERY_PREMIUM", "SECTOR_RET5", "NIFTY_RET5", "INDIA_VIX_CHANGE",
+]
+TARGET = "FWD1_ADJ"
+
 
 @dataclass(frozen=True)
 class ModelPolicy:
-    min_train_sessions:int=120
-    min_test_sessions:int=20
-    embargo_sessions:int=5
-    top_k:int=10
-    random_state:int=42
+    min_train_sessions: int = 120
+    min_test_sessions: int = 20
+    embargo_sessions: int = 5
+    top_k: int = 10
+    random_state: int = 42
+
     def __post_init__(self):
-        if self.min_train_sessions<30 or self.min_test_sessions<1 or self.embargo_sessions<1 or self.top_k<1:
+        if (
+            self.min_train_sessions < 30
+            or self.min_test_sessions < 1
+            or self.embargo_sessions < 1
+            or self.top_k < 1
+        ):
             raise ValueError("Invalid chronological validation policy")
 
-def validate_panel(panel:pd.DataFrame)->pd.DataFrame:
-    required=set(IDENTITY+["PIT_ELIGIBLE","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED",TARGET]+FEATURES)
-    missing=required-set(panel.columns)
-    if missing: raise ValueError("Missing model-panel fields: "+", ".join(sorted(missing)))
-    out=panel.copy()
-    out["DATE"]=pd.to_datetime(out["DATE"],errors="coerce").dt.normalize()
-    if out["DATE"].isna().any(): raise ValueError("Invalid DATE")
-    if out.duplicated(["DATE","SYMBOL","SERIES"]).any(): raise ValueError("Duplicate DATE/SYMBOL/SERIES rows")
-    out=out.loc[out["PIT_ELIGIBLE"].fillna(False).astype(bool)
-        &out["CORPORATE_ACTION_ADJUSTED"].fillna(False).astype(bool)
-        &out["SERIES"].astype(str).str.upper().eq("EQ")
-        &out["ASSET_CLASS"].astype(str).eq("Equity")
-        &out["MARKET_CAP_CLASS"].astype(str).isin(["Small Cap","Mid Cap"])
-        &out["ISIN"].astype(str).str.fullmatch(r"INE[A-Z0-9]{9}",na=False)].copy()
-    for c in FEATURES+[TARGET]:
-        out[c]=pd.to_numeric(out[c],errors="coerce").replace([np.inf,-np.inf],np.nan)
+
+def _strict_bool(series: pd.Series) -> pd.Series:
+    """Parse eligibility flags conservatively; unknown strings never become True."""
+    true_values = {"true", "1", "yes", "y"}
+    false_values = {"false", "0", "no", "n", "", "none", "nan"}
+    def parse(value: Any) -> bool:
+        if isinstance(value, (bool, np.bool_)):
+            return bool(value)
+        if value is None or pd.isna(value):
+            return False
+        if isinstance(value, (int, np.integer, float, np.floating)):
+            return bool(value == 1)
+        normalised = str(value).strip().lower()
+        if normalised in true_values:
+            return True
+        if normalised in false_values:
+            return False
+        return False
+    return series.map(parse).astype(bool)
+
+
+def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
+    required = set(
+        IDENTITY + [
+            "PIT_ELIGIBLE", "MARKET_CAP_CLASS", "ASSET_CLASS",
+            "CORPORATE_ACTION_ADJUSTED", TARGET,
+        ] + FEATURES
+    )
+    missing = required - set(panel.columns)
+    if missing:
+        raise ValueError("Missing model-panel fields: " + ", ".join(sorted(missing)))
+
+    out = panel.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    if out["DATE"].isna().any():
+        raise ValueError("Invalid DATE")
+    for column in ("SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS"):
+        out[column] = out[column].astype("string").str.strip()
+    out["SYMBOL"] = out["SYMBOL"].str.upper()
+    out["SERIES"] = out["SERIES"].str.upper()
+    out["ISIN"] = out["ISIN"].str.upper()
+    if out.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
+        raise ValueError("Duplicate DATE/SYMBOL/SERIES rows")
+
+    eligible = (
+        _strict_bool(out["PIT_ELIGIBLE"])
+        & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
+        & out["SERIES"].eq("EQ")
+        & out["ASSET_CLASS"].eq("Equity")
+        & out["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
+        & out["ISIN"].str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+    )
+    out = out.loc[eligible].copy()
+    for column in FEATURES + [TARGET]:
+        out[column] = pd.to_numeric(out[column], errors="coerce").replace(
+            [np.inf, -np.inf], np.nan
+        )
+    # A trainable label and a complete identity are mandatory, but feature
+    # missingness is handled by the fold-local median imputer.
     return out
 
-def _models(seed):
+
+def _models(seed: int) -> dict[str, Any]:
     return {
-      "ridge":make_pipeline(SimpleImputer(strategy="median"),StandardScaler(),Ridge(alpha=10)),
-      "extra_trees":make_pipeline(SimpleImputer(strategy="median"),ExtraTreesRegressor(n_estimators=200,min_samples_leaf=3,max_features=.8,n_jobs=-1,random_state=seed)),
-      "random_forest":make_pipeline(SimpleImputer(strategy="median"),RandomForestRegressor(n_estimators=200,min_samples_leaf=4,max_features=.8,n_jobs=-1,random_state=seed)),
-      "hist_gradient_boosting":make_pipeline(SimpleImputer(strategy="median"),HistGradientBoostingRegressor(max_iter=120,learning_rate=.05,max_leaf_nodes=15,l2_regularization=2,random_state=seed)),
+        "ridge": make_pipeline(
+            SimpleImputer(strategy="median"), StandardScaler(), Ridge(alpha=10)
+        ),
+        "extra_trees": make_pipeline(
+            SimpleImputer(strategy="median"),
+            ExtraTreesRegressor(
+                n_estimators=200, min_samples_leaf=3, max_features=0.8,
+                n_jobs=-1, random_state=seed,
+            ),
+        ),
+        "random_forest": make_pipeline(
+            SimpleImputer(strategy="median"),
+            RandomForestRegressor(
+                n_estimators=200, min_samples_leaf=4, max_features=0.8,
+                n_jobs=-1, random_state=seed,
+            ),
+        ),
+        "hist_gradient_boosting": make_pipeline(
+            SimpleImputer(strategy="median"),
+            HistGradientBoostingRegressor(
+                max_iter=120, learning_rate=0.05, max_leaf_nodes=15,
+                l2_regularization=2, random_state=seed,
+            ),
+        ),
     }
 
-def _metric(day,score,k):
-    d=day.loc[day[TARGET].notna()&score.notna()].copy()
-    d["_score"]=score.reindex(d.index)
-    if d.empty:return {"n":0}
-    k=min(k,len(d)); chosen=d.nlargest(k,"_score"); actual=set(d.nlargest(k,TARGET).index)
-    returns=chosen[TARGET]
-    return {"n":len(d),"precision_at_k":len(actual&set(chosen.index))/k,
-      "mean_forward_return_pct":float(returns.mean()*100),
-      "positive_hit_rate":float((returns>0).mean()),
-      "gt3_hit_rate":float((returns>.03).mean()),"gt5_hit_rate":float((returns>.05).mean())}
 
-def walk_forward_validate(panel:pd.DataFrame,policy:ModelPolicy=ModelPolicy())->dict:
-    data=validate_panel(panel)
-    if data.empty:return {"status":"blocked_no_audited_indian_equity_panel","sessions":0,"methods":{}}
-    dates=sorted(data.DATE.unique())
-    need=policy.min_train_sessions+policy.embargo_sessions+policy.min_test_sessions
-    if len(dates)<need:return {"status":"blocked_insufficient_chronological_history","sessions":len(dates),"required_sessions":need,"methods":{}}
-    names=["previous_session_momentum","five_session_momentum","volume_surprise","breakout_only","ridge","extra_trees","random_forest","hist_gradient_boosting","ensemble"]
-    rows={n:[] for n in names};splits=[]
-    for start in range(policy.min_train_sessions+policy.embargo_sessions,len(dates),policy.min_test_sessions):
-        train_dates=dates[:start-policy.embargo_sessions];test_dates=dates[start:start+policy.min_test_sessions]
-        train=data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET]);test=data.loc[data.DATE.isin(test_dates)].copy()
-        if train.DATE.nunique()<policy.min_train_sessions or test.empty:continue
-        preds={}
-        for name,model in _models(policy.random_state).items():
-            model.fit(train[FEATURES],train[TARGET]);preds[name]=pd.Series(model.predict(test[FEATURES]),index=test.index)
-        rank=pd.DataFrame({n:s.rank(pct=True) for n,s in preds.items()})
-        preds["ensemble"]=rank.mean(axis=1)
-        preds.update({"previous_session_momentum":test.RET1,"five_session_momentum":test.RET5,"volume_surprise":test.REL_VOL20,"breakout_only":test.BREAK20})
-        for date,day in test.groupby("DATE",sort=True):
-            for name,score in preds.items():rows[name].append({"date":str(pd.Timestamp(date).date()),**_metric(day,score.reindex(day.index),policy.top_k)})
-        splits.append({"train_end":str(pd.Timestamp(max(train_dates)).date()),"test_start":str(pd.Timestamp(min(test_dates)).date()),"train_rows":len(train),"test_rows":len(test)})
-    summary={}
-    for name,vals in rows.items():
-        valid=[x for x in vals if x["n"]]
-        summary[name]={"test_sessions":len(valid)}
-        for metric in ["precision_at_k","mean_forward_return_pct","positive_hit_rate","gt3_hit_rate","gt5_hit_rate"]:
-            summary[name][metric]=float(np.mean([x[metric] for x in valid])) if valid else None
-    baseline=[summary[n]["mean_forward_return_pct"] for n in names[:4] if summary[n]["mean_forward_return_pct"] is not None]
-    ens=summary["ensemble"]["mean_forward_return_pct"]
-    summary["ensemble"]["beats_best_baseline"]=bool(ens is not None and baseline and ens>max(baseline))
-    return {"status":"evaluated" if splits else "blocked_no_valid_splits","sessions":len(dates),"top_k":policy.top_k,"target":"next-session corporate-action-adjusted close-to-close return","feature_columns":FEATURES,"methods":summary,"splits":splits,"warning":"Research validation only; profitability requires realistic transaction costs and a locked holdout."}
+def _ndcg_at_k(day: pd.DataFrame, score: pd.Series, k: int) -> float | None:
+    """NDCG using positive realised return as gain, discounted by predicted rank."""
+    aligned = day[TARGET].notna() & score.reindex(day.index).notna()
+    sample = day.loc[aligned].copy()
+    if sample.empty:
+        return None
+    k = min(k, len(sample))
+    gains = sample[TARGET].clip(lower=0.0)
+    predicted_order = score.reindex(sample.index).sort_values(ascending=False).index[:k]
+    ideal_order = gains.sort_values(ascending=False).index[:k]
+    discounts = 1.0 / np.log2(np.arange(2, k + 2))
+    predicted_dcg = float(np.dot(gains.loc[predicted_order].to_numpy(), discounts))
+    ideal_dcg = float(np.dot(gains.loc[ideal_order].to_numpy(), discounts))
+    return predicted_dcg / ideal_dcg if ideal_dcg > 0 else 0.0
 
-def fit_latest_ensemble(panel:pd.DataFrame,policy:ModelPolicy=ModelPolicy())->dict:
-    data=validate_panel(panel);dates=sorted(data.DATE.unique());need=policy.min_train_sessions+policy.embargo_sessions
-    if len(dates)<need:return {"status":"blocked_insufficient_history","candidates":[]}
-    latest=dates[-1];train=data.loc[data.DATE.isin(dates[:-policy.embargo_sessions])].dropna(subset=[TARGET]);current=data.loc[data.DATE.eq(latest)].copy()
-    if train.DATE.nunique()<policy.min_train_sessions or current.empty:return {"status":"blocked_no_eligible_training_or_current_cross_section","candidates":[]}
-    ranks=[]
+
+def _metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
+    aligned = day[TARGET].notna() & score.reindex(day.index).notna()
+    sample = day.loc[aligned].copy()
+    sample["_score"] = score.reindex(sample.index)
+    if sample.empty:
+        return {"n": 0}
+    k = min(k, len(sample))
+    chosen = sample.nlargest(k, "_score")
+    actual_top_k = set(sample.nlargest(k, TARGET).index)
+    overlap = len(actual_top_k.intersection(chosen.index)) / k
+    returns = chosen[TARGET]
+    rank_ic = sample["_score"].corr(sample[TARGET], method="spearman")
+    return {
+        "n": len(sample),
+        "selected_count": k,
+        "top_k_overlap_rate": float(overlap),
+        "ndcg_at_k": _ndcg_at_k(sample, sample["_score"], k),
+        "rank_ic_spearman": None if pd.isna(rank_ic) else float(rank_ic),
+        "mean_forward_return_pct_gross": float(returns.mean() * 100),
+        "positive_hit_rate": float((returns > 0).mean()),
+        "gt3_hit_rate": float((returns > 0.03).mean()),
+        "gt5_hit_rate": float((returns > 0.05).mean()),
+    }
+
+
+def walk_forward_validate(
+    panel: pd.DataFrame, policy: ModelPolicy = ModelPolicy()
+) -> dict[str, Any]:
+    data = validate_panel(panel)
+    if data.empty:
+        return {"status": "blocked_no_audited_indian_equity_panel", "sessions": 0, "methods": {}}
+    dates = sorted(data.DATE.unique())
+    required_sessions = (
+        policy.min_train_sessions + policy.embargo_sessions + policy.min_test_sessions
+    )
+    if len(dates) < required_sessions:
+        return {
+            "status": "blocked_insufficient_chronological_history",
+            "sessions": len(dates),
+            "required_sessions": required_sessions,
+            "methods": {},
+        }
+
+    names = [
+        "previous_session_momentum", "five_session_momentum",
+        "volume_surprise", "breakout_only", "ridge", "extra_trees",
+        "random_forest", "hist_gradient_boosting", "ensemble",
+    ]
+    rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
+    splits = []
+    for start in range(
+        policy.min_train_sessions + policy.embargo_sessions,
+        len(dates),
+        policy.min_test_sessions,
+    ):
+        train_dates = dates[: start - policy.embargo_sessions]
+        test_dates = dates[start : start + policy.min_test_sessions]
+        train = data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET])
+        test = data.loc[data.DATE.isin(test_dates)].copy()
+        if train.DATE.nunique() < policy.min_train_sessions or test.empty:
+            continue
+
+        predictions = {}
+        for name, model in _models(policy.random_state).items():
+            model.fit(train[FEATURES], train[TARGET])
+            predictions[name] = pd.Series(model.predict(test[FEATURES]), index=test.index)
+        percentile_ranks = pd.DataFrame(
+            {name: values.rank(pct=True) for name, values in predictions.items()}
+        )
+        predictions["ensemble"] = percentile_ranks.mean(axis=1)
+        predictions.update({
+            "previous_session_momentum": test.RET1,
+            "five_session_momentum": test.RET5,
+            "volume_surprise": test.REL_VOL20,
+            "breakout_only": test.BREAK20,
+        })
+        for date, day in test.groupby("DATE", sort=True):
+            for name, score in predictions.items():
+                rows[name].append({
+                    "date": str(pd.Timestamp(date).date()),
+                    **_metric(day, score.reindex(day.index), policy.top_k),
+                })
+        splits.append({
+            "train_end": str(pd.Timestamp(max(train_dates)).date()),
+            "test_start": str(pd.Timestamp(min(test_dates)).date()),
+            "train_rows": len(train),
+            "test_rows": len(test),
+        })
+
+    aggregate_metrics = [
+        "top_k_overlap_rate", "ndcg_at_k", "rank_ic_spearman",
+        "mean_forward_return_pct_gross", "positive_hit_rate",
+        "gt3_hit_rate", "gt5_hit_rate",
+    ]
+    summary = {}
+    for name, values in rows.items():
+        valid = [row for row in values if row["n"]]
+        summary[name] = {"test_sessions": len(valid)}
+        for metric in aggregate_metrics:
+            metric_values = [row[metric] for row in valid if row.get(metric) is not None]
+            summary[name][metric] = (
+                float(np.mean(metric_values)) if metric_values else None
+            )
+
+    baselines = [
+        summary[name]["mean_forward_return_pct_gross"]
+        for name in names[:4]
+        if summary[name]["mean_forward_return_pct_gross"] is not None
+    ]
+    ensemble_gross = summary["ensemble"]["mean_forward_return_pct_gross"]
+    beats_gross = bool(
+        ensemble_gross is not None and baselines and ensemble_gross > max(baselines)
+    )
+    summary["ensemble"]["beats_best_baseline_gross"] = beats_gross
+
+    return {
+        "status": "evaluated" if splits else "blocked_no_valid_splits",
+        "sessions": len(dates),
+        "top_k": policy.top_k,
+        "target": "next-session corporate-action-adjusted close-to-close return",
+        "feature_columns": FEATURES,
+        "methods": summary,
+        "splits": splits,
+        "comparison_basis": "Gross selected returns before fees, taxes, spread, slippage and market impact.",
+        "warning": (
+            "Research validation only. Gross baseline superiority is not a profitability "
+            "release gate; strategy promotion requires a locked holdout and realistic "
+            "Indian execution costs."
+        ),
+    }
+
+
+def fit_latest_ensemble(
+    panel: pd.DataFrame, policy: ModelPolicy = ModelPolicy()
+) -> dict[str, Any]:
+    data = validate_panel(panel)
+    dates = sorted(data.DATE.unique())
+    required_sessions = policy.min_train_sessions + policy.embargo_sessions
+    if len(dates) < required_sessions:
+        return {"status": "blocked_insufficient_history", "candidates": []}
+
+    latest = dates[-1]
+    train = data.loc[data.DATE.isin(dates[:-policy.embargo_sessions])].dropna(subset=[TARGET])
+    current = data.loc[data.DATE.eq(latest)].copy()
+    if train.DATE.nunique() < policy.min_train_sessions or current.empty:
+        return {
+            "status": "blocked_no_eligible_training_or_current_cross_section",
+            "candidates": [],
+        }
+
+    ranked_predictions = []
     for model in _models(policy.random_state).values():
-        model.fit(train[FEATURES],train[TARGET]);ranks.append(pd.Series(model.predict(current[FEATURES]),index=current.index).rank(pct=True))
-    current["RANK_SCORE"]=pd.concat(ranks,axis=1).mean(axis=1);current["RANK"]=current.RANK_SCORE.rank(ascending=False,method="first").astype(int)
-    current=current.sort_values(["RANK","SYMBOL"])
-    return {"status":"research_rank_only","forecast_date":str(pd.Timestamp(latest).date()),"probabilities":None,"predicted_returns":None,"candidates":current[["SYMBOL","ISIN","MARKET_CAP_CLASS","RANK","RANK_SCORE"]].to_dict("records")}
+        model.fit(train[FEATURES], train[TARGET])
+        scores = pd.Series(model.predict(current[FEATURES]), index=current.index)
+        ranked_predictions.append(scores.rank(pct=True))
+    current["RANK_SCORE"] = pd.concat(ranked_predictions, axis=1).mean(axis=1)
+    current["RANK"] = current.RANK_SCORE.rank(
+        ascending=False, method="first"
+    ).astype(int)
+    current = current.sort_values(["RANK", "SYMBOL"])
+    return {
+        "status": "research_rank_only",
+        "forecast_date": str(pd.Timestamp(latest).date()),
+        "probabilities": None,
+        "predicted_returns": None,
+        "candidates": current[
+            ["SYMBOL", "ISIN", "MARKET_CAP_CLASS", "RANK", "RANK_SCORE"]
+        ].to_dict("records"),
+    }
 
-def release_gate(*,point_in_time_universe_audited:bool,corporate_actions_adjusted:bool,out_of_sample_sessions:int,beats_best_baseline:bool,locked_holdout_passed:bool,calibrated_probabilities_passed:bool=False)->dict:
-    reasons=[]
-    if not point_in_time_universe_audited:reasons.append("Point-in-time AMFI universe audit incomplete")
-    if not corporate_actions_adjusted:reasons.append("Corporate-action-adjusted labels not verified")
-    if out_of_sample_sessions<60:reasons.append("Fewer than 60 out-of-sample sessions")
-    if not beats_best_baseline:reasons.append("Ensemble has not beaten strongest simple baseline")
-    if not locked_holdout_passed:reasons.append("Locked chronological holdout has not passed")
-    return {"ready":not reasons,"reasons":reasons,"probabilities_allowed":bool(not reasons and calibrated_probabilities_passed)}
+
+def release_gate(
+    *,
+    point_in_time_universe_audited: bool,
+    corporate_actions_adjusted: bool,
+    out_of_sample_sessions: int,
+    beats_best_baseline: bool,
+    locked_holdout_passed: bool,
+    calibrated_probabilities_passed: bool = False,
+) -> dict[str, Any]:
+    reasons = []
+    if not point_in_time_universe_audited:
+        reasons.append("Point-in-time AMFI universe audit incomplete")
+    if not corporate_actions_adjusted:
+        reasons.append("Corporate-action-adjusted labels not verified")
+    if out_of_sample_sessions < 60:
+        reasons.append("Fewer than 60 out-of-sample sessions")
+    if not beats_best_baseline:
+        reasons.append("Ensemble has not beaten strongest simple baseline")
+    if not locked_holdout_passed:
+        reasons.append("Locked chronological holdout has not passed")
+    return {
+        "ready": not reasons,
+        "reasons": reasons,
+        "probabilities_allowed": bool(not reasons and calibrated_probabilities_passed),
+    }
