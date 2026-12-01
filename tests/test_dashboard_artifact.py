@@ -123,7 +123,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_json_is_a_real_data_export_not_application_source(self):
         self.assertEqual(set(self.payload.keys()), {
             "summary", "daily", "radar", "gainers", "volume",
-            "turnoverLeaders", "backtest", "liquidity", "method", "analysis", "suggestions", "marketCap", "assistantSuggestions"
+            "turnoverLeaders", "backtest", "liquidity", "method", "analysis", "suggestions", "marketCap", "assistantSuggestions", "tradeFilter"
         })
         self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
@@ -134,6 +134,7 @@ class DashboardArtifactTests(unittest.TestCase):
     def test_dashboard_code_is_separate_and_linked(self):
         self.assertIn('src="dashboard_app.js" defer', self.html)
         self.assertIn("function renderRadar", self.app_js)
+        self.assertTrue((DASHBOARD / "trade_filter.js").exists())
         self.assertIn("showModal()", self.app_js)
         self.assertIn("JSON.stringify(exportData", self.app_js)
         self.assertGreater(len(self.app_js), 5_000)
@@ -142,10 +143,17 @@ class DashboardArtifactTests(unittest.TestCase):
         for feature in (
             "discovery", "sortBy", "sortOrder", "pageSize",
             "prevPage", "nextPage", "athenaFilteredRadar",
-            "athena_radar_", "filtered.json", "/api/live/snapshot",
+            "athena_radar_", "filtered.json", "/api/live/snapshot", "trade_filter.js",
             "setInterval(refreshLive", "renderSuggestions", "renderAssistantSuggestions"
         ):
             self.assertIn(feature, self.app_js)
+
+    def test_trade_filter_javascript_parses(self):
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("Node.js is not installed")
+        result = subprocess.run([node, "--check", str(DASHBOARD / "trade_filter.js")], capture_output=True, text=True, check=False)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_live_server_javascript_parses(self):
         node = shutil.which("node")
