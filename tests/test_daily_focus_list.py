@@ -1,0 +1,168 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from daily_focus_list import build_focus_list
+
+
+def snapshot():
+    return {
+        "status": "shadow_rankings_only",
+        "asOf": "2026-12-01",
+        "v2Top50": [
+            {"rank": 1, "symbol": "AAA", "series": "EQ", "isin": "INE000A01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Participation", "Structure"],
+             "candidateTier": "Tier 2"},
+            {"rank": 2, "symbol": "BBB", "series": "EQ", "isin": "INE000B01011",
+             "marketCapClass": "Mid Cap", "evidenceFamilies": ["Price", "Participation"]},
+            {"rank": 3, "symbol": "CCC", "series": "EQ", "isin": "INE000C01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Structure"]},
+            {"rank": 4, "symbol": "ONLYV2", "series": "EQ", "isin": "INE000D01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Participation"]},
+        ],
+        "v3Top50": [
+            {"V3_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap"},
+            {"V3_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap"},
+            {"V3_RANK": 3, "SYMBOL": "CCC", "SERIES": "EQ", "ISIN": "INE000C01011",
+             "MARKET_CAP_CLASS": "Small Cap"},
+        ],
+        "precisionFirstTop50": [
+            {"PRECISION_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3},
+            {"PRECISION_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2},
+            {"PRECISION_RANK": 3, "SYMBOL": "CCC", "SERIES": "EQ", "ISIN": "INE000C01011",
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 2,
+             "RET1": 0.18},
+        ],
+    }
+
+
+class DailyFocusListTests(unittest.TestCase):
+    def test_reciprocal_rank_fusion_and_top_five_cap(self):
+        result = build_focus_list(snapshot(), generated_at="2026-12-01T03:00:00+00:00")
+        self.assertEqual(result["status"], "shortlist_ready")
+        self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB", "CCC"])
+        self.assertTrue(all(x["rankerSupport"] == 3 for x in result["candidates"]))
+        self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
+        self.assertEqual(result["candidates"][0]["confidence"], "High")
+
+    def test_single_ranker_candidates_are_not_promoted(self):
+        result = build_focus_list(snapshot())
+        symbols = {x["symbol"] for x in result["candidates"]}
+        self.assertNotIn("ONLYV2", symbols)
+        self.assertEqual(result["rejectedSingleRankerOrLess"], 1)
+
+    def test_rejects_non_eq_large_cap_and_invalid_isin(self):
+        data = snapshot()
+        data["v2Top50"].extend([
+            {"rank": 1, "symbol": "BEONLY", "series": "BE", "isin": "INE000E01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["A", "B"]},
+            {"rank": 1, "symbol": "LARGECAP", "series": "EQ", "isin": "INE000F01011",
+             "marketCapClass": "Large Cap", "evidenceFamilies": ["A", "B"]},
+            {"rank": 1, "symbol": "BADISIN", "series": "EQ", "isin": "BAD",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["A", "B"]},
+        ])
+        result = build_focus_list(data)
+        symbols = {x["symbol"] for x in result["candidates"]}
+        self.assertFalse({"BEONLY", "LARGECAP", "BADISIN"} & symbols)
+
+    def test_identity_conflicts_are_excluded(self):
+        data = snapshot()
+        data["v3Top50"].append({
+            "V3_RANK": 4, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE999A01011",
+            "MARKET_CAP_CLASS": "Small Cap"
+        })
+        result = build_focus_list(data)
+        self.assertNotIn("AAA", {x["symbol"] for x in result["candidates"]})
+        self.assertEqual(result["identityConflictsExcluded"], 1)
+
+    def test_fewer_than_five_are_returned_without_padding(self):
+        data = snapshot()
+        data["v3Top50"] = data["v3Top50"][:1]
+        data["precisionFirstTop50"] = data["precisionFirstTop50"][:1]
+        result = build_focus_list(data)
+        self.assertEqual(len(result["candidates"]), 1)
+
+    def test_large_prior_day_move_is_flagged_not_automatically_rejected(self):
+        result = build_focus_list(snapshot())
+        ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
+        self.assertTrue(ccc["riskFlags"])
+        self.assertIn("Prior-session move", ccc["riskFlags"][0])
+
+    def test_builder_writes_newline_and_preserves_daily_archive(self):
+        payload = snapshot()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            output_dir = root / "focus"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--output-dir", str(output_dir),
+            ]
+            first = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(first.returncode, 0, first.stderr)
+            archive = output_dir / "daily" / "2026-12-01.json"
+            current = output_dir / "current.json"
+            original_archive = archive.read_bytes()
+            self.assertTrue(original_archive.endswith(bytes([10])))
+            self.assertNotIn(bytes([92, 110]), original_archive)
+            payload["v2Top50"][0]["rank"] = 50
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            second = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(second.returncode, 0, second.stderr)
+            self.assertEqual(archive.read_bytes(), original_archive)
+            self.assertEqual(json.loads(current.read_text(encoding="utf-8"))["candidates"][0]["symbol"], "AAA")
+
+    def test_real_repository_shadow_snapshot_is_compatible(self):
+        shadow_path = ROOT / "data" / "shadow" / "current.json"
+        if not shadow_path.is_file():
+            self.skipTest("Repository shadow snapshot is not present in this checkout")
+        shadow = json.loads(shadow_path.read_text(encoding="utf-8"))
+        result = build_focus_list(shadow)
+        self.assertIn(result["status"], {"shortlist_ready", "no_qualifying_candidates"})
+        self.assertLessEqual(len(result["candidates"]), 5)
+        for candidate in result["candidates"]:
+            self.assertEqual(candidate["series"], "EQ")
+            self.assertIn(candidate["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertGreaterEqual(candidate["rankerSupport"], 2)
+            self.assertGreaterEqual(candidate["evidenceFamilyCount"], 2)
+            self.assertIsNone(candidate["probability"])
+
+        # Exercise the actual CLI against the checked-in snapshot, not just the
+        # pure ranking function, and verify both current + immutable outputs.
+        with tempfile.TemporaryDirectory() as temp_dir:
+            output_dir = Path(temp_dir) / "focus"
+            command = [
+                sys.executable,
+                str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(shadow_path),
+                "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            current_path = output_dir / "current.json"
+            archive_path = output_dir / "daily" / f"{result['asOf']}.json"
+            self.assertTrue(current_path.is_file())
+            self.assertTrue(archive_path.is_file())
+            actual = json.loads(current_path.read_text(encoding="utf-8"))
+            self.assertEqual(actual["asOf"], result["asOf"])
+            self.assertLessEqual(len(actual["candidates"]), 5)
+            self.assertTrue(archive_path.read_bytes().endswith(bytes([10])))
+
+    def test_invalid_snapshot_fails_closed(self):
+        result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
+        self.assertEqual(result["status"], "blocked_invalid_shadow_input")
+        self.assertEqual(result["candidates"], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,46 +1,71 @@
-# Athena 3.0 — prediction-first rebuild
+# Athena 3.0 — prediction-first research and daily Top-5 focus list
 
-## Operating state
+## Current operating state
 
-**Forecasts are suspended.** The Daily Equity Setups automation is paused. Athena 2.0 data, raw NSE files, normalized Parquet partitions, manifest, dashboard and immutable forecast archives are preserved. Athena 2.0 remains the benchmark; 3.0 is developed alongside it.
+Athena maintains two separate lanes:
 
-## Design contract
+1. **Discovery and research prioritisation:** existing V2/V3/Precision-first rankers surface unusual-mover candidates. The feature branch adds a consensus layer that returns no more than five research-focus names.
+2. **Fitted prediction and execution research:** the scikit-learn model challengers and paper-trading calculations are implemented as components, but the fitted-model data panel, corporate-action-adjusted labels, locked holdout and end-to-end paper simulation are not yet release-ready.
 
-1. Discovery and prediction are separate. The six existing 2.0 agents remain a high-recall discovery benchmark; their score is never interpreted as expected return or probability.
-2. The prediction target is next-exchange-session percentage return rank within the date-specific AMFI Small Cap/Mid Cap main-board EQ universe. Large Cap, BZ, SME, partly-paid, ambiguous, unclassified and non-equity securities do not enter the model universe.
-3. Targets are generated cross-sectionally per forecast date: Top-10, Top-20, Top-1%, positive close, >3% and >5%. Rupee price movement is not a substitute for percentage return.
-4. Baselines are evaluated first: previous-session momentum, 3/5-session momentum, turnover surprise, volume surprise, breakout-only and a transparent momentum/volume combination.
-5. Fitted models are considered only after point-in-time membership, corporate-action-adjusted labels and leakage-safe features are available. Any fitted model must beat the best simple baseline chronologically and on a locked holdout after realistic costs.
-6. Probabilities remain null until the exact outcome model passes out-of-sample calibration and locked-holdout checks.
-7. The Tradeability engine is independent. Its missing spread/depth/circuit inputs cannot erase Radar discoveries or alter the raw discovery score. It only determines whether a separate conditional paper-trade record can be emitted.
-8. Every daily forecast candidate, including rejected/untradeable discoveries, must be archived as structured data before outcomes are known. Archives are immutable.
+The scheduled Daily Equity Setups assistant workflow is separate from the fitted Athena ML model. Its qualitative daily shortlist must not be represented as a statistically calibrated forecast or an instruction to trade.
 
-## New implementation
+## Daily Top-5 focus list
 
-- `scripts/prediction_engine.py`: strict point-in-time universe filter, cross-sectional forward labels, transparent baseline rankings, daily precision/recall/NDCG evaluation and forecast release gate.
-- `tests/test_prediction_engine.py`: target, universe, metric and release-gate tests.
+The feature branch adds:
 
-The evaluator is deliberately a benchmark harness, not a trained predictive model. It must not be presented as a forecast. It evaluates historical daily ranks and refuses to open the release gate while required evidence is missing.
+- scripts/daily_focus_list.py: ordinal rank fusion across V2, V3 and Precision-first.
+- scripts/build_daily_focus_list.py: writes data/focus/current.json and an immutable data/focus/daily/YYYY-MM-DD.json archive.
+- tests/test_daily_focus_list.py: fusion, identity, eligibility, no-padding, immutability and repeat-run tests.
 
-## Release gates
+The fusion uses equal-weight Reciprocal Rank Fusion:
 
-Forecast generation remains disabled until all are true:
-- AMFI half-year constituent snapshots are downloaded, hashed, parsed, date-effective and independently audited.
-- Monthly newly-listed additions and historical symbol/ISIN changes are handled or excluded.
-- Corporate actions are reconciled and forward-return labels are adjusted.
-- At least 60 chronological out-of-sample sessions are available after feature warm-up, with purging/embargo where outcome windows overlap.
-- Candidate ranking beats the strongest simple baseline on the locked chronological holdout, using Top-10/Top-20 precision and recall, Top-1% capture, NDCG/lift and >3%/>5% hit rates.
-- Calibration is separately passed before any probabilities are displayed.
-- Tradeability is reported separately from raw discovery capture.
+RRF_i = sum over rankers m of 1 / (60 + rank(i,m)).
 
-## Known blockers at rebuild start
+where rank(i,m) is security i's ordinal rank in ranker m. The displayed 0–100 consensus score is the RRF value normalised to the maximum possible score for three rankers. It is a ranking score—not a probability, expected return or accuracy estimate.
 
-- The existing AMFI collector's first 2024H1 URL has an underscore mismatch against the published AMFI URL. Fix and verify the official workbook before claiming historical snapshots are collected.
-- The current historical price data uses unadjusted close; corporate-action-adjusted labels are not yet verified.
-- The existing discovery ensemble preserves triggered agents but not complete independent pre-ensemble ranked lists.
-- Corporate announcement, sector classification, licensed order-book and intraday sources are not integrated into the prediction dataset.
-- Existing 501-session price coverage alone does not make a valid point-in-time 501-session AMFI backtest.
+The focus list fails closed unless the security has a valid NSE ISIN, is AMFI Small Cap or Mid Cap, and is main-board EQ. A candidate must appear in at least two rankers and have at least two evidence families. At most five names are returned; the list is not padded. Qualitative High/Medium labels describe ranker agreement and evidence breadth only. The three rankers share underlying features and are not statistically independent votes.
 
-## Definition of done
+A focus-list candidate is not thereby tradeable. Trade Filter remains a separate fail-closed assessment. Missing spread, depth, price-band, surveillance, gap or stop data cannot be inferred from daily OHLCV. The consensus output includes no generated return, probability or execution permission.
 
-A successful CI build is necessary but not sufficient. Athena 3.0 is forecast-ready only when the release gate passes and the complete validation report, baselines, locked holdout, universe coverage and data limitations are published. No accuracy target is promised.
+## Historical data foundation and remaining integrity gaps
+
+The repository contains 504 verified NSE cash-market sessions through 30 November 2026 and five archived AMFI half-year classification snapshots from June 2024 through June 2026. This is useful research infrastructure, but does not by itself create a leakage-safe, corporate-action-adjusted ML dataset.
+
+Known gaps:
+- Historical prices and returns use unadjusted bhavcopy close data. Splits, bonuses, rights and other corporate actions can distort multi-session features and labels.
+- Monthly newly listed stocks and historical symbol/ISIN changes still require complete point-in-time handling.
+- The feature panel consumed by scripts/indian_prediction_model.py is not yet generated by a verified end-to-end data pipeline.
+- Catalyst sources, sector/industry mapping, licensed intraday and order-book data are incomplete or unavailable.
+- NSE CM Market snapshots are for permitted personal informational research; they must not be persisted or used for AI training without explicit rights.
+
+## Model evaluation contract
+
+The ML challenger layer compares Ridge, Extra Trees, Random Forest and Histogram Gradient Boosting against previous-session momentum, five-session momentum, relative-volume surprise and 20-session breakout. It uses expanding chronological walk-forward splits with an embargo. Features must only contain information available at the forecast cutoff.
+
+Metrics:
+- Top-K overlap rate: overlap between the predicted Top-K and realised Top-K.
+- NDCG@K: discounted ranking quality using positive realised forward return as gain.
+- Spearman rank IC.
+- Mean selected forward return before costs.
+- Positive, above-3% and above-5% selected hit rates.
+
+Gross baseline superiority is only a research screen, not a profitability release test. Transaction costs, taxes, spread, slippage, market impact, gaps and realistic paper fills must be modelled before an economic claim can be made. Eligibility booleans are parsed strictly; unknown text is false, never implicitly true.
+
+## Paper-trading policy
+
+The existing paper-only primitives use INR 6,000 starting capital, a maximum planned risk budget of INR 120 (2% of starting capital), balanced selection, and allowed 1/2/3/5-session horizons. Whole-share sizing respects cash and remaining planned stop-risk budget. This is not a guaranteed maximum loss: gaps, halts, locked circuits and slippage can exceed the planned stop.
+
+The sizing and P&L primitives are not yet a complete persistent end-to-end portfolio backtest or broker integration. No broker/order execution is included or intended in this research release.
+
+## Release gates before fitted forecasts or probabilities
+
+- Audited point-in-time AMFI memberships and historical symbol/ISIN mapping.
+- Verified corporate-action-adjusted historical prices and forward targets.
+- Complete leakage-safe features generated from permitted sources.
+- At least 60 chronological out-of-sample sessions after warm-up, purging and embargo.
+- Candidate ranking beats the strongest simple baseline on a locked chronological holdout.
+- Net performance remains positive after realistic Indian transaction costs and execution assumptions across multiple market regimes.
+- Separate calibration and calibration-drift checks before any probabilities are displayed.
+- Independent tradeability assessment; no promotion based solely on a ranking score.
+
+A green test suite proves that code paths behave as specified on tested inputs. It does not prove that a model predicts winners or that a strategy is profitable.

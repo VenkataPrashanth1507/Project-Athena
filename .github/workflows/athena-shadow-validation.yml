@@ -7,23 +7,49 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "tests/test_prediction_engine_v3.py"
       - "docs/athena-parallel-shadow-mode.md"
+      - "scripts/indian_prediction_model.py"
+      - "tests/test_indian_prediction_model.py"
+      - "docs/INDIAN_PREDICTION_MODEL.md"
+      - "scripts/daily_focus_list.py"
+      - "scripts/build_daily_focus_list.py"
+      - "tests/test_daily_focus_list.py"
+      - "requirements.txt"
+      - "scripts/paper_trading.py"
+      - "tests/test_paper_trading.py"
+      - "docs/PROFITABILITY_UPGRADE.md"
       - ".github/workflows/athena-shadow-validation.yml"
+      - ".github/workflows/athena-parallel-shadow.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: athena-pr-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  v3-unit-validation:
+  full-validation:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
-      - run: python -m pip install -r requirements.txt
-      - name: Compile shadow runner and V3 engine
-        run: python -m py_compile scripts/prediction_engine_v3.py scripts/run_parallel_shadow.py
-      - name: Test Athena 3.0 feature and ranking primitives
-        run: python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install Python analytical dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+      - name: Install Node dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Compile all Python modules
+        run: python -m compileall -q scripts tests
+      - name: Validate authenticated market-feed server syntax
+        run: node --check server/index.js
+      - name: Validate JavaScript market-feed normalizers
+        run: npm test
+      - name: Run full Python regression suite
+        run: python -m unittest discover -s tests -v
