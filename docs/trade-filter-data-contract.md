@@ -17,6 +17,7 @@ Example:
     "EXAMPLE:EQ": {
       "source": "Licensed market-data provider",
       "asOf": "2026-12-01T09:20:00+05:30",
+      "referenceOrderSize": "Provider-defined standard paper-order unit; disclose units and notional in provider metadata",
       "instrumentVerified": true,
       "halted": false,
       "restricted": false,
@@ -34,7 +35,7 @@ Example:
 }
 ```
 
-The example values are illustrative only, not live data or recommended thresholds.
+The example values are illustrative only, not live data or recommended thresholds. The reference order-size field must identify the provider-defined sizing basis used to calculate depth coverage and market impact; do not infer or silently choose a rupee allocation.
 
 ## Initial transparent checks
 
