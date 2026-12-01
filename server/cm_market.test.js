@@ -35,7 +35,7 @@ test("CM Market ingestion scans every supported symbol prefix and reports incomp
   assert.equal(snapshot.universe.retrievedUniqueCount, 1);
   assert.equal(snapshot.universe.coverage, "partial");
   assert.equal(snapshot.stocks[0].symbol, "ABC");
-  assert.equal(snapshot.stocks[0].turnoverCr, 2.1);
+  assert.equal(snapshot.stocks[0].turnoverValue, 2.1);
   assert.equal(snapshot.indices.length, 1);
   assert.equal(snapshot.movers.gainers.length, 1);
   assert.equal(calls.filter((x) => x.name === "cm_get_equity_stocks").length, CM_MARKET_PREFIXES.length);
