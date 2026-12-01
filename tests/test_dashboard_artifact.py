@@ -135,6 +135,7 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertIn('src="dashboard_app.js" defer', self.html)
         self.assertIn("function renderRadar", self.app_js)
         self.assertTrue((DASHBOARD / "trade_filter.js").exists())
+        self.assertIn('src="trade_filter.js" defer', self.html)
         self.assertIn("showModal()", self.app_js)
         self.assertIn("JSON.stringify(exportData", self.app_js)
         self.assertGreater(len(self.app_js), 5_000)
@@ -143,7 +144,7 @@ class DashboardArtifactTests(unittest.TestCase):
         for feature in (
             "discovery", "sortBy", "sortOrder", "pageSize",
             "prevPage", "nextPage", "athenaFilteredRadar",
-            "athena_radar_", "filtered.json", "/api/live/snapshot", "trade_filter.js",
+            "athena_radar_", "filtered.json", "/api/live/snapshot",
             "setInterval(refreshLive", "renderSuggestions", "renderAssistantSuggestions"
         ):
             self.assertIn(feature, self.app_js)
