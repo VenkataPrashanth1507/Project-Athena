@@ -49,6 +49,8 @@ def tier_qualification(candidate: dict) -> tuple[str, list[str]]:
     score = _number(candidate.get("score"))
     evidence = _number(candidate.get("evidenceComponents"))
     turnover = _number(candidate.get("medianTurnover"))
+    if str(candidate.get("series") or "").strip().upper() != "EQ":
+        return "Tier 3 · Radar only", ["Only main-board EQ series can qualify for a paper-trade tier; BZ and other series remain Radar-only."]
     for tier, rule in TIER_RULES.items():
         if (score is not None and score >= rule["score"]
                 and evidence is not None and evidence >= rule["evidence"]
@@ -85,7 +87,10 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
         observation = {}
     source = str(observation.get("source") or "").strip()
     observed_at = _parse_timestamp(observation.get("asOf"))
-    now_utc = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    reference_now = now or datetime.now(timezone.utc)
+    if reference_now.tzinfo is None:
+        raise ValueError("now must be timezone-aware; refusing ambiguous freshness validation")
+    now_utc = reference_now.astimezone(timezone.utc)
     age_minutes = (now_utc - observed_at).total_seconds() / 60 if observed_at else None
     fresh = bool(source and observed_at and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
     check("Timestamped licensed observations", fresh,
