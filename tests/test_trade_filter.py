@@ -37,6 +37,12 @@ class TradeFilterTests(unittest.TestCase):
         self.assertTrue(row["paperTradeEligible"])
         self.assertEqual(row["tradeabilityStatus"], "conditional_paper_candidate")
 
+    def test_unattested_source_and_invalid_isin_fail_closed(self):
+        unattested = dict(self.observation, sourceAuthorised=False)
+        bad_identity = dict(self.candidate, isin="NOT-AN-ISIN")
+        self.assertFalse(evaluate_candidate(self.candidate, unattested, self.now)["paperTradeEligible"])
+        self.assertFalse(evaluate_candidate(bad_identity, self.observation, self.now)["paperTradeEligible"])
+
     def test_stale_or_future_observations_fail_closed(self):
         stale = dict(self.observation, asOf=(self.now-timedelta(minutes=16)).isoformat())
         future = dict(self.observation, asOf=(self.now+timedelta(minutes=1)).isoformat())
