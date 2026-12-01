@@ -104,13 +104,13 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 ### NSE CM Market ingestion API
 
-- The authenticated server exposes `GET /api/cm-market/snapshot` for the NSE CM Market research snapshot: equity quotes, grouped broad/sectoral/strategy indices, market movers, source timestamps and provider cache status.
+- The authenticated dashboard adds a **CM Market** tab and exposes `GET /api/cm-market/snapshot` for the NSE CM Market research snapshot: equity quotes, grouped broad/sectoral/strategy indices, market movers, source timestamps and provider cache status.
 - Because the provider caps each equity request at 500 rows, the server queries 36 alphanumeric symbol prefixes with bounded concurrency, deduplicates symbol/series pairs and compares the retrieved count against the provider's reported EQUITY count (currently 3,157 in the feed status checked during integration).
 - The response reports `universe.coverage` as `complete`, `partial`, `ambiguous` or `unverified`. Athena must not treat a partial scan as a complete universe. A prefix returning 500 rows is flagged as potentially truncated.
 - The response is cached in server memory for 60 seconds. Raw provider timestamps and the server receipt timestamp are retained separately. The data is not committed to GitHub or treated as a historical training archive.
 - The provider's `value` / `turnover` field is preserved as `turnoverValue`; its unit must be confirmed before it is converted into rupee-denominated liquidity thresholds.
 - This endpoint supports research discovery and regime context only. It does not supply verified Level 1/2 order-book depth, executable spread, market impact or trading permissions. Trade Filter remains fail-closed until separately authorised observations are available.
-- Server tests cover prefix scanning, source payload parsing, grouped-index flattening and explicit partial-universe reporting. They run through the existing `npm test` command and the Actions workflow path trigger for `server/**`.
+- The CM Market tab displays universe coverage, selected broad/sectoral indices and the strongest retrieved equity movers; it refreshes once per minute. Server tests cover prefix scanning, source payload parsing, grouped-index flattening and explicit partial-universe reporting. They run through the existing `npm test` command and the Actions workflow path trigger for `server/**`.
 
 ### Deploy on Render Free
 
