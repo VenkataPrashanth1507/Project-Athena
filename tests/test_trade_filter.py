@@ -12,11 +12,12 @@ from trade_filter import evaluate_candidate, evaluate_universe, tier_qualificati
 class TradeFilterTests(unittest.TestCase):
     def setUp(self):
         self.now = datetime(2026, 12, 1, 3, 0, tzinfo=timezone.utc)
-        self.candidate = {"symbol":"ABC","series":"EQ","marketCapClass":"Small Cap",
+        self.candidate = {"symbol":"ABC","series":"EQ","isin":"INE123A01016","marketCapClass":"Small Cap",
                           "score":76,"evidenceComponents":4,"medianTurnover":8.0}
         self.observation = {
-            "source":"Licensed test feed", "asOf":self.now.isoformat(),
-            "referenceOrderSize":"Provider reference unit",
+            "source":"Licensed test feed", "sourceAuthorised":True,
+            "sourceLicenseReference":"TEST-LICENCE-REF", "asOf":self.now.isoformat(),
+            "referenceOrderSize":"Provider reference unit", "corporateActionClear":True,
             "instrumentVerified":True, "halted":False, "restricted":False,
             "spreadPct":0.2, "depthCoverageMultiple":8,
             "marketImpactPct":0.1, "priceBandHeadroomPct":5,
