@@ -76,6 +76,9 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
         if passed is not True:
             flags.append(detail)
 
+    isin = str(candidate.get("isin") or "").strip().upper()
+    check("NSE instrument identity", bool(symbol and series and __import__("re").fullmatch(r"INE[A-Z0-9]{9}", isin)),
+          "NSE symbol/series/ISIN mapping is missing or invalid.")
     check("AMFI category", category in ELIGIBLE_CLASSES,
           "AMFI Small/Mid-cap category is not verified as eligible." if category not in ELIGIBLE_CLASSES else "AMFI category eligible.")
     check("Main-board common equity", series in ELIGIBLE_SERIES,
@@ -92,9 +95,12 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
         raise ValueError("now must be timezone-aware; refusing ambiguous freshness validation")
     now_utc = reference_now.astimezone(timezone.utc)
     age_minutes = (now_utc - observed_at).total_seconds() / 60 if observed_at else None
-    fresh = bool(source and observed_at and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
+    source_authorised = observation.get("sourceAuthorised") is True and bool(str(observation.get("sourceLicenseReference") or "").strip())
+    fresh = bool(source and source_authorised and observed_at and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
     check("Timestamped licensed observations", fresh,
           "No fresh (≤15-minute), timestamped execution observation from a named source." if not fresh else "Fresh source observation.")
+    check("Source authorisation", source_authorised,
+          "Authorised source attestation and licence/permission reference are missing.")
     check("Reference order-size basis", bool(str(observation.get("referenceOrderSize") or "").strip()),
           "Depth and impact observations lack a declared reference paper-order size.")
     check("Instrument status", observation.get("instrumentVerified") is True
@@ -119,6 +125,8 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     check("Circuit and surveillance", observation.get("circuitLocked") is False
           and observation.get("surveillanceClear") is True,
           "Official circuit-lock and surveillance clearance are not both verified.")
+    check("Corporate actions", observation.get("corporateActionClear") is True,
+          "Corporate-action and event-risk checks are not confirmed clear.")
     stop_distance = _number(observation.get("stopDistancePct"))
     vol20 = _number(observation.get("volatility20Pct"))
     stop_ok = (stop_distance is not None and vol20 is not None
@@ -136,6 +144,7 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     return {
         "symbol": symbol,
         "series": series,
+        "isin": isin,
         "marketCapClass": category,
         "score": _number(candidate.get("score")),
         "medianTurnover": _number(candidate.get("medianTurnover")),
