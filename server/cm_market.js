@@ -1,0 +1,144 @@
+/**
+ * NSE CM Market ingestion for Athena.
+ * Uses prefix-partitioned stock retrieval because the provider caps each
+ * equity request at 500 rows. Coverage is explicitly checked against status.
+ */
+const PREFIXES = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+const PAGE_LIMIT = 500;
+const CONCURRENCY = 4;
+
+export function parseMcpPayload(result) {
+  if (result?.isError) throw new Error("NSE CM Market MCP returned a tool error");
+  if (result?.structuredContent && typeof result.structuredContent === "object") {
+    if (result.structuredContent.error) throw new Error(String(result.structuredContent.error));
+    return result.structuredContent;
+  }
+  const blocks = (result?.content || []).filter((x) => x?.type === "text").map((x) => x.text);
+  if (!blocks.length) throw new Error("NSE CM Market MCP returned no text payload");
+  let parsed;
+  try { parsed = JSON.parse(blocks.join("\n")); }
+  catch { throw new Error("NSE CM Market MCP returned invalid JSON"); }
+  if (parsed?.error) throw new Error(String(parsed.error));
+  return parsed;
+}
+
+async function call(client, name, args = {}) {
+  return parseMcpPayload(await client.callTool({ name, arguments: args }));
+}
+
+async function mapLimit(items, limit, worker) {
+  const out = new Array(items.length);
+  let cursor = 0;
+  async function run() {
+    while (true) {
+      const index = cursor++;
+      if (index >= items.length) return;
+      out[index] = await worker(items[index], index);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+  return out;
+}
+
+function normaliseStock(row, receivedAt, prefix) {
+  const symbol = String(row?.symbol || "").trim().toUpperCase();
+  const series = String(row?.series || "").trim().toUpperCase();
+  if (!symbol || !series) return null;
+  return {
+    symbol, series,
+    ltp: numberOrNull(row.lastTradedPrice ?? row.ltp),
+    open: numberOrNull(row.openPrice ?? row.open),
+    high: numberOrNull(row.highPrice ?? row.high),
+    low: numberOrNull(row.lowPrice ?? row.low),
+    previousClose: numberOrNull(row.preClosePrice ?? row.prev_price),
+    change: numberOrNull(row.change ?? row.net_price),
+    changePct: numberOrNull(row.perChange ?? row.perChange ?? row.changePct),
+    volume: numberOrNull(row.volume ?? row.trade_quantity),
+    turnoverCr: numberOrNull(row.value ?? row.turnover),
+    high52Week: numberOrNull(row.fiftyTwoWeekHigh),
+    low52Week: numberOrNull(row.fiftyTwoWeekLow),
+    change30dPct: numberOrNull(row.perChange30d),
+    sourceTimestamp: row.latestTimestamp || null,
+    receivedAt,
+    retrievalPrefix: prefix,
+  };
+}
+
+function numberOrNull(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
+}
+
+export async function fetchCmMarketSnapshot(client, now = new Date()) {
+  const receivedAt = now.toISOString();
+  const [marketStatus, stockStatus, indices, movers] = await Promise.all([
+    call(client, "cm_get_data_status"),
+    call(client, "cm_get_allstocks_status"),
+    call(client, "cm_get_live_indices", { group: "all", nameFilter: "" }),
+    call(client, "nse_get_market_movers", { indexName: "", limit: 50 }),
+  ]);
+
+  const batches = await mapLimit(PREFIXES, CONCURRENCY, async (prefix) => {
+    const response = await call(client, "cm_get_equity_stocks", {
+      limit: PAGE_LIMIT, symbolFilter: prefix,
+    });
+    const rows = Array.isArray(response.stocks) ? response.stocks : [];
+    return {
+      prefix,
+      returned: Number.isFinite(Number(response.returned)) ? Number(response.returned) : rows.length,
+      updatedAt: response.updatedAt || null,
+      truncated: rows.length >= PAGE_LIMIT || Number(response.returned) >= PAGE_LIMIT,
+      stocks: rows.map((row) => normaliseStock(row, receivedAt, prefix)).filter(Boolean),
+    };
+  });
+
+  const byKey = new Map();
+  for (const batch of batches) {
+    for (const stock of batch.stocks) byKey.set(stock.symbol + ":" + stock.series, stock);
+  }
+  const stocks = [...byKey.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.series.localeCompare(b.series));
+  const expected = numberOrNull(stockStatus?.segmentCounts?.EQUITY);
+  const truncatedPrefixes = batches.filter((x) => x.truncated).map((x) => x.prefix);
+  const coverage = expected === null ? "unverified" :
+    stocks.length >= expected && truncatedPrefixes.length === 0 ? "complete" :
+    stocks.length < expected ? "partial" : "ambiguous";
+  const indexRows = Array.isArray(indices.indices) ? indices.indices :
+    Array.isArray(indices.data) ? indices.data : [];
+  const gainers = Array.isArray(movers.gainers) ? movers.gainers : [];
+  const losers = Array.isArray(movers.losers) ? movers.losers : [];
+
+  return {
+    status: "connected",
+    source: "NSE CM Market MCP",
+    receivedAt,
+    feedFreshness: {
+      marketMovers: marketStatus,
+      allStocks: stockStatus,
+      equityBatchTimestamps: Object.fromEntries(batches.map((x) => [x.prefix, x.updatedAt])),
+    },
+    universe: {
+      segment: "EQUITY",
+      expectedCount: expected,
+      retrievedUniqueCount: stocks.length,
+      coverage,
+      coveragePct: expected ? Number((stocks.length / expected * 100).toFixed(2)) : null,
+      prefixesQueried: PREFIXES,
+      truncatedPrefixes,
+      note: coverage === "complete"
+        ? "Retrieved count meets the provider's reported EQUITY count with no saturated prefix."
+        : "Universe coverage is not proven complete. Treat missing symbols as unknown; do not infer that they are absent from NSE.",
+    },
+    stocks,
+    indices: indexRows,
+    movers: { gainers, losers },
+    limitations: [
+      "Feed snapshots are periodically refreshed; source timestamps are retained per record.",
+      "This feed does not provide a complete Level 1/2 order book, executable spread, depth or validated market-impact estimate.",
+      "A complete universe scan requires every prefix partition to be retrieved and reconciled against the provider's segment count.",
+      "Turnover units are preserved from the source field; confirm the provider's unit contract before using it in rupee-denominated thresholds.",
+    ],
+  };
+}
+
+export const CM_MARKET_PREFIXES = PREFIXES;
