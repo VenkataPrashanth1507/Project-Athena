@@ -16,3 +16,5 @@ One row per date/security. Requires valid ISIN, audited point-in-time AMFI eligi
 This module is the model/validation layer, not the data pipeline. It does not fetch historical data or calculate every indicator. Upstream features must be calculated only from data available at the forecast timestamp. The current repository's unadjusted-close history cannot pass the adjusted-label gate. Current AMFI constituents must never be applied retrospectively. CM Market live quotes must not be used for AI training unless the provider explicitly grants those rights.
 
 No probabilities, expected returns or buy/sell signals are released. A successful unit-test run is not evidence of profitability. Promotion requires at least 60 out-of-sample sessions, audited point-in-time membership, adjusted labels, baseline superiority after realistic Indian transaction costs and a locked chronological holdout. Probability display requires separate calibration.
+
+Validation note: the CI workflow compiles this module and runs deterministic synthetic-panel tests before merge.
