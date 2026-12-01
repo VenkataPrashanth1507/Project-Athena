@@ -7,6 +7,9 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "tests/test_prediction_engine_v3.py"
       - "docs/athena-parallel-shadow-mode.md"
+      - "scripts/paper_trading.py"
+      - "tests/test_paper_trading.py"
+      - "docs/PROFITABILITY_UPGRADE.md"
       - ".github/workflows/athena-shadow-validation.yml"
   workflow_dispatch:
 
@@ -27,3 +30,7 @@ jobs:
         run: python -m py_compile scripts/prediction_engine_v3.py scripts/run_parallel_shadow.py
       - name: Test Athena 3.0 feature and ranking primitives
         run: python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+      - name: Compile paper trading engine
+        run: python -m py_compile scripts/paper_trading.py
+      - name: Test paper trading risk and P&L primitives
+        run: python -m unittest discover -s tests -p "test_paper_trading.py" -v
