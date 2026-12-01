@@ -73,6 +73,11 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     checks: list[dict] = []
 
     def check(name: str, passed: bool | None, detail: str):
+        # No observation payload means these controls are unknown, not proven
+        # violations. They still fail closed for eligibility, but are reported
+        # accurately as unverified rather than failed.
+        if not has_observation and passed is False:
+            passed = None
         checks.append({"name": name, "status": "pass" if passed is True else "fail" if passed is False else "unverified", "detail": detail})
         if passed is not True:
             flags.append(detail)
@@ -87,6 +92,7 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     check("Radar tier", tier in TIER_RULES,
           "Tier 3 is discovery-only." if tier not in TIER_RULES else "Tier 1/2 heuristic qualification.")
 
+    has_observation = isinstance(observation, dict) and bool(observation)
     if not isinstance(observation, dict):
         observation = {}
     source = str(observation.get("source") or "").strip()
