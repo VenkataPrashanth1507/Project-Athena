@@ -24,11 +24,11 @@
   var eligible = rows.filter(function(r){return r.paperTradeEligible;}).length;
   document.getElementById("tf-status").textContent = report.mode === "fail_closed" ? "Fail-closed · " + eligible + " eligible" : "Unavailable";
   document.getElementById("tf-kpis").innerHTML = [
-    ["Radar discoveries assessed", report.candidateCount || 0],
+    ["Shortlisted discoveries assessed", report.candidateCount || 0],
     ["Conditional paper candidates", report.conditionalPaperEligible || 0],
     ["Research only", report.researchOnly || 0],
     ["Untradeable / excluded", report.untradeable || 0],
-    ["Observation mode", report.mode || "—"]
+    ["Observation file", report.observationFileStatus || "missing"]
   ].map(function(x){return '<div class="card"><div class="label">'+safe(x[0])+'</div><div class="value">'+safe(x[1])+'</div><div class="hint">Separate from Radar score and rank</div></div>';}).join("");
   document.getElementById("tf-table").innerHTML = '<table><thead><tr><th>Symbol</th><th>Tier</th><th>Score</th><th>Median turnover</th><th>Status</th><th>Failed / missing controls</th></tr></thead><tbody>' +
     rows.map(function(r){var failed=(r.checks||[]).filter(function(c){return c.status!=="pass";}).map(function(c){return c.name+": "+c.detail;}); return '<tr><td>'+safe(r.symbol)+' <span class="series">'+safe(r.series)+'</span></td><td>'+safe(r.candidateTier)+'</td><td>'+safe(r.score===null?"—":Number(r.score).toFixed(1))+'</td><td>'+(r.medianTurnover===null?'—':'₹'+Number(r.medianTurnover).toFixed(2)+' Cr')+'</td><td>'+safe(r.tradeabilityStatus)+'</td><td>'+safe(failed.join(" · ") || "All required checks passed")+'</td></tr>';}).join("") +
