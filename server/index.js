@@ -13,7 +13,7 @@ const ROOT = path.resolve(__dirname, "..");
 const DASHBOARD_DIR = path.join(ROOT, "dashboard");
 const PORT = Number(process.env.PORT || 3000);
 const NSE_MCP_URL = "https://mcp.nseindia.in/cmmkt/mcp";
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 60_000;\nconst CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
 
 let nseClientPromise = null;
@@ -168,7 +168,7 @@ async function fetchLiveSnapshot() {
     receivedAt: new Date().toISOString(),
     upstreamTimestampAvailable: Boolean(asOf),
     universe: "AMFI Small Cap + Mid Cap; SME platform excluded",
-    cacheTtlSeconds: CACHE_TTL_MS / 1000,
+    cacheTtlSeconds: CM_MARKET_CACHE_TTL_MS / 1000,
     quotes,
   };
 }
@@ -195,7 +195,7 @@ async function getSnapshot() {
 
 async function getCmMarketSnapshot() {
   const now = Date.now();
-  if (cmMarketCache && now - cmMarketCacheAt < CACHE_TTL_MS) {
+  if (cmMarketCache && now - cmMarketCacheAt < CM_MARKET_CACHE_TTL_MS) {
     return { ...cmMarketCache, cached: true };
   }
   if (cmMarketInFlight) return cmMarketInFlight;
