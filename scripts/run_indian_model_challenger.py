@@ -17,9 +17,10 @@ REQUIRED = {
     "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_ADJ", *FEATURES,
 }
 
-def preflight(columns: set[str], rows: int) -> dict[str, Any]:
+def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -> dict[str, Any]:
     missing = sorted(REQUIRED - columns)
     reasons = []
+    value_checks: dict[str, int] = {}
     if "ISIN" not in columns:
         reasons.append("Historical per-session ISIN mapping is missing.")
     if "PIT_ELIGIBLE" not in columns or "MARKET_CAP_CLASS" not in columns:
@@ -31,16 +32,58 @@ def preflight(columns: set[str], rows: int) -> dict[str, Any]:
         reasons.append("Required model features are missing: " + ", ".join(absent_features))
     if rows <= 0:
         reasons.append("The input panel contains no rows.")
-    if missing or rows <= 0:
-        return {"ready": False, "missing_columns": missing, "reasons": reasons or ["Required model-panel schema is incomplete."]}
-    return {"ready": True, "missing_columns": [], "reasons": []}
+
+    if panel is not None and not panel.empty:
+        false_mask = pd.Series(False, index=panel.index)
+        isin_ok = (
+            panel["ISIN"].astype("string").str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+            if "ISIN" in panel else false_mask
+        )
+        pit_ok = (
+            panel["PIT_ELIGIBLE"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
+            if "PIT_ELIGIBLE" in panel else false_mask
+        )
+        adjusted_ok = (
+            panel["CORPORATE_ACTION_ADJUSTED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
+            if "CORPORATE_ACTION_ADJUSTED" in panel else false_mask
+        )
+        small_mid_ok = (
+            panel["MARKET_CAP_CLASS"].astype("string").str.strip().str.lower().isin({"small cap", "mid cap"})
+            if "MARKET_CAP_CLASS" in panel else false_mask
+        )
+        value_checks = {
+            "valid_isin_rows": int(isin_ok.sum()),
+            "pit_eligible_rows": int(pit_ok.sum()),
+            "small_mid_cap_rows": int(small_mid_ok.sum()),
+            "corporate_action_adjusted_rows": int(adjusted_ok.sum()),
+            "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_ADJ"], errors="coerce").notna().sum()) if "FWD1_ADJ" in panel else 0,
+        }
+        if not isin_ok.any():
+            reasons.append("ISIN column exists but contains no valid Indian ISIN values.")
+        if not pit_ok.any():
+            reasons.append("No rows are marked PIT_ELIGIBLE by a verified point-in-time universe join.")
+        if not small_mid_ok.any():
+            reasons.append("No rows have verified Small Cap or Mid Cap classification.")
+        if not adjusted_ok.any():
+            reasons.append("No rows are positively flagged as corporate-action-adjusted.")
+        if "FWD1_ADJ" in panel and not value_checks["non_null_adjusted_target_rows"]:
+            reasons.append("FWD1_ADJ exists but contains no usable adjusted forward-return labels.")
+
+    if missing or rows <= 0 or reasons:
+        return {
+            "ready": False,
+            "missing_columns": missing,
+            "value_checks": value_checks,
+            "reasons": reasons or ["Required model-panel schema is incomplete."],
+        }
+    return {"ready": True, "missing_columns": [], "value_checks": value_checks, "reasons": []}
 
 def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
     if not panel_path.is_file():
         result = {"schema_version": 1, "status": "blocked_missing_panel", "training_started": False, "metrics": None, "candidates": [], "reasons": ["Audited price panel file is missing."]}
     else:
         panel = pd.read_parquet(panel_path)
-        gate = preflight(set(panel.columns), len(panel))
+        gate = preflight(set(panel.columns), len(panel), panel)
         if not gate["ready"]:
             result = {"schema_version": 1, "status": "blocked_data_quality", "training_started": False, "rows_seen": int(len(panel)), "metrics": None, "candidates": [], **gate}
         else:
