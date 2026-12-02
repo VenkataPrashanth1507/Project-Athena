@@ -34,10 +34,23 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         reasons.append("The input panel contains no rows.")
 
     if panel is not None and not panel.empty:
-        isin_ok = panel["ISIN"].astype("string").str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
-        pit_ok = panel["PIT_ELIGIBLE"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
-        adjusted_ok = panel["CORPORATE_ACTION_ADJUSTED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
-        small_mid_ok = panel["MARKET_CAP_CLASS"].astype("string").str.strip().str.lower().isin({"small cap", "mid cap"})
+        false_mask = pd.Series(False, index=panel.index)
+        isin_ok = (
+            panel["ISIN"].astype("string").str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+            if "ISIN" in panel else false_mask
+        )
+        pit_ok = (
+            panel["PIT_ELIGIBLE"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
+            if "PIT_ELIGIBLE" in panel else false_mask
+        )
+        adjusted_ok = (
+            panel["CORPORATE_ACTION_ADJUSTED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
+            if "CORPORATE_ACTION_ADJUSTED" in panel else false_mask
+        )
+        small_mid_ok = (
+            panel["MARKET_CAP_CLASS"].astype("string").str.strip().str.lower().isin({"small cap", "mid cap"})
+            if "MARKET_CAP_CLASS" in panel else false_mask
+        )
         value_checks = {
             "valid_isin_rows": int(isin_ok.sum()),
             "pit_eligible_rows": int(pit_ok.sum()),
