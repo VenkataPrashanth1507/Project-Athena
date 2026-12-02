@@ -13,6 +13,9 @@ on:
       - "scripts/discovery_ensemble.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/nse_historical_collector.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "tests/test_training_preflight.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
       - "tests/test_dashboard_*.py"
@@ -121,6 +124,10 @@ jobs:
         run: python scripts/collect_amfi_history.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
+      - name: Build provenance-checked audit-only NSE EQ price panel
+        run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
+      - name: Run strict Indian model preflight and walk-forward only when all data gates pass
+        run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
       - name: Test independent Trade Filter gates
@@ -141,6 +148,15 @@ jobs:
             dashboard/market_cap_universe.json
             dashboard/market_cap_isin_universe.json
           if-no-files-found: error
+          retention-days: 90
+          compression-level: 6
+      - name: Upload audited price panel and model-readiness reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: athena-audited-training-research-${{ github.run_number }}
+          path: build/athena-audit/
+          if-no-files-found: warn
           retention-days: 90
           compression-level: 6
       - name: Persist verified data and generated dashboard
