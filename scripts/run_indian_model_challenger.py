@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""Run the Indian cross-sectional model only after the audited-panel gate passes."""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+import sys
+from typing import Any
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
+
+REQUIRED = {
+    "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
+    "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_ADJ", *FEATURES,
+}
+
+def preflight(columns: set[str], rows: int) -> dict[str, Any]:
+    missing = sorted(REQUIRED - columns)
+    reasons = []
+    if "ISIN" not in columns:
+        reasons.append("Historical per-session ISIN mapping is missing.")
+    if "PIT_ELIGIBLE" not in columns or "MARKET_CAP_CLASS" not in columns:
+        reasons.append("Point-in-time AMFI category eligibility is missing.")
+    if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_ADJ" not in columns:
+        reasons.append("Verified corporate-action-adjusted target FWD1_ADJ is missing.")
+    absent_features = sorted(set(FEATURES) - columns)
+    if absent_features:
+        reasons.append("Required model features are missing: " + ", ".join(absent_features))
+    if rows <= 0:
+        reasons.append("The input panel contains no rows.")
+    if missing or rows <= 0:
+        return {"ready": False, "missing_columns": missing, "reasons": reasons or ["Required model-panel schema is incomplete."]}
+    return {"ready": True, "missing_columns": [], "reasons": []}
+
+def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
+    if not panel_path.is_file():
+        result = {"schema_version": 1, "status": "blocked_missing_panel", "training_started": False, "metrics": None, "candidates": [], "reasons": ["Audited price panel file is missing."]}
+    else:
+        panel = pd.read_parquet(panel_path)
+        gate = preflight(set(panel.columns), len(panel))
+        if not gate["ready"]:
+            result = {"schema_version": 1, "status": "blocked_data_quality", "training_started": False, "rows_seen": int(len(panel)), "metrics": None, "candidates": [], **gate}
+        else:
+            eligible = validate_panel(panel)
+            if eligible.empty:
+                result = {"schema_version": 1, "status": "blocked_no_eligible_rows", "training_started": False, "rows_seen": int(len(panel)), "eligible_rows": 0, "metrics": None, "candidates": [], "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."]}
+            else:
+                policy = ModelPolicy()
+                metrics = walk_forward_validate(eligible, policy)
+                fit = fit_latest_ensemble(eligible, policy)
+                method = metrics.get("methods", {}).get("ensemble", {})
+                test_sessions = int(method.get("test_sessions", 0))
+                release = release_gate(
+                    point_in_time_universe_audited=True,
+                    corporate_actions_adjusted=True,
+                    out_of_sample_sessions=test_sessions,
+                    beats_best_baseline=bool(method.get("beats_best_baseline_gross", False)),
+                    locked_holdout_passed=False,
+                )
+                result = {
+                    "schema_version": 1,
+                    "status": "evaluated_not_promoted" if metrics.get("status") == "evaluated" else metrics.get("status"),
+                    "training_started": True, "rows_seen": int(len(panel)),
+                    "eligible_rows": int(len(eligible)), "walk_forward": metrics,
+                    "latest_fit": fit, "release_gate": release,
+                    "probabilities_allowed": False, "predicted_returns_allowed": False,
+                    "note": "A completed walk-forward run is research evidence only; locked holdout and execution-cost release gates remain mandatory.",
+                }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "status": result["status"], "training_started": result["training_started"],
+        "rows_seen": result.get("rows_seen", 0), "eligible_rows": result.get("eligible_rows", 0),
+        "reasons": result.get("reasons", []), "report": str(output_path),
+    }, ensure_ascii=False, indent=2))
+    return result
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--panel", type=Path, default=ROOT / "build" / "athena-audit" / "price_panel_audit.parquet")
+    parser.add_argument("--output", type=Path, default=ROOT / "build" / "athena-audit" / "model_training_report.json")
+    args = parser.parse_args()
+    run(args.panel, args.output)
+    return 0
+
+if __name__ == "__main__":
+    raise SystemExit(main())
