@@ -141,14 +141,21 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
         raise RuntimeError("No main-board EQ price rows found")
     eq["TURNOVER_CR"] = eq["TURNOVER_LACS"] / 100.0
     featured = add_market_session_features(eq)
+    # Calculate extra returns on the shared exchange-session calendar. A missing
+    # stock row must remain a missing observation, not compress the lookback.
+    exchange_sessions = pd.DatetimeIndex(sorted(featured["DATE"].unique()))
     for horizon in (3, 10):
-        featured[f"RET{horizon}"] = (
-            featured.groupby(["SYMBOL", "SERIES"], sort=False)["CLOSE_PRICE"]
-            .transform(lambda values: values.div(values.shift(horizon)).sub(1))
-        )
+        values = pd.Series(index=featured.index, dtype="float64")
+        for _, row_index in featured.groupby(["SYMBOL", "SERIES"], sort=False).groups.items():
+            security = featured.loc[row_index].set_index("DATE")["CLOSE_PRICE"].sort_index()
+            aligned = security.reindex(exchange_sessions)
+            returns = aligned.div(aligned.shift(horizon)).sub(1)
+            values.loc[row_index] = featured.loc[row_index, "DATE"].map(returns).to_numpy()
+        featured[f"RET{horizon}"] = values
+    intraday_range = featured["HIGH_PRICE"] - featured["LOW_PRICE"]
     featured["CLOSE_LOCATION"] = (
         (featured["CLOSE_PRICE"] - featured["LOW_PRICE"])
-        / (featured["HIGH_PRICE"] - featured["LOW_PRICE"]).replace(0, pd.NA)
+        / intraday_range.where(intraday_range.ne(0))
     )
     featured = featured.rename(columns={
         "FWD1": "FWD1_RAW_UNADJUSTED", "FWD5": "FWD5_RAW_UNADJUSTED",
