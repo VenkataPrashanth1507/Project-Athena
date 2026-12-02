@@ -180,6 +180,9 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     return featured, meta
 
 def build(root: Path, output_dir: Path) -> dict[str, Any]:
+    root = root.resolve()
+    output_dir = output_dir if output_dir.is_absolute() else root / output_dir
+    output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     errors, price_meta, panel_rows = [], {}, 0
     panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
