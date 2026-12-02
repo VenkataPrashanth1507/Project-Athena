@@ -1,0 +1,2593 @@
+{
+  "schemaVersion": 1,
+  "status": "shadow_rankings_only",
+  "asOf": "2026-12-02",
+  "createdAt": "2026-12-02T17:49:41.565224+05:30",
+  "control": "Athena 2.0 existing RADAR_SCORE ranking",
+  "challenger": "Athena 3.0 independent feature-percentile ranking",
+  "targetSession": null,
+  "sessionAgeCalendarDays": 0,
+  "predictedReturns": false,
+  "probabilities": false,
+  "historicalValidation": "blocked_pending_audited_point_in_time_amfi_and_isin_history",
+  "universe": {
+    "source": "verified dashboard current AMFI/ISIN-gated Radar",
+    "rows": 1996,
+    "categories": [
+      "Mid Cap",
+      "Small Cap"
+    ],
+    "series": [
+      "BZ",
+      "EQ"
+    ]
+  },
+  "v2Top50": [
+    {
+      "rank": 1,
+      "symbol": "THOMASCOTT",
+      "series": "EQ",
+      "isin": "INE480M01011",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 99.64,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 2,
+      "symbol": "HALEOSLABS",
+      "series": "EQ",
+      "isin": "INE320X01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 99.36,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 3,
+      "symbol": "SUKHJITS",
+      "series": "EQ",
+      "isin": "INE450E01029",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 99.25,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 4,
+      "symbol": "HUBTOWN",
+      "series": "EQ",
+      "isin": "INE703H01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 99.21,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 5,
+      "symbol": "TPLPLASTEH",
+      "series": "EQ",
+      "isin": "INE413G01022",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 99.09,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 6,
+      "symbol": "TOKYOPLAST",
+      "series": "EQ",
+      "isin": "INE932C01012",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.82,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 7,
+      "symbol": "INDNIPPON",
+      "series": "EQ",
+      "isin": "INE092B01025",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.78,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 8,
+      "symbol": "DREAMFOLKS",
+      "series": "EQ",
+      "isin": "INE0JS101016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.58,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 9,
+      "symbol": "VCL",
+      "series": "EQ",
+      "isin": "INE098201036",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.52,
+      "evidenceAgents": [
+        "Momentum"
+      ],
+      "evidenceFamilies": [
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 10,
+      "symbol": "MOSCHIP",
+      "series": "EQ",
+      "isin": "INE935B01025",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.41,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 11,
+      "symbol": "GMMPFAUDLR",
+      "series": "EQ",
+      "isin": "INE541A01023",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.4,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 12,
+      "symbol": "PALREDTEC",
+      "series": "EQ",
+      "isin": "INE218G01033",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 98.15,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 13,
+      "symbol": "MACPOWER",
+      "series": "EQ",
+      "isin": "INE155Z01011",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 97.79,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 14,
+      "symbol": "DHANBANK",
+      "series": "EQ",
+      "isin": "INE680A01011",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 97.76,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 15,
+      "symbol": "SAKHTISUG",
+      "series": "EQ",
+      "isin": "INE623A01011",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 97.64,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 16,
+      "symbol": "SYNCOMF",
+      "series": "EQ",
+      "isin": "INE312C01025",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 97.46,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 17,
+      "symbol": "AETHER",
+      "series": "EQ",
+      "isin": "INE0BWX01014",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 97.05,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 18,
+      "symbol": "KHANDSE",
+      "series": "EQ",
+      "isin": "INE060B01014",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.92,
+      "evidenceAgents": [
+        "Early reversal"
+      ],
+      "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 19,
+      "symbol": "TECHNOE",
+      "series": "EQ",
+      "isin": "INE285K01026",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.86,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 20,
+      "symbol": "ANDHRSUGAR",
+      "series": "EQ",
+      "isin": "INE715B01021",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.65,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 21,
+      "symbol": "REDTAPE",
+      "series": "EQ",
+      "isin": "INE0LXT01019",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.55,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 22,
+      "symbol": "ZENITHEXPO",
+      "series": "EQ",
+      "isin": "INE058B01018",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.51,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 23,
+      "symbol": "CORONA",
+      "series": "EQ",
+      "isin": "INE02ZQ01018",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.36,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 24,
+      "symbol": "IGIL",
+      "series": "EQ",
+      "isin": "INE0Q9301021",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 96.32,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 25,
+      "symbol": "AMRUTANJAN",
+      "series": "EQ",
+      "isin": "INE098F01031",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.98,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 26,
+      "symbol": "IPCALAB",
+      "series": "EQ",
+      "isin": "INE571A01038",
+      "marketCapClass": "Mid Cap",
+      "v2DiscoveryScore": 95.93,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition",
+        "Early reversal"
+      ],
+      "evidenceFamilies": [
+        "Participation",
+        "Reversal structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 27,
+      "symbol": "LIBERTSHOE",
+      "series": "EQ",
+      "isin": "INE557B01019",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.84,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 28,
+      "symbol": "KUANTUM",
+      "series": "EQ",
+      "isin": "INE529I01021",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.77,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 29,
+      "symbol": "SIMBHALS",
+      "series": "BZ",
+      "isin": "INE748T01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.74,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 30,
+      "symbol": "IL&FSTRANS",
+      "series": "BZ",
+      "isin": "INE975G01012",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.58,
+      "evidenceAgents": [
+        "Momentum"
+      ],
+      "evidenceFamilies": [
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 31,
+      "symbol": "NIBE",
+      "series": "EQ",
+      "isin": "INE149O01018",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.41,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 32,
+      "symbol": "APLAPOLLO",
+      "series": "EQ",
+      "isin": "INE702C01027",
+      "marketCapClass": "Mid Cap",
+      "v2DiscoveryScore": 95.39,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 33,
+      "symbol": "RPPL",
+      "series": "EQ",
+      "isin": "INE760W01023",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.39,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 34,
+      "symbol": "MAXIND",
+      "series": "EQ",
+      "isin": "INE0CG601016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.38,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 35,
+      "symbol": "FOCUS",
+      "series": "EQ",
+      "isin": "INE593W01028",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.37,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 36,
+      "symbol": "HUHTAMAKI",
+      "series": "EQ",
+      "isin": "INE275B01026",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.16,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 37,
+      "symbol": "MICEL",
+      "series": "EQ",
+      "isin": "INE287C01037",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.07,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 38,
+      "symbol": "PRAJIND",
+      "series": "EQ",
+      "isin": "INE074A01025",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.01,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 39,
+      "symbol": "SBCL",
+      "series": "EQ",
+      "isin": "INE386D01027",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 95.01,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 40,
+      "symbol": "BANG",
+      "series": "EQ",
+      "isin": "INE863I01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.94,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 41,
+      "symbol": "DEEDEV",
+      "series": "EQ",
+      "isin": "INE841L01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.7,
+      "evidenceAgents": [
+        "Momentum"
+      ],
+      "evidenceFamilies": [
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 42,
+      "symbol": "SURAJLTD",
+      "series": "EQ",
+      "isin": "INE713C01016",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.58,
+      "evidenceAgents": [
+        "Early reversal"
+      ],
+      "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 43,
+      "symbol": "ROML",
+      "series": "EQ",
+      "isin": "INE294G01026",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.56,
+      "evidenceAgents": [
+        "Early reversal"
+      ],
+      "evidenceFamilies": [
+        "Reversal structure"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 44,
+      "symbol": "ORCHPHARMA",
+      "series": "EQ",
+      "isin": "INE191A01027",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.53,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 45,
+      "symbol": "NGIL",
+      "series": "EQ",
+      "isin": "INE236Y01012",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.49,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 46,
+      "symbol": "KALAMANDIR",
+      "series": "EQ",
+      "isin": "INE438K01021",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.46,
+      "evidenceAgents": [
+        "Volume ignition",
+        "Turnover ignition"
+      ],
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 47,
+      "symbol": "AEGISLOG",
+      "series": "EQ",
+      "isin": "INE208C01025",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.41,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 48,
+      "symbol": "GOYALALUM",
+      "series": "EQ",
+      "isin": "INE705X01026",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.29,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "rank": 49,
+      "symbol": "DCXINDIA",
+      "series": "EQ",
+      "isin": "INE0KL801015",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 94.16,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "rank": 50,
+      "symbol": "FORCEMOT",
+      "series": "EQ",
+      "isin": "INE451A01017",
+      "marketCapClass": "Small Cap",
+      "v2DiscoveryScore": 93.91,
+      "evidenceAgents": [
+        "Momentum",
+        "Volume ignition",
+        "Breakout",
+        "Turnover ignition",
+        "Emerging trend"
+      ],
+      "evidenceFamilies": [
+        "Price trend",
+        "Participation",
+        "Breakout structure"
+      ],
+      "candidateTier": "Tier 2 · Speculative"
+    }
+  ],
+  "v3Top50": [
+    {
+      "SYMBOL": "THOMASCOTT",
+      "SERIES": "EQ",
+      "ISIN": "INE480M01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 1,
+      "V3_SCORE": 99.45875592320817,
+      "ACCELERATION": 0.10024,
+      "REL_VOL20": 32.51,
+      "REL_TURN20": 44.17,
+      "RET5": 0.3923,
+      "RET20": 0.39590000000000003,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 90.0
+    },
+    {
+      "SYMBOL": "SUKHJITS",
+      "SERIES": "EQ",
+      "ISIN": "INE450E01029",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 2,
+      "V3_SCORE": 99.05258425706074,
+      "ACCELERATION": 0.11440000000000002,
+      "REL_VOL20": 57.95,
+      "REL_TURN20": 67.07,
+      "RET5": 0.152,
+      "RET20": 0.25329999999999997,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.5
+    },
+    {
+      "SYMBOL": "HUBTOWN",
+      "SERIES": "EQ",
+      "ISIN": "INE703H01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 3,
+      "V3_SCORE": 99.01950197708081,
+      "ACCELERATION": 0.04922,
+      "REL_VOL20": 20.8,
+      "REL_TURN20": 26.94,
+      "RET5": 0.2304,
+      "RET20": 0.3178,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.7
+    },
+    {
+      "SYMBOL": "TPLPLASTEH",
+      "SERIES": "EQ",
+      "ISIN": "INE413G01022",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 4,
+      "V3_SCORE": 98.62980607744761,
+      "ACCELERATION": 0.03304,
+      "REL_VOL20": 65.83,
+      "REL_TURN20": 85.69,
+      "RET5": 0.1493,
+      "RET20": 0.2993,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.3
+    },
+    {
+      "SYMBOL": "TOKYOPLAST",
+      "SERIES": "EQ",
+      "ISIN": "INE932C01012",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 5,
+      "V3_SCORE": 98.61268352587659,
+      "ACCELERATION": 0.066,
+      "REL_VOL20": 24.15,
+      "REL_TURN20": 27.3,
+      "RET5": 0.16949999999999998,
+      "RET20": 0.1819,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 90.7
+    },
+    {
+      "SYMBOL": "INDNIPPON",
+      "SERIES": "EQ",
+      "ISIN": "INE092B01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 6,
+      "V3_SCORE": 98.39880878827059,
+      "ACCELERATION": 0.09054000000000001,
+      "REL_VOL20": 344.28,
+      "REL_TURN20": 387.85,
+      "RET5": 0.1438,
+      "RET20": 0.13019999999999998,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.4
+    },
+    {
+      "SYMBOL": "DREAMFOLKS",
+      "SERIES": "EQ",
+      "ISIN": "INE0JS101016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 7,
+      "V3_SCORE": 98.36800600397424,
+      "ACCELERATION": 0.12252,
+      "REL_VOL20": 16.36,
+      "REL_TURN20": 18.68,
+      "RET5": 0.1624,
+      "RET20": 0.15960000000000002,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.6
+    },
+    {
+      "SYMBOL": "HALEOSLABS",
+      "SERIES": "EQ",
+      "ISIN": "INE320X01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 8,
+      "V3_SCORE": 98.36017584155738,
+      "ACCELERATION": 0.025120000000000017,
+      "REL_VOL20": 17.14,
+      "REL_TURN20": 24.71,
+      "RET5": 0.4019,
+      "RET20": 0.5586,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.9
+    },
+    {
+      "SYMBOL": "MOSCHIP",
+      "SERIES": "EQ",
+      "ISIN": "INE935B01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 9,
+      "V3_SCORE": 98.1283345322643,
+      "ACCELERATION": 0.07211999999999999,
+      "REL_VOL20": 61.56,
+      "REL_TURN20": 68.73,
+      "RET5": 0.1244,
+      "RET20": 0.1409,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.0
+    },
+    {
+      "SYMBOL": "MACPOWER",
+      "SERIES": "EQ",
+      "ISIN": "INE155Z01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 10,
+      "V3_SCORE": 97.8001818427365,
+      "ACCELERATION": 0.06001999999999999,
+      "REL_VOL20": 5.18,
+      "REL_TURN20": 6.01,
+      "RET5": 0.2509,
+      "RET20": 0.218,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.9
+    },
+    {
+      "SYMBOL": "SAKHTISUG",
+      "SERIES": "EQ",
+      "ISIN": "INE623A01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 11,
+      "V3_SCORE": 96.06323758517834,
+      "ACCELERATION": 0.015019999999999999,
+      "REL_VOL20": 12.59,
+      "REL_TURN20": 14.68,
+      "RET5": 0.1404,
+      "RET20": 0.2569,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 88.5
+    },
+    {
+      "SYMBOL": "AETHER",
+      "SERIES": "EQ",
+      "ISIN": "INE0BWX01014",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 12,
+      "V3_SCORE": 95.94610471333247,
+      "ACCELERATION": 0.017439999999999997,
+      "REL_VOL20": 5.86,
+      "REL_TURN20": 6.65,
+      "RET5": 0.1438,
+      "RET20": 0.2601,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 88.8
+    },
+    {
+      "SYMBOL": "REDTAPE",
+      "SERIES": "EQ",
+      "ISIN": "INE0LXT01019",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 13,
+      "V3_SCORE": 95.86292059867803,
+      "ACCELERATION": 0.05606,
+      "REL_VOL20": 124.9,
+      "REL_TURN20": 139.42,
+      "RET5": 0.09720000000000001,
+      "RET20": 0.045899999999999996,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 88.4
+    },
+    {
+      "SYMBOL": "AMRUTANJAN",
+      "SERIES": "EQ",
+      "ISIN": "INE098F01031",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 14,
+      "V3_SCORE": 95.7475730263264,
+      "ACCELERATION": 0.04104,
+      "REL_VOL20": 11.81,
+      "REL_TURN20": 12.73,
+      "RET5": 0.0713,
+      "RET20": 0.1092,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 87.1
+    },
+    {
+      "SYMBOL": "IGIL",
+      "SERIES": "EQ",
+      "ISIN": "INE0Q9301021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 15,
+      "V3_SCORE": 95.64778517565011,
+      "ACCELERATION": 0.020079999999999997,
+      "REL_VOL20": 4.23,
+      "REL_TURN20": 5.04,
+      "RET5": 0.1416,
+      "RET20": 0.2398,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 86.7
+    },
+    {
+      "SYMBOL": "SIMBHALS",
+      "SERIES": "BZ",
+      "ISIN": "INE748T01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 16,
+      "V3_SCORE": 95.30007975644746,
+      "ACCELERATION": 0.026920000000000003,
+      "REL_VOL20": 6.53,
+      "REL_TURN20": 7.32,
+      "RET5": 0.1069,
+      "RET20": 0.09119999999999999,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 88.1
+    },
+    {
+      "SYMBOL": "GMMPFAUDLR",
+      "SERIES": "EQ",
+      "ISIN": "INE541A01023",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 17,
+      "V3_SCORE": 95.19527952105763,
+      "ACCELERATION": 0.009740000000000006,
+      "REL_VOL20": 9.69,
+      "REL_TURN20": 12.33,
+      "RET5": 0.2643,
+      "RET20": 0.2145,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.7
+    },
+    {
+      "SYMBOL": "ORCHPHARMA",
+      "SERIES": "EQ",
+      "ISIN": "INE191A01027",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 18,
+      "V3_SCORE": 94.8732375612899,
+      "ACCELERATION": 0.03376,
+      "REL_VOL20": 2.73,
+      "REL_TURN20": 3.06,
+      "RET5": 0.1182,
+      "RET20": 0.25489999999999996,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 79.1
+    },
+    {
+      "SYMBOL": "KUANTUM",
+      "SERIES": "EQ",
+      "ISIN": "INE529I01021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 19,
+      "V3_SCORE": 94.64636480669718,
+      "ACCELERATION": 0.018980000000000004,
+      "REL_VOL20": 3.66,
+      "REL_TURN20": 4.01,
+      "RET5": 0.1646,
+      "RET20": 0.1348,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 85.5
+    },
+    {
+      "SYMBOL": "HUHTAMAKI",
+      "SERIES": "EQ",
+      "ISIN": "INE275B01026",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 20,
+      "V3_SCORE": 94.61278762398516,
+      "ACCELERATION": 0.02186,
+      "REL_VOL20": 5.95,
+      "REL_TURN20": 6.3,
+      "RET5": 0.1027,
+      "RET20": 0.08560000000000001,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 89.5
+    },
+    {
+      "SYMBOL": "AEGISLOG",
+      "SERIES": "EQ",
+      "ISIN": "INE208C01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 21,
+      "V3_SCORE": 94.40179330275052,
+      "ACCELERATION": 0.02378,
+      "REL_VOL20": 2.69,
+      "REL_TURN20": 3.07,
+      "RET5": 0.1316,
+      "RET20": 0.2224,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 78.1
+    },
+    {
+      "SYMBOL": "FORCEMOT",
+      "SERIES": "EQ",
+      "ISIN": "INE451A01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 22,
+      "V3_SCORE": 94.29056070229271,
+      "ACCELERATION": 0.02922,
+      "REL_VOL20": 2.5,
+      "REL_TURN20": 2.97,
+      "RET5": 0.1144,
+      "RET20": 0.2862,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 77.3
+    },
+    {
+      "SYMBOL": "VMART",
+      "SERIES": "EQ",
+      "ISIN": "INE665J01013",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 23,
+      "V3_SCORE": 92.29699243025405,
+      "ACCELERATION": 0.022540000000000004,
+      "REL_VOL20": 3.23,
+      "REL_TURN20": 3.35,
+      "RET5": 0.0623,
+      "RET20": 0.1056,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 78.8
+    },
+    {
+      "SYMBOL": "CARRARO",
+      "SERIES": "EQ",
+      "ISIN": "INE0V7W01012",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 24,
+      "V3_SCORE": 91.8899272189993,
+      "ACCELERATION": 0.0205,
+      "REL_VOL20": 3.36,
+      "REL_TURN20": 3.49,
+      "RET5": 0.0705,
+      "RET20": 0.07429999999999999,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 79.5
+    },
+    {
+      "SYMBOL": "GSPCROP",
+      "SERIES": "EQ",
+      "ISIN": "INE713R01022",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 25,
+      "V3_SCORE": 91.28343826180728,
+      "ACCELERATION": 0.014639999999999993,
+      "REL_VOL20": 1.95,
+      "REL_TURN20": 2.32,
+      "RET5": 0.21230000000000002,
+      "RET20": 0.18469999999999998,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 83.1
+    },
+    {
+      "SYMBOL": "PRIMESECU",
+      "SERIES": "EQ",
+      "ISIN": "INE032B01021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 26,
+      "V3_SCORE": 91.13648187998798,
+      "ACCELERATION": 0.01404,
+      "REL_VOL20": 3.25,
+      "REL_TURN20": 3.51,
+      "RET5": 0.056299999999999996,
+      "RET20": 0.1313,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 77.1
+    },
+    {
+      "SYMBOL": "SBCL",
+      "SERIES": "EQ",
+      "ISIN": "INE386D01027",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 27,
+      "V3_SCORE": 91.09921779587137,
+      "ACCELERATION": 0.005459999999999993,
+      "REL_VOL20": 3.01,
+      "REL_TURN20": 3.43,
+      "RET5": 0.23170000000000002,
+      "RET20": 0.1211,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 83.4
+    },
+    {
+      "SYMBOL": "TECHNOE",
+      "SERIES": "EQ",
+      "ISIN": "INE285K01026",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 28,
+      "V3_SCORE": 90.5682725950957,
+      "ACCELERATION": 0.06717999999999999,
+      "REL_VOL20": 112.24,
+      "REL_TURN20": 119.31,
+      "RET5": 0.08259999999999999,
+      "RET20": 0.16149999999999998,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 72.8
+    },
+    {
+      "SYMBOL": "NESCO",
+      "SERIES": "EQ",
+      "ISIN": "INE317F01035",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 29,
+      "V3_SCORE": 90.3601589064589,
+      "ACCELERATION": 0.006339999999999998,
+      "REL_VOL20": 4.25,
+      "REL_TURN20": 4.55,
+      "RET5": 0.07730000000000001,
+      "RET20": 0.0926,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 82.9
+    },
+    {
+      "SYMBOL": "SANGAMIND",
+      "SERIES": "EQ",
+      "ISIN": "INE495C01010",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 30,
+      "V3_SCORE": 90.22149248192363,
+      "ACCELERATION": 0.0188,
+      "REL_VOL20": 2.58,
+      "REL_TURN20": 2.83,
+      "RET5": 0.042,
+      "RET20": 0.1698,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 71.8
+    },
+    {
+      "SYMBOL": "ANDHRSUGAR",
+      "SERIES": "EQ",
+      "ISIN": "INE715B01021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 31,
+      "V3_SCORE": 90.15130668270928,
+      "ACCELERATION": 0.07794000000000001,
+      "REL_VOL20": 334.4,
+      "REL_TURN20": 368.08,
+      "RET5": 0.1348,
+      "RET20": 0.0693,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 74.2
+    },
+    {
+      "SYMBOL": "NECCLTD",
+      "SERIES": "EQ",
+      "ISIN": "INE553C01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 32,
+      "V3_SCORE": 90.07783477150272,
+      "ACCELERATION": 0.0011400000000000021,
+      "REL_VOL20": 3.64,
+      "REL_TURN20": 5.07,
+      "RET5": 0.08529999999999999,
+      "RET20": 0.5844,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 84.1
+    },
+    {
+      "SYMBOL": "NINSYS",
+      "SERIES": "EQ",
+      "ISIN": "INE395U01014",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 33,
+      "V3_SCORE": 89.42331940628678,
+      "ACCELERATION": 0.00944,
+      "REL_VOL20": 2.0,
+      "REL_TURN20": 2.24,
+      "RET5": 0.1213,
+      "RET20": 0.1449,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 73.4
+    },
+    {
+      "SYMBOL": "MAXIND",
+      "SERIES": "EQ",
+      "ISIN": "INE0CG601016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 34,
+      "V3_SCORE": 89.19207140407444,
+      "ACCELERATION": 0.0611,
+      "REL_VOL20": 5.52,
+      "REL_TURN20": 6.02,
+      "RET5": 0.09949999999999999,
+      "RET20": 0.1174,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 73.5
+    },
+    {
+      "SYMBOL": "FOCUS",
+      "SERIES": "EQ",
+      "ISIN": "INE593W01028",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 35,
+      "V3_SCORE": 89.04071323055582,
+      "ACCELERATION": 0.045,
+      "REL_VOL20": 6.47,
+      "REL_TURN20": 6.56,
+      "RET5": 0.111,
+      "RET20": 0.0959,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 75.7
+    },
+    {
+      "SYMBOL": "NIBE",
+      "SERIES": "EQ",
+      "ISIN": "INE149O01018",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 36,
+      "V3_SCORE": 88.69370334481329,
+      "ACCELERATION": 0.03256,
+      "REL_VOL20": 19.8,
+      "REL_TURN20": 21.42,
+      "RET5": 0.1417,
+      "RET20": 0.0478,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 74.1
+    },
+    {
+      "SYMBOL": "KAPSTON",
+      "SERIES": "EQ",
+      "ISIN": "INE542Z01028",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 37,
+      "V3_SCORE": 88.55946877049803,
+      "ACCELERATION": 0.0013600000000000036,
+      "REL_VOL20": 2.68,
+      "REL_TURN20": 2.95,
+      "RET5": 0.09519999999999999,
+      "RET20": 0.2089,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 77.5
+    },
+    {
+      "SYMBOL": "DCXINDIA",
+      "SERIES": "EQ",
+      "ISIN": "INE0KL801015",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 38,
+      "V3_SCORE": 87.900743016619,
+      "ACCELERATION": 0.023760000000000003,
+      "REL_VOL20": 6.91,
+      "REL_TURN20": 7.29,
+      "RET5": 0.07769999999999999,
+      "RET20": 0.1162,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 71.8
+    },
+    {
+      "SYMBOL": "HILTON",
+      "SERIES": "EQ",
+      "ISIN": "INE788H01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 39,
+      "V3_SCORE": 87.755790913815,
+      "ACCELERATION": 0.06576000000000001,
+      "REL_VOL20": 7.77,
+      "REL_TURN20": 8.18,
+      "RET5": 0.08220000000000001,
+      "RET20": 0.0513,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 73.0
+    },
+    {
+      "SYMBOL": "BORORENEW",
+      "SERIES": "EQ",
+      "ISIN": "INE666D01022",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 40,
+      "V3_SCORE": 87.52147235300836,
+      "ACCELERATION": 0.029060000000000006,
+      "REL_VOL20": 7.19,
+      "REL_TURN20": 7.46,
+      "RET5": 0.0977,
+      "RET20": 0.0542,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 73.0
+    },
+    {
+      "SYMBOL": "AVADHSUGAR",
+      "SERIES": "EQ",
+      "ISIN": "INE349W01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 41,
+      "V3_SCORE": 87.2637298082862,
+      "ACCELERATION": -0.0008000000000000021,
+      "REL_VOL20": 2.51,
+      "REL_TURN20": 2.83,
+      "RET5": 0.1405,
+      "RET20": 0.163,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 75.6
+    },
+    {
+      "SYMBOL": "SUDEEPPHRM",
+      "SERIES": "EQ",
+      "ISIN": "INE0QPI01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 42,
+      "V3_SCORE": 87.06745605218305,
+      "ACCELERATION": 0.01278,
+      "REL_VOL20": 1.55,
+      "REL_TURN20": 1.69,
+      "RET5": 0.0816,
+      "RET20": 0.22,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 67.7
+    },
+    {
+      "SYMBOL": "DHUNINV",
+      "SERIES": "EQ",
+      "ISIN": "INE320L01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 43,
+      "V3_SCORE": 87.05308511911537,
+      "ACCELERATION": 0.030239999999999996,
+      "REL_VOL20": 2.53,
+      "REL_TURN20": 2.73,
+      "RET5": 0.12029999999999999,
+      "RET20": 0.21760000000000002,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 63.1
+    },
+    {
+      "SYMBOL": "SYNCOMF",
+      "SERIES": "EQ",
+      "ISIN": "INE312C01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 44,
+      "V3_SCORE": 86.8231541491081,
+      "ACCELERATION": -0.007899999999999997,
+      "REL_VOL20": 9.13,
+      "REL_TURN20": 12.0,
+      "RET5": 0.2115,
+      "RET20": 0.4885,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 88.7
+    },
+    {
+      "SYMBOL": "ARFIN",
+      "SERIES": "EQ",
+      "ISIN": "INE784R01023",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 45,
+      "V3_SCORE": 86.71663212388879,
+      "ACCELERATION": 0.03,
+      "REL_VOL20": 1.44,
+      "REL_TURN20": 1.55,
+      "RET5": 0.0665,
+      "RET20": 0.10949999999999999,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 73.8
+    },
+    {
+      "SYMBOL": "NELCAST",
+      "SERIES": "EQ",
+      "ISIN": "INE189I01024",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 46,
+      "V3_SCORE": 86.48613109571134,
+      "ACCELERATION": 0.048960000000000004,
+      "REL_VOL20": 29.45,
+      "REL_TURN20": 30.32,
+      "RET5": 0.04019999999999999,
+      "RET20": 0.060599999999999994,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 69.6
+    },
+    {
+      "SYMBOL": "SANGHVIMOV",
+      "SERIES": "EQ",
+      "ISIN": "INE989A01032",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 47,
+      "V3_SCORE": 86.42424546210536,
+      "ACCELERATION": 0.01902,
+      "REL_VOL20": 1.32,
+      "REL_TURN20": 1.45,
+      "RET5": 0.0864,
+      "RET20": 0.2955,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 66.4
+    },
+    {
+      "SYMBOL": "JSWCEMENT",
+      "SERIES": "EQ",
+      "ISIN": "INE718I01012",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 48,
+      "V3_SCORE": 86.18078890391409,
+      "ACCELERATION": 0.02102,
+      "REL_VOL20": 56.62,
+      "REL_TURN20": 61.49,
+      "RET5": 0.0384,
+      "RET20": 0.0983,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 68.3
+    },
+    {
+      "SYMBOL": "EMUDHRA",
+      "SERIES": "EQ",
+      "ISIN": "INE01QM01018",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 49,
+      "V3_SCORE": 86.13320012297902,
+      "ACCELERATION": 0.037959999999999994,
+      "REL_VOL20": 9.73,
+      "REL_TURN20": 10.07,
+      "RET5": 0.0362,
+      "RET20": 0.09050000000000001,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 68.8
+    },
+    {
+      "SYMBOL": "CAPACITE",
+      "SERIES": "EQ",
+      "ISIN": "INE264T01014",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "V3_RANK": 50,
+      "V3_SCORE": 86.09545277276737,
+      "ACCELERATION": 0.020399999999999995,
+      "REL_VOL20": 2.85,
+      "REL_TURN20": 3.06,
+      "RET5": 0.08900000000000001,
+      "RET20": 0.1592,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "RADAR_SCORE": 62.7
+    }
+  ],
+  "precisionFirstTop50": [
+    {
+      "SYMBOL": "THOMASCOTT",
+      "SERIES": "EQ",
+      "ISIN": "INE480M01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 1,
+      "PRECISION_SCORE": 99.34976906300608,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.1787,
+      "RET5": 0.3923,
+      "RET20": 0.39590000000000003,
+      "REL_VOL20": 32.51,
+      "REL_TURN20": 44.17,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "HALEOSLABS",
+      "SERIES": "EQ",
+      "ISIN": "INE320X01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 2,
+      "PRECISION_SCORE": 99.22354130146915,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.10550000000000001,
+      "RET5": 0.4019,
+      "RET20": 0.5586,
+      "REL_VOL20": 17.14,
+      "REL_TURN20": 24.71,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "HUBTOWN",
+      "SERIES": "EQ",
+      "ISIN": "INE703H01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 3,
+      "PRECISION_SCORE": 98.97470812401521,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0953,
+      "RET5": 0.2304,
+      "RET20": 0.3178,
+      "REL_VOL20": 20.8,
+      "REL_TURN20": 26.94,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "TPLPLASTEH",
+      "SERIES": "EQ",
+      "ISIN": "INE413G01022",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 4,
+      "PRECISION_SCORE": 98.84734283482372,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0629,
+      "RET5": 0.1493,
+      "RET20": 0.2993,
+      "REL_VOL20": 65.83,
+      "REL_TURN20": 85.69,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SUKHJITS",
+      "SERIES": "EQ",
+      "ISIN": "INE450E01029",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 5,
+      "PRECISION_SCORE": 98.76186473967036,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.1448,
+      "RET5": 0.152,
+      "RET20": 0.25329999999999997,
+      "REL_VOL20": 57.95,
+      "REL_TURN20": 67.07,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SYNCOMF",
+      "SERIES": "EQ",
+      "ISIN": "INE312C01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 6,
+      "PRECISION_SCORE": 98.15054401353618,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0344,
+      "RET5": 0.2115,
+      "RET20": 0.4885,
+      "REL_VOL20": 9.13,
+      "REL_TURN20": 12.0,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "GMMPFAUDLR",
+      "SERIES": "EQ",
+      "ISIN": "INE541A01023",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 7,
+      "PRECISION_SCORE": 98.10653783838237,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0626,
+      "RET5": 0.2643,
+      "RET20": 0.2145,
+      "REL_VOL20": 9.69,
+      "REL_TURN20": 12.33,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "TOKYOPLAST",
+      "SERIES": "EQ",
+      "ISIN": "INE932C01012",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 8,
+      "PRECISION_SCORE": 98.08645689972128,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0999,
+      "RET5": 0.16949999999999998,
+      "RET20": 0.1819,
+      "REL_VOL20": 24.15,
+      "REL_TURN20": 27.3,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SAKHTISUG",
+      "SERIES": "EQ",
+      "ISIN": "INE623A01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 9,
+      "PRECISION_SCORE": 97.82319978335717,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0431,
+      "RET5": 0.1404,
+      "RET20": 0.2569,
+      "REL_VOL20": 12.59,
+      "REL_TURN20": 14.68,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "DREAMFOLKS",
+      "SERIES": "EQ",
+      "ISIN": "INE0JS101016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 10,
+      "PRECISION_SCORE": 97.70116341193071,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.155,
+      "RET5": 0.1624,
+      "RET20": 0.15960000000000002,
+      "REL_VOL20": 16.36,
+      "REL_TURN20": 18.68,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "MACPOWER",
+      "SERIES": "EQ",
+      "ISIN": "INE155Z01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 11,
+      "PRECISION_SCORE": 97.58095983303039,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.11019999999999999,
+      "RET5": 0.2509,
+      "RET20": 0.218,
+      "REL_VOL20": 5.18,
+      "REL_TURN20": 6.01,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "INDNIPPON",
+      "SERIES": "EQ",
+      "ISIN": "INE092B01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 12,
+      "PRECISION_SCORE": 97.47238745220848,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.1193,
+      "RET5": 0.1438,
+      "RET20": 0.13019999999999998,
+      "REL_VOL20": 344.28,
+      "REL_TURN20": 387.85,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "AETHER",
+      "SERIES": "EQ",
+      "ISIN": "INE0BWX01014",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 13,
+      "PRECISION_SCORE": 97.32710115690861,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0462,
+      "RET5": 0.1438,
+      "RET20": 0.2601,
+      "REL_VOL20": 5.86,
+      "REL_TURN20": 6.65,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "MOSCHIP",
+      "SERIES": "EQ",
+      "ISIN": "INE935B01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 14,
+      "PRECISION_SCORE": 97.30596081583217,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.09699999999999999,
+      "RET5": 0.1244,
+      "RET20": 0.1409,
+      "REL_VOL20": 61.56,
+      "REL_TURN20": 68.73,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "RPPL",
+      "SERIES": "EQ",
+      "ISIN": "INE760W01023",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 15,
+      "PRECISION_SCORE": 96.70986673592598,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.02,
+      "RET5": 0.2579,
+      "RET20": null,
+      "REL_VOL20": 7.43,
+      "REL_TURN20": 9.23,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "IGIL",
+      "SERIES": "EQ",
+      "ISIN": "INE0Q9301021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 16,
+      "PRECISION_SCORE": 96.65423788870294,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0484,
+      "RET5": 0.1416,
+      "RET20": 0.2398,
+      "REL_VOL20": 4.23,
+      "REL_TURN20": 5.04,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "GATEWAY",
+      "SERIES": "EQ",
+      "ISIN": "INE079J01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 17,
+      "PRECISION_SCORE": 96.06832020060195,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0121,
+      "RET5": 0.14400000000000002,
+      "RET20": 0.2167,
+      "REL_VOL20": 17.79,
+      "REL_TURN20": 21.25,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "KUANTUM",
+      "SERIES": "EQ",
+      "ISIN": "INE529I01021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 18,
+      "PRECISION_SCORE": 95.29483593072712,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0519,
+      "RET5": 0.1646,
+      "RET20": 0.1348,
+      "REL_VOL20": 3.66,
+      "REL_TURN20": 4.01,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "ORCHPHARMA",
+      "SERIES": "EQ",
+      "ISIN": "INE191A01027",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 19,
+      "PRECISION_SCORE": 95.13393521374243,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0574,
+      "RET5": 0.1182,
+      "RET20": 0.25489999999999996,
+      "REL_VOL20": 2.73,
+      "REL_TURN20": 3.06,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "AEGISLOG",
+      "SERIES": "EQ",
+      "ISIN": "INE208C01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 20,
+      "PRECISION_SCORE": 95.04460544740627,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0501,
+      "RET5": 0.1316,
+      "RET20": 0.2224,
+      "REL_VOL20": 2.69,
+      "REL_TURN20": 3.07,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "NECCLTD",
+      "SERIES": "EQ",
+      "ISIN": "INE553C01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 21,
+      "PRECISION_SCORE": 94.934211636845,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0182,
+      "RET5": 0.08529999999999999,
+      "RET20": 0.5844,
+      "REL_VOL20": 3.64,
+      "REL_TURN20": 5.07,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "FORCEMOT",
+      "SERIES": "EQ",
+      "ISIN": "INE451A01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 22,
+      "PRECISION_SCORE": 94.78981918610515,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0521,
+      "RET5": 0.1144,
+      "RET20": 0.2862,
+      "REL_VOL20": 2.5,
+      "REL_TURN20": 2.97,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "AMRUTANJAN",
+      "SERIES": "EQ",
+      "ISIN": "INE098F01031",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 23,
+      "PRECISION_SCORE": 94.71935230109064,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0553,
+      "RET5": 0.0713,
+      "RET20": 0.1092,
+      "REL_VOL20": 11.81,
+      "REL_TURN20": 12.73,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SBCL",
+      "SERIES": "EQ",
+      "ISIN": "INE386D01027",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 24,
+      "PRECISION_SCORE": 94.5589515935098,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0518,
+      "RET5": 0.23170000000000002,
+      "RET20": 0.1211,
+      "REL_VOL20": 3.01,
+      "REL_TURN20": 3.43,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SIMBHALS",
+      "SERIES": "BZ",
+      "ISIN": "INE748T01016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 25,
+      "PRECISION_SCORE": 94.4110381052261,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0483,
+      "RET5": 0.1069,
+      "RET20": 0.09119999999999999,
+      "REL_VOL20": 6.53,
+      "REL_TURN20": 7.32,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "HUHTAMAKI",
+      "SERIES": "EQ",
+      "ISIN": "INE275B01026",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 26,
+      "PRECISION_SCORE": 93.91292470422235,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0424,
+      "RET5": 0.1027,
+      "RET20": 0.08560000000000001,
+      "REL_VOL20": 5.95,
+      "REL_TURN20": 6.3,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "ZENTEC",
+      "SERIES": "EQ",
+      "ISIN": "INE251B01027",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 27,
+      "PRECISION_SCORE": 93.66640964347546,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.013600000000000001,
+      "RET5": 0.1285,
+      "RET20": 0.12480000000000001,
+      "REL_VOL20": 4.8,
+      "REL_TURN20": 5.5,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "REDTAPE",
+      "SERIES": "EQ",
+      "ISIN": "INE0LXT01019",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 28,
+      "PRECISION_SCORE": 93.42845842191436,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0755,
+      "RET5": 0.09720000000000001,
+      "RET20": 0.045899999999999996,
+      "REL_VOL20": 124.9,
+      "REL_TURN20": 139.42,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "AVADHSUGAR",
+      "SERIES": "EQ",
+      "ISIN": "INE349W01017",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 29,
+      "PRECISION_SCORE": 93.38660590478638,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0273,
+      "RET5": 0.1405,
+      "RET20": 0.163,
+      "REL_VOL20": 2.51,
+      "REL_TURN20": 2.83,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "GSPCROP",
+      "SERIES": "EQ",
+      "ISIN": "INE713R01022",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 30,
+      "PRECISION_SCORE": 93.26807092349361,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0571,
+      "RET5": 0.21230000000000002,
+      "RET20": 0.18469999999999998,
+      "REL_VOL20": 1.95,
+      "REL_TURN20": 2.32,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "KAPSTON",
+      "SERIES": "EQ",
+      "ISIN": "INE542Z01028",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 31,
+      "PRECISION_SCORE": 93.14661655014311,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0204,
+      "RET5": 0.09519999999999999,
+      "RET20": 0.2089,
+      "REL_VOL20": 2.68,
+      "REL_TURN20": 2.95,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "NESCO",
+      "SERIES": "EQ",
+      "ISIN": "INE317F01035",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 32,
+      "PRECISION_SCORE": 92.16080273078492,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0218,
+      "RET5": 0.07730000000000001,
+      "RET20": 0.0926,
+      "REL_VOL20": 4.25,
+      "REL_TURN20": 4.55,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "PRIMESECU",
+      "SERIES": "EQ",
+      "ISIN": "INE032B01021",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 33,
+      "PRECISION_SCORE": 92.01088015598773,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0253,
+      "RET5": 0.056299999999999996,
+      "RET20": 0.1313,
+      "REL_VOL20": 3.25,
+      "REL_TURN20": 3.51,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "AEGISVOPAK",
+      "SERIES": "EQ",
+      "ISIN": "INE0INX01018",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 34,
+      "PRECISION_SCORE": 91.85627461434669,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0066,
+      "RET5": 0.09,
+      "RET20": 0.327,
+      "REL_VOL20": 2.63,
+      "REL_TURN20": 3.21,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "VMART",
+      "SERIES": "EQ",
+      "ISIN": "INE665J01013",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 35,
+      "PRECISION_SCORE": 91.83631770408668,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.035,
+      "RET5": 0.0623,
+      "RET20": 0.1056,
+      "REL_VOL20": 3.23,
+      "REL_TURN20": 3.35,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "NINSYS",
+      "SERIES": "EQ",
+      "ISIN": "INE395U01014",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 36,
+      "PRECISION_SCORE": 91.74954999214711,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0337,
+      "RET5": 0.1213,
+      "RET20": 0.1449,
+      "REL_VOL20": 2.0,
+      "REL_TURN20": 2.24,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "TIMETECHNO",
+      "SERIES": "EQ",
+      "ISIN": "INE508G01029",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 37,
+      "PRECISION_SCORE": 91.46193039789934,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0147,
+      "RET5": 0.0926,
+      "RET20": 0.3081,
+      "REL_VOL20": 2.01,
+      "REL_TURN20": 2.26,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "CARRARO",
+      "SERIES": "EQ",
+      "ISIN": "INE0V7W01012",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 38,
+      "PRECISION_SCORE": 91.07164849867522,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0346,
+      "RET5": 0.0705,
+      "RET20": 0.07429999999999999,
+      "REL_VOL20": 3.36,
+      "REL_TURN20": 3.49,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SANGAMIND",
+      "SERIES": "EQ",
+      "ISIN": "INE495C01010",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 39,
+      "PRECISION_SCORE": 90.72345772887425,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.027200000000000002,
+      "RET5": 0.042,
+      "RET20": 0.1698,
+      "REL_VOL20": 2.58,
+      "REL_TURN20": 2.83,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SUDEEPPHRM",
+      "SERIES": "EQ",
+      "ISIN": "INE0QPI01025",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 40,
+      "PRECISION_SCORE": 89.19358283771071,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0291,
+      "RET5": 0.0816,
+      "RET20": 0.22,
+      "REL_VOL20": 1.55,
+      "REL_TURN20": 1.69,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "TIL",
+      "SERIES": "EQ",
+      "ISIN": "INE806C01018",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 41,
+      "PRECISION_SCORE": 88.27521941566698,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0291,
+      "RET5": 0.20679999999999998,
+      "RET20": null,
+      "REL_VOL20": 1.28,
+      "REL_TURN20": 1.41,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "DHANBANK",
+      "SERIES": "EQ",
+      "ISIN": "INE680A01011",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 42,
+      "PRECISION_SCORE": 88.17098059160229,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.023,
+      "RET5": 0.19399999999999998,
+      "RET20": 0.4225,
+      "REL_VOL20": 42.46,
+      "REL_TURN20": 48.98,
+      "BREAK20": 0.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "SANGHVIMOV",
+      "SERIES": "EQ",
+      "ISIN": "INE989A01032",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 43,
+      "PRECISION_SCORE": 87.81520379179275,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0363,
+      "RET5": 0.0864,
+      "RET20": 0.2955,
+      "REL_VOL20": 1.32,
+      "REL_TURN20": 1.45,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "CHEMPLASTS",
+      "SERIES": "EQ",
+      "ISIN": "INE488A01050",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 44,
+      "PRECISION_SCORE": 87.2069814830008,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0149,
+      "RET5": 0.0579,
+      "RET20": 0.3454,
+      "REL_VOL20": 1.44,
+      "REL_TURN20": 1.67,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "TECHNOE",
+      "SERIES": "EQ",
+      "ISIN": "INE285K01026",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 45,
+      "PRECISION_SCORE": 86.93022398774424,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0837,
+      "RET5": 0.08259999999999999,
+      "RET20": 0.16149999999999998,
+      "REL_VOL20": 112.24,
+      "REL_TURN20": 119.31,
+      "BREAK20": 0.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "LIBERTSHOE",
+      "SERIES": "EQ",
+      "ISIN": "INE557B01019",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 46,
+      "PRECISION_SCORE": 86.68899990511086,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0195,
+      "RET5": 0.1564,
+      "RET20": 0.3143,
+      "REL_VOL20": 5.99,
+      "REL_TURN20": 7.48,
+      "BREAK20": 0.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "ARFIN",
+      "SERIES": "EQ",
+      "ISIN": "INE784R01023",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 47,
+      "PRECISION_SCORE": 86.24597105158986,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0433,
+      "RET5": 0.0665,
+      "RET20": 0.10949999999999999,
+      "REL_VOL20": 1.44,
+      "REL_TURN20": 1.55,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "GESHIP",
+      "SERIES": "EQ",
+      "ISIN": "INE017A01032",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 48,
+      "PRECISION_SCORE": 86.128684122218,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.021400000000000002,
+      "RET5": 0.0738,
+      "RET20": 0.038599999999999995,
+      "REL_VOL20": 1.97,
+      "REL_TURN20": 2.19,
+      "BREAK20": 1.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "GOYALALUM",
+      "SERIES": "EQ",
+      "ISIN": "INE705X01026",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 49,
+      "PRECISION_SCORE": 86.03741529389727,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.0045000000000000005,
+      "RET5": 0.6147,
+      "RET20": 0.5697,
+      "REL_VOL20": 199.41,
+      "REL_TURN20": 303.83,
+      "BREAK20": 0.0,
+      "CLOSE_LOCATION": null
+    },
+    {
+      "SYMBOL": "MAXIND",
+      "SERIES": "EQ",
+      "ISIN": "INE0CG601016",
+      "MARKET_CAP_CLASS": "Small Cap",
+      "PRECISION_RANK": 50,
+      "PRECISION_SCORE": 85.18429571130795,
+      "PRECISION_EVIDENCE_FAMILIES": 3,
+      "RET1": 0.081,
+      "RET5": 0.09949999999999999,
+      "RET20": 0.1174,
+      "REL_VOL20": 5.52,
+      "REL_TURN20": 6.02,
+      "BREAK20": 0.0,
+      "CLOSE_LOCATION": null
+    }
+  ],
+  "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure; heuristic only, not fitted or calibrated.",
+  "limitations": [
+    "Daily ranking comparison only; no next-session return prediction.",
+    "Precision-first list is an untrained heuristic challenger and must be evaluated chronologically before promotion.",
+    "V3 score is a research ranking, not a probability or expected return.",
+    "Historical category-specific validation is disabled until point-in-time AMFI and ISIN membership is audited.",
+    "Spread, depth, order flow, price-band headroom and execution feasibility are not inferred from daily OHLCV."
+  ]
+}
