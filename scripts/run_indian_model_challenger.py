@@ -31,7 +31,7 @@ def preflight(columns: set[str], rows: int) -> dict[str, Any]:
         reasons.append("Required model features are missing: " + ", ".join(absent_features))
     if rows <= 0:
         reasons.append("The input panel contains no rows.")
-    if missing:
+    if missing or rows <= 0:
         return {"ready": False, "missing_columns": missing, "reasons": reasons or ["Required model-panel schema is incomplete."]}
     return {"ready": True, "missing_columns": [], "reasons": []}
 
