@@ -50,7 +50,7 @@
   section.className = "section";
   section.id = "live-platform";
   section.innerHTML =
-    '<div class="head"><div><div class="eyebrow">11 / ZERO-BUDGET MARKET DATA</div><h2>NSE research monitor</h2><p>Verified NSE-equity quote snapshots + a native five-minute OHLCV chart when an authorised candle feed is configured.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
+    '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>Verified NSE-equity quote snapshots + a native five-minute OHLCV chart when an authorised candle feed is configured.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
@@ -120,7 +120,7 @@
     var connected = data.status === "connected";
     status.classList.toggle("ok", connected);
     status.classList.toggle("down", !connected);
-    document.getElementById("lp-status-text").textContent = connected ? "NSE DATA AVAILABLE" : "NSE DATA UNAVAILABLE";
+    document.getElementById("lp-status-text").textContent = connected ? "MARKET DATA AVAILABLE" : "MARKET DATA UNAVAILABLE";
   }
 
   function renderRows(data) {
@@ -163,8 +163,8 @@
       ["Provider status", data.providerStatus || data.sourceStatus || data.status],
       ["Radar EOD session", data.radarSessionDate],
       ["Radar build UTC", data.radarBuiltAt],
-      ["NSE upstream cache available", allStocks.available === undefined ? "Not applicable" : String(allStocks.available)],
-      ["NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied"],
+      ["Provider response time", freshness.responseTimestamp || data.capturedAt],
+      ...(allStocks.available === undefined ? [] : [[ "NSE upstream cache available", String(allStocks.available) ], [ "NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied" ]]),
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
     ];
