@@ -174,11 +174,12 @@
   function renderPredictions(data) {
     state.scan = data;
     renderKpis(data);
+    var radarAsOf = data.radarSessionDate ? "Radar EOD " + data.radarSessionDate : "Radar EOD date unavailable";
     document.getElementById("lp-updated").textContent = data.capturedAt
-      ? "Updated " + new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "Not updated";
+      ? "Scanned " + new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) + " · " + radarAsOf : radarAsOf;
     var notice = document.getElementById("lp-notice");
     if (data.status === "connected") {
-      notice.textContent = "Candle data received from " + data.source + ". " + data.candlesReceived + " of " + data.candidateCount + " candidates have a completed five-minute bar. Signals are exploratory technical setups, not calibrated probabilities.";
+      notice.textContent = "Candle data received from " + data.source + ". " + data.candlesReceived + " of " + data.candidateCount + " candidates have a completed five-minute bar. Candidate selection uses " + radarAsOf + (data.radarBuiltAt ? " (dashboard built " + data.radarBuiltAt + ")" : "") + ". Signals are exploratory technical setups, not calibrated probabilities.";
       notice.className = "notice";
     } else {
       notice.textContent = "No authenticated five-minute candle data is available. Configure ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN on the hosted server. Do not paste the token into this page or chat. " + (Array.isArray(data.rows) && data.rows[0] ? data.rows[0].reason : "");
