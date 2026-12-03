@@ -86,6 +86,7 @@
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
   }
   function money(value) {
+    if (value === null || value === undefined || value === "") return "—";
     return Number.isFinite(Number(value)) ? "₹" + Number(value).toLocaleString("en-IN", { maximumFractionDigits: 2 }) : "—";
   }
   function statusClass(signal) {
@@ -207,7 +208,6 @@
     else if (rows.length) select.value = rows[0].symbol;
     state.selected = select.value;
     recordObservations(data);
-    if (state.selected && (!state.chartData || state.chartData.symbol !== state.selected)) loadChart(state.selected);
   }
 
   function renderDiagnostics(data) {
@@ -352,6 +352,7 @@
       });
       var data = await response.json();
       renderPredictions(data);
+      if (state.selected) await loadChart(state.selected);
     } catch (error) {
       document.getElementById("lp-notice").textContent = "Live prediction endpoint unavailable: " + error.message;
       document.getElementById("lp-status-text").textContent = "SCAN FAILED";
@@ -385,7 +386,6 @@
   window.setInterval(function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) {
       refreshScan();
-      if (state.selected) loadChart(state.selected);
     }
   }, 60_000);
   document.addEventListener("visibilitychange", function () {
