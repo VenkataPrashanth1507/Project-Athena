@@ -22,6 +22,53 @@ on:
       - "tests/test_amfi_history_catalog.py"
       - ".github/workflows/tdg-tests.yml"
 
+  amfi-source-ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install data-ingestion dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download and parse all official AMFI half-year classification workbooks
+        run: python scripts/collect_amfi_history.py
+      - name: Verify full historical snapshot set and provenance fields
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("data/amfi_history/manifest.json").read_text(encoding="utf-8"))
+          records = manifest.get("snapshots", [])
+          assert len(records) == 18, f"Expected 18 AMFI snapshots; got {len(records)}"
+          for record in records:
+              path = Path("data/amfi_history") / f"{record['snapshot_id']}.json"
+              payload = json.loads(path.read_text(encoding="utf-8"))
+              assert payload["sha256"] == record["sha256"]
+              assert payload["raw_bytes"] == record["raw_bytes"]
+              assert payload["row_count"] == record["row_count"]
+              assert payload["rows"]
+          print(json.dumps({
+              "status": "downloaded_and_parsed",
+              "snapshots": len(records),
+              "first_snapshot": records[0]["snapshot_id"],
+              "latest_snapshot": records[-1]["snapshot_id"],
+              "total_classification_rows": sum(item["row_count"] for item in records),
+          }, indent=2))
+          PY
+      - name: Preserve downloaded AMFI source workbooks and normalized snapshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-amfi-source-validation-${{ github.run_number }}
+          path: |
+            data/raw/amfi_market_cap/*.xlsx
+            data/amfi_history/*.json
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 6
+
 permissions:
   contents: read
 
