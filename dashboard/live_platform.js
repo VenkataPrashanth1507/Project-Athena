@@ -255,6 +255,7 @@
       start: 0,
       selected: candles.length - 1,
       hover: -1,
+      hoverY: null,
       patternsVisible: true,
       drag: null,
       moved: false,
@@ -279,7 +280,7 @@
       return candle.date || new Date(candle.timestamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
     }
     function clampView() {
-      view.count = Math.max(5, Math.min(candles.length, Math.round(view.count)));
+      view.count = Math.max(1, Math.min(candles.length, Math.round(view.count)));
       view.start = Math.max(0, Math.min(candles.length - view.count, Math.round(view.start)));
     }
     function setSelected(index) {
@@ -315,6 +316,15 @@
       });
       var changeNode = readout.querySelector("span:nth-child(6) strong");
       if (changeNode) changeNode.style.color = change !== null && change >= 0 ? "#61c99d" : "#ec8084";
+      var activePatterns = patterns.filter(function (pattern) { return pattern.index === index; });
+      if (activePatterns.length) {
+        patternRight.textContent = activePatterns.map(function (pattern) {
+          return pattern.name + " (" + pattern.bias + "): " + pattern.reason;
+        }).join(" ");
+      } else {
+        patternRight.textContent = "No detected candle pattern on " + shortDate(candle) +
+          ". Pattern scans are heuristic OHLC-shape observations, not calibrated probabilities or standalone signals.";
+      }
     }
 
     function renderPatterns() {
@@ -345,6 +355,7 @@
             view.count = Math.min(candles.length, Math.max(20, Math.min(40, view.count)));
             view.start = Math.max(0, Math.min(candles.length - view.count, pattern.index - Math.floor(view.count / 2)));
             view.hover = pattern.index;
+            view.hoverY = null;
             setSelected(pattern.index);
             draw();
           });
@@ -498,6 +509,10 @@
         ctx.beginPath();
         ctx.moveTo(crossX, top);
         ctx.lineTo(crossX, volumeBottom);
+        if (Number.isFinite(view.hoverY) && view.hoverY >= top && view.hoverY <= priceBottom) {
+          ctx.moveTo(left, view.hoverY);
+          ctx.lineTo(width - right, view.hoverY);
+        }
         ctx.stroke();
         ctx.setLineDash([]);
       }
@@ -513,7 +528,7 @@
 
     function zoom(factor, anchorX) {
       var oldCount = view.count;
-      var nextCount = Math.max(5, Math.min(candles.length, Math.round(oldCount * factor)));
+      var nextCount = Math.max(Math.min(5, candles.length), Math.min(candles.length, Math.round(oldCount * factor)));
       if (nextCount === oldCount) return;
       var anchorRatio = 0.5;
       if (Number.isFinite(anchorX)) {
@@ -534,14 +549,16 @@
           document.exitFullscreen().catch(function () {});
         } else {
           panel.classList.remove("lp-chart-fullscreen");
+          fullscreenButton.textContent = "Fullscreen";
         }
       } else if (panel.requestFullscreen) {
         var request = panel.requestFullscreen();
         if (request && typeof request.catch === "function") {
-          request.catch(function () { panel.classList.add("lp-chart-fullscreen"); draw(); });
+          request.catch(function () { panel.classList.add("lp-chart-fullscreen"); fullscreenButton.textContent = "Exit fullscreen"; draw(); });
         }
       } else {
         panel.classList.add("lp-chart-fullscreen");
+        fullscreenButton.textContent = "Exit fullscreen";
       }
       window.setTimeout(draw, 120);
     }
@@ -561,7 +578,7 @@
         "<style>html,body{margin:0;height:100%;background:#0c1720;color:#d9e5ec;font:13px system-ui}body{padding:16px;box-sizing:border-box}.lp-chart-module{display:flex;flex-direction:column;gap:9px;height:calc(100vh - 32px)}.lp-chart-actions{display:flex;flex-wrap:wrap;gap:6px}.lp-chart-actions button{background:#15313b;border:1px solid #355567;border-radius:7px;color:#d9e5ec;padding:7px 10px;font:inherit;cursor:pointer}.lp-chart-actions button[aria-pressed=true]{background:#235042}.lp-chart-stage{position:relative;flex:1;min-height:260px;border:1px solid #233a48;border-radius:9px;background:#0b1218;overflow:hidden}.lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;touch-action:none}.lp-chart-readout{display:flex;flex-wrap:wrap;gap:8px 14px;padding:9px;background:#10202b;border:1px solid #263d4d;border-radius:8px;font-size:11px;color:#9fb3c0}.lp-chart-readout strong{color:#e5edf2}.lp-pattern-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.9fr);gap:9px;max-height:110px;overflow:auto}.lp-pattern-list{display:flex;flex-wrap:wrap;gap:6px}.lp-pattern-chip{display:flex;flex-direction:column;gap:2px;text-align:left;background:#142b35;border:1px solid #345161;border-radius:7px;padding:6px 8px;color:#d8e5eb;font:inherit;font-size:9px;cursor:pointer}.lp-pattern-chip.bull{border-color:#35745d}.lp-pattern-chip.bear{border-color:#865057}.lp-pattern-chip span,.lp-muted{color:#9eb3bf;font-size:9px}.lp-chart-module:fullscreen{position:fixed;inset:0;background:#0c1720;padding:16px;height:100vh;width:100vw;box-sizing:border-box}.lp-chart-module:fullscreen .lp-chart-stage{min-height:0}</style>" +
         "</head><body><h2 style='margin:0 0 10px'>" + String(symbol).replace(/[&<>]/g, "") + " · NSE Bhavcopy daily candlestick analysis</h2><div id='chart'></div>" +
         "<script>window.addEventListener('DOMContentLoaded',function(){(" + renderSource + ")(document.getElementById('chart')," +
-        symbolJson + "," + candlesJson + ",{standalone:true});});<\\/script></body></html>";
+        symbolJson + "," + candlesJson + ",{standalone:true});});" + "</" + "script></body></html>";
       popup.document.open();
       popup.document.write(html);
       popup.document.close();
@@ -607,6 +624,7 @@
         }
       } else {
         view.hover = indexAt(point.x);
+        view.hoverY = point.y;
         setSelected(view.hover);
         draw();
       }
@@ -617,6 +635,7 @@
       if (!view.moved) {
         var index = indexAt(point.x);
         view.hover = index;
+        view.hoverY = point.y;
         setSelected(index);
       }
       view.drag = null;
@@ -630,6 +649,7 @@
     canvas.addEventListener("pointerleave", function () {
       if (!view.drag) {
         view.hover = -1;
+        view.hoverY = null;
         draw();
       }
     });
@@ -652,8 +672,8 @@
       window.setTimeout(draw, 80);
     });
 
-    updateReadout(view.selected);
     renderPatterns();
+    updateReadout(view.selected);
     draw();
 
     function detectPatterns(data) {
@@ -727,14 +747,14 @@
           var a = candleInfo(data[i - 2]), b = candleInfo(data[i - 1]);
           if (a.bullish && b.bullish && current.bullish &&
               b.close > a.close && current.close > b.close &&
-              b.open > a.bodyTop * 0 + a.close - a.body * 0.5 &&
-              current.open > b.close - b.body) {
+              b.open >= Math.min(a.open, a.close) && b.open <= Math.max(a.open, a.close) &&
+              current.open >= Math.min(b.open, b.close) && current.open <= Math.max(b.open, b.close)) {
             add(i, "Three White Soldiers", "Bullish", "Three consecutive bullish sessions with rising closes; assess whether the move is already extended.");
           }
           if (a.bearish && b.bearish && current.bearish &&
               b.close < a.close && current.close < b.close &&
-              b.open < a.close + a.body * 0.5 &&
-              current.open < b.close + b.body) {
+              b.open >= Math.min(a.open, a.close) && b.open <= Math.max(a.open, a.close) &&
+              current.open >= Math.min(b.open, b.close) && current.open <= Math.max(b.open, b.close)) {
             add(i, "Three Black Crows", "Bearish", "Three consecutive bearish sessions with falling closes; assess whether the move is already extended.");
           }
         }
