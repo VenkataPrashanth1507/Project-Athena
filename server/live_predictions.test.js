@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveCandidates, buildLivePredictionSnapshot } from "./live_predictions.js";
+import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const small = (overrides = {}) => ({
   symbol: "ABC", isin: "INE123A01016", series: "EQ", assetClass: "Equity",
