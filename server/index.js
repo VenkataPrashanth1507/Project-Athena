@@ -7,6 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot } from "./cm_market.js";
+import { fetchIntradayEntrySnapshot } from "./intraday.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -25,6 +26,8 @@ let universePromise = null;
 let cmMarketCache = null;
 let cmMarketCacheAt = 0;
 let cmMarketInFlight = null;
+const intradayCache = new Map();
+const INTRADAY_CACHE_TTL_MS = 30_000;
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -217,6 +220,44 @@ async function getCmMarketSnapshot() {
   return cmMarketInFlight;
 }
 
+
+async function findVerifiedRadarCandidate(symbol) {
+  const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+    fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+    fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+    fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+  ]);
+  const payload = JSON.parse(raw);
+  const symbolMap = JSON.parse(symbolMapRaw);
+  const isinMap = JSON.parse(isinMapRaw);
+  const rows = Array.isArray(payload.radar) ? payload.radar : [];
+  const matches = rows.filter((row) =>
+    String(row?.symbol || "").toUpperCase() === symbol &&
+    String(row?.series || "").toUpperCase() === "EQ" &&
+    row?.assetClass === "Equity" &&
+    ["Small Cap", "Mid Cap"].includes(row?.marketCapClass) &&
+    /^INE[A-Z0-9]{9}$/.test(String(row?.isin || "")) &&
+    symbolMap[symbol] === row.marketCapClass &&
+    isinMap[row.isin] === row.marketCapClass
+  );
+  const uniqueIsins = new Set(matches.map((row) => row.isin));
+  if (matches.length !== 1 || uniqueIsins.size !== 1) {
+    throw new Error("No unique, current Radar symbol/series/ISIN/AMFI mapping is available for this instrument");
+  }
+  return matches[0];
+}
+
+async function getIntradayEntry(candidate) {
+  const now = Date.now();
+  const cached = intradayCache.get(candidate.symbol);
+  if (cached && now - cached.at < INTRADAY_CACHE_TTL_MS) {
+    return { ...cached.value, cached: true };
+  }
+  const value = await fetchIntradayEntrySnapshot(candidate, { now: new Date(now) });
+  intradayCache.set(candidate.symbol, { at: now, value });
+  return { ...value, cached: false };
+}
+
 async function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
@@ -269,6 +310,29 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+
+  if (req.method === "GET" && url.pathname === "/api/intraday/entry") {
+    const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
+    if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
+      json(res, 400, { status: "invalid_request", entryConfirmation: false, paperTradeApproval: false, error: "A valid NSE symbol query parameter is required." });
+      return;
+    }
+    try {
+      const candidate = await findVerifiedRadarCandidate(symbol);
+      json(res, 200, await getIntradayEntry(candidate));
+    } catch (error) {
+      json(res, 503, {
+        engine: "athena_intraday_entry_confirmation_v1",
+        status: "data_or_provider_unavailable",
+        entryConfirmation: false,
+        paperTradeApproval: false,
+        symbol,
+        error: error instanceof Error ? error.message : "Intraday entry data unavailable",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
     try {
