@@ -8,6 +8,19 @@ The dashboard build produces three complementary files:
 
 The source-of-truth generator is **`../scripts/build_dashboard.py`**. It reads the normalized NSE Parquet partitions and emits all three dashboard artifacts. **`../scripts/dashboard_metrics.py`** contains shared feature engineering, including exchange-session-aligned historical and forward labels.
 
+## Stock Intelligence workspace
+
+The sidebar groups Suggestions, Market Analysis, Exceptional Radar and Trade Filter under one **Stock Intelligence** workspace. The modules are presented as in-page tabs so a stock-research workflow is easier to navigate.
+
+This is a presentation-only grouping. It does **not** blend or replace the underlying calculations:
+
+- **Suggestions** keeps its existing assistant-forecast and independent discovery-ensemble inputs.
+- **Market Analysis** keeps its separate market-regime, breadth, participation, activity and risk calculations.
+- **Exceptional Radar** keeps its broad-universe score, filters, sorting, pagination and exports.
+- **Trade Filter** keeps its independently generated fail-closed execution assessment.
+
+Scores, ranking order, candidate membership, tiers, thresholds and tradeability decisions remain owned by their existing modules. Selecting a tab changes only which view is displayed.
+
 ## Radar features
 
 The Exceptional-mover Radar supports symbol search, series/liquidity/discovery filters, minimum score and relative-volume thresholds, multi-field sorting, configurable page size, pagination, filtered CSV export and filtered JSON export. Select a row to inspect its complete signal and liquidity breakdown.
