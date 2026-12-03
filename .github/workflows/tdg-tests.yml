@@ -8,7 +8,9 @@ on:
       - "scripts/build_audited_training_panel.py"
       - "scripts/collect_amfi_history.py"
       - "scripts/collect_nse_security_master.py"
+      - "scripts/ingest_external_data.py"
       - "tests/test_nse_security_master.py"
+      - "tests/test_external_data_intake.py"
       - "tests/test_training_*.py"
       - "tests/test_amfi_history_catalog.py"
       - ".github/workflows/tdg-tests.yml"
@@ -21,7 +23,9 @@ on:
       - "scripts/build_audited_training_panel.py"
       - "scripts/collect_amfi_history.py"
       - "scripts/collect_nse_security_master.py"
+      - "scripts/ingest_external_data.py"
       - "tests/test_nse_security_master.py"
+      - "tests/test_external_data_intake.py"
       - "tests/test_training_*.py"
       - "tests/test_amfi_history_catalog.py"
       - ".github/workflows/tdg-tests.yml"
@@ -111,6 +115,29 @@ jobs:
             data/raw/nse_cm_security/
             data/normalized/security_master_crosswalk/
             data/security_master/*.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+  external-data-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate immutable public and licensed source intake
+        run: python -m unittest discover -s tests -p "test_external_data_intake.py" -v
+      - name: Ingest any user-supplied external data files
+        run: python scripts/ingest_external_data.py
+      - name: Preserve intake manifest and immutable originals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-external-data-intake-${{ github.run_number }}
+          path: |
+            data/raw/external/
+            data/external/ingestion_manifest.json
           if-no-files-found: warn
           retention-days: 90
           compression-level: 6
