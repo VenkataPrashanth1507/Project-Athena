@@ -143,14 +143,15 @@ def collect(end_date: date | None = None) -> dict[str, Any]:
 
     session = requests.Session()
     session.headers.update(HEADERS)
-    # Ordinary public landing-page visit only; no challenge bypass.
+    # The NSE landing page may deny a cloud-hosted collector while the public
+    # archive endpoint remains available. Record that condition, then try the
+    # exact public archive URLs once; do not bypass access controls.
+    landing_status = None
     try:
         landing = session.get(NSE_REPORTS, timeout=(10, 30))
-        if landing.status_code in (401, 403, 429):
-            raise RuntimeError(f"NSE public reports page returned HTTP {landing.status_code}")
+        landing_status = landing.status_code
     except requests.RequestException:
-        # Archive download attempts below remain authoritative.
-        pass
+        landing_status = "unavailable"
 
     records, missing = [], []
     for session_text in sessions:
@@ -233,6 +234,7 @@ def collect(end_date: date | None = None) -> dict[str, Any]:
         "schema_version": 1,
         "source": "NSE CM MII Security File (NSE Listed securities)",
         "source_url": NSE_REPORTS,
+        "landing_page_http_status": landing_status,
         "source_circular_url": "https://nsearchives.nseindia.com/content/circulars/MSD60315.pdf",
         "public_daily_archive_effective_from": PUBLIC_DAILY_START.isoformat(),
         "expected_sessions": len(sessions),
