@@ -11,6 +11,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
+from training_data_gate import evaluate_training_admission  # noqa: E402
 
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
@@ -78,18 +79,67 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         }
     return {"ready": True, "missing_columns": [], "value_checks": value_checks, "reasons": []}
 
-def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
-    if not panel_path.is_file():
-        result = {"schema_version": 1, "status": "blocked_missing_panel", "training_started": False, "metrics": None, "candidates": [], "reasons": ["Audited price panel file is missing."]}
+def run(
+    panel_path: Path,
+    output_path: Path,
+    readiness_path: Path | None = None,
+    gate_report_path: Path | None = None,
+) -> dict[str, Any]:
+    readiness_path = readiness_path or panel_path.parent / "training_readiness.json"
+    gate_report_path = gate_report_path or output_path.parent / "training_gate_report.json"
+
+    # The admission controller is re-run immediately before every fitting attempt.
+    # A previously generated report is not accepted as a reusable approval token.
+    admission = evaluate_training_admission(panel_path, readiness_path)
+    gate_report_path.parent.mkdir(parents=True, exist_ok=True)
+    gate_report_path.write_text(
+        json.dumps(admission, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+        encoding="utf-8",
+    )
+
+    if not admission["admitted"]:
+        result = {
+            "schema_version": 1,
+            "status": "blocked_training_gate",
+            "training_started": False,
+            "rows_seen": admission.get("rows_seen", 0),
+            "eligible_rows": 0,
+            "metrics": None,
+            "candidates": [],
+            "reasons": admission["reasons"],
+            "training_gate": admission,
+            "training_gate_report": str(gate_report_path),
+        }
     else:
         panel = pd.read_parquet(panel_path)
         gate = preflight(set(panel.columns), len(panel), panel)
         if not gate["ready"]:
-            result = {"schema_version": 1, "status": "blocked_data_quality", "training_started": False, "rows_seen": int(len(panel)), "metrics": None, "candidates": [], **gate}
+            result = {
+                "schema_version": 1,
+                "status": "blocked_preflight",
+                "training_started": False,
+                "rows_seen": int(len(panel)),
+                "metrics": None,
+                "candidates": [],
+                **gate,
+                "training_gate": admission,
+                "training_gate_report": str(gate_report_path),
+            }
         else:
             eligible = validate_panel(panel)
             if eligible.empty:
-                result = {"schema_version": 1, "status": "blocked_no_eligible_rows", "training_started": False, "rows_seen": int(len(panel)), "eligible_rows": 0, "metrics": None, "candidates": [], "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."]}
+                result = {
+                    "schema_version": 1,
+                    "status": "blocked_no_eligible_rows",
+                    "training_started": False,
+                    "rows_seen": int(len(panel)),
+                    "eligible_rows": 0,
+                    "metrics": None,
+                    "candidates": [],
+                    "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."],
+                    "training_gate": admission,
+                    "training_gate_report": str(gate_report_path),
+                }
             else:
                 policy = ModelPolicy()
                 metrics = walk_forward_validate(eligible, policy)
@@ -106,27 +156,44 @@ def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
                 result = {
                     "schema_version": 1,
                     "status": "evaluated_not_promoted" if metrics.get("status") == "evaluated" else metrics.get("status"),
-                    "training_started": True, "rows_seen": int(len(panel)),
-                    "eligible_rows": int(len(eligible)), "walk_forward": metrics,
-                    "latest_fit": fit, "release_gate": release,
-                    "probabilities_allowed": False, "predicted_returns_allowed": False,
-                    "note": "A completed walk-forward run is research evidence only; locked holdout and execution-cost release gates remain mandatory.",
+                    "training_started": True,
+                    "rows_seen": int(len(panel)),
+                    "eligible_rows": int(len(eligible)),
+                    "walk_forward": metrics,
+                    "latest_fit": fit,
+                    "release_gate": release,
+                    "probabilities_allowed": False,
+                    "predicted_returns_allowed": False,
+                    "training_gate": admission,
+                    "training_gate_report": str(gate_report_path),
+                    "note": "A completed walk-forward run is research evidence only; locked holdout, probability calibration and execution-cost release gates remain mandatory.",
                 }
+
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\n", encoding="utf-8")
+    output_path.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\\n",
+        encoding="utf-8",
+    )
     print(json.dumps({
-        "status": result["status"], "training_started": result["training_started"],
-        "rows_seen": result.get("rows_seen", 0), "eligible_rows": result.get("eligible_rows", 0),
-        "reasons": result.get("reasons", []), "report": str(output_path),
+        "status": result["status"],
+        "training_started": result["training_started"],
+        "rows_seen": result.get("rows_seen", 0),
+        "eligible_rows": result.get("eligible_rows", 0),
+        "failed_training_gates": [gate["name"] for gate in admission["gates"] if not gate["passed"]],
+        "reasons": result.get("reasons", []),
+        "gate_report": str(gate_report_path),
+        "report": str(output_path),
     }, ensure_ascii=False, indent=2))
     return result
 
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--panel", type=Path, default=ROOT / "build" / "athena-audit" / "price_panel_audit.parquet")
+    parser.add_argument("--readiness", type=Path, default=ROOT / "build" / "athena-audit" / "training_readiness.json")
+    parser.add_argument("--gate-report", type=Path, default=ROOT / "build" / "athena-audit" / "training_gate_report.json")
     parser.add_argument("--output", type=Path, default=ROOT / "build" / "athena-audit" / "model_training_report.json")
     args = parser.parse_args()
-    run(args.panel, args.output)
+    run(args.panel, args.output, args.readiness, args.gate_report)
     return 0
 
 if __name__ == "__main__":
