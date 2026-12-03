@@ -75,8 +75,12 @@ function indiaDate(date) {
 
 function subtractMonths(dateText, months) {
   const [year, month, day] = dateText.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
+  const date = new Date(Date.UTC(year, month - 1, 1));
   date.setUTCMonth(date.getUTCMonth() - months);
+  const daysInTargetMonth = new Date(Date.UTC(
+    date.getUTCFullYear(), date.getUTCMonth() + 1, 0,
+  )).getUTCDate();
+  date.setUTCDate(Math.min(day, daysInTargetMonth));
   return date.toISOString().slice(0, 10);
 }
 
