@@ -16,6 +16,7 @@ on:
     paths:
       - "server/**"
       - "dashboard/live_platform.js"
+      - "dashboard/dashboard_app.js"
       - "package.json"
       - "README.md"
       - "docs/LIVE_INTRADAY_PLATFORM.md"
