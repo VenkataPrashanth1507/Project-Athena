@@ -17,7 +17,7 @@ const now = new Date("2026-12-04T06:00:00.000Z"); // 11:30 IST
 
 test("normalises Upstox V3 array candles and discards an incomplete last candle", () => {
   const rows = validRawCandles(25);
-  rows.push([sessionEpoch(27) / 1000, 102, 103, 101, 102.5, 3000]);
+  rows.push([sessionEpoch(27 * 5) / 1000, 102, 103, 101, 102.5, 3000]);
   const bars = normaliseUpstoxCandles({ status: "success", data: { candles: rows } }, { now });
   assert.equal(bars.length, 25);
   assert.equal(bars[0].intervalMinutes, 5);
