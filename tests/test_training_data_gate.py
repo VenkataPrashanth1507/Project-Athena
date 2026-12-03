@@ -62,6 +62,9 @@ class TrainingDataGateTests(unittest.TestCase):
                 "target_policy_verified": True,
                 "source_lineage_verified": True,
                 "eligible_universe_coverage_verified": True,
+                "source_usage_rights_verified": True,
+                "licence_reference": "TEST-FIXTURE-LICENCE",
+                "usage_scope": "synthetic test fixture only",
             },
             "model_training": {
                 "status": "ready_for_training",
@@ -108,6 +111,9 @@ class TrainingDataGateTests(unittest.TestCase):
                 "eligible_universe_coverage_verified",
             ):
                 readiness["dataset"][flag] = False
+            readiness["dataset"]["source_usage_rights_verified"] = False
+            readiness["dataset"]["licence_reference"] = None
+            readiness["dataset"]["usage_scope"] = None
             readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
             result = evaluate_training_admission(panel_path, readiness_path)
             self.assertFalse(result["admitted"])
@@ -130,6 +136,18 @@ class TrainingDataGateTests(unittest.TestCase):
             panel_path, readiness_path = self._write_inputs(Path(tmp), panel)
             result = evaluate_training_admission(panel_path, readiness_path)
             self.assertFalse(result["admitted"])
+
+    def test_missing_source_training_rights_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            panel_path, readiness_path = self._write_inputs(Path(tmp), make_panel())
+            readiness = json.loads(readiness_path.read_text(encoding="utf-8"))
+            readiness["dataset"]["source_usage_rights_verified"] = False
+            readiness["dataset"]["licence_reference"] = None
+            readiness["dataset"]["usage_scope"] = None
+            readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
+            result = evaluate_training_admission(panel_path, readiness_path)
+            self.assertFalse(result["admitted"])
+            self.assertIn("source_usage_rights", [item["name"] for item in result["gates"] if not item["passed"]])
 
     def test_insufficient_history_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
