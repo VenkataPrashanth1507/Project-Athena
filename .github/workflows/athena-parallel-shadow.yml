@@ -34,10 +34,13 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
           python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+          python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
       - name: Generate independent V2 and V3 shadow rankings
         run: python scripts/run_parallel_shadow.py
       - name: Build up to five corroborated EQ focus candidates
         run: python scripts/build_daily_focus_list.py
+      - name: Build separate equal-weight mean-rank consensus output
+        run: python scripts/build_consensus_rankings.py
       - name: Validate frozen daily focus-list output
         run: |
           python - <<'PY'
@@ -56,18 +59,36 @@ jobs:
           print(json.dumps({"asOf": current["asOf"], "candidateCount": len(current["candidates"]),
                             "status": current["status"]}, indent=2))
           PY
-      - name: Persist shadow rankings and immutable focus list
+      - name: Validate mean-rank consensus output
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
+          consensus = json.loads(Path("dashboard/consensus_rankings.json").read_text(encoding="utf-8"))
+          assert consensus["asOf"] == shadow["asOf"]
+          assert consensus["status"] in {"available", "no_qualifying_consensus_candidates"}
+          assert consensus["rankerCount"] == len(consensus["availableRankers"])
+          assert consensus["predictionStatus"]["predictedReturnsAvailable"] is False
+          assert consensus["predictionStatus"]["calibratedProbabilitiesAvailable"] is False
+          assert all(row["modelSupport"] >= 2 for row in consensus["candidates"])
+          assert all(row["meanRank"] > 0 for row in consensus["candidates"])
+          assert all(not row["rankAvailable"] for row in consensus["modelChallengers"])
+          assert [row["cumulativeRank"] for row in consensus["candidates"]] == list(range(1, len(consensus["candidates"]) + 1))
+          print(json.dumps({"asOf": consensus["asOf"], "rankers": [r["name"] for r in consensus["availableRankers"]], "candidates": len(consensus["candidates"]), "singleRankerOnly": consensus["singleRankerOnlyCount"]}, indent=2))
+          PY
+      - name: Persist shadow rankings, focus list and consensus view
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- data/shadow/ data/focus/)" ]; then
+          if [ -z "$(git status --porcelain -- data/shadow/ data/focus/ dashboard/consensus_rankings.json)" ]; then
             echo "No new trading-session shadow or focus-list output."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/shadow/ data/focus/
-          git commit -m "Record Athena shadow rankings and daily Top-5 focus list [skip ci]"
+          git add data/shadow/ data/focus/ dashboard/consensus_rankings.json
+          git commit -m "Record Athena shadow rankings, Top-5 focus list and mean-rank consensus [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
             if ! git rebase origin/main; then

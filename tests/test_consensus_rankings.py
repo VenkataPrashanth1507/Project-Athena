@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_consensus_rankings import build_consensus_rankings
+
+
+def shadow_fixture():
+    return {
+        "status": "shadow_rankings_only",
+        "asOf": "2026-12-03",
+        "createdAt": "2026-12-03T15:30:00+05:30",
+        "predictedReturns": False,
+        "probabilities": False,
+        "historicalValidation": "blocked",
+        "universe": {"rows": 2000},
+        "v2Top50": [
+            {"rank": 1, "symbol": "AAA", "series": "EQ", "isin": "INE000A01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Volume"],
+             "v2DiscoveryScore": 99.0},
+            {"rank": 4, "symbol": "BBB", "series": "EQ", "isin": "INE000B01011",
+             "marketCapClass": "Mid Cap", "evidenceFamilies": ["Price", "Structure"]},
+            {"rank": 3, "symbol": "SOLO", "series": "EQ", "isin": "INE000C01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price"]},
+            {"rank": 2, "symbol": "BZONLY", "series": "BZ", "isin": "INE000D01011",
+             "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Volume"]},
+        ],
+        "v3Top50": [
+            {"V3_RANK": 3, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "V3_SCORE": 90.0},
+            {"V3_RANK": 1, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "V3_SCORE": 95.0},
+            {"V3_RANK": 2, "SYMBOL": "CONFLICT", "SERIES": "EQ", "ISIN": "INE000E01011",
+             "MARKET_CAP_CLASS": "Small Cap"},
+        ],
+        "precisionFirstTop50": [
+            {"PRECISION_RANK": 2, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3,
+             "PRECISION_SCORE": 91.0, "RET1": 0.03},
+            {"PRECISION_RANK": 3, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2},
+            {"PRECISION_RANK": 1, "SYMBOL": "CONFLICT", "SERIES": "EQ", "ISIN": "INE999E01011",
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3},
+        ],
+    }
+
+
+class ConsensusRankingsTests(unittest.TestCase):
+    def test_averages_only_published_ranks_and_sorts_lowest_mean_first(self):
+        result = build_consensus_rankings(shadow_fixture())
+        self.assertEqual(result["status"], "available")
+        self.assertEqual([row["symbol"] for row in result["candidates"]], ["AAA", "BBB"])
+        aaa, bbb = result["candidates"]
+        self.assertEqual(aaa["meanRank"], 2.0)
+        self.assertEqual((aaa["v2Rank"], aaa["v3Rank"], aaa["precisionFirstRank"]), (1, 3, 2))
+        self.assertEqual(aaa["modelSupport"], 3)
+        self.assertEqual(aaa["modelCoveragePct"], 100.0)
+        self.assertEqual(aaa["cumulativeRank"], 1)
+        self.assertAlmostEqual(bbb["meanRank"], 8 / 3, places=3)
+        self.assertEqual(bbb["modelSupport"], 3)
+        self.assertEqual(bbb["cumulativeRank"], 2)
+
+    def test_single_ranker_bz_and_conflicted_identity_are_not_in_consensus(self):
+        result = build_consensus_rankings(shadow_fixture())
+        symbols = {row["symbol"] for row in result["candidates"]}
+        self.assertNotIn("SOLO", symbols)
+        self.assertNotIn("BZONLY", symbols)
+        self.assertNotIn("CONFLICT", symbols)
+        self.assertEqual(result["identityConflictsExcluded"], 1)
+        self.assertEqual(result["singleRankerOnlyCount"], 1)
+
+    def test_requires_existing_evidence_gate_and_reports_ml_models_unavailable(self):
+        data = shadow_fixture()
+        data["v2Top50"][0]["evidenceFamilies"] = ["Price"]
+        data["precisionFirstTop50"][0]["PRECISION_EVIDENCE_FAMILIES"] = 1
+        result = build_consensus_rankings(data)
+        self.assertNotIn("AAA", {row["symbol"] for row in result["candidates"]})
+        self.assertEqual(len(result["modelChallengers"]), 4)
+        self.assertTrue(all(not row["rankAvailable"] for row in result["modelChallengers"]))
+        self.assertFalse(result["predictionStatus"]["calibratedProbabilitiesAvailable"])
+
+    def test_rejects_unexpected_probability_bearing_shadow_payload(self):
+        data = shadow_fixture()
+        data["probabilities"] = True
+        with self.assertRaises(ValueError):
+            build_consensus_rankings(data)
+
+    def test_rejects_invalid_session_date(self):
+        data = shadow_fixture()
+        data["asOf"] = "not-a-date"
+        with self.assertRaises(ValueError):
+            build_consensus_rankings(data)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -70,6 +70,7 @@ class DashboardArtifactTests(unittest.TestCase):
             ("suggestions", "si-tab-suggestions"),
             ("analysis", "si-tab-analysis"),
             ("radar", "si-tab-radar"),
+            ("consensus", "si-tab-consensus"),
         ):
             self.assertRegex(self.html, rf'<section class="si-pane[^"]*" id="{pane}"')
             self.assertIn(f'data-si-tab="{pane}"', self.html)
@@ -98,6 +99,39 @@ class DashboardArtifactTests(unittest.TestCase):
         builder = (ROOT / "scripts" / "build_dashboard.py").read_text(encoding="utf-8")
         self.assertIn('id="stock-intelligence-tabs"', builder)
         self.assertIn('data-si-tab="radar"', builder)
+
+    def test_consensus_rankings_output_is_rank_only_and_corroborated(self):
+        path = DASHBOARD / "consensus_rankings.json"
+        self.assertTrue(path.exists(), "Consensus builder must publish dashboard/consensus_rankings.json")
+        consensus = json.loads(path.read_text(encoding="utf-8"))
+        # The EOD dashboard build can precede the separate shadow-ranking run.
+        # Older consensus is permitted only because the UI labels the shadow lag.
+        self.assertLessEqual(consensus["asOf"], self.payload["summary"]["latest"])
+        self.assertEqual(consensus["status"], "available")
+        self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first"])
+        self.assertEqual(consensus["rankerCount"], 3)
+        self.assertEqual(consensus["predictionStatus"]["predictedReturnsAvailable"], False)
+        self.assertEqual(consensus["predictionStatus"]["calibratedProbabilitiesAvailable"], False)
+        self.assertEqual(len(consensus["modelChallengers"]), 4)
+        self.assertTrue(all(not x["rankAvailable"] for x in consensus["modelChallengers"]))
+        rows = consensus["candidates"]
+        self.assertTrue(rows)
+        self.assertEqual([x["cumulativeRank"] for x in rows], list(range(1, len(rows) + 1)))
+        self.assertTrue(all(x["modelSupport"] >= 2 for x in rows))
+        self.assertTrue(all(x["series"] == "EQ" for x in rows))
+        self.assertTrue(all(x["marketCapClass"] in {"Small Cap", "Mid Cap"} for x in rows))
+        means = [x["meanRank"] for x in rows]
+        self.assertEqual(means, sorted(means))
+
+    def test_trade_filter_overflow_is_contained_by_its_panel(self):
+        self.assertIn(".shell{grid-template-columns:205px minmax(0,1fr)}", self.html)
+        self.assertIn("main{min-width:0;", self.html)
+        self.assertIn("#tf-table{display:block;width:100%;max-width:100%;min-width:0;overflow-x:auto", self.html)
+        self.assertIn("#tf-table th,#tf-table td{white-space:normal;overflow-wrap:anywhere", self.html)
+        self.assertIn('data-si-tab="consensus"', self.html)
+        self.assertIn('id="consensus-table"', self.html)
+        self.assertIn('src="consensus_rankings.js" defer', self.html)
+        self.assertIn("meanRank", (DASHBOARD / "consensus_rankings.js").read_text(encoding="utf-8"))
 
     def test_market_analysis_is_grounded_and_watchlists_follow_the_rules(self):
         analysis = self.payload["analysis"]
