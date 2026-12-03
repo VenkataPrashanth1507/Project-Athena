@@ -67,7 +67,7 @@ class AmfiHistoryNormalizationTests(unittest.TestCase):
             self.assertFalse(result["valid"])
             self.assertEqual(result["expected_snapshots"], 18)
             self.assertEqual(result["missing_snapshots"][0], "2017H2")
-            self.assertTrue(any("coverage incomplete" in error for error in result["errors"]))
+            self.assertTrue(any("required snapshot missing" in error for error in result["errors"]))
 
 
 if __name__ == '__main__':
