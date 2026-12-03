@@ -121,6 +121,17 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
+
+## Intraday 5-minute candle confirmation (Phase 1)
+
+- The intraday endpoint is separate from the delayed NSE CM Market quote snapshot and never converts quote snapshots into candles.
+- The optional Upstox V3 adapter fetches current-session 5-minute candles using the verified candidate ISIN. Configure ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN only as server-side environment variables.
+- The authenticated endpoint is GET /api/intraday/entry?symbol=HUBTOWN. The dashboard's Intraday Entry tab calls this endpoint for the top five verified Radar EQ names.
+- Candle validation rejects wrong-session, malformed, duplicate, misaligned or incomplete candles. Missing bars are not filled. Stale or sparse data blocks confirmation.
+- The initial long setup requires a two-close opening-range breakout, EMA9 above EMA20, close above the session VWAP proxy, latest-bar volume at least 1.30x the prior 20-bar median, and no more than 2.0% extension above the VWAP proxy.
+- The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
+- See docs/INTRADAY_ENTRY_CONFIRMATION.md for the contract and release gates. The 3-Dec manual positions are recorded in data/execution_cases/unscored/ and excluded from official forecast scoring, strategy backtests and model training.
+
 ## Athena 3.0 — prediction-first research and daily focus list
 
 Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. Fitted ML forecasts and calibrated probabilities remain suspended until the release gate passes. The separately scheduled Daily Equity Setups assistant workflow is a research process; its qualitative shortlist is not a validated ML forecast or an order instruction.
