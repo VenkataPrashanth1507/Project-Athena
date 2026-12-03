@@ -103,7 +103,7 @@ export async function fetchUpstoxWatchlistQuotes(candidates, {
     return unavailable("Upstox quote response did not contain a keyed data object.", { providerStatus: "invalid_schema" });
   }
 
-  const responseTimestamp = isoTimestamp(payload.timestamp || payload.data?.timestamp) || now.toISOString();
+  const responseTimestamp = isoTimestamp(payload.timestamp || payload.data?.timestamp);
   const stocks = [];
   const missingSymbols = [];
   for (const candidate of eligible) {
@@ -145,7 +145,7 @@ export async function fetchUpstoxWatchlistQuotes(candidates, {
       change,
       changePct,
       volume: numberOrNull(quote.volume ?? ohlc.volume),
-      sourceTimestamp: isoTimestamp(quote.timestamp || quote.last_trade_time) || responseTimestamp,
+      sourceTimestamp: isoTimestamp(quote.timestamp || quote.last_trade_time) || responseTimestamp || null,
       receivedAt: now.toISOString(),
       providerInstrumentKey: instrumentKey,
     });
