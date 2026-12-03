@@ -136,10 +136,10 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 ### Daily candlesticks — NSE Bhavcopy MCP
 
 - The authenticated `GET /api/nse/daily-history?symbol=SYMBOL` endpoint uses NSE's public Bhavcopy MCP server at `https://mcp.nseindia.in/bhavcopy/cm/mcp`.
-- It calls NSE's `get_stock_history` tool for a verified Radar symbol and validates date, OHLCV fields, positive prices, non-negative volume and OHLC consistency.
-- NSE documents daily end-of-day OHLCV history for the latest five years, with up to three months returned per call. The current dashboard requests one history window per symbol.
+- It calls NSE's `get_corporate_actions` first, then `get_stock_history` with the schema-required `symbol`, `months=3` and `endDate=today` parameters. Each request is limited to three months; NSE supplies a pagination date for older chunks.
+- The server validates date and OHLCV fields, positive prices, non-negative volume and OHLC consistency. It also checks returned corporate-action ex-dates against single-session price moves over 20%.
 - The dashboard draws an Athena-native daily (1D) candlestick and volume chart. This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data.
-- Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Check corporate actions before long-window return comparisons.
+- Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
 
 ### What about five-minute candles?
 
