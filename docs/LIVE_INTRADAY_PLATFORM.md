@@ -46,7 +46,11 @@ The authenticated endpoint is:
 
 `GET /api/nse/daily-history?symbol=SYMBOL`
 
-The server accepts only a currently verified Radar candidate, calls NSE's `get_stock_history` tool, validates the daily date and OHLCV fields, sorts the rows and removes duplicate dates. The browser draws those returned rows directly.
+The server accepts only a currently verified Radar candidate. It first calls NSE's `get_corporate_actions` tool for the latest three-month window, then calls `get_stock_history` with the required `symbol`, `months=3`, and `endDate=today` arguments. It validates the daily date and OHLCV fields, sorts the rows and removes duplicate dates. The browser draws those returned rows directly.
+
+NSE also returns the next pagination date for older history chunks. The current dashboard requests the latest three-month chunk only; longer history can be added with sequential, schema-verified requests.
+
+The dashboard cross-checks corporate-action ex-dates against single-session price moves exceeding 20%. Matching events (for example splits or bonus issues) are called out in the chart note with NSE's adjustment factor. Unmatched large moves are flagged for review. If the corporate-action lookup fails or is incomplete, the chart remains visible but displays a warning; Athena does not silently treat a failed lookup as an empty event list. Raw prices are not automatically adjusted.
 
 NSE documents the Bhavcopy service as:
 
