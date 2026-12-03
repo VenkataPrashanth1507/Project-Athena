@@ -45,7 +45,7 @@ test("rejects malformed and invalid OHLCV rows without inventing values", () => 
         ],
       }),
     }],
-  }, { symbol: "ABC" }), /No valid daily OHLCV/);
+  }, { symbol: "ABC" }), /no valid daily OHLCV/i);
 });
 
 test("deduplicates repeated session dates", () => {
