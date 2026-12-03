@@ -122,50 +122,45 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
 
-## Intraday 5-minute candle confirmation (Phase 1)
+## NSE-only live market monitor
 
-- The intraday endpoint is separate from the delayed NSE CM Market quote snapshot and never converts quote snapshots into candles.
-- The optional Upstox V3 adapter fetches current-session 5-minute candles using the verified candidate ISIN. Configure ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN only as server-side environment variables.
-- The optional authenticated endpoint is `GET /api/intraday/entry?symbol=HUBTOWN`. It is a provider-backed future path only; the paid-provider browser panel is not loaded in zero-budget mode.
-- Candle validation rejects wrong-session, malformed, duplicate, misaligned or incomplete candles. Missing bars are not filled. Stale or sparse data blocks confirmation.
-- The initial long setup requires a two-close opening-range breakout, EMA9 above EMA20, close above the session VWAP proxy, latest-bar volume at least 1.30x the prior 20-bar median, and no more than 2.0% extension above the VWAP proxy.
-- The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
-- See docs/INTRADAY_ENTRY_CONFIRMATION.md for the contract and release gates. The 3-Dec manual positions are recorded in data/execution_cases/unscored/ and excluded from official forecast scoring, strategy backtests and model training.
+Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP data services. No broker account, broker API key, TradingView embed or third-party market-data provider is required.
 
-## Live market monitor and provider configuration
+### Live quotes — NSE CM Market MCP
 
-Athena's **02 – NSE Market Monitor** uses one quote endpoint and one native candle renderer. It does not embed TradingView.
+- The authenticated `GET /api/live/free-research?limit=10` endpoint joins EOD Radar candidates to per-symbol NSE CM Market quotes for verified main-board EQ Small-/Mid-cap instruments.
+- NSE describes this quote feed as approximately 1–3 minutes delayed and informational/educational only.
+- The quote service depends on NSE's upstream all-stocks cache. When `cm_get_allstocks_status` returns `available:false` or `lastCrawled:"never"`, Athena fails fast and reports the exact cache status. It does not issue repeated calls against an empty cache or reuse an old price as fresh.
+- The browser polls every 60 seconds while the monitor is selected and the tab is visible. A successful refresh timestamp means the endpoint was polled; it does not prove the upstream cache supplied new prices.
 
-### No-token NSE CM Market MCP quote mode
+### Daily candlesticks — NSE Bhavcopy MCP
 
-- The default authenticated endpoint `GET /api/live/free-research?limit=10` joins EOD Radar candidates to per-symbol NSE CM Market quotes for verified main-board EQ Small-/Mid-cap instruments.
-- NSE describes this MCP source as approximately 1–3 minutes delayed and informational/educational only. It does not provide five-minute OHLCV candles, tick-by-tick streaming or permission to train AI models.
-- The MCP quote path requires its upstream all-stocks cache. If that cache reports `available:false` or `lastCrawled:"never"`, Athena stops the quote requests and displays the explicit provider failure. It does not forward-fill, invent or display stale prices as fresh.
-- The server caches a valid shortlist snapshot for 45 seconds; the browser requests a new snapshot every 60 seconds while the monitor is selected and visible.
+- The authenticated `GET /api/nse/daily-history?symbol=SYMBOL` endpoint uses NSE's public Bhavcopy MCP server at `https://mcp.nseindia.in/bhavcopy/cm/mcp`.
+- It calls NSE's `get_stock_history` tool for a verified Radar symbol and validates date, OHLCV fields, positive prices, non-negative volume and OHLC consistency.
+- NSE documents daily end-of-day OHLCV history for the latest five years, with up to three months returned per call. The current dashboard requests one history window per symbol.
+- The dashboard draws an Athena-native daily (1D) candlestick and volume chart. This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data.
+- Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Check corporate actions before long-window return comparisons.
 
-### Optional Upstox V3 read-only market data (₹0 API subscription)
+### What about five-minute candles?
 
-Upstox documents its APIs as free. Its Analytics Token is a free, read-only token with one-year validity, and its market-data APIs do not require a static IP. An Upstox account is required to generate the token.
+NSE's public CM Market MCP returns quote snapshots, not OHLCV candles. NSE Bhavcopy MCP returns daily OHLCV. NSE separately lists official 1-minute and 5-minute Snapshot Data as a paid product delivered in binary files over SFTP. Athena does not subscribe to that feed, so the no-cost version does not claim five-minute candles.
 
-Add these values to Render → Environment; do not commit them or place the token in browser code:
+We will not fabricate OHLCV from occasional quote samples, use an unrelated chart provider or silently fall back to a broker account.
 
-- `ATHENA_QUOTE_PROVIDER=upstox_v3`
-- `ATHENA_INTRADAY_PROVIDER=upstox_v3`
-- `UPSTOX_ACCESS_TOKEN=<Analytics Token>`
+### Data-use restrictions
 
-With those settings, Athena requests Upstox Full Market Quotes V3 for the verified ISIN keys and fetches five-minute intraday OHLCV candles through the existing V3 candle endpoint. The native chart draws only the validated completed candles returned by the server. The same token is used for quote and candle retrieval. The token is read-only and cannot place orders.
+NSE states that MCP data is for informational/educational purposes. Its MCP disclaimer does not grant permission to commercially exploit the data or train/fine-tune AI models, algorithms or third-party applications using it. Athena therefore keeps MCP data in the dashboard display path only; it is not used as a model-training dataset or redistributed as a data product.
 
-### Candle data integrity
+The monitor remains a research display, not a trading or execution system. NSE quote snapshots and daily candles do not independently approve a trade.
 
-- The instrument key is derived from the verified Radar ISIN: `NSE_EQ|{ISIN}`.
-- Only current-session 5-minute candles aligned to the NSE cash session are accepted.
-- OHLCV integrity, duplicate timestamps, incomplete bars, missing bars and session alignment remain guarded.
-- Missing candles are never filled; quote snapshots are never converted into candles.
-- If the provider or token is not configured, the dashboard displays the exact configuration requirement instead of an external symbol search or substitute chart.
+### Hosting and refresh
 
-The monitor refreshes every 60 seconds while open. The free Render service may sleep after 15 minutes without inbound traffic and its filesystem is ephemeral. The dashboard remains a research display, not a trading or execution system. No live prediction is generated from NSE MCP quotes, no Upstox orders are placed, and all entry-confirmation outputs retain `paperTradeApproval=false`.
+- Live quote requests: every 60 seconds while the monitor is active and visible.
+- Daily history: loaded on symbol selection and manual **Refresh history**; cached in server memory for six hours.
+- Render Free service: may sleep after 15 minutes without inbound activity and may take time to wake.
+- Render filesystem: ephemeral. Market data caches are transient only.
 
-See `docs/LIVE_INTRADAY_PLATFORM.md` and `docs/INTRADAY_ENTRY_CONFIRMATION.md` for provider restrictions, candle gates and validation boundaries.
+See `docs/LIVE_INTRADAY_PLATFORM.md` and `docs/INTRADAY_ENTRY_CONFIRMATION.md` for provider boundaries, failure handling and the future release gate for official NSE five-minute data.
 
 
 ## Athena 3.0 — prediction-first research and daily focus list
