@@ -1,0 +1,53 @@
+name: Athena TDG 1.0 Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/training_data_gate.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/collect_amfi_history.py"
+      - "tests/test_training_*.py"
+      - "tests/test_amfi_history_catalog.py"
+      - ".github/workflows/tdg-tests.yml"
+  push:
+    branches:
+      - "feature/tdg-1.0-admission-controller"
+    paths:
+      - "scripts/training_data_gate.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/collect_amfi_history.py"
+      - "tests/test_training_*.py"
+      - "tests/test_amfi_history_catalog.py"
+      - ".github/workflows/tdg-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-tdg-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  training-data-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install research dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python source and tests
+        run: python -m compileall -q scripts tests
+      - name: Test AMFI historical snapshot catalog
+        run: python -m unittest discover -s tests -p "test_amfi_history_catalog.py" -v
+      - name: Test fail-closed TDG admission controller
+        run: python -m unittest discover -s tests -p "test_training_data_gate.py" -v
+      - name: Test existing model preflight contract
+        run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
+      - name: Test historical AMFI dashboard integrity
+        run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
