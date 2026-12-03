@@ -65,6 +65,36 @@ test("Upstox V3 quote source requests the verified ISIN key and normalises a ret
   assert.equal(result.stocks[0].sourceTimestamp, "2026-12-04T04:00:59.000Z");
 });
 
+test("Upstox quote source does not label request receipt time as an exchange source timestamp", async () => {
+  const result = await fetchUpstoxWatchlistQuotes([candidate], {
+    env: { UPSTOX_ACCESS_TOKEN: "test-only-token" },
+    now: new Date("2026-12-04T04:01:00.000Z"),
+    fetchImpl: async () => ({
+      ok: true,
+      async json() {
+        return {
+          status: "success",
+          data: {
+            "NSE_EQ:HUBTOWN": {
+              instrument_token: "NSE_EQ|INE703H01016",
+              symbol: "HUBTOWN",
+              last_price: 246.5,
+              prev_close_price: 244.0,
+              net_change: 2.5,
+              volume: 125000,
+              ohlc: { open: 245.0, high: 247.2, low: 244.5, close: 244.0, volume: 125000 },
+            },
+          },
+        };
+      },
+    }),
+  });
+  assert.equal(result.status, "connected");
+  assert.equal(result.stocks[0].sourceTimestamp, null);
+  assert.equal(result.stocks[0].receivedAt, "2026-12-04T04:01:00.000Z");
+  assert.equal(result.feedFreshness.quoteSourceTimestampCount, 0);
+});
+
 test("Upstox quote source rejects an instrument-key mismatch", async () => {
   const result = await fetchUpstoxWatchlistQuotes([candidate], {
     env: { UPSTOX_ACCESS_TOKEN: "test-only-token" },
