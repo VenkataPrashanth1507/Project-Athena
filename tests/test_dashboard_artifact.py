@@ -75,6 +75,8 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertIn(f'data-si-tab="{pane}"', self.html)
             self.assertIn(f'id="{tab}"', self.html)
         self.assertIn('data-tab="stock-intelligence"', self.html)
+        self.assertIn('data-si-tab="trade-filter"', self.html)
+        self.assertIn('id="si-tab-trade-filter"', self.html)
 
         nav = self.html[self.html.index('<nav class="nav">'):self.html.index("</nav>", self.html.index('<nav class="nav">'))]
         for old_tab in ("suggestions", "analysis", "radar"):
@@ -83,8 +85,10 @@ class DashboardArtifactTests(unittest.TestCase):
 
         trade_filter_js = (DASHBOARD / "trade_filter.js").read_text(encoding="utf-8")
         self.assertIn('getElementById("stock-intelligence-panes")', trade_filter_js)
+        self.assertIn('getElementById("si-tab-trade-filter")', trade_filter_js)
         self.assertIn('section.className = "si-pane"', trade_filter_js)
         self.assertIn("panes.appendChild(section)", trade_filter_js)
+        self.assertNotIn('createElement("button")', trade_filter_js)
         self.assertNotIn("nav.appendChild", trade_filter_js)
         self.assertNotIn('data-tab", "trade-filter"', trade_filter_js)
 
