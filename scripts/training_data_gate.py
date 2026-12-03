@@ -198,6 +198,23 @@ def evaluate_training_admission(
         dataset_flags,
         "One or more mandatory dataset identity, point-in-time, adjustment or lineage attestations are not verified.",
     ))
+    source_rights_ok = (
+        dataset.get("source_usage_rights_verified") is True
+        and isinstance(dataset.get("licence_reference"), str)
+        and bool(dataset.get("licence_reference").strip())
+        and isinstance(dataset.get("usage_scope"), str)
+        and bool(dataset.get("usage_scope").strip())
+    )
+    checks.append(_check(
+        "source_usage_rights",
+        source_rights_ok,
+        {
+            "source_usage_rights_verified": dataset.get("source_usage_rights_verified"),
+            "licence_reference_present": bool(str(dataset.get("licence_reference") or "").strip()),
+            "usage_scope_present": bool(str(dataset.get("usage_scope") or "").strip()),
+        },
+        "Training-use rights have not been explicitly verified and documented for the source data.",
+    ))
 
     model_status = readiness.get("model_training", {})
     if not isinstance(model_status, dict):
