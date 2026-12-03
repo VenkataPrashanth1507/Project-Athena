@@ -53,7 +53,7 @@
     '<div class="notice" id="lp-notice">Free research mode. NSE MCP quotes are delayed and intended for informational/educational use. No live prediction, AI training or trading signal is generated from this feed.</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Radar candidates · observed NSE quotes</h3><div class="desc">EOD research rank is shown separately from the current delayed quote.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
-        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="6" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
+        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
       '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a candidate to open its chart.</div></div><span class="lp-badge">TradingView · 5m</span></div>' +
@@ -128,12 +128,12 @@
           (row.changePct > 0 ? "+" : "") + number(row.changePct, 2) + "%";
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
           '<td><strong>' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + '</span></td>' +
-          '<td>' + esc(price(row.ltp)) + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No quote</span>') + '</td>' +
+          '<td>' + esc(row.quoteAvailable ? price(row.ltp) : "—") + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No verified quote</span>') + '</td>' +
           '<td class="' + changeClass + '">' + esc(change) + '</td>' +
-          '<td>' + esc(price(row.high)) + ' / ' + esc(price(row.low)) + '</td>' +
+          '<td>' + esc(row.quoteAvailable ? price(row.high) + ' / ' + price(row.low) : "—") + '</td>' +
           '<td>' + esc(row.quoteAvailable ? number(row.volume, 0) : "—") + '</td>' +
           '<td>' + esc(formatSourceTime(row.sourceTimestamp)) + '</td>' +
-          '<td><span class="lp-badge"> + esc(number(row.radarScore, 1)) + '</span></td></tr>';
+          '<td><span class="lp-badge">' + esc(number(row.radarScore, 1)) + '</span></td></tr>';
       }).join("");
     }
     var select = document.getElementById("lp-symbol-select");
