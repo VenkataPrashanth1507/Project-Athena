@@ -37,6 +37,70 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     .slice(0, max);
 }
 
+export function buildFreeResearchSnapshot({
+  candidates, stocks, radarSessionDate = null, radarBuiltAt = null,
+  receivedAt = new Date().toISOString(), feedFreshness = null,
+}) {
+  if (!Array.isArray(candidates) || !Array.isArray(stocks)) {
+    throw new TypeError("Candidate and NSE quote arrays are required");
+  }
+  const quoteBySymbol = new Map();
+  for (const quote of stocks) {
+    const symbol = String(quote?.symbol || "").trim().toUpperCase();
+    const series = String(quote?.series || "").trim().toUpperCase();
+    if (!symbol || series !== "EQ") continue;
+    quoteBySymbol.set(symbol, quote);
+  }
+
+  const rows = candidates.map((candidate, index) => {
+    const quote = quoteBySymbol.get(candidate.symbol) || null;
+    return {
+      rank: index + 1,
+      symbol: candidate.symbol,
+      isin: candidate.isin,
+      marketCapClass: candidate.marketCapClass,
+      radarScore: candidate.radarScore,
+      liquidity: candidate.liquidity,
+      quoteAvailable: Boolean(quote),
+      ltp: quote ? optionalNumber(quote.ltp) : null,
+      open: quote ? optionalNumber(quote.open) : null,
+      high: quote ? optionalNumber(quote.high) : null,
+      low: quote ? optionalNumber(quote.low) : null,
+      previousClose: quote ? optionalNumber(quote.previousClose) : null,
+      changePct: quote ? optionalNumber(quote.changePct) : null,
+      volume: quote ? optionalNumber(quote.volume) : null,
+      sourceTimestamp: quote?.sourceTimestamp || null,
+      receivedAt: quote?.receivedAt || receivedAt,
+      displayOnly: true,
+    };
+  });
+
+  const quoted = rows.filter((row) => row.quoteAvailable).length;
+  return {
+    engine: "athena_zero_budget_market_monitor_v1",
+    status: quoted > 0 ? "connected" : "data_unavailable",
+    source: "NSE CM Market MCP",
+    dataMode: "delayed_informational_snapshot",
+    expectedDelay: "Approximately 1–3 minutes; upstream cache freshness can vary.",
+    capturedAt: receivedAt,
+    radarSessionDate,
+    radarBuiltAt,
+    candidateCount: candidates.length,
+    quotesReceived: quoted,
+    rows,
+    feedFreshness,
+    signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
+    limitations: [
+      "NSE describes MCP data as informational and educational, not for real-time trading or commercial products.",
+      "NSE MCP terms do not grant permission to train or fine-tune AI systems, models or algorithms on this data; this endpoint is display-only.",
+      "This snapshot contains quotes, not a verified five-minute OHLCV history or order-book feed.",
+      "The embedded TradingView NSE chart is a separate visual source and is delayed; it is not consumed by Athena's research or signal engine.",
+      "The Radar score is an independently generated historical EOD discovery heuristic, not a calibrated probability.",
+      "A quote can be missing or have no source timestamp. Missing values remain null and are not inferred.",
+    ],
+  };
+}
+
 async function mapWithConcurrency(items, concurrency, mapper) {
   const results = new Array(items.length);
   let next = 0;
