@@ -11,6 +11,7 @@ import argparse
 import hashlib
 import json
 import math
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -19,8 +20,8 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys_path = str(ROOT / "scripts")
-if sys_path not in __import__("sys").path:
-    __import__("sys").path.insert(0, sys_path)
+if sys_path not in sys.path:
+    sys.path.insert(0, sys_path)
 
 from indian_prediction_model import FEATURES, TARGET  # noqa: E402
 
@@ -61,6 +62,13 @@ def strict_bool(value: Any) -> bool:
     if isinstance(value, (int, float)):
         return value == 1
     return str(value).strip().lower() in TRUE_VALUES
+
+
+def _safe_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
 
 
 def _check(name: str, passed: bool, detail: Any, reason: str) -> dict[str, Any]:
@@ -130,8 +138,8 @@ def evaluate_training_admission(
     nse_ok = (
         isinstance(nse, dict)
         and nse.get("all_verified") is True
-        and int(nse.get("checked", 0) or 0) > 0
-        and int(nse.get("checked", 0) or 0) == int(nse.get("expected", -1) or -1)
+        and _safe_int(nse.get("checked"), 0) > 0
+        and _safe_int(nse.get("checked"), 0) == _safe_int(nse.get("expected"), -1)
         and not nse.get("missing")
         and not nse.get("mismatched")
     )
@@ -151,8 +159,8 @@ def evaluate_training_admission(
     amfi_ok = (
         isinstance(amfi, dict)
         and amfi.get("valid") is True
-        and int(amfi.get("snapshots", 0) or 0) > 0
-        and int(amfi.get("valid_snapshots", -1) or -1) == int(amfi.get("snapshots", 0) or 0)
+        and _safe_int(amfi.get("snapshots"), 0) > 0
+        and _safe_int(amfi.get("valid_snapshots"), -1) == _safe_int(amfi.get("snapshots"), 0)
         and not amfi.get("errors")
     )
     checks.append(_check(
@@ -167,6 +175,8 @@ def evaluate_training_admission(
     ))
 
     dataset = readiness.get("dataset", {})
+    if not isinstance(dataset, dict):
+        dataset = {}
     required_dataset_flags = (
         "forward_labels_are_corporate_action_adjusted",
         "historical_isin_mapping_verified",
@@ -174,6 +184,7 @@ def evaluate_training_admission(
         "point_in_time_feature_policy_verified",
         "target_policy_verified",
         "source_lineage_verified",
+        "eligible_universe_coverage_verified",
     )
     dataset_flags = {key: dataset.get(key) is True for key in required_dataset_flags}
     dataset_flags_ok = all(dataset_flags.values())
@@ -185,6 +196,8 @@ def evaluate_training_admission(
     ))
 
     model_status = readiness.get("model_training", {})
+    if not isinstance(model_status, dict):
+        model_status = {}
     producer_ready = (
         isinstance(model_status, dict)
         and model_status.get("status") == "ready_for_training"
