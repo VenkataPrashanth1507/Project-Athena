@@ -72,6 +72,26 @@ It records the user screenshot at 14:42 IST with Hubtown (10 shares, ₹246.00 a
 
 This was not an Athena-approved trade. The frozen forecast batch ATHENA-20261203-080001 recorded zero qualifying executable paper candidates; these names were research-focus only. The case is explicitly excluded from official forecast precision/recall, strategy backtests and model training. Realised P&L is unknown because broker fills, exits and costs were not supplied.
 
+## Recommendation confidence and release gates
+
+Athena must not equate a high Radar score, engine consensus, or an intraday setup with high confidence. Any future actionable recommendation must pass all of these independent gates:
+
+1. **Data integrity:** current point-in-time AMFI Small/Mid-cap EQ identity; authorised, fresh and complete candle data; no synthetic or forward-filled bars.
+2. **Predictive evidence:** a fitted model trained only on permitted data, with at least 60 chronological out-of-sample sessions after warm-up, purging and embargo; comparison against the strongest simple baseline and a locked holdout.
+3. **Calibration:** no displayed Top-10 / Top-20 or return probability until a separate calibration and drift review passes. Confidence labels must come from observed out-of-sample frequencies, not arbitrary score thresholds.
+4. **Entry quality:** the five-part intraday price-action confirmation plus a separately validated threshold set; no chase entries beyond tested extension limits.
+5. **Economic viability:** expected return remains positive after brokerage, statutory charges, spread, slippage, market impact and gap assumptions; the strategy's risk and drawdown profile is reported.
+6. **Execution and risk:** the existing independent Trade Filter passes all fresh licensed spread/depth, order-size impact, price-band, circuit/surveillance, corporate-action and stop-feasibility controls. Position size must be derived from a defined risk budget.
+7. **Monitoring:** every forecast is frozen before the outcome; all discoveries, rejections, missed winners, fills, costs and exits are retained for unbiased evaluation.
+
+If any gate is unavailable, status is research-only / no trade. Athena will not promise 100% accuracy or guarantee profits. The objective is measurable improvement in out-of-sample precision, net expectancy and capture of the target gainer cohort.
+
+## Provider references
+
+- [Upstox V3 Intraday Candle Data](https://upstox.com/developer/api-documentation/v3/get-intra-day-candle-data/) — endpoint, interval and response schema.
+- [Upstox API Usage Policy](https://upstox.com/developer/api-documentation/api-usage-policy/) — private-use and market-data handling conditions.
+- [NSE MCP](https://www.nseindia.com/nse-mcp) — existing quote snapshot access is not treated as a licensed candle feed or ML dataset.
+
 ## Validation
 
 Run npm test to validate the provider response parser, OHLCV integrity, timestamp/session gates, completed-bar filtering, missing-candle handling, five-part confirmation rules, no-provider behaviour and server-side credential handling.
