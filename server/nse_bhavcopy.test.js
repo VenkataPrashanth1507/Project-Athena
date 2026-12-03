@@ -35,7 +35,7 @@ test("normalises NSE Bhavcopy daily OHLCV rows and sorts by date", () => {
 });
 
 test("rejects malformed and invalid OHLCV rows without inventing values", () => {
-  const result = normaliseNseDailyHistory({
+  assert.throws(() => normaliseNseDailyHistory({
     content: [{
       type: "text",
       text: JSON.stringify({
@@ -45,8 +45,7 @@ test("rejects malformed and invalid OHLCV rows without inventing values", () => 
         ],
       }),
     }],
-  }, { symbol: "ABC" });
-  assert.deepEqual(result, []);
+  }, { symbol: "ABC" }), /No valid daily OHLCV/);
 });
 
 test("deduplicates repeated session dates", () => {
