@@ -320,10 +320,10 @@ async function findVerifiedRadarCandidate(symbol) {
   return matches[0];
 }
 
-async function getNseDailyHistory(symbol) {
+async function getNseDailyHistory(symbol, { forceRefresh = false } = {}) {
   const now = Date.now();
   const cached = nseDailyHistoryCache.get(symbol);
-  if (cached && now - cached.at < NSE_DAILY_HISTORY_CACHE_TTL_MS) {
+  if (!forceRefresh && cached && now - cached.at < NSE_DAILY_HISTORY_CACHE_TTL_MS) {
     return { ...cached.value, cached: true };
   }
   const pending = nseDailyHistoryInFlight.get(symbol);
@@ -449,7 +449,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     try {
-      json(res, 200, await getNseDailyHistory(symbol));
+      const forceRefresh = url.searchParams.get("refresh") === "1";
+      json(res, 200, await getNseDailyHistory(symbol, { forceRefresh }));
     } catch (error) {
       json(res, 503, {
         status: "history_unavailable",
