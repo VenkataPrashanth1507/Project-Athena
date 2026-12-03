@@ -94,7 +94,7 @@ export function buildFreeResearchSnapshot({
       "NSE describes MCP data as informational and educational, not for real-time trading or commercial products.",
       "NSE MCP terms do not grant permission to train or fine-tune AI systems, models or algorithms on this data; this endpoint is display-only.",
       "This snapshot contains quotes, not a verified five-minute OHLCV history or order-book feed.",
-      "The embedded TradingView NSE chart is a separate visual source and is delayed; it is not consumed by Athena's research or signal engine.",
+      "The native candlestick chart uses the separately configured authorised OHLCV provider; NSE quote snapshots are never converted into candles.",
       "The Radar score is an independently generated historical EOD discovery heuristic, not a calibrated probability.",
       "A quote can be missing or have no source timestamp. Missing values remain null and are not inferred.",
     ],

@@ -1,4 +1,4 @@
-/* Zero-budget Athena monitor: NSE MCP quotes plus separate delayed TradingView chart. */
+/* Athena NSE monitor: validated watchlist quotes plus native server-fed OHLCV candles. */
 (function () {
   if (document.getElementById("live-platform")) return;
   var nav = document.querySelector(".nav");
@@ -21,7 +21,8 @@
     .lp-badge{display:inline-block;padding:4px 7px;border-radius:6px;border:1px solid #365063;color:#b8cbd5;font-size:9px}
     .lp-chart-wrap{height:430px;width:100%;position:relative;overflow:hidden}
     .lp-chart-widget{height:100%;width:100%}
-    .lp-chart-widget iframe{width:100%!important;height:100%!important}
+    .lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;border-radius:8px}
+    .lp-chart-empty{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
     .lp-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:18px;padding:6px 9px;color:var(--m);font-size:10px}
     .lp-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72}
     .lp-status.ok .lp-dot{background:#61c99d;box-shadow:0 0 8px #61c99d88}
@@ -49,11 +50,11 @@
   section.className = "section";
   section.id = "live-platform";
   section.innerHTML =
-    '<div class="head"><div><div class="eyebrow">11 / ZERO-BUDGET MARKET DATA</div><h2>NSE research monitor</h2><p>Delayed NSE quote snapshots + a separate TradingView candlestick display.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
+    '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>Verified NSE-equity quote snapshots + a native five-minute OHLCV chart when an authorised candle feed is configured.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
-      '<div class="card"><div class="label">Quote delay</div><div class="value" style="font-size:15px">1–3 min approx.</div><div class="hint">NSE MCP published delay</div></div>' +
+      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">Awaiting provider</div><div class="hint">NSE / authorised API</div></div>' +
       '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
@@ -63,20 +64,20 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
-      '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a candidate to open its chart.</div></div><span class="lp-badge">TradingView · 5m</span></div>' +
+      '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request NSE five-minute OHLCV bars.</div></div><span class="lp-badge">NSE · 5m OHLCV</span></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">TradingView NSE widget data is delayed by approximately 15 minutes. The chart is a separate display source and is not consumed by Athena.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Candles are requested from the server-side authorised NSE-equity provider. NSE CM MCP quote snapshots are not converted into candles. Missing provider data is shown as unavailable.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
-      '<div class="lp-panel"><h3>What this free mode does not provide</h3><div class="lp-muted">No tick-by-tick stream, no verified 5-minute OHLCV API, no order-book depth, no market-impact estimate, and no calibrated live predictions. NSE MCP terms restrict this data to informational/educational use and do not grant permission to train AI models or algorithms with it.</div></div>' +
+      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM MCP supplies delayed informational quote snapshots only; it does not supply five-minute candles. The optional Upstox V3 provider supplies request-time market quotes and current-session OHLCV candles when configured with a read-only token. No WebSocket tick stream, execution-grade market depth, market-impact estimate or calibrated live prediction is claimed. NSE MCP data is not used for AI/model training.</div></div>' +
     '</div>' +
-    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. NSE quote snapshots are delayed/cached; this is not a tick-by-tick real-time feed. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
+    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. Quote freshness depends on the selected provider. Five-minute bars are fetched from the authorised server-side candle provider; if it is not configured or returns no validated bars, the chart remains unavailable instead of substituting an external widget. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
-  var state = { selected: "", refreshing: false, chartSymbol: "" };
+  var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
   function esc(value) {
     return String(value === null || value === undefined ? "—" : value)
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
@@ -108,18 +109,18 @@
     var rows = [
       ["Research candidates", String(data.candidateCount || 0), "Verified EOD Radar list"],
       ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "NSE quote matches"],
-      ["Quote delay", "1–3 min approx.", "NSE published MCP delay"],
+      ["Quote source", data.source || "NSE CM Market MCP", data.dataMode === "request_time_exchange_snapshot" ? "Request-time exchange snapshot" : "Delayed informational snapshot"],
       ["Radar EOD session", data.radarSessionDate || "—", "Candidate ranking date"],
       ["Last refresh", data.capturedAt ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "—", "Browser request time"]
     ];
     document.getElementById("lp-kpis").innerHTML = rows.map(function (r) {
-      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote delay" || r[0] === "Radar EOD session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
+      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Radar EOD session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
     }).join("");
     var status = document.getElementById("lp-status");
     var connected = data.status === "connected";
     status.classList.toggle("ok", connected);
     status.classList.toggle("down", !connected);
-    document.getElementById("lp-status-text").textContent = connected ? "NSE DATA AVAILABLE" : "NSE DATA UNAVAILABLE";
+    document.getElementById("lp-status-text").textContent = connected ? "MARKET DATA AVAILABLE" : "MARKET DATA UNAVAILABLE";
   }
 
   function renderRows(data) {
@@ -150,18 +151,20 @@
     if (rows.some(function (row) { return row.symbol === previous; })) select.value = previous;
     else if (rows.length) select.value = rows[0].symbol;
     state.selected = select.value;
-    if (state.selected) loadChart(state.selected);
+    if (state.selected) loadChart(state.selected, true);
   }
 
   function renderFreshness(data) {
     var freshness = data.feedFreshness || {};
     var allStocks = freshness.allStocks || {};
     var items = [
-      ["NSE source", data.source],
+      ["Quote source", data.source],
       ["Source data mode", data.dataMode],
+      ["Provider status", data.providerStatus || data.sourceStatus || data.status],
       ["Radar EOD session", data.radarSessionDate],
       ["Radar build UTC", data.radarBuiltAt],
-      ["All-stocks cache", allStocks.lastCrawled || "Timestamp not supplied"],
+      ["Provider response time", freshness.responseTimestamp || data.capturedAt],
+      ...(allStocks.available === undefined ? [] : [[ "NSE upstream cache available", String(allStocks.available) ], [ "NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied" ]]),
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
     ];
@@ -170,45 +173,168 @@
     }).join("");
   }
 
-  function loadChart(symbol) {
-    if (!symbol || state.chartSymbol === symbol) return;
+  function drawCandles(symbol, candles) {
+    var root = document.getElementById("lp-chart-container");
+    root.innerHTML = "";
+    var canvas = document.createElement("canvas");
+    canvas.className = "lp-chart-canvas";
+    canvas.setAttribute("role", "img");
+    canvas.setAttribute("aria-label", symbol + " NSE five-minute OHLCV candlestick chart");
+    root.appendChild(canvas);
+
+    var width = Math.max(320, root.clientWidth || 640);
+    var height = Math.max(260, root.clientHeight || 430);
+    var ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) {
+      root.textContent = "This browser could not create the NSE candle chart.";
+      return;
+    }
+    ctx.scale(ratio, ratio);
+
+    var left = 64, right = 18, top = 18, priceBottom = height - 82;
+    var volumeTop = priceBottom + 14, volumeBottom = height - 28;
+    var plotWidth = width - left - right;
+    var plotHeight = priceBottom - top;
+    var highs = candles.map(function (c) { return Number(c.high); });
+    var lows = candles.map(function (c) { return Number(c.low); });
+    var maxPrice = Math.max.apply(null, highs);
+    var minPrice = Math.min.apply(null, lows);
+    var range = Math.max(0.01, maxPrice - minPrice);
+    maxPrice += range * 0.08;
+    minPrice -= range * 0.08;
+    range = maxPrice - minPrice;
+    var maxVolume = Math.max(1, ...candles.map(function (c) { return Number(c.volume) || 0; }));
+
+    ctx.fillStyle = "#0b1218";
+    ctx.fillRect(0, 0, width, height);
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var grid = 0; grid <= 4; grid++) {
+      var y = top + plotHeight * grid / 4;
+      var value = maxPrice - range * grid / 4;
+      ctx.strokeStyle = "#263945";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(left, y);
+      ctx.lineTo(width - right, y);
+      ctx.stroke();
+      ctx.fillStyle = "#93a9b6";
+      ctx.fillText(value.toLocaleString("en-IN", { maximumFractionDigits: 2 }), left - 8, y);
+    }
+    ctx.strokeStyle = "#263945";
+    ctx.beginPath();
+    ctx.moveTo(left, volumeTop - 5);
+    ctx.lineTo(width - right, volumeTop - 5);
+    ctx.stroke();
+
+    var slot = plotWidth / candles.length;
+    var candleWidth = Math.max(2, Math.min(12, slot * 0.62));
+    candles.forEach(function (candle, index) {
+      var x = left + slot * (index + 0.5);
+      var open = Number(candle.open), high = Number(candle.high);
+      var low = Number(candle.low), close = Number(candle.close);
+      var rising = close >= open;
+      var colour = rising ? "#61c99d" : "#ec8084";
+      var yHigh = top + (maxPrice - high) / range * plotHeight;
+      var yLow = top + (maxPrice - low) / range * plotHeight;
+      var yOpen = top + (maxPrice - open) / range * plotHeight;
+      var yClose = top + (maxPrice - close) / range * plotHeight;
+      ctx.strokeStyle = colour;
+      ctx.fillStyle = colour;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, yHigh);
+      ctx.lineTo(x, yLow);
+      ctx.stroke();
+      var bodyTop = Math.min(yOpen, yClose);
+      var bodyHeight = Math.max(1, Math.abs(yClose - yOpen));
+      ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+
+      var volume = Math.max(0, Number(candle.volume) || 0);
+      var volumeHeight = (volume / maxVolume) * Math.max(3, volumeBottom - volumeTop);
+      ctx.globalAlpha = 0.65;
+      ctx.fillRect(x - candleWidth / 2, volumeBottom - volumeHeight, candleWidth, volumeHeight);
+      ctx.globalAlpha = 1;
+    });
+
+    ctx.fillStyle = "#93a9b6";
+    ctx.font = "10px system-ui";
+    ctx.textAlign = "center";
+    [0, Math.floor((candles.length - 1) / 2), candles.length - 1].forEach(function (index) {
+      var candle = candles[index];
+      if (!candle) return;
+      var stamp = Date.parse(candle.timestamp);
+      if (!Number.isFinite(stamp)) return;
+      var label = new Date(stamp).toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit"
+      });
+      ctx.fillText(label, left + slot * (index + 0.5), height - 10);
+    });
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#93a9b6";
+    ctx.fillText("VOLUME", 8, volumeTop + 8);
+  }
+
+  async function loadChart(symbol, force) {
+    if (!symbol || (!force && state.chartSymbol === symbol)) return;
     state.chartSymbol = symbol;
+    var requestId = ++state.chartRequestId;
     var title = document.getElementById("lp-chart-title");
     var subtitle = document.getElementById("lp-chart-subtitle");
     var root = document.getElementById("lp-chart-container");
-    title.textContent = symbol + " · NSE candlesticks";
-    subtitle.textContent = "TradingView · 5-minute interval · delayed data";
-    root.innerHTML = "";
-    var widget = document.createElement("div");
-    widget.className = "tradingview-widget-container";
-    widget.style.height = "100%";
-    widget.style.width = "100%";
-    var chart = document.createElement("div");
-    chart.className = "tradingview-widget-container__widget";
-    chart.style.height = "calc(100% - 32px)";
-    chart.style.width = "100%";
-    widget.appendChild(chart);
-    var script = document.createElement("script");
-    script.type = "text/javascript";
-    script.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-    script.async = true;
-    script.text = JSON.stringify({
-      autosize: true,
-      symbol: "NSE:" + symbol,
-      interval: "5",
-      timezone: "Asia/Kolkata",
-      theme: "dark",
-      style: "1",
-      locale: "en",
-      allow_symbol_change: true,
-      hide_side_toolbar: true,
-      withdateranges: true,
-      save_image: false,
-      calendar: false,
-      support_host: "https://www.tradingview.com"
-    });
-    widget.appendChild(script);
-    root.appendChild(widget);
+    var note = document.getElementById("lp-chart-note");
+    title.textContent = symbol + " · NSE 5-minute candles";
+    subtitle.textContent = "Fetching completed OHLCV bars by verified NSE instrument identity…";
+    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting NSE five-minute candle data…</div>';
+    note.textContent = "Requesting the authorised server-side candle provider. No third-party chart widget or synthetic candles are used.";
+    try {
+      var response = await fetch("/api/intraday/entry?symbol=" + encodeURIComponent(symbol) + "&_=" + Date.now(), {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" }
+      });
+      var data = await response.json();
+      if (requestId !== state.chartRequestId) return;
+      var candles = Array.isArray(data.candles) ? data.candles.filter(function (c) {
+        return c && [c.open, c.high, c.low, c.close, c.volume].every(function (v) {
+          return v !== null && v !== undefined && Number.isFinite(Number(v));
+        });
+      }) : [];
+      if (candles.length) {
+        drawCandles(symbol, candles);
+        subtitle.textContent = (data.provider || "Authorised NSE-equity provider") +
+          " · five-minute interval · " + candles.length + " completed bars";
+        var last = candles[candles.length - 1];
+        note.textContent = "Provider: " + (data.provider || "not identified") +
+          " · Last completed candle: " + formatSourceTime(last.timestamp) +
+          " · Received: " + formatSourceTime(data.receivedAt) +
+          " · Missing and incomplete bars are not filled.";
+        return;
+      }
+
+      root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
+      var reason = data.reason || data.error || "No validated candle rows were returned.";
+      if (data.status === "provider_not_configured" || data.status === "provider_credentials_missing") {
+        reason = "NSE five-minute candles need the authorised Upstox V3 provider. Set ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN in Render → Environment. The NSE quote MCP is not a candle feed.";
+      }
+      if (data.status === "outside_cash_session") {
+        reason = "The market is outside the NSE cash session. No new intraday candles are expected; no bars are displayed until a validated current-session series is available.";
+      }
+      root.firstChild.textContent = reason;
+      subtitle.textContent = "NSE candle data unavailable · " + (data.provider || "provider not connected");
+      note.textContent = "Status: " + (data.status || (response.ok ? "no_data" : "request_failed")) +
+        " · " + reason;
+    } catch (error) {
+      if (requestId !== state.chartRequestId) return;
+      root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
+      root.firstChild.textContent = "Unable to load NSE candle data: " + error.message;
+      subtitle.textContent = "Candle request failed";
+      note.textContent = "No alternative chart provider or fabricated candle data is substituted.";
+    }
   }
 
   async function refresh() {
@@ -231,9 +357,9 @@
       renderFreshness(data);
       var notice = document.getElementById("lp-notice");
       if (data.status === "connected") {
-        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched an NSE EQ quote. NSE publishes this MCP feed with approximately 1–3 minutes of delay. Quotes are shown for information only; no live prediction or trade signal is derived from them.";
+        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
       } else {
-        notice.textContent = "NSE quote data is currently unavailable. The free MCP cache may be empty outside the session or temporarily unavailable. " + (data.error || "No fresh quote values received.");
+        notice.textContent = (data.error || "The configured quote provider returned no verified quote values.") + " The monitor is polling, but it will not carry forward stale prices or substitute an unverified source.";
       }
     } catch (error) {
       var status = document.getElementById("lp-status");

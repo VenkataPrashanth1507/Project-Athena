@@ -43,6 +43,25 @@ test("CM Market ingestion scans every supported symbol prefix and reports incomp
   assert.equal(CM_MARKET_PREFIXES.length, 36);
 });
 
+test("watchlist quote path fails fast with a clear reason when upstream cache has never populated", async () => {
+  const calls = [];
+  const client = {
+    async callTool({ name }) {
+      calls.push(name);
+      if (name === "cm_get_allstocks_status") {
+        return result({ available: false, lastCrawled: "never", crawlIntervalMinutes: 1 });
+      }
+      throw new Error("Quote calls must not run while the upstream cache is unavailable");
+    },
+  };
+  const snapshot = await fetchCmWatchlistQuotes(client, [{ symbol: "ABC", series: "EQ" }]);
+  assert.equal(snapshot.status, "data_unavailable");
+  assert.equal(snapshot.providerStatus, "upstream_cache_unavailable");
+  assert.match(snapshot.unavailableReason, /lastCrawled: never/);
+  assert.deepEqual(snapshot.stocks, []);
+  assert.deepEqual(calls, ["cm_get_allstocks_status"]);
+});
+
 test("CM Market parser rejects malformed payloads", () => {
   assert.throws(() => parseMcpPayload({ content: [{ type: "text", text: "not-json" }] }), /invalid JSON/);
   assert.throws(() => parseMcpPayload({ isError: true }), /tool error/);

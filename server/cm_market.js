@@ -159,30 +159,71 @@ export async function fetchCmWatchlistQuotes(client, candidates, now = new Date(
   const receivedAt = now.toISOString();
   const stockStatus = await call(client, "cm_get_allstocks_status");
 
+  // The quote endpoint is backed by the provider's all-stocks cache. Fail
+  // explicitly when that cache has never populated instead of issuing a
+  // watchlist worth of requests that can only return the same cache error.
+  if (stockStatus?.available === false) {
+    return {
+      status: "data_unavailable",
+      source: "NSE CM Market MCP",
+      receivedAt,
+      dataMode: "delayed_informational_snapshot",
+      feedFreshness: {
+        allStocks: stockStatus,
+        quoteCount: 0,
+        quoteSourceTimestampCount: 0,
+      },
+      stocks: [],
+      unavailableReason: "NSE CM Market upstream all-stocks cache is unavailable (lastCrawled: " +
+        String(stockStatus.lastCrawled || "not supplied") + "). The dashboard is polling, but the provider has no cached stock quotes to return.",
+      providerStatus: "upstream_cache_unavailable",
+      quoteFailures: [],
+      limitations: [
+        "NSE MCP snapshots are delayed/cached informational values, not tick-by-tick data.",
+        "NSE quote data is not converted into OHLCV candles.",
+      ],
+    };
+  }
+
   const uniqueCandidates = [...new Map(candidates.map((candidate) => [
     String(candidate?.symbol || "").trim().toUpperCase(),
     candidate,
   ])).values()];
 
+  const quoteFailures = [];
   const batches = await mapLimit(uniqueCandidates, CONCURRENCY, async (candidate) => {
     const symbol = String(candidate?.symbol || "").trim().toUpperCase();
     if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol) ||
-        String(candidate?.series || "").toUpperCase() !== "EQ") return null;
+        String(candidate?.series || "").toUpperCase() !== "EQ") {
+      quoteFailures.push({ symbol: symbol || null, reason: "Candidate failed the symbol or EQ-series gate." });
+      return null;
+    }
     try {
       const response = await call(client, "cm_get_stock_quote", { symbol });
       const raw = response?.data ?? response?.quote ?? response?.stock ?? response;
       const row = Array.isArray(raw) ? raw[0] : raw;
-      if (!row || typeof row !== "object" || row.error) return null;
+      if (!row || typeof row !== "object" || row.error) {
+        quoteFailures.push({ symbol, reason: "Provider returned no usable quote row." });
+        return null;
+      }
       const returnedSymbol = String(row.symbol || symbol).trim().toUpperCase();
       const returnedSeries = String(row.series || candidate.series).trim().toUpperCase();
-      if (returnedSymbol !== symbol || returnedSeries !== "EQ") return null;
+      if (returnedSymbol !== symbol || returnedSeries !== "EQ") {
+        quoteFailures.push({ symbol, reason: "Provider quote symbol or series did not match the verified candidate." });
+        return null;
+      }
       return normaliseStock({
         ...row,
         symbol: returnedSymbol,
         series: returnedSeries,
       }, receivedAt, symbol[0]);
-    } catch {
-      // One missing quote must not hide the other verified watchlist names.
+    } catch (error) {
+      // Preserve a concise failure reason so the UI can distinguish a
+      // missing upstream cache from a per-symbol provider or schema failure.
+      quoteFailures.push({
+        symbol,
+        reason: error instanceof Error ? error.message : "Provider quote request failed.",
+      });
       return null;
     }
   });
@@ -194,6 +235,10 @@ export async function fetchCmWatchlistQuotes(client, candidates, now = new Date(
     source: "NSE CM Market MCP",
     receivedAt,
     dataMode: "delayed_informational_snapshot",
+    unavailableReason: pricedStocks.length ? null :
+      (quoteFailures[0]?.reason || "NSE CM Market returned no valid positive-LTP quotes."),
+    providerStatus: pricedStocks.length ? "connected" : "quote_unavailable",
+    quoteFailures: quoteFailures.slice(0, 5),
     feedFreshness: {
       allStocks: stockStatus,
       quoteCount: pricedStocks.length,

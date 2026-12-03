@@ -17,12 +17,13 @@ The optional Phase 1 adapter uses Upstox API V3's current-day intraday candle en
 - The token is read only from the server-side UPSTOX_ACCESS_TOKEN environment variable.
 - Data is held in request memory only; no candle is persisted by this endpoint.
 
-Upstox requires an account, app authentication and the relevant market-data permission. Its API usage policy permits private users to fetch, store and use their own market data for private backtesting/ML research, subject to its rules and rate limits. This is not a claim that any subscription or account plan is free.
+Upstox requires an Upstox account. Its Analytics Token is documented as free, read-only and valid for one year; market-data APIs do not require a registered static IP. The token cannot place, modify or cancel orders. Upstox's API usage policy permits private users to fetch and use their own market data for private analysis, subject to its rules and rate limits.
 
 Configuration:
 
 - ATHENA_INTRADAY_PROVIDER=upstox_v3
-- UPSTOX_ACCESS_TOKEN=<server-side access token>
+- ATHENA_QUOTE_PROVIDER=upstox_v3 (for request-time quotes from the same provider)
+- UPSTOX_ACCESS_TOKEN=<server-side Analytics Token>
 
 When either is absent, GET /api/intraday/entry?symbol=HUBTOWN returns a disconnected/fail-closed status. It never substitutes a quote snapshot for candles. No credential belongs in browser code, Git, dashboard JSON or logs.
 
