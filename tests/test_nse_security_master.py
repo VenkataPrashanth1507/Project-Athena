@@ -33,6 +33,16 @@ class NseSecurityMasterTests(unittest.TestCase):
         self.assertEqual(panel.iloc[0]["ISIN"], "INE002A01018")
         self.assertEqual(meta["valid_identity_rows"], 2)
 
+    def test_duplicate_identical_security_identity_is_deduplicated(self):
+        raw = self._gzip_csv([
+            ["ISIN", "TckrSymb", "SctySrs"],
+            ["INE002A01018", "RELIANCE", "EQ"],
+            ["INE002A01018", "RELIANCE", "EQ"],
+        ])
+        panel, meta = parse_security_master(raw, "2026-12-03")
+        self.assertEqual(len(panel), 1)
+        self.assertEqual(meta["valid_identity_rows"], 1)
+
     def test_unknown_schema_fails_closed(self):
         raw = self._gzip_csv([
             ["Code", "Name"],
