@@ -68,6 +68,13 @@ def audit_amfi_history(root: Path) -> dict[str, Any]:
     raw_hashes = {_sha256(path.read_bytes()) for path in (root / "data" / "raw" / "amfi_market_cap").glob("*.xlsx")}
     errors, total_rows, valid_snapshots = [], 0, 0
     records = manifest.get("snapshots", [])
+    expected_snapshots = int(manifest.get("expected_snapshot_count", len(records)))
+    missing_snapshots = manifest.get("missing_snapshots", [])
+    if expected_snapshots != len(records) or missing_snapshots:
+        errors.append(
+            f"AMFI historical snapshot coverage incomplete: received {len(records)} of {expected_snapshots}; "
+            f"missing={len(missing_snapshots)}"
+        )
     for record in records:
         snapshot_id = str(record.get("snapshot_id", ""))
         path = root / "data" / "amfi_history" / f"{snapshot_id}.json"
@@ -101,9 +108,11 @@ def audit_amfi_history(root: Path) -> dict[str, Any]:
             valid_snapshots += 1
             total_rows += len(rows)
     return {
-        "snapshots": len(records), "valid_snapshots": valid_snapshots,
+        "snapshots": len(records), "expected_snapshots": expected_snapshots,
+        "valid_snapshots": valid_snapshots,
+        "missing_snapshots": missing_snapshots,
         "isin_rows_across_snapshots": total_rows,
-        "valid": valid_snapshots == len(records) and not errors,
+        "valid": valid_snapshots == expected_snapshots and not missing_snapshots and not errors,
         "errors": errors, "point_in_time_policy": manifest.get("policy"),
         "latest_snapshot_as_of": max((str(item.get("data_as_of", "")) for item in records), default=None),
     }
