@@ -6,7 +6,7 @@ import { timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
-import { fetchCmMarketSnapshot } from "./cm_market.js";
+import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchIntradayEntrySnapshot } from "./intraday.js";
 import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
 
@@ -27,6 +27,11 @@ let universePromise = null;
 let cmMarketCache = null;
 let cmMarketCacheAt = 0;
 let cmMarketInFlight = null;
+let freeResearchCache = null;
+let freeResearchCacheAt = 0;
+let freeResearchInFlight = null;
+let freeResearchCacheKey = null;
+const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const intradayCache = new Map();
 const INTRADAY_CACHE_TTL_MS = 30_000;
 
@@ -222,6 +227,41 @@ async function getCmMarketSnapshot() {
 }
 
 
+async function getFreeResearchSnapshot(candidates, radarPayload) {
+  const now = Date.now();
+  const cacheKey = candidates.map((row) => row.symbol + "|" + row.isin).join(",");
+  if (freeResearchCache && freeResearchCacheKey === cacheKey &&
+      now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
+    return { ...freeResearchCache, cached: true };
+  }
+  if (freeResearchInFlight && freeResearchCacheKey === cacheKey) return freeResearchInFlight;
+
+  freeResearchCacheKey = cacheKey;
+  freeResearchInFlight = (async () => {
+    try {
+      const client = await getNseClient();
+      const market = await fetchCmWatchlistQuotes(client, candidates);
+      const snapshot = buildFreeResearchSnapshot({
+        candidates,
+        stocks: Array.isArray(market.stocks) ? market.stocks : [],
+        radarSessionDate: radarPayload.summary?.latest || null,
+        radarBuiltAt: radarPayload.summary?.buildUtc || null,
+        receivedAt: market.receivedAt || new Date().toISOString(),
+        feedFreshness: market.feedFreshness || null,
+      });
+      snapshot.sourceStatus = market.status;
+      snapshot.dataMode = market.dataMode || snapshot.dataMode;
+      snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
+      freeResearchCache = snapshot;
+      freeResearchCacheAt = Date.now();
+      return { ...snapshot, cached: false };
+    } finally {
+      freeResearchInFlight = null;
+    }
+  })();
+  return freeResearchInFlight;
+}
+
 async function findVerifiedRadarCandidate(symbol) {
   const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
     fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
@@ -322,11 +362,10 @@ const server = http.createServer(async (req, res) => {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
     try {
-      const [raw, symbolMapRaw, isinMapRaw, market] = await Promise.all([
+      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
         fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
-        getCmMarketSnapshot(),
       ]);
       const payload = JSON.parse(raw);
       const candidates = selectLiveCandidates(
@@ -335,16 +374,10 @@ const server = http.createServer(async (req, res) => {
         JSON.parse(isinMapRaw),
         limit,
       );
-      const snapshot = buildFreeResearchSnapshot({
-        candidates,
-        stocks: Array.isArray(market.stocks) ? market.stocks : [],
-        radarSessionDate: payload.summary?.latest || null,
-        radarBuiltAt: payload.summary?.buildUtc || null,
-        receivedAt: market.receivedAt || new Date().toISOString(),
-        feedFreshness: market.feedFreshness || null,
-      });
+      const snapshot = await getFreeResearchSnapshot(candidates, payload);
       json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
     } catch (error) {
+      nseClientPromise = null;
       json(res, 503, {
         engine: "athena_zero_budget_market_monitor_v1",
         status: "data_unavailable",
