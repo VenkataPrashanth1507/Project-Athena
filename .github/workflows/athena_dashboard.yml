@@ -16,6 +16,8 @@ on:
       - "scripts/build_audited_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/training_data_gate.py"
+      - "scripts/collect_nse_security_master.py"
+      - "tests/test_nse_security_master.py"
       - "tests/test_training_preflight.py"
       - "tests/test_training_data_gate.py"
       - "scripts/prediction_engine.py"
@@ -126,6 +128,10 @@ jobs:
         run: git restore --source=HEAD -- data/
       - name: Collect and validate official AMFI half-year classification history
         run: python scripts/collect_amfi_history.py
+      - name: Test NSE CM MII security-master identity parser
+        run: python -m unittest discover -s tests -p "test_nse_security_master.py" -v
+      - name: Collect daily NSE CM MII security-master history and ISIN crosswalk
+        run: python scripts/collect_nse_security_master.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
       - name: Build provenance-checked audit-only NSE EQ price panel
