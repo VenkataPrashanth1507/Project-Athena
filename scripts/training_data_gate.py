@@ -178,6 +178,33 @@ def evaluate_training_admission(
         "AMFI snapshot integrity is incomplete or failed verification.",
     ))
 
+    security_master = readiness.get("security_master_history", {})
+    if not isinstance(security_master, dict):
+        security_master = {}
+    expected_security_sessions = _safe_int(security_master.get("expected_sessions"), 0)
+    collected_security_sessions = _safe_int(security_master.get("collected_sessions"), 0)
+    verified_security_sessions = _safe_int(security_master.get("verified_sessions"), 0)
+    security_master_ok = (
+        security_master.get("valid") is True
+        and expected_security_sessions > 0
+        and collected_security_sessions == expected_security_sessions
+        and verified_security_sessions == expected_security_sessions
+        and not security_master.get("missing_sessions")
+        and not security_master.get("errors")
+    )
+    checks.append(_check(
+        "security_master_history",
+        security_master_ok,
+        {
+            "expected_sessions": expected_security_sessions,
+            "collected_sessions": collected_security_sessions,
+            "verified_sessions": verified_security_sessions,
+            "missing_sessions": len(security_master.get("missing_sessions", []) or []),
+            "errors": len(security_master.get("errors", []) or []),
+        },
+        "Daily NSE CM security-master history is incomplete or its raw/crosswalk provenance failed verification.",
+    ))
+
     dataset = readiness.get("dataset", {})
     if not isinstance(dataset, dict):
         dataset = {}
