@@ -100,8 +100,9 @@
     document.querySelectorAll(".nav button").forEach(function (node) { node.classList.toggle("active", node === button); });
     refresh();
   }
-  // dashboard_app.js already routes nav clicks from the current data-tab
-  // attribute. This listener only adds the monitor's immediate refresh.
+  // dashboard_app.js handles the selected tab; this listener triggers an
+  // immediate data refresh whenever the user opens the monitor.
+  button.addEventListener("click", activate);
 
   function renderKpis(data) {
     var rows = [
