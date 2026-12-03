@@ -250,12 +250,13 @@ async function findVerifiedRadarCandidate(symbol) {
 
 async function getIntradayEntry(candidate) {
   const now = Date.now();
-  const cached = intradayCache.get(candidate.symbol);
+  const cacheKey = candidate.symbol + "|" + candidate.isin;
+  const cached = intradayCache.get(cacheKey);
   if (cached && now - cached.at < INTRADAY_CACHE_TTL_MS) {
     return { ...cached.value, cached: true };
   }
   const value = await fetchIntradayEntrySnapshot(candidate, { now: new Date(now) });
-  intradayCache.set(candidate.symbol, { at: now, value });
+  intradayCache.set(cacheKey, { at: now, value });
   return { ...value, cached: false };
 }
 
