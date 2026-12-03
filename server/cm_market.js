@@ -157,10 +157,7 @@ export const CM_MARKET_PREFIXES = PREFIXES;
 export async function fetchCmWatchlistQuotes(client, candidates, now = new Date()) {
   if (!Array.isArray(candidates)) throw new TypeError("A verified candidate array is required");
   const receivedAt = now.toISOString();
-  const [marketStatus, stockStatus] = await Promise.all([
-    call(client, "cm_get_data_status"),
-    call(client, "cm_get_allstocks_status"),
-  ]);
+  const stockStatus = await call(client, "cm_get_allstocks_status");
 
   const uniqueCandidates = [...new Map(candidates.map((candidate) => [
     String(candidate?.symbol || "").trim().toUpperCase(),
@@ -191,16 +188,16 @@ export async function fetchCmWatchlistQuotes(client, candidates, now = new Date(
   });
 
   const stocks = batches.filter(Boolean);
+  const pricedStocks = stocks.filter((stock) => Number.isFinite(stock.ltp) && stock.ltp > 0);
   return {
-    status: stocks.some((stock) => stock.ltp !== null) ? "connected" : "data_unavailable",
+    status: pricedStocks.length ? "connected" : "data_unavailable",
     source: "NSE CM Market MCP",
     receivedAt,
     dataMode: "delayed_informational_snapshot",
     feedFreshness: {
-      marketMovers: marketStatus,
       allStocks: stockStatus,
-      quoteCount: stocks.length,
-      quoteSourceTimestampCount: stocks.filter((stock) => Boolean(stock.sourceTimestamp)).length,
+      quoteCount: pricedStocks.length,
+      quoteSourceTimestampCount: pricedStocks.filter((stock) => Boolean(stock.sourceTimestamp)).length,
     },
     stocks,
     limitations: [
