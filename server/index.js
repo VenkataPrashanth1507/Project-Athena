@@ -8,6 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot } from "./cm_market.js";
 import { fetchIntradayEntrySnapshot } from "./intraday.js";
+import { selectLiveCandidates, buildLivePredictionSnapshot } from "./live_predictions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -281,6 +282,9 @@ async function serveStatic(res, pathname) {
       if (!html.includes('src="intraday.js"')) {
         html = html.replace("</body>", '<script src="intraday.js" defer></script></body>');
       }
+      if (!html.includes('src="live_platform.js"')) {
+        html = html.replace("</body>", '<script src="live_platform.js" defer></script></body>');
+      }
       body = Buffer.from(html);
     }
     const ext = path.extname(filePath).toLowerCase();
@@ -315,6 +319,44 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+
+  if (req.method === "GET" && url.pathname === "/api/live/predictions") {
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
+    try {
+      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+      ]);
+      const payload = JSON.parse(raw);
+      const symbolMap = JSON.parse(symbolMapRaw);
+      const isinMap = JSON.parse(isinMapRaw);
+      const candidates = selectLiveCandidates(payload.radar, symbolMap, isinMap, limit);
+      const scan = await buildLivePredictionSnapshot({
+        candidates,
+        fetchSnapshot: (candidate) => getIntradayEntry(candidate),
+        now: new Date(),
+        concurrency: 4,
+      });
+      json(res, 200, scan);
+    } catch (error) {
+      json(res, 503, {
+        engine: "athena_live_intraday_signal_scan_v1",
+        status: "scan_unavailable",
+        capturedAt: new Date().toISOString(),
+        source: "No verified scan result",
+        candidateCount: 0,
+        candlesReceived: 0,
+        confirmedSetups: 0,
+        breakoutWatches: 0,
+        rows: [],
+        paperTradeApproval: false,
+        error: error instanceof Error ? error.message : "Live prediction scan unavailable",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/intraday/entry") {
     const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
