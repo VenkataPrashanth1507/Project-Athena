@@ -46,5 +46,6 @@ jobs:
           node --check server/index.js
           node --check server/intraday.js
           node --check server/live_predictions.js
+          node --check server/upstox_market.js
           node --check dashboard/live_platform.js
           node --check dashboard/dashboard_app.js
