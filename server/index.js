@@ -7,20 +7,21 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
-import { fetchUpstoxWatchlistQuotes } from "./upstox_market.js";
-import { fetchIntradayEntrySnapshot } from "./intraday.js";
-import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
+import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DASHBOARD_DIR = path.join(ROOT, "dashboard");
 const PORT = Number(process.env.PORT || 3000);
 const NSE_MCP_URL = "https://mcp.nseindia.in/cmmkt/mcp";
+const NSE_BHAVCOPY_MCP_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp";
 const CACHE_TTL_MS = 60_000;
 const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
 
 let nseClientPromise = null;
+let nseBhavcopyClientPromise = null;
 let snapshotCache = null;
 let snapshotCacheAt = 0;
 let inFlight = null;
@@ -33,8 +34,9 @@ let freeResearchCacheAt = 0;
 let freeResearchCacheKey = null;
 const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
-const intradayCache = new Map();
-const INTRADAY_CACHE_TTL_MS = 30_000;
+const NSE_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
+const nseDailyHistoryCache = new Map();
+const nseDailyHistoryInFlight = new Map();
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -107,6 +109,25 @@ async function getNseClient() {
   }
   return nseClientPromise;
 }
+
+async function getNseBhavcopyClient() {
+  if (!nseBhavcopyClientPromise) {
+    nseBhavcopyClientPromise = (async () => {
+      const client = new Client(
+        { name: "project-athena-bhavcopy-dashboard", version: "1.0.0" },
+        { capabilities: {} },
+      );
+      const transport = new StreamableHTTPClientTransport(new URL(NSE_BHAVCOPY_MCP_URL));
+      await client.connect(transport);
+      return client;
+    })().catch((error) => {
+      nseBhavcopyClientPromise = null;
+      throw error;
+    });
+  }
+  return nseBhavcopyClientPromise;
+}
+
 
 function parseToolResult(result) {
   if (result?.isError) throw new Error("NSE MCP returned a tool error");
@@ -239,14 +260,8 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
   if (pending) return pending;
 
   const request = (async () => {
-    const quoteProvider = String(process.env.ATHENA_QUOTE_PROVIDER || "nse_mcp").toLowerCase();
-    let market;
-    if (quoteProvider === "upstox_v3") {
-      market = await fetchUpstoxWatchlistQuotes(candidates);
-    } else {
-      const client = await getNseClient();
-      market = await fetchCmWatchlistQuotes(client, candidates);
-    }
+    const client = await getNseClient();
+    const market = await fetchCmWatchlistQuotes(client, candidates);
     const snapshot = buildFreeResearchSnapshot({
       candidates,
       stocks: Array.isArray(market.stocks) ? market.stocks : [],
@@ -305,16 +320,32 @@ async function findVerifiedRadarCandidate(symbol) {
   return matches[0];
 }
 
-async function getIntradayEntry(candidate) {
+async function getNseDailyHistory(symbol) {
   const now = Date.now();
-  const cacheKey = candidate.symbol + "|" + candidate.isin;
-  const cached = intradayCache.get(cacheKey);
-  if (cached && now - cached.at < INTRADAY_CACHE_TTL_MS) {
+  const cached = nseDailyHistoryCache.get(symbol);
+  if (cached && now - cached.at < NSE_DAILY_HISTORY_CACHE_TTL_MS) {
     return { ...cached.value, cached: true };
   }
-  const value = await fetchIntradayEntrySnapshot(candidate, { now: new Date(now) });
-  intradayCache.set(cacheKey, { at: now, value });
-  return { ...value, cached: false };
+  const pending = nseDailyHistoryInFlight.get(symbol);
+  if (pending) return pending;
+  const request = (async () => {
+    try {
+      const candidate = await findVerifiedRadarCandidate(symbol);
+      const client = await getNseBhavcopyClient();
+      const value = await fetchNseDailyHistory(candidate.symbol, { client });
+      nseDailyHistoryCache.set(symbol, { at: Date.now(), value });
+      return { ...value, cached: false };
+    } catch (error) {
+      nseBhavcopyClientPromise = null;
+      throw error;
+    }
+  })();
+  nseDailyHistoryInFlight.set(symbol, request);
+  try {
+    return await request;
+  } finally {
+    if (nseDailyHistoryInFlight.get(symbol) === request) nseDailyHistoryInFlight.delete(symbol);
+  }
 }
 
 async function serveStatic(res, pathname) {
@@ -411,63 +442,22 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/live/predictions") {
-    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
-    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
-    try {
-      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
-        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
-        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
-        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
-      ]);
-      const payload = JSON.parse(raw);
-      const symbolMap = JSON.parse(symbolMapRaw);
-      const isinMap = JSON.parse(isinMapRaw);
-      const candidates = selectLiveCandidates(payload.radar, symbolMap, isinMap, limit);
-      const scan = await buildLivePredictionSnapshot({
-        candidates,
-        fetchSnapshot: (candidate) => getIntradayEntry(candidate),
-        now: new Date(),
-        concurrency: 4,
-      });
-      scan.radarSessionDate = payload.summary?.latest || null;
-      scan.radarBuiltAt = payload.summary?.buildUtc || null;
-      json(res, 200, scan);
-    } catch (error) {
-      json(res, 503, {
-        engine: "athena_live_intraday_signal_scan_v1",
-        status: "scan_unavailable",
-        capturedAt: new Date().toISOString(),
-        source: "No verified scan result",
-        candidateCount: 0,
-        candlesReceived: 0,
-        confirmedSetups: 0,
-        breakoutWatches: 0,
-        rows: [],
-        paperTradeApproval: false,
-        error: error instanceof Error ? error.message : "Live prediction scan unavailable",
-      });
-    }
-    return;
-  }
-
-  if (req.method === "GET" && url.pathname === "/api/intraday/entry") {
+  if (req.method === "GET" && url.pathname === "/api/nse/daily-history") {
     const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
     if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
-      json(res, 400, { status: "invalid_request", entryConfirmation: false, paperTradeApproval: false, error: "A valid NSE symbol query parameter is required." });
+      json(res, 400, { status: "invalid_request", error: "A valid NSE symbol query parameter is required." });
       return;
     }
     try {
-      const candidate = await findVerifiedRadarCandidate(symbol);
-      json(res, 200, await getIntradayEntry(candidate));
+      json(res, 200, await getNseDailyHistory(symbol));
     } catch (error) {
       json(res, 503, {
-        engine: "athena_intraday_entry_confirmation_v1",
-        status: "data_or_provider_unavailable",
-        entryConfirmation: false,
-        paperTradeApproval: false,
+        status: "history_unavailable",
+        source: "NSE Bhavcopy MCP",
         symbol,
-        error: error instanceof Error ? error.message : "Intraday entry data unavailable",
+        timeframe: "1D",
+        candles: [],
+        error: error instanceof Error ? error.message : "NSE daily history unavailable",
       });
     }
     return;
