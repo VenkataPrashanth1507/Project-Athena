@@ -20,7 +20,7 @@ MANIFEST_PATH = OUT_DIR / "manifest.json"
 # Official Excel links exposed by AMFI's Categorisation of Stocks page.
 # data_as_of is the six-month measurement-window end, not the publication date.
 SNAPSHOTS = [
-    {"id":"2017H2","data_as_of":"2017-12-31","data_window":"Jul-Dec 2017","url":"https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-%20Jul-Dec%202017.xlsx","filename":"AMFI_Market_Capitalization_2017H2.xlsx"},
+    {"id":"2017H2","data_as_of":"2017-12-31","data_window":"Jul-Dec 2017","url":"https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-Jul-Dec%202017.xlsx","filename":"AMFI_Market_Capitalization_2017H2.xlsx"},
     {"id":"2018H1","data_as_of":"2018-06-30","data_window":"Jan-Jun 2018","url":"https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-Jan-June%202018.xlsx","filename":"AMFI_Market_Capitalization_2018H1.xlsx"},
     {"id":"2018H2","data_as_of":"2018-12-31","data_window":"Jul-Dec 2018","url":"https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20Jul-Dec%202018.xlsx","filename":"AMFI_Market_Capitalization_2018H2.xlsx"},
     {"id":"2019H1","data_as_of":"2019-06-30","data_window":"Jan-Jun 2019","url":"https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-Jan-June%202019.xlsx","filename":"AMFI_Market_Capitalization_2019H1.xlsx"},
