@@ -81,3 +81,19 @@ test("free NSE snapshot is display-only and never infers a signal", () => {
   assert.equal(result.signalPolicy, "No live prediction or trade signal is generated from this NSE MCP data.");
   assert.equal(Object.hasOwn(result.rows[0], "signal"), false);
 });
+
+
+test("free NSE snapshot does not count zero or missing LTP as a received quote", () => {
+  const candidates = [
+    { symbol: "ZERO", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 80, liquidity: "Thin" },
+  ];
+  const result = buildFreeResearchSnapshot({
+    candidates,
+    stocks: [{ symbol: "ZERO", series: "EQ", ltp: 0, sourceTimestamp: "2026-12-03T10:00:00Z" }],
+    receivedAt: "2026-12-03T10:02:00Z",
+  });
+  assert.equal(result.status, "data_unavailable");
+  assert.equal(result.quotesReceived, 0);
+  assert.equal(result.rows[0].quoteAvailable, false);
+  assert.equal(result.rows[0].ltp, 0);
+});
