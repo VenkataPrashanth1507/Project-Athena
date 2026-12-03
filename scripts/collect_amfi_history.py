@@ -46,7 +46,12 @@ def _norm(value: object) -> str:
     return re.sub(r"[^A-Z0-9]+", "", str(value).upper())
 
 def normalize_workbook(raw: pd.DataFrame, snapshot: dict) -> list[dict]:
-    """Normalize an AMFI workbook while preserving its printed ISIN/category mapping."""
+    """Normalize AMFI classifications by ISIN, deduplicating repeated aliases.
+
+    Repeated source rows are accepted only when the ISIN, market-cap category and
+    any non-empty NSE symbol agree. All printed ranks are retained for audit.
+    Conflicting security identity/category values remain a hard failure.
+    """
     header_idx = next(
         (idx for idx, row in raw.iterrows()
          if any("NSE" in _norm(v) and "SYMBOL" in _norm(v) for v in row.values)
@@ -65,11 +70,14 @@ def normalize_workbook(raw: pd.DataFrame, snapshot: dict) -> list[dict]:
     rank_col = next((c for k,c in columns.items() if k in {"SRNO","SERIALNO","RANK","AMFIRANK"}), None)
     if not all((isin_col, symbol_col, category_col)):
         raise ValueError("Required AMFI columns are missing")
-    rows = []
-    seen = {}
+
+    seen: dict[str, dict] = {}
+    ranks_by_isin: dict[str, set[int]] = {}
+    source_count_by_isin: dict[str, int] = {}
     for _, row in data.iterrows():
         isin = str(row.get(isin_col, "")).strip().upper()
-        symbol = str(row.get(symbol_col, "")).strip().upper()
+        symbol_value = str(row.get(symbol_col, "")).strip().upper()
+        symbol = symbol_value if symbol_value not in {"", "-", "NAN", "NONE"} else None
         category = str(row.get(category_col, "")).strip().title()
         if not re.fullmatch(r"INE[A-Z0-9]{9}", isin):
             continue
@@ -79,16 +87,41 @@ def normalize_workbook(raw: pd.DataFrame, snapshot: dict) -> list[dict]:
             rank = int(float(row.get(rank_col))) if rank_col and pd.notna(row.get(rank_col)) else None
         except (TypeError, ValueError):
             rank = None
-        entry = {"isin":isin,"nse_symbol":symbol if symbol not in {"", "-", "NAN", "NONE"} else None,
-                 "category":category,"amfi_printed_rank":rank}
+
         previous = seen.get(isin)
-        if previous and previous != entry:
-            raise ValueError("Conflicting duplicate ISIN in AMFI workbook: " + isin)
-        seen[isin] = entry
-    rows = list(seen.values())
+        if previous:
+            previous_symbol = previous.get("nse_symbol")
+            if previous["category"] != category:
+                raise ValueError("Conflicting duplicate ISIN category in AMFI workbook: " + isin)
+            if previous_symbol and symbol and previous_symbol != symbol:
+                raise ValueError("Conflicting duplicate ISIN NSE symbol in AMFI workbook: " + isin)
+            if not previous_symbol and symbol:
+                previous["nse_symbol"] = symbol
+            source_count_by_isin[isin] += 1
+            if rank is not None:
+                ranks_by_isin[isin].add(rank)
+            continue
+
+        seen[isin] = {
+            "isin": isin,
+            "nse_symbol": symbol,
+            "category": category,
+            "amfi_printed_rank": rank,
+        }
+        source_count_by_isin[isin] = 1
+        ranks_by_isin[isin] = {rank} if rank is not None else set()
+
+    rows = []
+    for isin, entry in seen.items():
+        ranks = sorted(ranks_by_isin[isin])
+        entry["amfi_printed_ranks"] = ranks
+        entry["amfi_printed_rank"] = ranks[0] if ranks else None
+        entry["source_row_count"] = source_count_by_isin[isin]
+        rows.append(entry)
     if len(rows) < 1000:
-        raise ValueError("AMFI workbook has fewer than 1,000 valid ISIN/category rows")
+        raise ValueError("AMFI workbook has fewer than 1,000 unique valid ISIN/category rows")
     return rows
+
 
 def _pdf_alternative(snapshot: dict) -> str | None:
     """Return the matching official AMFI PDF link for manual recovery."""
@@ -121,11 +154,11 @@ def collect() -> dict:
                 source_method = "downloaded_from_official_amfi"
             if len(content) < 10000 or content[:2] != b"PK":
                 raise ValueError("response is not a valid XLSX workbook")
-            raw = pd.read_excel(BytesIO(content), engine="openpyxl", header=None)
-            rows = normalize_workbook(raw, snapshot)
-            # Preserve the source workbook only after it has passed format and parser validation.
+            # Preserve valid original XLSX bytes before parsing so parser failures remain diagnosable.
             if not raw_path.exists():
                 raw_path.write_bytes(content)
+            raw = pd.read_excel(BytesIO(content), engine="openpyxl", header=None)
+            rows = normalize_workbook(raw, snapshot)
             as_of = date.fromisoformat(snapshot["data_as_of"])
             valid_from = as_of + timedelta(days=6)
             valid_to = date(valid_from.year, 6 if valid_from.month == 1 else 12, 30 if valid_from.month == 1 else 31)
@@ -157,6 +190,9 @@ def collect() -> dict:
                 "pdf_alternative_url": _pdf_alternative(snapshot),
                 "error_type": type(exc).__name__,
                 "error": str(exc),
+                "raw_path": raw_path.relative_to(ROOT).as_posix() if raw_path.exists() else None,
+                "raw_sha256": hashlib.sha256(raw_path.read_bytes()).hexdigest() if raw_path.exists() else None,
+                "raw_bytes": raw_path.stat().st_size if raw_path.exists() else None,
                 "action_required": "Download the official source file and provide it for ingestion; do not substitute current classifications for this historical period.",
             })
             print(json.dumps({"snapshot_failed": snapshot["id"], "error": str(exc), "excel_url": snapshot["url"]}, ensure_ascii=False))
