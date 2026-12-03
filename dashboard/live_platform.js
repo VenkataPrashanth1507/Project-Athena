@@ -32,11 +32,18 @@
   `;
   document.head.appendChild(style);
 
-  var button = document.createElement("button");
+  // Reuse the existing primary Live Monitor navigation item. Keeping one
+  // monitor prevents users from landing on the retired endpoint by mistake.
+  var button = nav.querySelector('button[data-tab="live"]');
+  if (!button) {
+    button = document.createElement("button");
+    button.type = "button";
+    nav.appendChild(button);
+  }
   button.type = "button";
   button.setAttribute("data-tab", "live-platform");
-  button.innerHTML = "<b>11</b> Zero Budget Monitor";
-  nav.appendChild(button);
+  button.setAttribute("aria-label", "Open the NSE market monitor");
+  button.innerHTML = "<b>02</b> NSE Market Monitor";
 
   var section = document.createElement("section");
   section.className = "section";
@@ -93,10 +100,8 @@
     document.querySelectorAll(".nav button").forEach(function (node) { node.classList.toggle("active", node === button); });
     refresh();
   }
-  button.addEventListener("click", activate);
-  document.querySelectorAll(".nav button[data-tab]").forEach(function (node) {
-    if (node !== button) node.addEventListener("click", function () { section.classList.remove("active"); });
-  });
+  // dashboard_app.js already routes nav clicks from the current data-tab
+  // attribute. This listener only adds the monitor's immediate refresh.
 
   function renderKpis(data) {
     var rows = [
@@ -212,8 +217,10 @@
     buttonRefresh.disabled = true;
     buttonRefresh.textContent = "Refreshing…";
     try {
-      var response = await fetch("/api/live/free-research?limit=10", {
-        credentials: "same-origin", headers: { Accept: "application/json" }
+      var response = await fetch("/api/live/free-research?limit=10&_=" + Date.now(), {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" }
       });
       var data = await response.json();
       document.getElementById("lp-updated").textContent = data.capturedAt
@@ -228,8 +235,14 @@
         notice.textContent = "NSE quote data is currently unavailable. The free MCP cache may be empty outside the session or temporarily unavailable. " + (data.error || "No fresh quote values received.");
       }
     } catch (error) {
+      var status = document.getElementById("lp-status");
+      status.classList.remove("ok");
+      status.classList.add("down");
       document.getElementById("lp-status-text").textContent = "REQUEST FAILED";
-      document.getElementById("lp-notice").textContent = "Unable to retrieve the free NSE snapshot: " + error.message;
+      document.getElementById("lp-updated").textContent = "Refresh failed at " +
+        new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
+      document.getElementById("lp-notice").textContent =
+        "Unable to retrieve the NSE snapshot. Previous rows, if any, may be stale. " + error.message;
     } finally {
       state.refreshing = false;
       buttonRefresh.disabled = false;
