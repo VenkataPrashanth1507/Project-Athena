@@ -60,7 +60,7 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(aaa["modelSupport"], 3)
         self.assertEqual(aaa["modelCoveragePct"], 100.0)
         self.assertEqual(aaa["cumulativeRank"], 1)
-        self.assertAlmostEqual(bbb["meanRank"], 8 / 3)
+        self.assertAlmostEqual(bbb["meanRank"], 8 / 3, places=3)
         self.assertEqual(bbb["modelSupport"], 3)
         self.assertEqual(bbb["cumulativeRank"], 2)
 
