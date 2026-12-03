@@ -90,26 +90,25 @@ class TrainingDataGateTests(unittest.TestCase):
             panel["CORPORATE_ACTION_ADJUSTED"] = False
             panel["ISIN"] = None
             panel["FWD1_ADJ"] = np.nan
-            panel_path, readiness_path = self._write_inputs(Path(tmp), panel, {
-                "model_training": {
-                    "status": "blocked_data_quality",
-                    "training_started": False,
-                    "eligible_rows": 0,
-                    "reasons": ["Historical identity and adjusted target are missing."],
-                },
-                "dataset": {
-                    "path": "panel.parquet",
-                    "rows": len(panel),
-                    "sha256": hashlib.sha256((Path(tmp) / "panel.parquet").read_bytes()).hexdigest(),
-                    "forward_labels_are_corporate_action_adjusted": False,
-                    "historical_isin_mapping_verified": False,
-                    "point_in_time_category_join_verified": False,
-                    "point_in_time_feature_policy_verified": False,
-                    "target_policy_verified": False,
-                    "source_lineage_verified": False,
-                    "eligible_universe_coverage_verified": False,
-                },
-            })
+            panel_path, readiness_path = self._write_inputs(Path(tmp), panel)
+            readiness = json.loads(readiness_path.read_text(encoding="utf-8"))
+            readiness["model_training"] = {
+                "status": "blocked_data_quality",
+                "training_started": False,
+                "eligible_rows": 0,
+                "reasons": ["Historical identity and adjusted target are missing."],
+            }
+            for flag in (
+                "forward_labels_are_corporate_action_adjusted",
+                "historical_isin_mapping_verified",
+                "point_in_time_category_join_verified",
+                "point_in_time_feature_policy_verified",
+                "target_policy_verified",
+                "source_lineage_verified",
+                "eligible_universe_coverage_verified",
+            ):
+                readiness["dataset"][flag] = False
+            readiness_path.write_text(json.dumps(readiness), encoding="utf-8")
             result = evaluate_training_admission(panel_path, readiness_path)
             self.assertFalse(result["admitted"])
             self.assertEqual(result["decision"], "REJECT")
