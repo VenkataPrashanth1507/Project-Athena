@@ -49,7 +49,13 @@ class TrainingDataGateTests(unittest.TestCase):
                 "missing": [], "mismatched": [],
             },
             "amfi_history": {
-                "valid": True, "snapshots": 5, "valid_snapshots": 5, "errors": [],
+                "valid": True, "snapshots": 5, "expected_snapshots": 5,
+                "valid_snapshots": 5, "errors": [],
+            },
+            "security_master_history": {
+                "valid": True, "expected_sessions": 150,
+                "collected_sessions": 150, "verified_sessions": 150,
+                "missing_sessions": [], "errors": [],
             },
             "dataset": {
                 "path": "panel.parquet",
