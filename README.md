@@ -131,14 +131,14 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 - The authenticated `GET /api/live/free-research?limit=10` endpoint joins EOD Radar candidates to per-symbol NSE CM Market quotes for verified main-board EQ Small-/Mid-cap instruments.
 - NSE describes this quote feed as approximately 1–3 minutes delayed and informational/educational only.
 - The quote service depends on NSE's upstream all-stocks cache. When `cm_get_allstocks_status` returns `available:false` or `lastCrawled:"never"`, Athena fails fast and reports the exact cache status. It does not issue repeated calls against an empty cache or reuse an old price as fresh.
-- The browser polls every 60 seconds while the monitor is selected and the tab is visible. A successful refresh timestamp means the endpoint was polled; it does not prove the upstream cache supplied new prices.
+- The browser checks the watchlist snapshot every 10 seconds while the monitor is selected and visible. The server retains a 45-second in-memory cache, so the 10-second browser check is not a promise of a new upstream NSE request or a new tick each time. A successful refresh timestamp proves only that the endpoint was checked; source timestamps and cache age remain visible.
 
 ### Daily candlesticks — NSE Bhavcopy MCP
 
 - The authenticated `GET /api/nse/daily-history?symbol=SYMBOL` endpoint uses NSE's public Bhavcopy MCP server at `https://mcp.nseindia.in/bhavcopy/cm/mcp`.
 - It calls NSE's `get_corporate_actions` first, then `get_stock_history` with the schema-required `symbol`, `months=3` and `endDate=today` parameters. Each request is limited to three months; NSE supplies a pagination date for older chunks.
 - The server validates date and OHLCV fields, positive prices, non-negative volume and OHLC consistency. It also checks returned corporate-action ex-dates against single-session price moves over 20%.
-- The dashboard draws an Athena-native, interactive daily (1D) candlestick and volume chart. Zoom, drag-to-pan, crosshair OHLCV readout, keyboard navigation, heuristic pattern annotations, a pop-out analysis window and fullscreen mode are available.
+- The dashboard draws an Athena-native, interactive daily (1D) candlestick and volume chart. Smooth fractional drag-pan, cursor-anchored wheel zoom, a right-side price scale, crosshair OHLCV readout, keyboard navigation, quick daily-history ranges, heuristic pattern annotations, a pop-out analysis window and an expanded fullscreen workspace are available. The separate delayed CM Market quote is displayed as a quote snapshot, never converted into a synthetic candle.
 - Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
 - This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data. Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
 
