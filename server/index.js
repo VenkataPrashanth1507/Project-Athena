@@ -340,6 +340,8 @@ const server = http.createServer(async (req, res) => {
         now: new Date(),
         concurrency: 4,
       });
+      scan.radarSessionDate = payload.summary?.latest || null;
+      scan.radarBuiltAt = payload.summary?.buildUtc || null;
       json(res, 200, scan);
     } catch (error) {
       json(res, 503, {
