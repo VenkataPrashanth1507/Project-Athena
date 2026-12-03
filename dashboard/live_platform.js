@@ -53,7 +53,7 @@
     '<div class="notice" id="lp-notice">Free research mode. NSE MCP quotes are delayed and intended for informational/educational use. No live prediction, AI training or trading signal is generated from this feed.</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Radar candidates · observed NSE quotes</h3><div class="desc">EOD research rank is shown separately from the current delayed quote.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
-        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="6" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
+        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="6" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
       '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a candidate to open its chart.</div></div><span class="lp-badge">TradingView · 5m</span></div>' +
@@ -81,6 +81,12 @@
   function price(value) {
     if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
     return "₹" + number(value, 2);
+  }
+  function formatSourceTime(value) {
+    if (!value) return "Time unknown";
+    var stamp = Date.parse(value);
+    if (!Number.isFinite(stamp)) return "Time unavailable";
+    return new Date(stamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
   }
   function activate() {
     document.querySelectorAll(".section").forEach(function (node) { node.classList.toggle("active", node.id === "live-platform"); });
@@ -114,7 +120,7 @@
     var body = document.getElementById("lp-market-rows");
     var rows = Array.isArray(data.rows) ? data.rows : [];
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="6" class="lp-muted">No eligible Radar candidates were returned.</td></tr>';
+      body.innerHTML = '<tr><td colspan="7" class="lp-muted">No eligible Radar candidates were returned.</td></tr>';
     } else {
       body.innerHTML = rows.map(function (row) {
         var changeClass = row.changePct > 0 ? "lp-up" : row.changePct < 0 ? "lp-down" : "";
@@ -125,8 +131,9 @@
           '<td>' + esc(price(row.ltp)) + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No quote</span>') + '</td>' +
           '<td class="' + changeClass + '">' + esc(change) + '</td>' +
           '<td>' + esc(price(row.high)) + ' / ' + esc(price(row.low)) + '</td>' +
-          '<td>' + esc(number(row.volume, 0)) + '</td>' +
-          '<td><span class="lp-badge">' + esc(number(row.radarScore, 1)) + '</span></td></tr>';
+          '<td>' + esc(row.quoteAvailable ? number(row.volume, 0) : "—") + '</td>' +
+          '<td>' + esc(formatSourceTime(row.sourceTimestamp)) + '</td>' +
+          '<td><span class="lp-badge"> + esc(number(row.radarScore, 1)) + '</span></td></tr>';
       }).join("");
     }
     var select = document.getElementById("lp-symbol-select");
@@ -151,6 +158,7 @@
       ["Radar build UTC", data.radarBuiltAt],
       ["Market-mover cache", movers.lastCrawled || "Timestamp not supplied"],
       ["All-stocks cache", allStocks.lastCrawled || "Timestamp not supplied"],
+      ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
     ];
     document.getElementById("lp-freshness").innerHTML = items.map(function (item) {
