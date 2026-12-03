@@ -274,10 +274,14 @@ async function serveStatic(res, pathname) {
   try {
     let body = await fs.readFile(filePath);
     if (relative === "index.html") {
-      const html = body.toString("utf8");
+      let html = body.toString("utf8");
       if (!html.includes('src="cm_market.js"')) {
-        body = Buffer.from(html.replace("</body>", '<script src="cm_market.js" defer></script></body>'));
+        html = html.replace("</body>", '<script src="cm_market.js" defer></script></body>');
       }
+      if (!html.includes('src="intraday.js"')) {
+        html = html.replace("</body>", '<script src="intraday.js" defer></script></body>');
+      }
+      body = Buffer.from(html);
     }
     const ext = path.extname(filePath).toLowerCase();
     const contentType = ext === ".html" ? "text/html; charset=utf-8" :
