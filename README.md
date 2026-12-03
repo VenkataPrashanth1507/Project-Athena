@@ -126,7 +126,7 @@ Render Free services can sleep after 15 minutes without inbound traffic and may 
 
 - The intraday endpoint is separate from the delayed NSE CM Market quote snapshot and never converts quote snapshots into candles.
 - The optional Upstox V3 adapter fetches current-session 5-minute candles using the verified candidate ISIN. Configure ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN only as server-side environment variables.
-- The authenticated endpoint is GET /api/intraday/entry?symbol=HUBTOWN. The dashboard's Intraday Entry tab calls this endpoint for the top five verified Radar EQ names.
+- The optional authenticated endpoint is `GET /api/intraday/entry?symbol=HUBTOWN`. It is a provider-backed future path only; the paid-provider browser panel is not loaded in zero-budget mode.
 - Candle validation rejects wrong-session, malformed, duplicate, misaligned or incomplete candles. Missing bars are not filled. Stale or sparse data blocks confirmation.
 - The initial long setup requires a two-close opening-range breakout, EMA9 above EMA20, close above the session VWAP proxy, latest-bar volume at least 1.30x the prior 20-bar median, and no more than 2.0% extension above the VWAP proxy.
 - The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
@@ -136,7 +136,7 @@ Render Free services can sleep after 15 minutes without inbound traffic and may 
 
 The default low-cost route uses the official NSE CM Market MCP as an informational display source, without Dhan or Upstox market-data subscriptions or a static outbound IP.
 
-- The authenticated `GET /api/live/free-research?limit=10` endpoint joins the latest EOD Radar candidates to the NSE CM Market equity quote snapshot. Only verified NSE main-board EQ Small-/Mid-cap rows with matching AMFI symbol and ISIN maps are displayed.
+- The authenticated `GET /api/live/free-research?limit=10` endpoint joins the latest EOD Radar candidates to targeted NSE CM Market per-symbol quote requests. It queries only the shortlisted verified NSE main-board EQ Small-/Mid-cap rows with matching AMFI symbol and ISIN maps, rather than rescanning the full equity universe.
 - NSE publishes CM Market MCP data with approximately 1–3 minutes of delay. Source/cache timestamps are retained separately from the request time. Some values may be unavailable outside the session or when the upstream cache is empty.
 - The quote snapshot is display-only. It does not generate live predictions, technical entry signals, model labels or training data. NSE states MCP access is for informational/educational use, not real-time trading or commercial products, and does not grant permission to train or fine-tune AI systems/models/algorithms on the MCP data.
 - A separate TradingView Advanced Chart widget displays NSE candlesticks at a selectable symbol and five-minute interval. TradingView says free embedded widget data for NSE is delayed by approximately 15 minutes. The chart is not consumed by Athena's research or signal engine.
