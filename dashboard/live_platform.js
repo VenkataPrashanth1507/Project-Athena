@@ -50,11 +50,11 @@
   section.className = "section";
   section.id = "live-platform";
   section.innerHTML =
-    '<div class="head"><div><div class="eyebrow">11 / ZERO-BUDGET MARKET DATA</div><h2>NSE research monitor</h2><p>Delayed NSE quote snapshots + a separate TradingView candlestick display.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
+    '<div class="head"><div><div class="eyebrow">11 / ZERO-BUDGET MARKET DATA</div><h2>NSE research monitor</h2><p>Verified NSE-equity quote snapshots + a native five-minute OHLCV chart when an authorised candle feed is configured.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
-      '<div class="card"><div class="label">Quote delay</div><div class="value" style="font-size:15px">1–3 min approx.</div><div class="hint">NSE MCP published delay</div></div>' +
+      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">Awaiting provider</div><div class="hint">NSE / authorised API</div></div>' +
       '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
@@ -72,9 +72,9 @@
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
-      '<div class="lp-panel"><h3>What this free mode does not provide</h3><div class="lp-muted">No tick-by-tick stream, no verified 5-minute OHLCV API, no order-book depth, no market-impact estimate, and no calibrated live predictions. NSE MCP terms restrict this data to informational/educational use and do not grant permission to train AI models or algorithms with it.</div></div>' +
+      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM MCP supplies delayed informational quote snapshots only; it does not supply five-minute candles. The optional Upstox V3 provider supplies request-time market quotes and current-session OHLCV candles when configured with a read-only token. No WebSocket tick stream, execution-grade market depth, market-impact estimate or calibrated live prediction is claimed. NSE MCP data is not used for AI/model training.</div></div>' +
     '</div>' +
-    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. NSE quote snapshots are delayed/cached; this is not a tick-by-tick real-time feed. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
+    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. Quote freshness depends on the selected provider. Five-minute bars are fetched from the authorised server-side candle provider; if it is not configured or returns no validated bars, the chart remains unavailable instead of substituting an external widget. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
@@ -109,12 +109,12 @@
     var rows = [
       ["Research candidates", String(data.candidateCount || 0), "Verified EOD Radar list"],
       ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "NSE quote matches"],
-      ["Quote delay", "1–3 min approx.", "NSE published MCP delay"],
+      ["Quote source", data.source || "NSE CM Market MCP", data.dataMode === "request_time_exchange_snapshot" ? "Request-time exchange snapshot" : "Delayed informational snapshot"],
       ["Radar EOD session", data.radarSessionDate || "—", "Candidate ranking date"],
       ["Last refresh", data.capturedAt ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "—", "Browser request time"]
     ];
     document.getElementById("lp-kpis").innerHTML = rows.map(function (r) {
-      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote delay" || r[0] === "Radar EOD session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
+      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Radar EOD session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
     }).join("");
     var status = document.getElementById("lp-status");
     var connected = data.status === "connected";
@@ -163,7 +163,8 @@
       ["Provider status", data.providerStatus || data.sourceStatus || data.status],
       ["Radar EOD session", data.radarSessionDate],
       ["Radar build UTC", data.radarBuiltAt],
-      ["All-stocks cache", allStocks.lastCrawled || "Timestamp not supplied"],
+      ["NSE upstream cache available", allStocks.available === undefined ? "Not applicable" : String(allStocks.available)],
+      ["NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied"],
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
     ];
@@ -356,9 +357,9 @@
       renderFreshness(data);
       var notice = document.getElementById("lp-notice");
       if (data.status === "connected") {
-        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched an NSE EQ quote. NSE publishes this MCP feed with approximately 1–3 minutes of delay. Quotes are shown for information only; no live prediction or trade signal is derived from them.";
+        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
       } else {
-        notice.textContent = "NSE quote data is currently unavailable. The free MCP cache may be empty outside the session or temporarily unavailable. " + (data.error || "No fresh quote values received.");
+        notice.textContent = (data.error || "The configured quote provider returned no verified quote values.") + " The monitor is polling, but it will not carry forward stale prices or substitute an unverified source.";
       }
     } catch (error) {
       var status = document.getElementById("lp-status");
