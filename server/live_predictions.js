@@ -61,7 +61,7 @@ export function buildFreeResearchSnapshot({
       marketCapClass: candidate.marketCapClass,
       radarScore: candidate.radarScore,
       liquidity: candidate.liquidity,
-      quoteAvailable: Boolean(quote),
+      quoteAvailable: Boolean(quote && optionalNumber(quote.ltp) !== null && optionalNumber(quote.ltp) > 0),
       ltp: quote ? optionalNumber(quote.ltp) : null,
       open: quote ? optionalNumber(quote.open) : null,
       high: quote ? optionalNumber(quote.high) : null,
