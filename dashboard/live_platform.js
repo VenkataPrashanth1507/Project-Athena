@@ -193,110 +193,562 @@
     }).join("");
   }
 
-  function drawCandles(symbol, candles) {
-    var root = document.getElementById("lp-chart-container");
-    root.innerHTML = "";
+  function createInteractiveCandlestickChart(root, symbol, candles, options) {
+    options = options || {};
+    var standalone = Boolean(options.standalone);
+    if (!Array.isArray(candles) || !candles.length) {
+      root.textContent = "No verified NSE daily candles are available.";
+      return;
+    }
+
+    var module = document.createElement("div");
+    module.className = "lp-chart-module";
+    var actions = document.createElement("div");
+    actions.className = "lp-chart-actions";
+    var stage = document.createElement("div");
+    stage.className = "lp-chart-stage";
     var canvas = document.createElement("canvas");
     canvas.className = "lp-chart-canvas";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", symbol + " NSE daily OHLCV candlestick chart");
-    root.appendChild(canvas);
+    canvas.setAttribute("aria-label", symbol + " interactive NSE daily OHLCV candlestick chart");
+    stage.appendChild(canvas);
+    var readout = document.createElement("div");
+    readout.className = "lp-chart-readout";
+    readout.setAttribute("aria-live", "polite");
+    var patternPanel = document.createElement("div");
+    patternPanel.className = "lp-pattern-panel";
+    var patternLeft = document.createElement("div");
+    var patternHeading = document.createElement("div");
+    patternHeading.className = "lp-muted";
+    patternHeading.style.marginBottom = "5px";
+    patternHeading.textContent = "Detected candle structures · select one to inspect";
+    var patternList = document.createElement("div");
+    patternList.className = "lp-pattern-list";
+    var patternRight = document.createElement("div");
+    patternRight.className = "lp-muted";
+    patternRight.textContent = "Pattern scans are heuristic OHLC-shape observations. They are not calibrated probabilities or standalone buy/sell signals.";
+    patternLeft.appendChild(patternHeading);
+    patternLeft.appendChild(patternList);
+    patternPanel.appendChild(patternLeft);
+    patternPanel.appendChild(patternRight);
+    module.appendChild(actions);
+    module.appendChild(stage);
+    module.appendChild(readout);
+    module.appendChild(patternPanel);
+    root.innerHTML = "";
+    root.appendChild(module);
 
-    var width = Math.max(320, root.clientWidth || 640);
-    var height = Math.max(260, root.clientHeight || 430);
-    var ratio = window.devicePixelRatio || 1;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    var ctx = canvas.getContext("2d");
-    if (!ctx) {
-      root.textContent = "This browser could not create the NSE candle chart.";
-      return;
+    function addAction(label, title, onClick, pressed) {
+      var button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.title = title;
+      button.setAttribute("aria-label", title);
+      if (pressed !== undefined) button.setAttribute("aria-pressed", pressed ? "true" : "false");
+      button.addEventListener("click", onClick);
+      actions.appendChild(button);
+      return button;
     }
-    ctx.scale(ratio, ratio);
 
-    var left = 64, right = 18, top = 18, priceBottom = height - 82;
-    var volumeTop = priceBottom + 14, volumeBottom = height - 28;
-    var plotWidth = width - left - right;
-    var plotHeight = priceBottom - top;
-    var highs = candles.map(function (c) { return Number(c.high); });
-    var lows = candles.map(function (c) { return Number(c.low); });
-    var maxPrice = Math.max.apply(null, highs);
-    var minPrice = Math.min.apply(null, lows);
-    var range = Math.max(0.01, maxPrice - minPrice);
-    maxPrice += range * 0.08;
-    minPrice -= range * 0.08;
-    range = maxPrice - minPrice;
-    var maxVolume = Math.max(1, ...candles.map(function (c) { return Number(c.volume) || 0; }));
+    var view = {
+      count: Math.min(candles.length, Math.max(25, Math.min(45, candles.length))),
+      start: 0,
+      selected: candles.length - 1,
+      hover: -1,
+      patternsVisible: true,
+      drag: null,
+      moved: false,
+    };
+    view.start = Math.max(0, candles.length - view.count);
+    var patterns = detectPatterns(candles);
+    var patternButton;
+    var fullscreenButton;
 
-    ctx.fillStyle = "#0b1218";
-    ctx.fillRect(0, 0, width, height);
-    ctx.font = "10px system-ui";
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    for (var grid = 0; grid <= 4; grid++) {
-      var y = top + plotHeight * grid / 4;
-      var value = maxPrice - range * grid / 4;
-      ctx.strokeStyle = "#263945";
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(left, y);
-      ctx.lineTo(width - right, y);
-      ctx.stroke();
-      ctx.fillStyle = "#93a9b6";
-      ctx.fillText(value.toLocaleString("en-IN", { maximumFractionDigits: 2 }), left - 8, y);
+    function formatPrice(value) {
+      return Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
-    ctx.strokeStyle = "#263945";
-    ctx.beginPath();
-    ctx.moveTo(left, volumeTop - 5);
-    ctx.lineTo(width - right, volumeTop - 5);
-    ctx.stroke();
-
-    var slot = plotWidth / candles.length;
-    var candleWidth = Math.max(2, Math.min(12, slot * 0.62));
-    candles.forEach(function (candle, index) {
-      var x = left + slot * (index + 0.5);
-      var open = Number(candle.open), high = Number(candle.high);
-      var low = Number(candle.low), close = Number(candle.close);
-      var rising = close >= open;
-      var colour = rising ? "#61c99d" : "#ec8084";
-      var yHigh = top + (maxPrice - high) / range * plotHeight;
-      var yLow = top + (maxPrice - low) / range * plotHeight;
-      var yOpen = top + (maxPrice - open) / range * plotHeight;
-      var yClose = top + (maxPrice - close) / range * plotHeight;
-      ctx.strokeStyle = colour;
-      ctx.fillStyle = colour;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x, yHigh);
-      ctx.lineTo(x, yLow);
-      ctx.stroke();
-      var bodyTop = Math.min(yOpen, yClose);
-      var bodyHeight = Math.max(1, Math.abs(yClose - yOpen));
-      ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
-
-      var volume = Math.max(0, Number(candle.volume) || 0);
-      var volumeHeight = (volume / maxVolume) * Math.max(3, volumeBottom - volumeTop);
-      ctx.globalAlpha = 0.65;
-      ctx.fillRect(x - candleWidth / 2, volumeBottom - volumeHeight, candleWidth, volumeHeight);
-      ctx.globalAlpha = 1;
-    });
-
-    ctx.fillStyle = "#93a9b6";
-    ctx.font = "10px system-ui";
-    ctx.textAlign = "center";
-    [0, Math.floor((candles.length - 1) / 2), candles.length - 1].forEach(function (index) {
+    function formatVolume(value) {
+      var n = Number(value);
+      if (!Number.isFinite(n)) return "—";
+      if (n >= 10000000) return (n / 10000000).toFixed(2) + " Cr";
+      if (n >= 100000) return (n / 100000).toFixed(2) + " L";
+      if (n >= 1000) return (n / 1000).toFixed(1) + " K";
+      return Math.round(n).toLocaleString("en-IN");
+    }
+    function shortDate(candle) {
+      return candle.date || new Date(candle.timestamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
+    }
+    function clampView() {
+      view.count = Math.max(5, Math.min(candles.length, Math.round(view.count)));
+      view.start = Math.max(0, Math.min(candles.length - view.count, Math.round(view.start)));
+    }
+    function setSelected(index) {
+      if (!Number.isFinite(index)) return;
+      view.selected = Math.max(view.start, Math.min(view.start + view.count - 1, index));
+      updateReadout(view.selected);
+    }
+    function updateReadout(index) {
       var candle = candles[index];
       if (!candle) return;
-      var stamp = Date.parse(candle.timestamp);
-      if (!Number.isFinite(stamp)) return;
-      var label = new Date(stamp).toLocaleDateString("en-IN", {
-        timeZone: "Asia/Kolkata", day: "2-digit", month: "short"
+      var previous = candles[index - 1];
+      var change = previous && Number(previous.close) > 0
+        ? ((Number(candle.close) / Number(previous.close)) - 1) * 100
+        : null;
+      var changeText = change === null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%";
+      var items = [
+        ["Date", shortDate(candle)],
+        ["Open", "₹" + formatPrice(candle.open)],
+        ["High", "₹" + formatPrice(candle.high)],
+        ["Low", "₹" + formatPrice(candle.low)],
+        ["Close", "₹" + formatPrice(candle.close)],
+        ["Change", changeText],
+        ["Volume", formatVolume(candle.volume)],
+      ];
+      readout.innerHTML = "";
+      items.forEach(function (item) {
+        var span = document.createElement("span");
+        var strong = document.createElement("strong");
+        strong.textContent = item[1];
+        span.textContent = item[0] + " ";
+        span.appendChild(strong);
+        readout.appendChild(span);
       });
-      ctx.fillText(label, left + slot * (index + 0.5), height - 10);
+      var changeNode = readout.querySelector("span:nth-child(6) strong");
+      if (changeNode) changeNode.style.color = change !== null && change >= 0 ? "#61c99d" : "#ec8084";
+    }
+
+    function renderPatterns() {
+      patternList.innerHTML = "";
+      if (!view.patternsVisible) {
+        patternPanel.style.display = "none";
+        return;
+      }
+      patternPanel.style.display = "grid";
+      var visiblePatterns = patterns.slice(-8).reverse();
+      if (!visiblePatterns.length) {
+        var empty = document.createElement("div");
+        empty.className = "lp-pattern-empty";
+        empty.textContent = "No supported patterns detected in this daily history window.";
+        patternList.appendChild(empty);
+      } else {
+        visiblePatterns.forEach(function (pattern) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "lp-pattern-chip " + (pattern.bias === "Bullish" ? "bull" : pattern.bias === "Bearish" ? "bear" : "");
+          var name = document.createElement("strong");
+          name.textContent = pattern.name;
+          var meta = document.createElement("span");
+          meta.textContent = pattern.date + " · " + pattern.bias;
+          chip.appendChild(name);
+          chip.appendChild(meta);
+          chip.addEventListener("click", function () {
+            view.count = Math.min(candles.length, Math.max(20, Math.min(40, view.count)));
+            view.start = Math.max(0, Math.min(candles.length - view.count, pattern.index - Math.floor(view.count / 2)));
+            view.hover = pattern.index;
+            setSelected(pattern.index);
+            draw();
+          });
+          patternList.appendChild(chip);
+        });
+      }
+      patternRight.textContent = patterns.length + " pattern occurrence(s) detected across " +
+        candles.length + " daily sessions. Shapes are descriptive only; trend, volume, corporate actions and context still matter.";
+    }
+
+    function coordinates(event) {
+      var rect = canvas.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top, width: rect.width, height: rect.height };
+    }
+
+    function draw() {
+      clampView();
+      var width = Math.max(320, stage.clientWidth || 640);
+      var height = Math.max(280, stage.clientHeight || 380);
+      var ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+      var ctx = canvas.getContext("2d");
+      if (!ctx) {
+        stage.textContent = "This browser could not create the NSE candle chart.";
+        return;
+      }
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = "#0b1218";
+      ctx.fillRect(0, 0, width, height);
+
+      var left = 70, right = 18, top = 20, priceBottom = height - 84;
+      var volumeTop = priceBottom + 15, volumeBottom = height - 26;
+      var plotWidth = Math.max(80, width - left - right);
+      var plotHeight = Math.max(80, priceBottom - top);
+      var visible = candles.slice(view.start, view.start + view.count);
+      var highs = visible.map(function (item) { return Number(item.high); });
+      var lows = visible.map(function (item) { return Number(item.low); });
+      var maxPrice = Math.max.apply(null, highs);
+      var minPrice = Math.min.apply(null, lows);
+      var rawRange = Math.max(0.01, maxPrice - minPrice);
+      maxPrice += rawRange * 0.08;
+      minPrice -= rawRange * 0.08;
+      var range = Math.max(0.01, maxPrice - minPrice);
+      var maxVolume = Math.max(1, ...visible.map(function (item) { return Number(item.volume) || 0; }));
+      var slot = plotWidth / visible.length;
+      var candleWidth = Math.max(2, Math.min(14, slot * 0.66));
+
+      ctx.font = "10px system-ui";
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "right";
+      for (var grid = 0; grid <= 5; grid++) {
+        var y = top + plotHeight * grid / 5;
+        var value = maxPrice - range * grid / 5;
+        ctx.strokeStyle = "#263945";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(width - right, y);
+        ctx.stroke();
+        ctx.fillStyle = "#9ab0bd";
+        ctx.fillText(formatPrice(value), left - 9, y);
+      }
+      ctx.strokeStyle = "#304654";
+      ctx.beginPath();
+      ctx.moveTo(left, volumeTop - 7);
+      ctx.lineTo(width - right, volumeTop - 7);
+      ctx.stroke();
+      ctx.fillStyle = "#7f96a4";
+      ctx.textAlign = "left";
+      ctx.fillText("VOLUME", 8, volumeTop + 8);
+
+      var patternByIndex = new Map();
+      patterns.forEach(function (pattern) {
+        if (!patternByIndex.has(pattern.index)) patternByIndex.set(pattern.index, []);
+        patternByIndex.get(pattern.index).push(pattern);
+      });
+
+      visible.forEach(function (candle, localIndex) {
+        var globalIndex = view.start + localIndex;
+        var x = left + slot * (localIndex + 0.5);
+        var open = Number(candle.open), high = Number(candle.high);
+        var low = Number(candle.low), close = Number(candle.close);
+        var rising = close >= open;
+        var colour = rising ? "#61c99d" : "#ec8084";
+        var yHigh = top + (maxPrice - high) / range * plotHeight;
+        var yLow = top + (maxPrice - low) / range * plotHeight;
+        var yOpen = top + (maxPrice - open) / range * plotHeight;
+        var yClose = top + (maxPrice - close) / range * plotHeight;
+        ctx.strokeStyle = colour;
+        ctx.fillStyle = colour;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(x, yHigh);
+        ctx.lineTo(x, yLow);
+        ctx.stroke();
+        var bodyTop = Math.min(yOpen, yClose);
+        var bodyHeight = Math.max(1.2, Math.abs(yClose - yOpen));
+        ctx.fillRect(x - candleWidth / 2, bodyTop, candleWidth, bodyHeight);
+
+        var volume = Math.max(0, Number(candle.volume) || 0);
+        var volumeHeight = (volume / maxVolume) * Math.max(3, volumeBottom - volumeTop);
+        ctx.globalAlpha = 0.62;
+        ctx.fillStyle = colour;
+        ctx.fillRect(x - candleWidth / 2, volumeBottom - volumeHeight, candleWidth, volumeHeight);
+        ctx.globalAlpha = 1;
+
+        if (view.patternsVisible && patternByIndex.has(globalIndex)) {
+          var patternListForCandle = patternByIndex.get(globalIndex);
+          var bullish = patternListForCandle.some(function (item) { return item.bias === "Bullish"; });
+          var bearish = patternListForCandle.some(function (item) { return item.bias === "Bearish"; });
+          var markerColour = bullish && !bearish ? "#61c99d" : bearish && !bullish ? "#ec8084" : "#e8c77a";
+          ctx.fillStyle = markerColour;
+          ctx.beginPath();
+          ctx.arc(x, bullish && !bearish ? yLow + 11 : yHigh - 11, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        if (globalIndex === view.selected) {
+          ctx.strokeStyle = "#eacb82";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.strokeRect(x - slot / 2, top, slot, volumeBottom - top);
+          ctx.setLineDash([]);
+        }
+      });
+
+      ctx.fillStyle = "#9ab0bd";
+      ctx.textAlign = "center";
+      ctx.font = "10px system-ui";
+      var ticks = Math.min(6, visible.length);
+      for (var tick = 0; tick < ticks; tick++) {
+        var local = Math.round(tick * (visible.length - 1) / Math.max(1, ticks - 1));
+        var item = visible[local];
+        var stamp = Date.parse(item.timestamp);
+        var label = Number.isFinite(stamp)
+          ? new Date(stamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short" })
+          : String(item.date || "");
+        ctx.fillText(label, left + slot * (local + 0.5), height - 10);
+      }
+
+      if (view.hover >= view.start && view.hover < view.start + view.count) {
+        var hoverLocal = view.hover - view.start;
+        var crossX = left + slot * (hoverLocal + 0.5);
+        ctx.strokeStyle = "#b7c8d1";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(crossX, top);
+        ctx.lineTo(crossX, volumeBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    function indexAt(x) {
+      var width = Math.max(320, stage.clientWidth || 640);
+      var left = 70, right = 18;
+      var plotWidth = Math.max(80, width - left - right);
+      var local = Math.floor((x - left) / (plotWidth / view.count));
+      return view.start + Math.max(0, Math.min(view.count - 1, local));
+    }
+
+    function zoom(factor, anchorX) {
+      var oldCount = view.count;
+      var nextCount = Math.max(5, Math.min(candles.length, Math.round(oldCount * factor)));
+      if (nextCount === oldCount) return;
+      var anchorRatio = 0.5;
+      if (Number.isFinite(anchorX)) {
+        var width = Math.max(320, stage.clientWidth || 640);
+        anchorRatio = Math.max(0, Math.min(1, (anchorX - 70) / Math.max(80, width - 88)));
+      }
+      var anchorIndex = view.start + anchorRatio * oldCount;
+      view.count = nextCount;
+      view.start = anchorIndex - anchorRatio * nextCount;
+      clampView();
+      draw();
+    }
+
+    function fullscreen() {
+      var panel = root.closest(".lp-chart-panel") || module;
+      if (document.fullscreenElement === panel || panel.classList.contains("lp-chart-fullscreen")) {
+        if (document.fullscreenElement === panel && document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        } else {
+          panel.classList.remove("lp-chart-fullscreen");
+        }
+      } else if (panel.requestFullscreen) {
+        var request = panel.requestFullscreen();
+        if (request && typeof request.catch === "function") {
+          request.catch(function () { panel.classList.add("lp-chart-fullscreen"); draw(); });
+        }
+      } else {
+        panel.classList.add("lp-chart-fullscreen");
+      }
+      window.setTimeout(draw, 120);
+    }
+
+    function popout() {
+      if (standalone) return;
+      var popup = window.open("", "athena-candlestick-" + symbol, "popup=yes,width=1440,height=920,resizable=yes,scrollbars=yes");
+      if (!popup) {
+        window.alert("Pop-out was blocked. Allow pop-ups for the Athena dashboard and try again.");
+        return;
+      }
+      var symbolJson = JSON.stringify(symbol).replace(/</g, "\\u003c");
+      var candlesJson = JSON.stringify(candles).replace(/</g, "\\u003c");
+      var renderSource = "(" + createInteractiveCandlestickChart.toString() + ")";
+      var html = "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
+        "<title>" + String(symbol).replace(/[&<>]/g, "") + " · NSE Daily Candles · Project Athena</title>" +
+        "<style>html,body{margin:0;height:100%;background:#0c1720;color:#d9e5ec;font:13px system-ui}body{padding:16px;box-sizing:border-box}.lp-chart-module{display:flex;flex-direction:column;gap:9px;height:calc(100vh - 32px)}.lp-chart-actions{display:flex;flex-wrap:wrap;gap:6px}.lp-chart-actions button{background:#15313b;border:1px solid #355567;border-radius:7px;color:#d9e5ec;padding:7px 10px;font:inherit;cursor:pointer}.lp-chart-actions button[aria-pressed=true]{background:#235042}.lp-chart-stage{position:relative;flex:1;min-height:260px;border:1px solid #233a48;border-radius:9px;background:#0b1218;overflow:hidden}.lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;touch-action:none}.lp-chart-readout{display:flex;flex-wrap:wrap;gap:8px 14px;padding:9px;background:#10202b;border:1px solid #263d4d;border-radius:8px;font-size:11px;color:#9fb3c0}.lp-chart-readout strong{color:#e5edf2}.lp-pattern-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.9fr);gap:9px;max-height:110px;overflow:auto}.lp-pattern-list{display:flex;flex-wrap:wrap;gap:6px}.lp-pattern-chip{display:flex;flex-direction:column;gap:2px;text-align:left;background:#142b35;border:1px solid #345161;border-radius:7px;padding:6px 8px;color:#d8e5eb;font:inherit;font-size:9px;cursor:pointer}.lp-pattern-chip.bull{border-color:#35745d}.lp-pattern-chip.bear{border-color:#865057}.lp-pattern-chip span,.lp-muted{color:#9eb3bf;font-size:9px}.lp-chart-module:fullscreen{position:fixed;inset:0;background:#0c1720;padding:16px;height:100vh;width:100vw;box-sizing:border-box}.lp-chart-module:fullscreen .lp-chart-stage{min-height:0}</style>" +
+        "</head><body><h2 style='margin:0 0 10px'>" + String(symbol).replace(/[&<>]/g, "") + " · NSE Bhavcopy daily candlestick analysis</h2><div id='chart'></div>" +
+        "<script>window.addEventListener('DOMContentLoaded',function(){(" + renderSource + ")(document.getElementById('chart')," +
+        symbolJson + "," + candlesJson + ",{standalone:true});});<\\/script></body></html>";
+      popup.document.open();
+      popup.document.write(html);
+      popup.document.close();
+      try { popup.focus(); } catch (_) {}
+    }
+
+    var zoomOutButton = addAction("−", "Zoom out", function () { zoom(1.45); });
+    var zoomInButton = addAction("+", "Zoom in", function () { zoom(0.72); });
+    var resetButton = addAction("Reset view", "Show the latest candles and reset the zoom", function () {
+      view.count = Math.min(candles.length, Math.max(25, Math.min(45, candles.length)));
+      view.start = Math.max(0, candles.length - view.count);
+      view.hover = -1;
+      setSelected(candles.length - 1);
+      draw();
     });
-    ctx.textAlign = "left";
-    ctx.fillStyle = "#93a9b6";
-    ctx.fillText("VOLUME", 8, volumeTop + 8);
+    patternButton = addAction("Patterns: On", "Show or hide candlestick pattern markers and analysis", function () {
+      view.patternsVisible = !view.patternsVisible;
+      patternButton.textContent = view.patternsVisible ? "Patterns: On" : "Patterns: Off";
+      patternButton.setAttribute("aria-pressed", view.patternsVisible ? "true" : "false");
+      renderPatterns();
+      draw();
+    }, true);
+    fullscreenButton = addAction("Fullscreen", "Expand the candlestick panel to fullscreen", fullscreen);
+    if (!standalone) addAction("Pop out ↗", "Open an interactive candlestick analysis in a separate window", popout);
+
+    canvas.addEventListener("pointerdown", function (event) {
+      var point = coordinates(event);
+      view.drag = { x: point.x, start: view.start, index: indexAt(point.x) };
+      view.moved = false;
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener("pointermove", function (event) {
+      var point = coordinates(event);
+      if (view.drag) {
+        var delta = point.x - view.drag.x;
+        if (Math.abs(delta) > 3) view.moved = true;
+        if (view.moved) {
+          var plotWidth = Math.max(80, point.width - 88);
+          var shift = Math.round(delta / (plotWidth / view.count));
+          view.start = view.drag.start - shift;
+          clampView();
+          draw();
+        }
+      } else {
+        view.hover = indexAt(point.x);
+        setSelected(view.hover);
+        draw();
+      }
+    });
+    canvas.addEventListener("pointerup", function (event) {
+      if (!view.drag) return;
+      var point = coordinates(event);
+      if (!view.moved) {
+        var index = indexAt(point.x);
+        view.hover = index;
+        setSelected(index);
+      }
+      view.drag = null;
+      view.moved = false;
+      draw();
+    });
+    canvas.addEventListener("pointercancel", function () {
+      view.drag = null;
+      view.moved = false;
+    });
+    canvas.addEventListener("pointerleave", function () {
+      if (!view.drag) {
+        view.hover = -1;
+        draw();
+      }
+    });
+    canvas.addEventListener("wheel", function (event) {
+      event.preventDefault();
+      var point = coordinates(event);
+      zoom(event.deltaY < 0 ? 0.78 : 1.28, point.x);
+    }, { passive: false });
+
+    if (typeof ResizeObserver !== "undefined") {
+      var observer = new ResizeObserver(function () { draw(); });
+      observer.observe(stage);
+    } else {
+      window.addEventListener("resize", draw);
+    }
+    document.addEventListener("fullscreenchange", function () {
+      var panel = root.closest(".lp-chart-panel") || module;
+      var active = document.fullscreenElement === panel || panel.classList.contains("lp-chart-fullscreen");
+      fullscreenButton.textContent = active ? "Exit fullscreen" : "Fullscreen";
+      window.setTimeout(draw, 80);
+    });
+
+    updateReadout(view.selected);
+    renderPatterns();
+    draw();
+
+    function detectPatterns(data) {
+      var hits = [];
+      function candleInfo(c) {
+        var o = Number(c.open), h = Number(c.high), l = Number(c.low), cl = Number(c.close);
+        var range = Math.max(0.000001, h - l);
+        var body = Math.max(0.000001, Math.abs(cl - o));
+        return {
+          open:o, high:h, low:l, close:cl, range:range, body:body,
+          upper:h - Math.max(o, cl), lower:Math.min(o, cl) - l,
+          bullish:cl > o, bearish:cl < o, bodyTop:Math.max(o, cl), bodyBottom:Math.min(o, cl)
+        };
+      }
+      function add(index, name, bias, reason) {
+        hits.push({ index:index, date:data[index].date, name:name, bias:bias, reason:reason });
+      }
+      for (var i = 0; i < data.length; i++) {
+        var current = candleInfo(data[i]);
+        var previous = i > 0 ? candleInfo(data[i - 1]) : null;
+        var twoBack = i > 1 ? candleInfo(data[i - 2]) : null;
+        var priorDown = previous && twoBack && previous.close < twoBack.close;
+        var priorUp = previous && twoBack && previous.close > twoBack.close;
+        var bodyRatio = current.body / current.range;
+
+        if (bodyRatio <= 0.10) {
+          add(i, "Doji", "Neutral", "Open and close are very close relative to the full daily range; this signals indecision, not direction.");
+        }
+        if (previous && previous.bearish && current.bullish &&
+            current.open <= previous.close && current.close >= previous.open &&
+            current.body > previous.body * 0.9) {
+          add(i, "Bullish Engulfing", "Bullish", "The latest bullish real body engulfs the prior bearish real body.");
+        }
+        if (previous && previous.bullish && current.bearish &&
+            current.open >= previous.close && current.close <= previous.open &&
+            current.body > previous.body * 0.9) {
+          add(i, "Bearish Engulfing", "Bearish", "The latest bearish real body engulfs the prior bullish real body.");
+        }
+        if (priorDown && bodyRatio <= 0.36 && current.lower >= current.body * 2 &&
+            current.upper <= current.body * 0.65 && current.close >= current.low + current.range * 0.62) {
+          add(i, "Hammer", "Bullish", "Long lower shadow and a compact upper body after a short-term decline; needs confirmation.");
+        }
+        if (priorUp && bodyRatio <= 0.36 && current.upper >= current.body * 2 &&
+            current.lower <= current.body * 0.65 && current.close <= current.low + current.range * 0.38) {
+          add(i, "Shooting Star", "Bearish", "Long upper shadow and a compact lower body after a short-term rise; needs confirmation.");
+        }
+        if (previous && previous.bearish && current.bullish &&
+            current.bodyTop < previous.bodyTop && current.bodyBottom > previous.bodyBottom) {
+          add(i, "Bullish Harami", "Bullish", "The latest real body sits inside the prior bearish body; watch for follow-through.");
+        }
+        if (previous && previous.bullish && current.bearish &&
+            current.bodyTop < previous.bodyTop && current.bodyBottom > previous.bodyBottom) {
+          add(i, "Bearish Harami", "Bearish", "The latest real body sits inside the prior bullish body; watch for follow-through.");
+        }
+        if (i >= 2) {
+          var first = candleInfo(data[i - 2]);
+          var middle = candleInfo(data[i - 1]);
+          var firstLargeBear = first.bearish && first.body / first.range >= 0.5;
+          var middleSmall = middle.body / middle.range <= 0.30;
+          var finalStrongBull = current.bullish && current.close >= (first.open + first.close) / 2;
+          var firstLargeBull = first.bullish && first.body / first.range >= 0.5;
+          var finalStrongBear = current.bearish && current.close <= (first.open + first.close) / 2;
+          if (firstLargeBear && middleSmall && finalStrongBull) {
+            add(i, "Morning-Star Structure", "Bullish", "A strong bearish candle, small middle body and bullish recovery above the first body's midpoint; gap conditions are not assumed.");
+          }
+          if (firstLargeBull && middleSmall && finalStrongBear) {
+            add(i, "Evening-Star Structure", "Bearish", "A strong bullish candle, small middle body and bearish reversal below the first body's midpoint; gap conditions are not assumed.");
+          }
+        }
+        if (i >= 2) {
+          var a = candleInfo(data[i - 2]), b = candleInfo(data[i - 1]);
+          if (a.bullish && b.bullish && current.bullish &&
+              b.close > a.close && current.close > b.close &&
+              b.open > a.bodyTop * 0 + a.close - a.body * 0.5 &&
+              current.open > b.close - b.body) {
+            add(i, "Three White Soldiers", "Bullish", "Three consecutive bullish sessions with rising closes; assess whether the move is already extended.");
+          }
+          if (a.bearish && b.bearish && current.bearish &&
+              b.close < a.close && current.close < b.close &&
+              b.open < a.close + a.body * 0.5 &&
+              current.open < b.close + b.body) {
+            add(i, "Three Black Crows", "Bearish", "Three consecutive bearish sessions with falling closes; assess whether the move is already extended.");
+          }
+        }
+      }
+      return hits;
+    }
+  }
+
+  function drawCandles(symbol, candles) {
+    createInteractiveCandlestickChart(
+      document.getElementById("lp-chart-container"),
+      symbol,
+      candles
+    );
   }
 
   async function loadChart(symbol, force) {
