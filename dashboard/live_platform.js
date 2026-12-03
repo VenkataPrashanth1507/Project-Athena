@@ -149,14 +149,12 @@
 
   function renderFreshness(data) {
     var freshness = data.feedFreshness || {};
-    var movers = freshness.marketMovers || {};
     var allStocks = freshness.allStocks || {};
     var items = [
       ["NSE source", data.source],
       ["Source data mode", data.dataMode],
       ["Radar EOD session", data.radarSessionDate],
       ["Radar build UTC", data.radarBuiltAt],
-      ["Market-mover cache", movers.lastCrawled || "Timestamp not supplied"],
       ["All-stocks cache", allStocks.lastCrawled || "Timestamp not supplied"],
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
