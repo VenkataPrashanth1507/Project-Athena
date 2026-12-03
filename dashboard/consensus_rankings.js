@@ -109,12 +109,23 @@
 
   function render() {
     var rows = Array.isArray(data.candidates) ? data.candidates : [];
-    els.date.textContent = "Rank snapshot · " + safe(data.asOf || "undated");
+    var dashboardPayload = JSON.parse(document.getElementById("payload").textContent);
+    var dashboardAsOf = dashboardPayload && dashboardPayload.summary
+      ? String(dashboardPayload.summary.latest || "")
+      : "";
+    var rankAsOf = String(data.asOf || "");
+    var stale = Boolean(dashboardAsOf && rankAsOf && rankAsOf < dashboardAsOf);
+    els.date.textContent = (stale ? "Shadow lag · " : "Rank snapshot · ") + safe(rankAsOf || "undated");
     renderKpis(rows);
     renderTable();
 
     var names = (data.availableRankers || []).map(function (row) { return row.name; });
-    els.notice.textContent =
+    var freshNotice = stale
+      ? "STALE RANK SNAPSHOT: dashboard data is current through " + dashboardAsOf +
+        ", but model ranks are only available through " + rankAsOf +
+        ". The next shadow-ranking run has not published yet. "
+      : "Shadow ranks match the latest available dashboard session. ";
+    els.notice.textContent = freshNotice +
       (data.status === "available" ? rows.length + " corroborated candidates ranked from " :
         "No qualifying consensus candidates from ") +
       names.join(", ") + ". Lower average ordinal rank is better. " +
