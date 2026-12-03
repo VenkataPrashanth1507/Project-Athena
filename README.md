@@ -132,6 +132,18 @@ Render Free services can sleep after 15 minutes without inbound traffic and may 
 - The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
 - See docs/INTRADAY_ENTRY_CONFIRMATION.md for the contract and release gates. The 3-Dec manual positions are recorded in data/execution_cases/unscored/ and excluded from official forecast scoring, strategy backtests and model training.
 
+## Live intraday predictions and candlestick workspace
+
+The Live Predictions workspace scans up to 15 highest-ranked verified Radar candidates (default 10), restricted to mapped NSE main-board EQ common equities in the AMFI Small-/Mid-cap universe. It adds a five-minute candlestick chart, completed-bar technical diagnostics and an automatically deduplicated browser-local signal ledger.
+
+- Configure `ATHENA_INTRADAY_PROVIDER=upstox_v3` and `UPSTOX_ACCESS_TOKEN` in the persistent server's environment only. Never expose the token in browser code or source control.
+- Open the **Live Predictions** tab. The scan refreshes about every 60 seconds, but uses completed five-minute REST candles; this is near-live bar polling, not tick-by-tick streaming.
+- `GET /api/live/predictions?limit=10` returns the candidate scan. `GET /api/intraday/entry?symbol=SYMBOL` returns detailed indicators and validated candle data for the selected chart.
+- Signal names are `BULLISH_SETUP`, `BREAKOUT_WATCH`, `NO_CONFIRMED_SETUP`, `OUTSIDE_SESSION`, or `DATA_UNAVAILABLE`. No missing feed is replaced with synthetic prices.
+- The current thresholds are unvalidated heuristics, not calibrated probabilities or expected returns. A bullish setup never approves a trade; `paperTradeApproval` remains false.
+- The signal ledger is local to the current browser profile and is not the official central next-session forecast archive.
+- See `docs/LIVE_INTRADAY_PLATFORM.md` for endpoint contracts, security setup, signal semantics and limitations. Pull requests run the new `Athena Live Platform Tests` workflow.
+
 ## Athena 3.0 — prediction-first research and daily focus list
 
 Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. Fitted ML forecasts and calibrated probabilities remain suspended until the release gate passes. The separately scheduled Daily Equity Setups assistant workflow is a research process; its qualitative shortlist is not a validated ML forecast or an order instruction.
