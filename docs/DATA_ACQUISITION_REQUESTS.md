@@ -80,6 +80,39 @@ For each acquired package, provide:
 
 Do not edit, rename columns, resave or manually correct the source files. Athena will hash the original bytes before parsing and preserve a separate normalized copy.
 
+
+## F. Supplying licensed files through Athena's external-data intake
+
+You can attach the original data files in this chat, or place them under `data/incoming/<source-name>/` in the private repository. Do not edit or re-save the original files.
+
+For every source file, add a sibling metadata file named exactly `<filename>.metadata.json`. Example:
+
+```json
+{
+  "source_name": "NSE Corporate Actions",
+  "source_url": "https://www.nseindia.com/companies-listing/corporate-filings-actions",
+  "retrieved_at_utc": "2026-12-04T00:00:00Z",
+  "published_at": "2026-12-03",
+  "effective_from": "2024-11-01",
+  "effective_to": "2026-12-03",
+  "licence_reference": "NSE subscription / order / terms reference",
+  "usage_scope": "Internal research and model training; no redistribution",
+  "licence_evidence_path": "licences/nse_data_terms.pdf",
+  "training_use_permitted": false,
+  "usage_rights_reviewed": false
+}
+```
+
+Use `training_use_permitted=true` and `usage_rights_reviewed=true` only after the supplied agreement or official terms have actually been checked and explicitly permit the intended model-training use. Place the actual terms/order/permission file at the relative `licence_evidence_path` inside `data/incoming/`. The importer hashes and preserves it; it does not make a legal determination.
+
+Run:
+
+```bash
+python scripts/ingest_external_data.py
+```
+
+The importer writes immutable originals under `data/raw/external/<source-name>/` and a provenance record to `data/external/ingestion_manifest.json`. It never changes the training panel or bypasses TDG. Each imported file remains `training_eligible=false` until its schema, date coverage, identity and feature/label semantics have been separately validated and a new audited panel has been built.
+
 ## E. Automated request output
 
 After the ingestion workflows complete, download their GitHub Actions artifacts:
