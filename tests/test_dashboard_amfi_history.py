@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -10,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from collect_amfi_history import normalize_workbook
+from build_audited_training_panel import audit_amfi_history
 
 
 class AmfiHistoryNormalizationTests(unittest.TestCase):
@@ -46,6 +49,25 @@ class AmfiHistoryNormalizationTests(unittest.TestCase):
         frame = pd.DataFrame([["NSE Symbol","ISIN","Categorization"],["ABC","INE000000001","Small Cap"]])
         with self.assertRaisesRegex(ValueError,"fewer than 1,000"):
             normalize_workbook(frame,{"id":"fixture"})
+
+    def test_missing_historical_snapshots_block_amfi_audit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            out = root / "data" / "amfi_history"
+            out.mkdir(parents=True)
+            manifest = {
+                "expected_snapshot_count": 18,
+                "snapshots": [],
+                "missing_snapshots": [
+                    {"snapshot_id": "2017H2", "excel_url": "https://www.amfiindia.com/example.xlsx"}
+                ],
+            }
+            (out / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            result = audit_amfi_history(root)
+            self.assertFalse(result["valid"])
+            self.assertEqual(result["expected_snapshots"], 18)
+            self.assertEqual(result["missing_snapshots"][0]["snapshot_id"], "2017H2")
+            self.assertTrue(any("coverage incomplete" in error for error in result["errors"]))
 
 
 if __name__ == '__main__':
