@@ -27,7 +27,8 @@
     .lp-chart-actions button:hover{background:#214554;border-color:#5f91a5}
     .lp-chart-actions button[aria-pressed="true"]{background:#235042;border-color:#61c99d;color:#bff2da}
     .lp-chart-stage{position:relative;flex:1;min-height:250px;width:100%;overflow:hidden;border:1px solid #233a48;border-radius:9px;background:#0b1218}
-    .lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;border-radius:8px;touch-action:none;cursor:crosshair}
+    .lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;border-radius:8px;touch-action:none;cursor:crosshair;outline:none}
+    .lp-chart-canvas:focus-visible{outline:2px solid #eacb82;outline-offset:-3px}
     .lp-chart-readout{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 10px;background:#10202b;border:1px solid #263d4d;border-radius:8px;font-size:10px;color:#9fb3c0}
     .lp-chart-readout strong{color:#e5edf2;font-weight:650}
     .lp-pattern-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,0.9fr);gap:9px;min-height:80px}
@@ -49,7 +50,7 @@
     .lp-status.down .lp-dot{background:#ec8084}
     .lp-up{color:#61c99d}.lp-down{color:#ec8084}
     @media(max-width:980px){.lp-layout{grid-template-columns:1fr}}
-    @media(max-width:620px){.lp-chart-wrap{height:360px}.lp-table{font-size:9px}}
+    @media(max-width:620px){.lp-chart-wrap{height:620px}.lp-pattern-panel{grid-template-columns:1fr}.lp-table{font-size:9px}}
   `;
   document.head.appendChild(style);
 
@@ -210,7 +211,8 @@
     var canvas = document.createElement("canvas");
     canvas.className = "lp-chart-canvas";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", symbol + " interactive NSE daily OHLCV candlestick chart");
+    canvas.setAttribute("aria-label", symbol + " interactive NSE daily OHLCV candlestick chart. Use left and right arrow keys to inspect candles, plus and minus to zoom, and Home to reset.");
+    canvas.tabIndex = 0;
     stage.appendChild(canvas);
     var readout = document.createElement("div");
     readout.className = "lp-chart-readout";
@@ -585,8 +587,8 @@
       try { popup.focus(); } catch (_) {}
     }
 
-    var zoomOutButton = addAction("−", "Zoom out", function () { zoom(1.45); });
-    var zoomInButton = addAction("+", "Zoom in", function () { zoom(0.72); });
+    addAction("−", "Zoom out", function () { zoom(1.45); });
+    addAction("+", "Zoom in", function () { zoom(0.72); });
     var resetButton = addAction("Reset view", "Show the latest candles and reset the zoom", function () {
       view.count = Math.min(candles.length, Math.max(25, Math.min(45, candles.length)));
       view.start = Math.max(0, candles.length - view.count);
@@ -658,6 +660,27 @@
       var point = coordinates(event);
       zoom(event.deltaY < 0 ? 0.78 : 1.28, point.x);
     }, { passive: false });
+    canvas.addEventListener("keydown", function (event) {
+      if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        event.preventDefault();
+        view.hover = -1;
+        view.hoverY = null;
+        setSelected(view.selected + (event.key === "ArrowRight" ? 1 : -1));
+        draw();
+      } else if (event.key === "+" || event.key === "=") {
+        event.preventDefault();
+        zoom(0.78);
+      } else if (event.key === "-" || event.key === "_") {
+        event.preventDefault();
+        zoom(1.28);
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        view.count = Math.min(candles.length, 45);
+        view.start = Math.max(0, candles.length - view.count);
+        setSelected(candles.length - 1);
+        draw();
+      }
+    });
 
     if (typeof ResizeObserver !== "undefined") {
       var observer = new ResizeObserver(function () { draw(); });
