@@ -152,10 +152,14 @@ export function evaluateIntradayEntry(candles, { now = new Date() } = {}) {
       latestCandle: last.timestamp, candleAgeMinutes: Math.round(ageMinutes * 100) / 100,
     });
   }
-  const recent = sorted.slice(-6);
-  for (let i = 1; i < recent.length; i++) {
-    if (recent[i].startMs - recent[i - 1].startMs !== INTERVAL_MS) {
-      return noTrade("missing_recent_candles", "A gap exists in the latest six 5-minute bars; confirmation is withheld.", { latestCandle: last.timestamp });
+  // The session VWAP proxy is meaningful only when the provider has returned
+  // the entire 5-minute sequence from the open through the latest completed bar.
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i].startMs - sorted[i - 1].startMs !== INTERVAL_MS) {
+      return noTrade("missing_session_candles", "A 5-minute candle is missing within the session; the VWAP proxy and confirmation are withheld.", {
+        previousCandle: sorted[i - 1].timestamp,
+        nextCandle: sorted[i].timestamp,
+      });
     }
   }
   const openingBars = sorted.filter((c) => {
