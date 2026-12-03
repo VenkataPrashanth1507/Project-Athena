@@ -1,0 +1,47 @@
+name: Athena Live Platform Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "dashboard/live_platform.js"
+      - "package.json"
+      - "README.md"
+      - "docs/LIVE_INTRADAY_PLATFORM.md"
+      - ".github/workflows/live-platform-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "dashboard/live_platform.js"
+      - "package.json"
+      - "README.md"
+      - "docs/LIVE_INTRADAY_PLATFORM.md"
+      - ".github/workflows/live-platform-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-live-platform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install server dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run server unit tests
+        run: npm test
+      - name: Check server and dashboard JavaScript syntax
+        run: |
+          node --check server/index.js
+          node --check server/intraday.js
+          node --check server/live_predictions.js
+          node --check dashboard/live_platform.js

@@ -6,7 +6,9 @@ import { timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
-import { fetchCmMarketSnapshot } from "./cm_market.js";
+import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
+import { fetchIntradayEntrySnapshot } from "./intraday.js";
+import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -25,6 +27,13 @@ let universePromise = null;
 let cmMarketCache = null;
 let cmMarketCacheAt = 0;
 let cmMarketInFlight = null;
+let freeResearchCache = null;
+let freeResearchCacheAt = 0;
+let freeResearchCacheKey = null;
+const freeResearchInFlight = new Map();
+const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
+const intradayCache = new Map();
+const INTRADAY_CACHE_TTL_MS = 30_000;
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -217,6 +226,83 @@ async function getCmMarketSnapshot() {
   return cmMarketInFlight;
 }
 
+
+async function getFreeResearchSnapshot(candidates, radarPayload) {
+  const now = Date.now();
+  const cacheKey = candidates.map((row) => row.symbol + "|" + row.isin).join(",");
+  if (freeResearchCache && freeResearchCacheKey === cacheKey &&
+      now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
+    return { ...freeResearchCache, cached: true };
+  }
+  const pending = freeResearchInFlight.get(cacheKey);
+  if (pending) return pending;
+
+  const request = (async () => {
+    const client = await getNseClient();
+    const market = await fetchCmWatchlistQuotes(client, candidates);
+    const snapshot = buildFreeResearchSnapshot({
+      candidates,
+      stocks: Array.isArray(market.stocks) ? market.stocks : [],
+      radarSessionDate: radarPayload.summary?.latest || null,
+      radarBuiltAt: radarPayload.summary?.buildUtc || null,
+      receivedAt: market.receivedAt || new Date().toISOString(),
+      feedFreshness: market.feedFreshness || null,
+    });
+    snapshot.sourceStatus = market.status;
+    snapshot.dataMode = market.dataMode || snapshot.dataMode;
+    snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
+    freeResearchCache = snapshot;
+    freeResearchCacheKey = cacheKey;
+    freeResearchCacheAt = Date.now();
+    return { ...snapshot, cached: false };
+  })();
+
+  freeResearchInFlight.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (freeResearchInFlight.get(cacheKey) === request) freeResearchInFlight.delete(cacheKey);
+  }
+}
+
+async function findVerifiedRadarCandidate(symbol) {
+  const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+    fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+    fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+    fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+  ]);
+  const payload = JSON.parse(raw);
+  const symbolMap = JSON.parse(symbolMapRaw);
+  const isinMap = JSON.parse(isinMapRaw);
+  const rows = Array.isArray(payload.radar) ? payload.radar : [];
+  const matches = rows.filter((row) =>
+    String(row?.symbol || "").toUpperCase() === symbol &&
+    String(row?.series || "").toUpperCase() === "EQ" &&
+    row?.assetClass === "Equity" &&
+    ["Small Cap", "Mid Cap"].includes(row?.marketCapClass) &&
+    /^INE[A-Z0-9]{9}$/.test(String(row?.isin || "")) &&
+    symbolMap[symbol] === row.marketCapClass &&
+    isinMap[row.isin] === row.marketCapClass
+  );
+  const uniqueIsins = new Set(matches.map((row) => row.isin));
+  if (matches.length !== 1 || uniqueIsins.size !== 1) {
+    throw new Error("No unique, current Radar symbol/series/ISIN/AMFI mapping is available for this instrument");
+  }
+  return matches[0];
+}
+
+async function getIntradayEntry(candidate) {
+  const now = Date.now();
+  const cacheKey = candidate.symbol + "|" + candidate.isin;
+  const cached = intradayCache.get(cacheKey);
+  if (cached && now - cached.at < INTRADAY_CACHE_TTL_MS) {
+    return { ...cached.value, cached: true };
+  }
+  const value = await fetchIntradayEntrySnapshot(candidate, { now: new Date(now) });
+  intradayCache.set(cacheKey, { at: now, value });
+  return { ...value, cached: false };
+}
+
 async function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
@@ -233,10 +319,14 @@ async function serveStatic(res, pathname) {
   try {
     let body = await fs.readFile(filePath);
     if (relative === "index.html") {
-      const html = body.toString("utf8");
+      let html = body.toString("utf8");
       if (!html.includes('src="cm_market.js"')) {
-        body = Buffer.from(html.replace("</body>", '<script src="cm_market.js" defer></script></body>'));
+        html = html.replace("</body>", '<script src="cm_market.js" defer></script></body>');
       }
+      if (!html.includes('src="live_platform.js"')) {
+        html = html.replace("</body>", '<script src="live_platform.js" defer></script></body>');
+      }
+      body = Buffer.from(html);
     }
     const ext = path.extname(filePath).toLowerCase();
     const contentType = ext === ".html" ? "text/html; charset=utf-8" :
@@ -269,6 +359,105 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+
+  if (req.method === "GET" && url.pathname === "/api/live/free-research") {
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
+    try {
+      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+      ]);
+      const payload = JSON.parse(raw);
+      const candidates = selectLiveCandidates(
+        payload.radar,
+        JSON.parse(symbolMapRaw),
+        JSON.parse(isinMapRaw),
+        limit,
+      );
+      const snapshot = await getFreeResearchSnapshot(candidates, payload);
+      json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
+    } catch (error) {
+      nseClientPromise = null;
+      json(res, 503, {
+        engine: "athena_zero_budget_market_monitor_v1",
+        status: "data_unavailable",
+        source: "NSE CM Market MCP",
+        dataMode: "delayed_informational_snapshot",
+        capturedAt: new Date().toISOString(),
+        candidateCount: 0,
+        quotesReceived: 0,
+        rows: [],
+        signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
+        error: error instanceof Error ? error.message : "Free market snapshot unavailable",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/live/predictions") {
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
+    try {
+      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+      ]);
+      const payload = JSON.parse(raw);
+      const symbolMap = JSON.parse(symbolMapRaw);
+      const isinMap = JSON.parse(isinMapRaw);
+      const candidates = selectLiveCandidates(payload.radar, symbolMap, isinMap, limit);
+      const scan = await buildLivePredictionSnapshot({
+        candidates,
+        fetchSnapshot: (candidate) => getIntradayEntry(candidate),
+        now: new Date(),
+        concurrency: 4,
+      });
+      scan.radarSessionDate = payload.summary?.latest || null;
+      scan.radarBuiltAt = payload.summary?.buildUtc || null;
+      json(res, 200, scan);
+    } catch (error) {
+      json(res, 503, {
+        engine: "athena_live_intraday_signal_scan_v1",
+        status: "scan_unavailable",
+        capturedAt: new Date().toISOString(),
+        source: "No verified scan result",
+        candidateCount: 0,
+        candlesReceived: 0,
+        confirmedSetups: 0,
+        breakoutWatches: 0,
+        rows: [],
+        paperTradeApproval: false,
+        error: error instanceof Error ? error.message : "Live prediction scan unavailable",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/intraday/entry") {
+    const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
+    if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
+      json(res, 400, { status: "invalid_request", entryConfirmation: false, paperTradeApproval: false, error: "A valid NSE symbol query parameter is required." });
+      return;
+    }
+    try {
+      const candidate = await findVerifiedRadarCandidate(symbol);
+      json(res, 200, await getIntradayEntry(candidate));
+    } catch (error) {
+      json(res, 503, {
+        engine: "athena_intraday_entry_confirmation_v1",
+        status: "data_or_provider_unavailable",
+        entryConfirmation: false,
+        paperTradeApproval: false,
+        symbol,
+        error: error instanceof Error ? error.message : "Intraday entry data unavailable",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
     try {

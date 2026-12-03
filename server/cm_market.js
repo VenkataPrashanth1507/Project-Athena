@@ -147,3 +147,63 @@ export async function fetchCmMarketSnapshot(client, now = new Date()) {
 }
 
 export const CM_MARKET_PREFIXES = PREFIXES;
+
+
+/**
+ * Fetch only the already-verified Radar watchlist symbols.
+ * This is intentionally separate from fetchCmMarketSnapshot(), which scans
+ * the whole equity universe for the CM Market research tab.
+ */
+export async function fetchCmWatchlistQuotes(client, candidates, now = new Date()) {
+  if (!Array.isArray(candidates)) throw new TypeError("A verified candidate array is required");
+  const receivedAt = now.toISOString();
+  const stockStatus = await call(client, "cm_get_allstocks_status");
+
+  const uniqueCandidates = [...new Map(candidates.map((candidate) => [
+    String(candidate?.symbol || "").trim().toUpperCase(),
+    candidate,
+  ])).values()];
+
+  const batches = await mapLimit(uniqueCandidates, CONCURRENCY, async (candidate) => {
+    const symbol = String(candidate?.symbol || "").trim().toUpperCase();
+    if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol) ||
+        String(candidate?.series || "").toUpperCase() !== "EQ") return null;
+    try {
+      const response = await call(client, "cm_get_stock_quote", { symbol });
+      const raw = response?.data ?? response?.quote ?? response?.stock ?? response;
+      const row = Array.isArray(raw) ? raw[0] : raw;
+      if (!row || typeof row !== "object" || row.error) return null;
+      const returnedSymbol = String(row.symbol || symbol).trim().toUpperCase();
+      const returnedSeries = String(row.series || candidate.series).trim().toUpperCase();
+      if (returnedSymbol !== symbol || returnedSeries !== "EQ") return null;
+      return normaliseStock({
+        ...row,
+        symbol: returnedSymbol,
+        series: returnedSeries,
+      }, receivedAt, symbol[0]);
+    } catch {
+      // One missing quote must not hide the other verified watchlist names.
+      return null;
+    }
+  });
+
+  const stocks = batches.filter(Boolean);
+  const pricedStocks = stocks.filter((stock) => Number.isFinite(stock.ltp) && stock.ltp > 0);
+  return {
+    status: pricedStocks.length ? "connected" : "data_unavailable",
+    source: "NSE CM Market MCP",
+    receivedAt,
+    dataMode: "delayed_informational_snapshot",
+    feedFreshness: {
+      allStocks: stockStatus,
+      quoteCount: pricedStocks.length,
+      quoteSourceTimestampCount: pricedStocks.filter((stock) => Boolean(stock.sourceTimestamp)).length,
+    },
+    stocks,
+    limitations: [
+      "Only the supplied verified watchlist symbols are queried; this is not a full-universe scan.",
+      "NSE MCP values are delayed/cached informational snapshots, not real-time trading data.",
+      "Missing symbols, source timestamps and numeric quote values are not inferred or forward-filled.",
+    ],
+  };
+}

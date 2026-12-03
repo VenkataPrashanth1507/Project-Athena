@@ -121,6 +121,43 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
+
+## Intraday 5-minute candle confirmation (Phase 1)
+
+- The intraday endpoint is separate from the delayed NSE CM Market quote snapshot and never converts quote snapshots into candles.
+- The optional Upstox V3 adapter fetches current-session 5-minute candles using the verified candidate ISIN. Configure ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN only as server-side environment variables.
+- The optional authenticated endpoint is `GET /api/intraday/entry?symbol=HUBTOWN`. It is a provider-backed future path only; the paid-provider browser panel is not loaded in zero-budget mode.
+- Candle validation rejects wrong-session, malformed, duplicate, misaligned or incomplete candles. Missing bars are not filled. Stale or sparse data blocks confirmation.
+- The initial long setup requires a two-close opening-range breakout, EMA9 above EMA20, close above the session VWAP proxy, latest-bar volume at least 1.30x the prior 20-bar median, and no more than 2.0% extension above the VWAP proxy.
+- The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
+- See docs/INTRADAY_ENTRY_CONFIRMATION.md for the contract and release gates. The 3-Dec manual positions are recorded in data/execution_cases/unscored/ and excluded from official forecast scoring, strategy backtests and model training.
+
+## Zero-budget market monitor
+
+The default low-cost route uses the official NSE CM Market MCP as an informational display source, without Dhan or Upstox market-data subscriptions or a static outbound IP.
+
+- The authenticated `GET /api/live/free-research?limit=10` endpoint joins the latest EOD Radar candidates to targeted NSE CM Market per-symbol quote requests. It queries only the shortlisted verified NSE main-board EQ Small-/Mid-cap rows with matching AMFI symbol and ISIN maps, rather than rescanning the full equity universe.
+- NSE publishes CM Market MCP data with approximately 1–3 minutes of delay. Source/cache timestamps are retained separately from the request time. Some values may be unavailable outside the session or when the upstream cache is empty.
+- The quote snapshot is display-only. It does not generate live predictions, technical entry signals, model labels or training data. NSE states MCP access is for informational/educational use, not real-time trading or commercial products, and does not grant permission to train or fine-tune AI systems/models/algorithms on the MCP data.
+- A separate TradingView Advanced Chart widget displays NSE candlesticks at a selectable symbol and five-minute interval. TradingView says free embedded widget data for NSE is delayed by approximately 15 minutes. The chart is not consumed by Athena's research or signal engine.
+- This mode remains on the existing Render free service. Free web services may sleep after 15 minutes without inbound activity and local files are ephemeral; the page polls every 60 seconds while open.
+- Dhan Trading API is free but does not include market data. Dhan Data API costs ₹499 + GST/month and requires static-IP allowlisting; this is not used in the zero-budget mode.
+- No Upstox token or Dhan API key is required. The paid-provider 5-minute entry tab is hidden in this deployment mode.
+
+This is an informational research dashboard, not a trading or execution platform. See `docs/LIVE_INTRADAY_PLATFORM.md` for the signal boundaries and provider limitations.
+
+## Optional authorised-provider intraday mode
+
+A separate Upstox V3 adapter remains in the codebase for a future authorised market-data plan. It is not used by the zero-budget deployment.
+
+- It requires `ATHENA_INTRADAY_PROVIDER=upstox_v3` and `UPSTOX_ACCESS_TOKEN` as server-only environment variables.
+- `GET /api/live/predictions?limit=10` scans the verified Radar subset; `GET /api/intraday/entry?symbol=SYMBOL` returns completed five-minute candles and price-action checks.
+- It requires validated candles, and missing/stale/sparse data fails closed. It never approves a paper trade.
+- Thresholds remain unvalidated engineering heuristics. They are not calibrated probabilities or expected returns.
+- The code path is disabled in the zero-budget UI. It should only be re-enabled with a properly authorised market-data plan and further testing.
+
+See `docs/LIVE_INTRADAY_PLATFORM.md` for the current zero-budget mode and the limits of the optional provider adapter.
+
 ## Athena 3.0 — prediction-first research and daily focus list
 
 Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. Fitted ML forecasts and calibrated probabilities remain suspended until the release gate passes. The separately scheduled Daily Equity Setups assistant workflow is a research process; its qualitative shortlist is not a validated ML forecast or an order instruction.
