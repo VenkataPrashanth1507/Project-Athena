@@ -217,9 +217,14 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "dataset": {
             "path": str(panel_path.relative_to(root)) if panel_path.exists() else None,
             "rows": int(panel_rows),
+            "sha256": _sha256(panel_path.read_bytes()) if panel_path.exists() else None,
             "forward_labels_are_corporate_action_adjusted": False,
             "historical_isin_mapping_verified": False,
             "point_in_time_category_join_verified": False,
+            "point_in_time_feature_policy_verified": False,
+            "target_policy_verified": False,
+            "source_lineage_verified": False,
+            "eligible_universe_coverage_verified": False,
         },
         "model_training": {
             "status": "blocked_data_quality", "training_started": False, "eligible_rows": 0,
