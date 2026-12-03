@@ -14,7 +14,7 @@ TDG is the mandatory, fail-closed admission controller between historical data p
 
 1. NSE source provenance: every raw session is present, hash-verified and byte-count verified against the manifest.
 2. AMFI snapshot integrity: every archived snapshot is present and reconciles to its manifest and raw workbook hash.
-3. Dataset attestations: historical ISIN mapping, point-in-time category join, corporate-action-adjusted labels, point-in-time feature policy, target policy, source lineage and full eligible-universe coverage are explicitly verified.
+3. Dataset attestations: historical ISIN mapping, point-in-time category join, corporate-action-adjusted labels, point-in-time feature policy, target policy, source lineage and full eligible-universe coverage are explicitly verified. Data-source training rights must also be marked verified with a non-empty licence reference and usage scope.
 4. Producer readiness: upstream builder must report `ready_for_training` and `training_started=false`.
 5. Dataset binding: SHA-256 and row count in readiness metadata must match the exact Parquet artifact passed to the gate.
 6. Schema and identity: required model features, adjusted target, valid exchange dates, symbols and unique date/symbol/series keys.
