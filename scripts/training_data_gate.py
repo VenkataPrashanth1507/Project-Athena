@@ -135,6 +135,8 @@ def evaluate_training_admission(
 
     # Source provenance is not inferred from successful Parquet parsing.
     nse = readiness.get("nse_source_provenance", {})
+    if not isinstance(nse, dict):
+        nse = {}
     nse_ok = (
         isinstance(nse, dict)
         and nse.get("all_verified") is True
@@ -156,6 +158,8 @@ def evaluate_training_admission(
     ))
 
     amfi = readiness.get("amfi_history", {})
+    if not isinstance(amfi, dict):
+        amfi = {}
     amfi_ok = (
         isinstance(amfi, dict)
         and amfi.get("valid") is True
