@@ -29,8 +29,7 @@ let cmMarketCacheAt = 0;
 let cmMarketInFlight = null;
 let freeResearchCache = null;
 let freeResearchCacheAt = 0;
-let freeResearchInFlight = null;
-let freeResearchCacheKey = null;
+const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const intradayCache = new Map();
 const INTRADAY_CACHE_TTL_MS = 30_000;
@@ -234,32 +233,35 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
       now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
     return { ...freeResearchCache, cached: true };
   }
-  if (freeResearchInFlight && freeResearchCacheKey === cacheKey) return freeResearchInFlight;
+  const pending = freeResearchInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  freeResearchCacheKey = cacheKey;
-  freeResearchInFlight = (async () => {
-    try {
-      const client = await getNseClient();
-      const market = await fetchCmWatchlistQuotes(client, candidates);
-      const snapshot = buildFreeResearchSnapshot({
-        candidates,
-        stocks: Array.isArray(market.stocks) ? market.stocks : [],
-        radarSessionDate: radarPayload.summary?.latest || null,
-        radarBuiltAt: radarPayload.summary?.buildUtc || null,
-        receivedAt: market.receivedAt || new Date().toISOString(),
-        feedFreshness: market.feedFreshness || null,
-      });
-      snapshot.sourceStatus = market.status;
-      snapshot.dataMode = market.dataMode || snapshot.dataMode;
-      snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
-      freeResearchCache = snapshot;
-      freeResearchCacheAt = Date.now();
-      return { ...snapshot, cached: false };
-    } finally {
-      freeResearchInFlight = null;
-    }
+  const request = (async () => {
+    const client = await getNseClient();
+    const market = await fetchCmWatchlistQuotes(client, candidates);
+    const snapshot = buildFreeResearchSnapshot({
+      candidates,
+      stocks: Array.isArray(market.stocks) ? market.stocks : [],
+      radarSessionDate: radarPayload.summary?.latest || null,
+      radarBuiltAt: radarPayload.summary?.buildUtc || null,
+      receivedAt: market.receivedAt || new Date().toISOString(),
+      feedFreshness: market.feedFreshness || null,
+    });
+    snapshot.sourceStatus = market.status;
+    snapshot.dataMode = market.dataMode || snapshot.dataMode;
+    snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
+    freeResearchCache = snapshot;
+    freeResearchCacheKey = cacheKey;
+    freeResearchCacheAt = Date.now();
+    return { ...snapshot, cached: false };
   })();
-  return freeResearchInFlight;
+
+  freeResearchInFlight.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (freeResearchInFlight.get(cacheKey) === request) freeResearchInFlight.delete(cacheKey);
+  }
 }
 
 async function findVerifiedRadarCandidate(symbol) {
