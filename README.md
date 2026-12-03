@@ -132,6 +132,20 @@ Render Free services can sleep after 15 minutes without inbound traffic and may 
 - The VWAP value is explicitly an OHLCV proxy, not trade-by-trade VWAP. These thresholds are unvalidated research heuristics. A confirmed setup is not a probability, order instruction or Trade Filter approval; paperTradeApproval is always false.
 - See docs/INTRADAY_ENTRY_CONFIRMATION.md for the contract and release gates. The 3-Dec manual positions are recorded in data/execution_cases/unscored/ and excluded from official forecast scoring, strategy backtests and model training.
 
+## Zero-budget market monitor
+
+The default low-cost route uses the official NSE CM Market MCP as an informational display source, without Dhan or Upstox market-data subscriptions or a static outbound IP.
+
+- The authenticated `GET /api/live/free-research?limit=10` endpoint joins the latest EOD Radar candidates to the NSE CM Market equity quote snapshot. Only verified NSE main-board EQ Small-/Mid-cap rows with matching AMFI symbol and ISIN maps are displayed.
+- NSE publishes CM Market MCP data with approximately 1–3 minutes of delay. Source/cache timestamps are retained separately from the request time. Some values may be unavailable outside the session or when the upstream cache is empty.
+- The quote snapshot is display-only. It does not generate live predictions, technical entry signals, model labels or training data. NSE states MCP access is for informational/educational use, not real-time trading or commercial products, and does not grant permission to train or fine-tune AI systems/models/algorithms on the MCP data.
+- A separate TradingView Advanced Chart widget displays NSE candlesticks at a selectable symbol and five-minute interval. TradingView says free embedded widget data for NSE is delayed by approximately 15 minutes. The chart is not consumed by Athena's research or signal engine.
+- This mode remains on the existing Render free service. Free web services may sleep after 15 minutes without inbound activity and local files are ephemeral; the page polls every 60 seconds while open.
+- Dhan Trading API is free but does not include market data. Dhan Data API costs ₹499 + GST/month and requires static-IP allowlisting; this is not used in the zero-budget mode.
+- No Upstox token or Dhan API key is required. The paid-provider 5-minute entry tab is hidden in this deployment mode.
+
+This is an informational research dashboard, not a trading or execution platform. See `docs/LIVE_INTRADAY_PLATFORM.md` for the signal boundaries and provider limitations.
+
 ## Live intraday predictions and candlestick workspace
 
 The Live Predictions workspace scans up to 15 highest-ranked verified Radar candidates (default 10), restricted to mapped NSE main-board EQ common equities in the AMFI Small-/Mid-cap universe. It adds a five-minute candlestick chart, completed-bar technical diagnostics and an automatically deduplicated browser-local signal ledger.
