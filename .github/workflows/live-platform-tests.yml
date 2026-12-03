@@ -44,8 +44,7 @@ jobs:
       - name: Check server and dashboard JavaScript syntax
         run: |
           node --check server/index.js
-          node --check server/intraday.js
           node --check server/live_predictions.js
-          node --check server/upstox_market.js
+          node --check server/nse_bhavcopy.js
           node --check dashboard/live_platform.js
           node --check dashboard/dashboard_app.js
