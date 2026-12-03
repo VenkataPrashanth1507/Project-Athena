@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import email.utils
 import hashlib
+import io
 import html
 import json
 import re
@@ -26,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "catalysts"
 NSE_MASTER_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 FEEDS = {
-    "announcements": "https://archives.nseindia.com/content/RSS/Online_announcements.xml",
+    "announcements": "https://nsearchives.nseindia.com/content/RSS/Online_announcements.xml",
     "financial_results": "https://nsearchives.nseindia.com/content/RSS/Financial_Results.xml",
     "board_meetings": "https://nsearchives.nseindia.com/content/RSS/Board_Meetings.xml",
     "corporate_actions": "https://nsearchives.nseindia.com/content/RSS/Corporate_action.xml",
@@ -51,7 +52,12 @@ EVENT_RULES = [
 ]
 MONEY_RE = re.compile(r"(?:₹|INR|Rs\.?\s*)\s?[\d,]+(?:\.\d+)?\s?(?:crore|cr|lakh|lakhs|million|billion)?", re.I)
 PERCENT_RE = re.compile(r"\b\d+(?:\.\d+)?\s?%")
+
+def is_official_nse_host(host: str | None) -> bool:
+    host = (host or "").lower().rstrip(".")
+    return host in {"nseindia.in", "nseindia.com"} or host.endswith(".nseindia.in") or host.endswith(".nseindia.com")
 TAG_RE = re.compile(r"<[^>]+>")
+HREF_RE = re.compile(r'href\s*=\s*["\x27]([^"\x27]+)["\x27]', re.I)
 SYMBOL_RE = re.compile(r"(?<![A-Z0-9])[A-Z][A-Z0-9&.-]{1,19}(?![A-Z0-9])")
 
 
@@ -100,7 +106,7 @@ def classify_event(title: str, description: str, feed_name: str) -> str:
 def load_security_master(session: requests.Session) -> tuple[dict[str, dict], set[str]]:
     response = session.get(NSE_MASTER_URL, headers=HEADERS, timeout=(10, 30))
     response.raise_for_status()
-    frame = pd.read_csv(pd.io.common.BytesIO(response.content), dtype=str)
+    frame = pd.read_csv(io.BytesIO(response.content), dtype=str)
     columns = {re.sub(r"[^A-Z0-9]", "", str(c).upper()): c for c in frame.columns}
     symbol_col = columns.get("SYMBOL")
     series_col = columns.get("SERIES")
@@ -164,6 +170,19 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
         if not link:
             atom_link = entry.find("{http://www.w3.org/2005/Atom}link")
             link = atom_link.attrib.get("href", "") if atom_link is not None else ""
+        attachment_urls = []
+        raw_description = child_text("description", "summary", "{http://www.w3.org/2005/Atom}summary")
+        for raw_url in HREF_RE.findall(raw_description):
+            raw_url = html.unescape(raw_url)
+            parsed_url = urlparse(raw_url)
+            if parsed_url.scheme == "https" and parsed_url.hostname and is_official_nse_host(parsed_url.hostname):
+                attachment_urls.append(raw_url)
+        for node in list(entry):
+            if node.tag.endswith("enclosure") and node.attrib.get("url"):
+                raw_url = node.attrib["url"]
+                parsed_url = urlparse(raw_url)
+                if parsed_url.scheme == "https" and parsed_url.hostname and is_official_nse_host(parsed_url.hostname):
+                    attachment_urls.append(raw_url)
         guid = child_text("guid", "id", "{http://www.w3.org/2005/Atom}id") or link or f"{title}|{description}"
         published = child_text("pubDate", "published", "updated", "{http://www.w3.org/2005/Atom}published",
                                "{http://www.w3.org/2005/Atom}updated")
@@ -185,6 +204,9 @@ def parse_feed(xml_bytes: bytes, feed_name: str, feed_url: str, by_name: dict, s
             "collectedAt": collected_at,
             "sourceUrl": link if urlparse(link).scheme in {"http", "https"} else feed_url,
             "sourceHost": urlparse(link).hostname if urlparse(link).hostname else urlparse(feed_url).hostname,
+            "feedSourceVerified": is_official_nse_host(urlparse(feed_url).hostname),
+            "itemSourceVerified": is_official_nse_host(urlparse(link).hostname),
+            "attachmentUrls": sorted(set(attachment_urls)),
             "issuers": issuers,
             "issuerMatchStatus": match_status,
             "eventCategory": category,

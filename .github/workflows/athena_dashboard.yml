@@ -90,6 +90,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Test Athena 3.0 prediction targets, baselines and release gate
         run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+      - name: Test Athena 3.1 catalyst ingestion and issuer matching
+        run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
         continue-on-error: true
