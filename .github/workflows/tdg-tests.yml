@@ -1,0 +1,172 @@
+name: Athena TDG 1.0 Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/training_data_gate.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/collect_amfi_history.py"
+      - "scripts/collect_nse_security_master.py"
+      - "scripts/ingest_external_data.py"
+      - "tests/test_nse_security_master.py"
+      - "tests/test_external_data_intake.py"
+      - "tests/test_training_*.py"
+      - "tests/test_amfi_history_catalog.py"
+      - "docs/DATA_ACQUISITION_REQUESTS.md"
+      - "docs/TRAINING_DATA_SOURCES.md"
+      - "docs/TRAINING_DATA_GATE.md"
+      - "data/incoming/**"
+      - ".github/workflows/tdg-tests.yml"
+  push:
+    branches:
+      - "feature/tdg-1.0-admission-controller"
+    paths:
+      - "scripts/training_data_gate.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/collect_amfi_history.py"
+      - "scripts/collect_nse_security_master.py"
+      - "scripts/ingest_external_data.py"
+      - "tests/test_nse_security_master.py"
+      - "tests/test_external_data_intake.py"
+      - "tests/test_training_*.py"
+      - "tests/test_amfi_history_catalog.py"
+      - "docs/DATA_ACQUISITION_REQUESTS.md"
+      - "docs/TRAINING_DATA_SOURCES.md"
+      - "docs/TRAINING_DATA_GATE.md"
+      - "data/incoming/**"
+      - ".github/workflows/tdg-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-tdg-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  amfi-source-ingestion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install data-ingestion dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Download and parse all official AMFI half-year classification workbooks
+        run: python scripts/collect_amfi_history.py
+      - name: Report AMFI coverage and unresolved source links
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("data/amfi_history/manifest.json").read_text(encoding="utf-8"))
+          missing = manifest.get("missing_snapshots", [])
+          print(json.dumps({
+              "status": "complete" if manifest.get("complete") else "partial",
+              "received": manifest.get("received_snapshot_count"),
+              "expected": manifest.get("expected_snapshot_count"),
+              "missing": missing,
+          }, indent=2))
+          if manifest.get("complete") is not True:
+              raise SystemExit(1)
+          PY
+      - name: Preserve downloaded AMFI source workbooks, normalized snapshots and missing-file request
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-amfi-source-validation-${{ github.run_number }}
+          path: |
+            data/raw/amfi_market_cap/*.xlsx
+            data/amfi_history/*.json
+            data/amfi_history/manifest.json
+            data/amfi_history/acquisition_report.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+
+  nse-security-master-acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install collection dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test MII identity crosswalk parser
+        run: python -m unittest discover -s tests -p "test_nse_security_master.py" -v
+      - name: Download and validate daily NSE CM security masters
+        run: python scripts/collect_nse_security_master.py
+      - name: Report historical security-master coverage and unresolved links
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("data/security_master/acquisition_report.json").read_text(encoding="utf-8"))
+          print(json.dumps(report, indent=2))
+          if report.get("status") != "complete":
+              raise SystemExit(1)
+          PY
+      - name: Preserve raw NSE security masters and point-in-time crosswalks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-nse-security-master-${{ github.run_number }}
+          path: |
+            data/raw/nse_cm_security/
+            data/normalized/security_master_crosswalk/
+            data/security_master/*.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+  external-data-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate immutable public and licensed source intake
+        run: python -m unittest discover -s tests -p "test_external_data_intake.py" -v
+      - name: Ingest any user-supplied external data files
+        run: python scripts/ingest_external_data.py
+      - name: Preserve intake manifest and immutable originals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-external-data-intake-${{ github.run_number }}
+          path: |
+            data/raw/external/
+            data/external/ingestion_manifest.json
+          if-no-files-found: warn
+          retention-days: 90
+          compression-level: 6
+  training-data-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install research dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Compile Python source and tests
+        run: python -m compileall -q scripts tests
+      - name: Test AMFI historical snapshot catalog
+        run: python -m unittest discover -s tests -p "test_amfi_history_catalog.py" -v
+      - name: Test fail-closed TDG admission controller
+        run: python -m unittest discover -s tests -p "test_training_data_gate.py" -v
+      - name: Test existing model preflight contract
+        run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
+      - name: Test historical AMFI dashboard integrity
+        run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v

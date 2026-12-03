@@ -15,7 +15,11 @@ on:
       - "scripts/nse_historical_collector.py"
       - "scripts/build_audited_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
+      - "scripts/training_data_gate.py"
+      - "scripts/collect_nse_security_master.py"
+      - "tests/test_nse_security_master.py"
       - "tests/test_training_preflight.py"
+      - "tests/test_training_data_gate.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
       - "tests/test_dashboard_*.py"
@@ -90,6 +94,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Test Athena 3.0 prediction targets, baselines and release gate
         run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+      - name: Test Athena TDG 1.0 fail-closed training admission
+        run: python -m unittest discover -s tests -p "test_training_data_gate.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
         continue-on-error: true
@@ -122,12 +128,21 @@ jobs:
         run: git restore --source=HEAD -- data/
       - name: Collect and validate official AMFI half-year classification history
         run: python scripts/collect_amfi_history.py
+      - name: Test NSE CM MII security-master identity parser
+        run: python -m unittest discover -s tests -p "test_nse_security_master.py" -v
+      - name: Collect daily NSE CM MII security-master history and ISIN crosswalk
+        run: python scripts/collect_nse_security_master.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
-      - name: Run strict Indian model preflight and walk-forward only when all data gates pass
-        run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
+      - name: Run TDG admission and fit the challenger only after ADMIT
+        run: |
+          python scripts/run_indian_model_challenger.py \
+            --panel build/athena-audit/price_panel_audit.parquet \
+            --readiness build/athena-audit/training_readiness.json \
+            --gate-report build/athena-audit/training_gate_report.json \
+            --output build/athena-audit/model_training_report.json
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
       - name: Test independent Trade Filter gates
