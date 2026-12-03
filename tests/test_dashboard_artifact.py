@@ -104,7 +104,9 @@ class DashboardArtifactTests(unittest.TestCase):
         path = DASHBOARD / "consensus_rankings.json"
         self.assertTrue(path.exists(), "Consensus builder must publish dashboard/consensus_rankings.json")
         consensus = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(consensus["asOf"], self.payload["summary"]["latest"])
+        # The EOD dashboard build can precede the separate shadow-ranking run.
+        # Older consensus is permitted only because the UI labels the shadow lag.
+        self.assertLessEqual(consensus["asOf"], self.payload["summary"]["latest"])
         self.assertEqual(consensus["status"], "available")
         self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first"])
         self.assertEqual(consensus["rankerCount"], 3)
