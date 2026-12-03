@@ -1,0 +1,322 @@
+"""Build an auditable mean-rank consensus from Athena's released shadow rankers.
+
+This is a separate aggregation layer. It does not modify any source ranker,
+their candidate order, scores, thresholds, or the existing RRF Top-5 focus list.
+"""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+SHADOW_PATH = ROOT / "data" / "shadow" / "current.json"
+OUTPUT_PATH = ROOT / "dashboard" / "consensus_rankings.json"
+
+RANKERS = (
+    ("v2Top50", "rank", "V2"),
+    ("v3Top50", "V3_RANK", "V3"),
+    ("precisionFirstTop50", "PRECISION_RANK", "Precision-first"),
+)
+ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
+ISIN_PATTERN = re.compile(r"^INE[A-Z0-9]{9}$")
+ML_CHALLENGERS = ("Ridge", "Extra Trees", "Random Forest", "Histogram Gradient Boosting")
+
+
+def _text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _rank(value: Any) -> int | None:
+    try:
+        rank = int(value)
+        if float(value) != rank or rank < 1:
+            return None
+        return rank
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _number(value: Any) -> float | None:
+    try:
+        result = float(value)
+        return result if math.isfinite(result) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def _normalise_row(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "symbol": _text(row.get("symbol") or row.get("SYMBOL")).upper(),
+        "series": _text(row.get("series") or row.get("SERIES")).upper(),
+        "isin": _text(row.get("isin") or row.get("ISIN")).upper(),
+        "marketCapClass": _text(row.get("marketCapClass") or row.get("MARKET_CAP_CLASS")),
+    }
+
+
+def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
+    """Return every corroborated candidate ranked by arithmetic mean model rank."""
+    if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
+        return {
+            "schemaVersion": 1,
+            "status": "blocked_invalid_shadow_input",
+            "asOf": None,
+            "method": "equal-weight arithmetic mean of available ordinal ranks",
+            "availableRankers": [],
+            "rankerCount": 0,
+            "candidates": [],
+            "modelChallengers": [
+                {"name": name, "status": "not_in_live_consensus", "rankAvailable": False}
+                for name in ML_CHALLENGERS
+            ],
+            "limitations": ["A valid shadow-rankings-only snapshot is required."],
+        }
+
+    as_of = _text(shadow.get("asOf"))
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+        raise ValueError("Shadow snapshot requires a valid ISO asOf date")
+    if shadow.get("predictedReturns") is not False or shadow.get("probabilities") is not False:
+        raise ValueError("Unexpected shadow schema: this consensus layer only accepts rank-only snapshots")
+
+    available = [
+        (source_key, rank_field, name)
+        for source_key, rank_field, name in RANKERS
+        if isinstance(shadow.get(source_key), list) and shadow[source_key]
+    ]
+    if not available:
+        return {
+            "schemaVersion": 1,
+            "status": "no_rankers_available",
+            "asOf": as_of,
+            "method": "equal-weight arithmetic mean of available ordinal ranks",
+            "availableRankers": [],
+            "rankerCount": 0,
+            "candidates": [],
+            "modelChallengers": [
+                {"name": name, "status": "not_in_live_consensus", "rankAvailable": False}
+                for name in ML_CHALLENGERS
+            ],
+            "limitations": ["No released shadow ranking arrays are available for this session."],
+        }
+
+    records: dict[tuple[str, str], dict[str, Any]] = {}
+    conflicts: set[tuple[str, str]] = set()
+    source_row_count = 0
+    eligible_source_rows = 0
+
+    for source_key, rank_field, ranker_name in available:
+        for row in shadow[source_key]:
+            source_row_count += 1
+            if not isinstance(row, dict):
+                continue
+            identity = _normalise_row(row)
+            symbol, series = identity["symbol"], identity["series"]
+            isin, category = identity["isin"], identity["marketCapClass"]
+            rank = _rank(row.get(rank_field))
+            if (
+                not symbol
+                or series != "EQ"
+                or not ISIN_PATTERN.fullmatch(isin)
+                or category not in ELIGIBLE_CLASSES
+                or rank is None
+            ):
+                continue
+            eligible_source_rows += 1
+            key = (symbol, series)
+            item = records.get(key)
+            if item is None:
+                item = {
+                    **identity,
+                    "ranks": {},
+                    "v2EvidenceFamilies": set(),
+                    "precisionEvidenceFamilies": 0,
+                    "v2DiscoveryScore": None,
+                    "v3Score": None,
+                    "precisionScore": None,
+                    "candidateTier": None,
+                    "features": {},
+                }
+                records[key] = item
+            elif item["isin"] != isin or item["marketCapClass"] != category:
+                conflicts.add(key)
+                continue
+
+            prior = item["ranks"].get(ranker_name)
+            if prior is None or rank < prior:
+                item["ranks"][ranker_name] = rank
+
+            if ranker_name == "V2":
+                families = row.get("evidenceFamilies", [])
+                if isinstance(families, list):
+                    item["v2EvidenceFamilies"].update(
+                        _text(family) for family in families if _text(family)
+                    )
+                item["v2DiscoveryScore"] = _number(row.get("v2DiscoveryScore"))
+                item["candidateTier"] = _text(row.get("candidateTier")) or item["candidateTier"]
+            elif ranker_name == "V3":
+                item["v3Score"] = _number(row.get("V3_SCORE"))
+            elif ranker_name == "Precision-first":
+                item["precisionScore"] = _number(row.get("PRECISION_SCORE"))
+                item["precisionEvidenceFamilies"] = max(
+                    item["precisionEvidenceFamilies"],
+                    _rank(row.get("PRECISION_EVIDENCE_FAMILIES")) or 0,
+                )
+                for feature in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20"):
+                    value = _number(row.get(feature))
+                    if value is not None:
+                        item["features"][feature] = value
+
+    consensus = []
+    rejected_single = 0
+    rejected_evidence = 0
+    valid_union = 0
+
+    for key, item in records.items():
+        if key in conflicts:
+            continue
+        valid_union += 1
+        ranks = item["ranks"]
+        support = len(ranks)
+        evidence_count = max(
+            len(item["v2EvidenceFamilies"]),
+            item["precisionEvidenceFamilies"],
+        )
+        if support < 2:
+            rejected_single += 1
+            continue
+        if evidence_count < 2:
+            rejected_evidence += 1
+            continue
+
+        rank_values = list(ranks.values())
+        mean_rank = sum(rank_values) / len(rank_values)
+        rank_std_dev = math.sqrt(
+            sum((rank - mean_rank) ** 2 for rank in rank_values) / len(rank_values)
+        )
+        rank_range = max(rank_values) - min(rank_values)
+        top10_votes = sum(rank <= 10 for rank in rank_values)
+        consensus.append({
+            "symbol": item["symbol"],
+            "series": item["series"],
+            "isin": item["isin"],
+            "marketCapClass": item["marketCapClass"],
+            "v2Rank": ranks.get("V2"),
+            "v3Rank": ranks.get("V3"),
+            "precisionFirstRank": ranks.get("Precision-first"),
+            "modelSupport": support,
+            "modelCount": len(available),
+            "modelCoveragePct": round(100.0 * support / len(available), 1),
+            "meanRank": round(mean_rank, 3),
+            "rankStdDev": round(rank_std_dev, 3),
+            "rankRange": rank_range,
+            "top10Votes": top10_votes,
+            "evidenceFamilyCount": evidence_count,
+            "v2DiscoveryScore": item["v2DiscoveryScore"],
+            "v3Score": item["v3Score"],
+            "precisionScore": item["precisionScore"],
+            "candidateTier": item["candidateTier"],
+            "features": item["features"],
+            "consensusLabel": "Full agreement" if support == len(available) else "Partial agreement",
+        })
+
+    consensus.sort(key=lambda row: (
+        row["meanRank"],
+        -row["modelSupport"],
+        row["rankStdDev"],
+        row["symbol"],
+    ))
+    for index, candidate in enumerate(consensus, start=1):
+        candidate["cumulativeRank"] = index
+
+    support_counts = {
+        str(support): sum(1 for row in consensus if row["modelSupport"] == support)
+        for support in range(2, len(available) + 1)
+    }
+    ranker_descriptions = {
+        "V2": "Existing six-agent discovery ensemble; heuristic ranking, not a fitted prediction model.",
+        "V3": "Athena 3.0 feature-percentile ranker; heuristic shadow ranking, not a fitted prediction model.",
+        "Precision-first": "Evidence-family ranking heuristic; not fitted or probability-calibrated.",
+    }
+    universe = shadow.get("universe")
+    universe_rows = universe.get("rows") if isinstance(universe, dict) else None
+    return {
+        "schemaVersion": 1,
+        "status": "available" if consensus else "no_qualifying_consensus_candidates",
+        "asOf": as_of,
+        "generatedAt": _text(shadow.get("createdAt")) or None,
+        "method": "Equal-weight arithmetic mean of available ordinal ranks; lower mean rank is better.",
+        "rankDirection": "ascending",
+        "availableRankers": [
+            {"name": name, "sourceKey": source_key, "description": ranker_descriptions[name]}
+            for source_key, _, name in available
+        ],
+        "rankerCount": len(available),
+        "universeRows": universe_rows,
+        "sourceRowCount": source_row_count,
+        "eligibleSourceRows": eligible_source_rows,
+        "eligibleUnionCount": valid_union,
+        "consensusCandidateCount": len(consensus),
+        "rejectedSingleRanker": rejected_single,
+        "rejectedInsufficientEvidence": rejected_evidence,
+        "identityConflictsExcluded": len(conflicts),
+        "supportCounts": support_counts,
+        "singleRankerOnlyCount": rejected_single,
+        "candidates": consensus,
+        "modelChallengers": [
+            {
+                "name": name,
+                "status": "not_in_live_consensus",
+                "rankAvailable": False,
+                "reason": "No released, audited current-session rank is present in the shadow snapshot. This model is excluded rather than assigned an inferred rank.",
+            }
+            for name in ML_CHALLENGERS
+        ],
+        "predictionStatus": {
+            "predictedReturnsAvailable": False,
+            "calibratedProbabilitiesAvailable": False,
+            "historicalValidation": shadow.get("historicalValidation"),
+        },
+        "limitations": [
+            "Only the published V2, V3 and Precision-first top-50 ranking arrays are included; this is not a full-universe model rank for every security.",
+            "Candidates require at least two active rankers and at least two existing independent evidence families, matching the existing focus-list corroboration gate.",
+            "A missing rank means the candidate was outside that ranker's published top-50 list; missing ranks are not replaced with 51 or averaged as if observed.",
+            "Rank agreement is not a probability, forecast accuracy, expected return or proof of predictive independence.",
+            "The four fitted ML challengers are not included because no released current-session model ranks are available.",
+            "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
+            "The independent fail-closed Trade Filter remains mandatory; consensus rank does not grant tradeability.",
+        ],
+    }
+
+
+def main() -> int:
+    if not SHADOW_PATH.is_file():
+        raise SystemExit(f"Shadow ranking input not found: {SHADOW_PATH}")
+    try:
+        shadow = json.loads(SHADOW_PATH.read_text(encoding="utf-8"))
+        result = build_consensus_rankings(shadow)
+    except (OSError, json.JSONDecodeError, ValueError) as exc:
+        raise SystemExit(f"Cannot build consensus ranking: {type(exc).__name__}: {exc}") from exc
+    if result["status"] in {"blocked_invalid_shadow_input", "no_rankers_available"}:
+        raise SystemExit("Cannot publish consensus ranking: " + result["status"])
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    temporary = OUTPUT_PATH.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(OUTPUT_PATH)
+    print(json.dumps({
+        "status": result["status"],
+        "asOf": result["asOf"],
+        "availableRankers": [row["name"] for row in result["availableRankers"]],
+        "consensusCandidateCount": result["consensusCandidateCount"],
+        "singleRankerOnlyCount": result["singleRankerOnlyCount"],
+        "mlChallengersWithoutRanks": len(result["modelChallengers"]),
+    }, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
