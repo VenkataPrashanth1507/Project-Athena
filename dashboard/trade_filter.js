@@ -3,20 +3,9 @@
   var report = (window.ATHENA_TRADE_FILTER = (window.ATHENA_TRADE_FILTER || null)) || null;
   var payload = JSON.parse(document.getElementById("payload").textContent);
   report = payload.tradeFilter || {status:"unavailable", candidates:[], dataLimitations:["Trade Filter output is missing."]};
-  var tabs = document.getElementById("stock-intelligence-tabs");
   var panes = document.getElementById("stock-intelligence-panes");
-  if (!tabs || !panes || document.getElementById("trade-filter")) return;
-  var button = document.createElement("button");
-  button.type = "button";
-  button.className = "si-tab";
-  button.id = "si-tab-trade-filter";
-  button.setAttribute("data-si-tab", "trade-filter");
-  button.setAttribute("role", "tab");
-  button.setAttribute("aria-selected", "false");
-  button.setAttribute("aria-controls", "trade-filter");
-  button.setAttribute("tabindex", "-1");
-  button.innerHTML = '<span class="si-tab-index">04</span><span class="si-tab-copy"><strong>Trade Filter</strong><small>Independent execution safety</small></span>';
-  tabs.appendChild(button);
+  var tabButton = document.getElementById("si-tab-trade-filter");
+  if (!panes || !tabButton || document.getElementById("trade-filter")) return;
   var section = document.createElement("section");
   section.className = "si-pane";
   section.setAttribute("role", "tabpanel");
@@ -43,9 +32,5 @@
     rows.map(function(r){var failed=(r.checks||[]).filter(function(c){return c.status!=="pass";}).map(function(c){return c.name+": "+c.detail;}); return '<tr><td>'+safe(r.symbol)+' <span class="series">'+safe(r.series)+'</span></td><td>'+safe(r.candidateTier)+'</td><td>'+safe(r.score===null?"—":Number(r.score).toFixed(1))+'</td><td>'+(r.medianTurnover===null?'—':'₹'+Number(r.medianTurnover).toFixed(2)+' Cr')+'</td><td>'+safe(r.tradeabilityStatus)+'</td><td>'+safe(failed.join(" · ") || "All required checks passed")+'</td></tr>';}).join("") +
     '</tbody></table>';
   document.getElementById("tf-limits").innerHTML = (report.dataLimitations || []).map(function(x){return '<div class="stat"><span>'+safe(x)+'</span></div>';}).join("");
-  button.addEventListener("click", function(){
-    if (typeof window.athenaSelectIntelligenceTab === "function") {
-      window.athenaSelectIntelligenceTab("trade-filter");
-    }
-  });
+
 })();
