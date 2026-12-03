@@ -18,7 +18,7 @@ AMFI's official categorisation page lists the 2017 H2 report, but its linked Exc
 
 - AMFI 2017 H2 PDF: https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-%20Jul-Dec%202017.pdf
 - AMFI categorisation landing page: https://www.amfiindia.com/otherdata/categorisation-of-stocks
-- Excel URL that returned 404: https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-%20Jul-Dec%202017.xlsx
+- Correct official Excel URL: https://www.amfiindia.com/Themes/Theme1/downloads/Avg.%20Market%20Capitalization%20of%20listed%20companies%20during%20-Jul-Dec%202017.xlsx
 
 Please download the PDF only if we are extending historical prices into the 2017–2018 period. Athena's present NSE bhavcopy panel begins in November 2024, so this older snapshot does not overlap the current panel's eligibility window. The current training gate must not reject otherwise complete 2024–2026 AMFI coverage just because this older, out-of-range period is missing.
 
