@@ -59,15 +59,18 @@ jobs:
           if manifest.get("complete") is not True:
               raise SystemExit(1)
           PY
-      - name: Preserve downloaded AMFI source workbooks and normalized snapshots
+      - name: Preserve downloaded AMFI source workbooks, normalized snapshots and missing-file request
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: athena-amfi-source-validation-${{ github.run_number }}
           path: |
             data/raw/amfi_market_cap/*.xlsx
             data/amfi_history/*.json
-          if-no-files-found: error
-          retention-days: 30
+            data/amfi_history/manifest.json
+            data/amfi_history/acquisition_report.json
+          if-no-files-found: warn
+          retention-days: 90
           compression-level: 6
 
   training-data-gate:
