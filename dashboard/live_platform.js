@@ -1,4 +1,4 @@
-/* Zero-budget Athena monitor: NSE MCP quotes plus separate delayed TradingView chart. */
+/* Athena NSE monitor: validated watchlist quotes plus native server-fed OHLCV candles. */
 (function () {
   if (document.getElementById("live-platform")) return;
   var nav = document.querySelector(".nav");
