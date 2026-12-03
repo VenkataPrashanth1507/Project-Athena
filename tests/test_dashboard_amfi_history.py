@@ -45,6 +45,20 @@ class AmfiHistoryNormalizationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Conflicting duplicate ISIN"):
             normalize_workbook(pd.DataFrame(rows),{"id":"fixture"})
 
+    def test_repeated_same_isin_symbol_category_is_deduplicated_and_ranks_preserved(self):
+        rows = [["Sr. No.", "Company", "ISIN", "NSE Symbol", "Categorization"]]
+        rows.append([1024, "DPSC LTD.", "INE360C01024", "DPSCLTD", "Small Cap"])
+        rows.append([1026, "D P S C LTD", "INE360C01024", "DPSCLTD", "Small Cap"])
+        for i in range(999):
+            rows.append([i + 1, "Co" + str(i), "INE" + str(i).zfill(9), "SYM" + str(i), "Small Cap"])
+        result = normalize_workbook(pd.DataFrame(rows), {"id": "2023H2"})
+        self.assertEqual(len(result), 1000)
+        dpsc = next(item for item in result if item["isin"] == "INE360C01024")
+        self.assertEqual(dpsc["category"], "Small Cap")
+        self.assertEqual(dpsc["nse_symbol"], "DPSCLTD")
+        self.assertEqual(dpsc["amfi_printed_ranks"], [1024, 1026])
+        self.assertEqual(dpsc["source_row_count"], 2)
+
     def test_small_or_invalid_workbook_is_rejected(self):
         frame = pd.DataFrame([["NSE Symbol","ISIN","Categorization"],["ABC","INE000000001","Small Cap"]])
         with self.assertRaisesRegex(ValueError,"fewer than 1,000"):
