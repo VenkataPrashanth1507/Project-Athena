@@ -13,6 +13,10 @@ on:
       - "tests/test_external_data_intake.py"
       - "tests/test_training_*.py"
       - "tests/test_amfi_history_catalog.py"
+      - "docs/DATA_ACQUISITION_REQUESTS.md"
+      - "docs/TRAINING_DATA_SOURCES.md"
+      - "docs/TRAINING_DATA_GATE.md"
+      - "data/incoming/**"
       - ".github/workflows/tdg-tests.yml"
   push:
     branches:
@@ -28,6 +32,10 @@ on:
       - "tests/test_external_data_intake.py"
       - "tests/test_training_*.py"
       - "tests/test_amfi_history_catalog.py"
+      - "docs/DATA_ACQUISITION_REQUESTS.md"
+      - "docs/TRAINING_DATA_SOURCES.md"
+      - "docs/TRAINING_DATA_GATE.md"
+      - "data/incoming/**"
       - ".github/workflows/tdg-tests.yml"
 
 permissions:
