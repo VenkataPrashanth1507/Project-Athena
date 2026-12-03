@@ -7,6 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
+import { fetchUpstoxWatchlistQuotes } from "./upstox_market.js";
 import { fetchIntradayEntrySnapshot } from "./intraday.js";
 import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
 
@@ -238,8 +239,14 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
   if (pending) return pending;
 
   const request = (async () => {
-    const client = await getNseClient();
-    const market = await fetchCmWatchlistQuotes(client, candidates);
+    const quoteProvider = String(process.env.ATHENA_QUOTE_PROVIDER || "nse_mcp").toLowerCase();
+    let market;
+    if (quoteProvider === "upstox_v3") {
+      market = await fetchUpstoxWatchlistQuotes(candidates);
+    } else {
+      const client = await getNseClient();
+      market = await fetchCmWatchlistQuotes(client, candidates);
+    }
     const snapshot = buildFreeResearchSnapshot({
       candidates,
       stocks: Array.isArray(market.stocks) ? market.stocks : [],
@@ -248,8 +255,15 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
       receivedAt: market.receivedAt || new Date().toISOString(),
       feedFreshness: market.feedFreshness || null,
     });
+    snapshot.source = market.source || snapshot.source;
     snapshot.sourceStatus = market.status;
+    snapshot.providerStatus = market.providerStatus || market.status;
     snapshot.dataMode = market.dataMode || snapshot.dataMode;
+    snapshot.expectedDelay = market.expectedDelay || snapshot.expectedDelay;
+    snapshot.error = market.unavailableReason || null;
+    snapshot.feedFreshness = market.feedFreshness || snapshot.feedFreshness;
+    snapshot.missingSymbols = market.missingSymbols || undefined;
+    snapshot.quoteFailures = market.quoteFailures || undefined;
     snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
     freeResearchCache = snapshot;
     freeResearchCacheKey = cacheKey;
