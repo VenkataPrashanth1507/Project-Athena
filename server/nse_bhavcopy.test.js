@@ -118,6 +118,30 @@ test("matches a large daily price discontinuity to its NSE bonus corporate actio
   assert.deepEqual(result.unexplainedPriceDiscontinuities, []);
 });
 
+test("preserves an NSE corporate-action completeness warning and nested event list", async () => {
+  const result = await fetchNseDailyHistory("ABC", {
+    now: new Date("2026-12-03T15:00:00.000Z"),
+    client: {
+      async callTool(args) {
+        if (args.name === "get_corporate_actions") {
+          return { content: [{ type: "text", text: JSON.stringify({
+            warning: "Some event categories were not returned",
+            data: { events: [
+              { exDate: "2026-12-02", actionType: "DIVIDEND", purpose: "Interim dividend", adjustmentFactor: null },
+            ] },
+          }) }] };
+        }
+        if (args.name === "get_stock_history") return validResult;
+        throw new Error("Unexpected NSE Bhavcopy tool " + args.name);
+      },
+    },
+  });
+  assert.equal(result.corporateActionsStatus, "incomplete");
+  assert.match(result.corporateActionsWarning, /Some event categories/);
+  assert.equal(result.corporateActions.length, 1);
+  assert.equal(result.corporateActions[0].exDate, "2026-12-02");
+});
+
 test("keeps history visible but warns when NSE corporate-action lookup fails", async () => {
   const result = await fetchNseDailyHistory("HUBTOWN", {
     now: new Date("2026-12-03T15:00:00.000Z"),
