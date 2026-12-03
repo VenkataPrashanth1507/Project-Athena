@@ -73,7 +73,7 @@
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
       '<div class="lp-panel"><h3>What this free mode does not provide</h3><div class="lp-muted">No tick-by-tick stream, no verified 5-minute OHLCV API, no order-book depth, no market-impact estimate, and no calibrated live predictions. NSE MCP terms restrict this data to informational/educational use and do not grant permission to train AI models or algorithms with it.</div></div>' +
     '</div>' +
-    '<div class="fine">Auto-refresh: every 60 seconds while this tab is open. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
+    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. NSE quote snapshots are delayed/cached; this is not a tick-by-tick real-time feed. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "" };
