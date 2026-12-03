@@ -22,6 +22,14 @@ on:
       - "tests/test_amfi_history_catalog.py"
       - ".github/workflows/tdg-tests.yml"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-tdg-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
   amfi-source-ingestion:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -69,14 +77,6 @@ on:
           retention-days: 30
           compression-level: 6
 
-permissions:
-  contents: read
-
-concurrency:
-  group: athena-tdg-tests-${{ github.ref }}
-  cancel-in-progress: true
-
-jobs:
   training-data-gate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
