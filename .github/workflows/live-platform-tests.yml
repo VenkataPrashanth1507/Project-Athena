@@ -6,6 +6,7 @@ on:
     paths:
       - "server/**"
       - "dashboard/live_platform.js"
+      - "dashboard/dashboard_app.js"
       - "package.json"
       - "README.md"
       - "docs/LIVE_INTRADAY_PLATFORM.md"
@@ -15,6 +16,7 @@ on:
     paths:
       - "server/**"
       - "dashboard/live_platform.js"
+      - "dashboard/dashboard_app.js"
       - "package.json"
       - "README.md"
       - "docs/LIVE_INTRADAY_PLATFORM.md"
@@ -45,3 +47,4 @@ jobs:
           node --check server/intraday.js
           node --check server/live_predictions.js
           node --check dashboard/live_platform.js
+          node --check dashboard/dashboard_app.js

@@ -32,11 +32,18 @@
   `;
   document.head.appendChild(style);
 
-  var button = document.createElement("button");
+  // Reuse the existing primary Live Monitor navigation item. Keeping one
+  // monitor prevents users from landing on the retired endpoint by mistake.
+  var button = nav.querySelector('button[data-tab="live"]');
+  if (!button) {
+    button = document.createElement("button");
+    button.type = "button";
+    nav.appendChild(button);
+  }
   button.type = "button";
   button.setAttribute("data-tab", "live-platform");
-  button.innerHTML = "<b>11</b> Zero Budget Monitor";
-  nav.appendChild(button);
+  button.setAttribute("aria-label", "Open the NSE market monitor");
+  button.innerHTML = "<b>02</b> NSE Market Monitor";
 
   var section = document.createElement("section");
   section.className = "section";
@@ -66,7 +73,7 @@
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
       '<div class="lp-panel"><h3>What this free mode does not provide</h3><div class="lp-muted">No tick-by-tick stream, no verified 5-minute OHLCV API, no order-book depth, no market-impact estimate, and no calibrated live predictions. NSE MCP terms restrict this data to informational/educational use and do not grant permission to train AI models or algorithms with it.</div></div>' +
     '</div>' +
-    '<div class="fine">Auto-refresh: every 60 seconds while this tab is open. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
+    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. NSE quote snapshots are delayed/cached; this is not a tick-by-tick real-time feed. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "" };
@@ -93,10 +100,9 @@
     document.querySelectorAll(".nav button").forEach(function (node) { node.classList.toggle("active", node === button); });
     refresh();
   }
+  // dashboard_app.js handles the selected tab; this listener triggers an
+  // immediate data refresh whenever the user opens the monitor.
   button.addEventListener("click", activate);
-  document.querySelectorAll(".nav button[data-tab]").forEach(function (node) {
-    if (node !== button) node.addEventListener("click", function () { section.classList.remove("active"); });
-  });
 
   function renderKpis(data) {
     var rows = [
@@ -212,8 +218,10 @@
     buttonRefresh.disabled = true;
     buttonRefresh.textContent = "Refreshing…";
     try {
-      var response = await fetch("/api/live/free-research?limit=10", {
-        credentials: "same-origin", headers: { Accept: "application/json" }
+      var response = await fetch("/api/live/free-research?limit=10&_=" + Date.now(), {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" }
       });
       var data = await response.json();
       document.getElementById("lp-updated").textContent = data.capturedAt
@@ -228,8 +236,14 @@
         notice.textContent = "NSE quote data is currently unavailable. The free MCP cache may be empty outside the session or temporarily unavailable. " + (data.error || "No fresh quote values received.");
       }
     } catch (error) {
+      var status = document.getElementById("lp-status");
+      status.classList.remove("ok");
+      status.classList.add("down");
       document.getElementById("lp-status-text").textContent = "REQUEST FAILED";
-      document.getElementById("lp-notice").textContent = "Unable to retrieve the free NSE snapshot: " + error.message;
+      document.getElementById("lp-updated").textContent = "Refresh failed at " +
+        new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
+      document.getElementById("lp-notice").textContent =
+        "Unable to retrieve the NSE snapshot. Previous rows, if any, may be stale. " + error.message;
     } finally {
       state.refreshing = false;
       buttonRefresh.disabled = false;
