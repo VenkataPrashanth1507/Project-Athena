@@ -712,6 +712,11 @@
           // Fractional candle offsets prevent the jumpy, stepwise pan in the old view.
           view.start = view.drag.start - delta / (plotWidth / view.count);
           clampView();
+          // Keep the crosshair and OHLCV strip attached to the pointer while panning.
+          view.hover = indexAt(point.x);
+          view.hoverY = point.y;
+          view.selected = view.hover;
+          updateReadout(view.selected);
           draw();
         }
       } else {
