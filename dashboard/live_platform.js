@@ -40,9 +40,22 @@
     .lp-chart-module:fullscreen,.lp-chart-module.lp-chart-fullscreen{position:fixed;inset:0;z-index:99999;background:#0c1720;padding:16px;height:100vh;width:100vw;box-sizing:border-box;overflow:auto}
     .lp-chart-module:fullscreen .lp-chart-stage,.lp-chart-module.lp-chart-fullscreen .lp-chart-stage{min-height:0}
     .lp-chart-module:fullscreen .lp-chart-wrap,.lp-chart-module.lp-chart-fullscreen .lp-chart-wrap{height:calc(100vh - 210px)}
-    .lp-chart-panel:fullscreen,.lp-chart-panel.lp-chart-fullscreen{position:fixed;inset:0;z-index:99999;background:#101b25;padding:18px;box-sizing:border-box;overflow:auto;border-radius:0}
-    .lp-chart-panel:fullscreen .lp-chart-wrap,.lp-chart-panel.lp-chart-fullscreen .lp-chart-wrap{height:calc(100vh - 245px);min-height:420px}
-    .lp-chart-panel:fullscreen .lp-chart-stage,.lp-chart-panel.lp-chart-fullscreen .lp-chart-stage{min-height:300px}
+    .lp-chart-panel:fullscreen,.lp-chart-panel.lp-chart-fullscreen{position:fixed;inset:0;z-index:99999;background:#0a151e;padding:12px 16px;box-sizing:border-box;overflow:hidden;border-radius:0;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:9px}
+    .lp-chart-panel:fullscreen .panel-head,.lp-chart-panel.lp-chart-fullscreen .panel-head,.lp-chart-panel:fullscreen>.lp-toolbar,.lp-chart-panel.lp-chart-fullscreen>.lp-toolbar{flex:0 0 auto}
+    .lp-chart-panel:fullscreen .lp-chart-wrap,.lp-chart-panel.lp-chart-fullscreen .lp-chart-wrap{flex:1 1 auto;height:auto;min-height:0;width:100%;overflow:hidden}
+    .lp-chart-panel:fullscreen #lp-chart-container,.lp-chart-panel.lp-chart-fullscreen #lp-chart-container,.lp-chart-panel:fullscreen .lp-chart-widget,.lp-chart-panel.lp-chart-fullscreen .lp-chart-widget,.lp-chart-panel:fullscreen .lp-chart-module,.lp-chart-panel.lp-chart-fullscreen .lp-chart-module{height:100%;min-height:0}
+    .lp-chart-panel:fullscreen .lp-chart-module,.lp-chart-panel.lp-chart-fullscreen .lp-chart-module{gap:10px}
+    .lp-chart-panel:fullscreen .lp-chart-stage,.lp-chart-panel.lp-chart-fullscreen .lp-chart-stage{flex:1 1 auto;min-height:0;border-color:#385160;border-radius:10px}
+    .lp-chart-panel:fullscreen .lp-chart-actions,.lp-chart-panel.lp-chart-fullscreen .lp-chart-actions{gap:8px}
+    .lp-chart-panel:fullscreen .lp-chart-actions button,.lp-chart-panel.lp-chart-fullscreen .lp-chart-actions button{font-size:12px;padding:8px 12px;min-height:34px}
+    .lp-chart-panel:fullscreen .lp-chart-readout,.lp-chart-panel.lp-chart-fullscreen .lp-chart-readout{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;padding:10px 12px;font-size:11px}
+    .lp-chart-panel:fullscreen .lp-chart-readout>span,.lp-chart-panel.lp-chart-fullscreen .lp-chart-readout>span{display:flex;flex-direction:column;gap:3px}
+    .lp-chart-panel:fullscreen .lp-chart-readout strong,.lp-chart-panel.lp-chart-fullscreen .lp-chart-readout strong{font-size:14px}
+    .lp-chart-panel:fullscreen .lp-pattern-panel,.lp-chart-panel.lp-chart-fullscreen .lp-pattern-panel{flex:0 0 auto;max-height:14vh;overflow:auto}
+    .lp-chart-panel:fullscreen #lp-chart-note,.lp-chart-panel.lp-chart-fullscreen #lp-chart-note{flex:0 0 auto;max-height:5vh;overflow:auto;font-size:10px}
+    .lp-chart-actions button[data-range][aria-pressed="true"]{background:#234e42;border-color:#61c99d;color:#c9f2df}
+    .lp-chart-actions button[data-pan="true"][aria-pressed="true"]{background:#234e42;border-color:#61c99d;color:#c9f2df}
+    .lp-chart-canvas.pan-enabled{cursor:grab}.lp-chart-canvas.pan-enabled:active{cursor:grabbing}
     .lp-chart-empty{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
     .lp-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:18px;padding:6px 9px;color:var(--m);font-size:10px}
     .lp-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72}
@@ -95,7 +108,7 @@
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
       '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. The free MCP endpoints do not supply official five-minute OHLCV candles or a tick-by-tick stream. NSE&#39;s official 1- and 5-minute snapshot feed is a separate paid SFTP product. Missing values remain unavailable; quote samples are never turned into fabricated candles. NSE MCP data is for informational/educational use and is not licensed for AI/model training or commercial use.</div></div>' +
     '</div>' +
-    '<div class="fine">NSE CM quotes refresh every 60 seconds while this monitor is selected and visible (when the NSE source cache is available). Daily Bhavcopy candles refresh from NSE after each trading day; use “Refresh history” to request the latest published daily series. The chart is 1D, not 5-minute. The chart supports pan, zoom, crosshair OHLCV inspection, heuristic pattern annotations, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
+    '<div class="fine">The dashboard checks NSE CM delayed quote snapshots every 10 seconds while this monitor is selected and visible; the server reuses a 45-second cache and NSE’s upstream snapshot may be older still. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and an expanded fullscreen workspace. The chart is daily (1D), not intraday 1-minute/5-minute data. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
@@ -253,16 +266,20 @@
     }
 
     var view = {
-      count: Math.min(candles.length, Math.max(25, Math.min(45, candles.length))),
+      count: Math.min(candles.length, Math.max(25, Math.min(63, candles.length))),
       start: 0,
       selected: candles.length - 1,
       hover: -1,
       hoverY: null,
       patternsVisible: true,
+      panEnabled: true,
+      futureBars: 8,
       drag: null,
       moved: false,
     };
-    view.start = Math.max(0, candles.length - view.count);
+    view.start = view.count >= candles.length
+      ? 0
+      : Math.max(0, candles.length - view.count + Math.min(view.futureBars, Math.round(view.count * 0.12)));
     var patterns = detectPatterns(candles);
     var patternButton;
     var fullscreenButton;
@@ -283,11 +300,17 @@
     }
     function clampView() {
       view.count = Math.max(1, Math.min(candles.length, Math.round(view.count)));
-      view.start = Math.max(0, Math.min(candles.length - view.count, Math.round(view.start)));
+      // Keep the viewport fractional for smooth drag-pan and reserve a little
+      // right-side whitespace, while keeping at least one real candle visible.
+      view.start = Math.max(0, Math.min(Math.max(0, candles.length - 1), view.start));
     }
     function setSelected(index) {
       if (!Number.isFinite(index)) return;
-      view.selected = Math.max(view.start, Math.min(view.start + view.count - 1, index));
+      var selected = Math.max(0, Math.min(candles.length - 1, Math.round(index)));
+      if (selected < view.start) view.start = selected;
+      else if (selected >= view.start + view.count) view.start = selected - view.count + 1;
+      clampView();
+      view.selected = selected;
       updateReadout(view.selected);
     }
     function updateReadout(index) {
@@ -392,11 +415,14 @@
       ctx.fillStyle = "#0b1218";
       ctx.fillRect(0, 0, width, height);
 
-      var left = 70, right = 18, top = 20, priceBottom = height - 84;
-      var volumeTop = priceBottom + 15, volumeBottom = height - 26;
+      var left = 18, right = 78, top = 22, priceBottom = height - 88;
+      var volumeTop = priceBottom + 14, volumeBottom = height - 27;
       var plotWidth = Math.max(80, width - left - right);
       var plotHeight = Math.max(80, priceBottom - top);
-      var visible = candles.slice(view.start, view.start + view.count);
+      var visibleStart = Math.max(0, Math.floor(view.start));
+      var visibleEnd = Math.min(candles.length, Math.ceil(view.start + view.count));
+      var visible = candles.slice(visibleStart, visibleEnd);
+      if (!visible.length) return;
       var highs = visible.map(function (item) { return Number(item.high); });
       var lows = visible.map(function (item) { return Number(item.low); });
       var maxPrice = Math.max.apply(null, highs);
@@ -406,15 +432,15 @@
       minPrice -= rawRange * 0.08;
       var range = Math.max(0.01, maxPrice - minPrice);
       var maxVolume = Math.max(1, ...visible.map(function (item) { return Number(item.volume) || 0; }));
-      var slot = plotWidth / visible.length;
-      var candleWidth = Math.max(2, Math.min(14, slot * 0.66));
+      var slot = plotWidth / view.count;
+      var candleWidth = Math.max(2, Math.min(16, slot * 0.68));
 
       ctx.font = "10px system-ui";
       ctx.textBaseline = "middle";
-      ctx.textAlign = "right";
-      for (var grid = 0; grid <= 5; grid++) {
-        var y = top + plotHeight * grid / 5;
-        var value = maxPrice - range * grid / 5;
+      ctx.textAlign = "left";
+      for (var grid = 0; grid <= 6; grid++) {
+        var y = top + plotHeight * grid / 6;
+        var value = maxPrice - range * grid / 6;
         ctx.strokeStyle = "#263945";
         ctx.lineWidth = 1;
         ctx.beginPath();
@@ -422,7 +448,7 @@
         ctx.lineTo(width - right, y);
         ctx.stroke();
         ctx.fillStyle = "#9ab0bd";
-        ctx.fillText(formatPrice(value), left - 9, y);
+        ctx.fillText(formatPrice(value), width - right + 8, y);
       }
       ctx.strokeStyle = "#304654";
       ctx.beginPath();
@@ -440,8 +466,8 @@
       });
 
       visible.forEach(function (candle, localIndex) {
-        var globalIndex = view.start + localIndex;
-        var x = left + slot * (localIndex + 0.5);
+        var globalIndex = visibleStart + localIndex;
+        var x = left + slot * (globalIndex - view.start + 0.5);
         var open = Number(candle.open), high = Number(candle.high);
         var low = Number(candle.low), close = Number(candle.close);
         var rising = close >= open;
@@ -491,20 +517,40 @@
       ctx.fillStyle = "#9ab0bd";
       ctx.textAlign = "center";
       ctx.font = "10px system-ui";
-      var ticks = Math.min(6, visible.length);
+      var ticks = Math.min(7, visible.length);
       for (var tick = 0; tick < ticks; tick++) {
         var local = Math.round(tick * (visible.length - 1) / Math.max(1, ticks - 1));
         var item = visible[local];
+        var globalIndex = visibleStart + local;
         var stamp = Date.parse(item.timestamp);
         var label = Number.isFinite(stamp)
           ? new Date(stamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short" })
           : String(item.date || "");
-        ctx.fillText(label, left + slot * (local + 0.5), height - 10);
+        ctx.fillText(label, left + slot * (globalIndex - view.start + 0.5), height - 10);
       }
 
-      if (view.hover >= view.start && view.hover < view.start + view.count) {
-        var hoverLocal = view.hover - view.start;
-        var crossX = left + slot * (hoverLocal + 0.5);
+      // A subtle current-close guide mirrors the price marker in professional charting terminals.
+      var latestIndex = candles.length - 1;
+      if (latestIndex >= visibleStart && latestIndex < visibleEnd) {
+        var latestClose = Number(candles[latestIndex].close);
+        var latestY = top + (maxPrice - latestClose) / range * plotHeight;
+        ctx.strokeStyle = "#16b99a";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 4]);
+        ctx.beginPath();
+        ctx.moveTo(left, latestY);
+        ctx.lineTo(width - right, latestY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#0e9f86";
+        ctx.fillRect(width - right + 2, latestY - 9, right - 4, 18);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.fillText(formatPrice(latestClose), width - right / 2, latestY);
+      }
+
+      if (view.hover >= visibleStart && view.hover < visibleEnd) {
+        var crossX = left + slot * (view.hover - view.start + 0.5);
         ctx.strokeStyle = "#b7c8d1";
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
@@ -517,29 +563,39 @@
         }
         ctx.stroke();
         ctx.setLineDash([]);
+        if (Number.isFinite(view.hoverY) && view.hoverY >= top && view.hoverY <= priceBottom) {
+          var hoverPrice = maxPrice - ((view.hoverY - top) / plotHeight) * range;
+          ctx.fillStyle = "#526b79";
+          ctx.fillRect(width - right + 2, view.hoverY - 9, right - 4, 18);
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.fillText(formatPrice(hoverPrice), width - right / 2, view.hoverY);
+        }
       }
     }
 
     function indexAt(x) {
       var width = Math.max(320, stage.clientWidth || 640);
-      var left = 70, right = 18;
+      var left = 18, right = 78;
       var plotWidth = Math.max(80, width - left - right);
-      var local = Math.floor((x - left) / (plotWidth / view.count));
-      return view.start + Math.max(0, Math.min(view.count - 1, local));
+      var ratio = Math.max(0, Math.min(1, (x - left) / plotWidth));
+      return Math.max(0, Math.min(candles.length - 1, Math.floor(view.start + ratio * view.count)));
     }
 
     function zoom(factor, anchorX) {
       var oldCount = view.count;
       var nextCount = Math.max(Math.min(5, candles.length), Math.min(candles.length, Math.round(oldCount * factor)));
       if (nextCount === oldCount) return;
-      var anchorRatio = 0.5;
-      if (Number.isFinite(anchorX)) {
-        var width = Math.max(320, stage.clientWidth || 640);
-        anchorRatio = Math.max(0, Math.min(1, (anchorX - 70) / Math.max(80, width - 88)));
-      }
-      var anchorIndex = view.start + anchorRatio * oldCount;
+      var width = Math.max(320, stage.clientWidth || 640);
+      var left = 18, right = 78;
+      var plotWidth = Math.max(80, width - left - right);
+      var anchorRatio = Number.isFinite(anchorX)
+        ? Math.max(0, Math.min(1, (anchorX - left) / plotWidth))
+        : 0.5;
+      // Preserve the exact data coordinate beneath the cursor/viewport centre.
+      var anchorDataIndex = view.start + anchorRatio * oldCount;
       view.count = nextCount;
-      view.start = anchorIndex - anchorRatio * nextCount;
+      view.start = anchorDataIndex - anchorRatio * nextCount;
       clampView();
       draw();
     }
@@ -587,14 +643,41 @@
       try { popup.focus(); } catch (_) {}
     }
 
-    addAction("−", "Zoom out", function () { zoom(1.45); });
-    addAction("+", "Zoom in", function () { zoom(0.72); });
-    var resetButton = addAction("Reset view", "Show the latest candles and reset the zoom", function () {
-      view.count = Math.min(candles.length, Math.max(25, Math.min(45, candles.length)));
-      view.start = Math.max(0, candles.length - view.count);
+    addAction("−", "Zoom out around the chart centre", function () { zoom(1.35); });
+    addAction("+", "Zoom in around the chart centre", function () { zoom(0.74); });
+    function setRange(sessions) {
+      view.count = Math.min(candles.length, Math.max(5, sessions));
+      view.start = view.count >= candles.length
+        ? 0
+        : Math.max(0, candles.length - view.count + Math.min(view.futureBars, Math.round(view.count * 0.12)));
       view.hover = -1;
+      view.hoverY = null;
       setSelected(candles.length - 1);
+      rangeButtons.forEach(function (button) {
+        button.setAttribute("aria-pressed", Number(button.getAttribute("data-range")) === sessions ? "true" : "false");
+      });
       draw();
+    }
+    var rangeButtons = [];
+    [[ "1W", 5 ], [ "1M", 21 ], [ "3M", 63 ], [ "6M", 126 ], [ "All", candles.length ]].forEach(function (preset) {
+      var rangeButton = addAction(preset[0], "Show the last " + (preset[0] === "All" ? "available" : preset[0]) + " of daily candles", function () {
+        setRange(preset[1]);
+      });
+      rangeButton.setAttribute("data-range", String(preset[1]));
+      if (preset[0] === "3M") rangeButton.setAttribute("aria-pressed", "true");
+      rangeButtons.push(rangeButton);
+    });
+    var panButton = addAction("Pan: On", "Toggle drag-to-pan mode. Zoom remains anchored to the pointer.", function () {
+      view.panEnabled = !view.panEnabled;
+      panButton.textContent = view.panEnabled ? "Pan: On" : "Pan: Off";
+      panButton.setAttribute("aria-pressed", view.panEnabled ? "true" : "false");
+      panButton.setAttribute("data-pan", "true");
+      canvas.classList.toggle("pan-enabled", view.panEnabled);
+    }, true);
+    panButton.setAttribute("data-pan", "true");
+    canvas.classList.add("pan-enabled");
+    var resetButton = addAction("Latest", "Return to the latest available candles", function () {
+      setRange(Math.min(candles.length, 45));
     });
     patternButton = addAction("Patterns: On", "Show or hide candlestick pattern markers and analysis", function () {
       view.patternsVisible = !view.patternsVisible;
@@ -607,8 +690,9 @@
     if (!standalone) addAction("Pop out ↗", "Open an interactive candlestick analysis in a separate window", popout);
 
     canvas.addEventListener("pointerdown", function (event) {
+      if (!view.panEnabled || event.button !== 0) return;
       var point = coordinates(event);
-      view.drag = { x: point.x, start: view.start, index: indexAt(point.x) };
+      view.drag = { x: point.x, start: view.start };
       view.moved = false;
       canvas.setPointerCapture(event.pointerId);
     });
@@ -618,9 +702,9 @@
         var delta = point.x - view.drag.x;
         if (Math.abs(delta) > 3) view.moved = true;
         if (view.moved) {
-          var plotWidth = Math.max(80, point.width - 88);
-          var shift = Math.round(delta / (plotWidth / view.count));
-          view.start = view.drag.start - shift;
+          var plotWidth = Math.max(80, point.width - 96);
+          // Fractional candle offsets prevent the jumpy, stepwise pan in the old view.
+          view.start = view.drag.start - delta / (plotWidth / view.count);
           clampView();
           draw();
         }
@@ -869,14 +953,18 @@
         headers: { Accept: "application/json", "Cache-Control": "no-cache" }
       });
       var data = await response.json();
-      document.getElementById("lp-updated").textContent = data.capturedAt
-        ? "Received " + new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "No response";
+      var receivedLabel = data.capturedAt
+        ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })
+        : "time not supplied";
+      document.getElementById("lp-updated").textContent = data.cached
+        ? "NSE cache · " + receivedLabel + " · age " + (data.cacheAgeSeconds ?? "—") + "s"
+        : "NSE snapshot · " + receivedLabel;
       renderKpis(data);
       renderRows(data);
       renderFreshness(data);
       var notice = document.getElementById("lp-notice");
       if (data.status === "connected") {
-        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
+        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " The dashboard checks every 10 seconds; server-side cache is " + (data.cacheTtlSeconds ?? 45) + " seconds, and NSE may return older delayed values. Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
       } else {
         notice.textContent = (data.error || "The configured quote provider returned no verified quote values.") + " The monitor is polling, but it will not carry forward stale prices or substitute an unverified source.";
       }
@@ -914,7 +1002,7 @@
   document.getElementById("lp-refresh").addEventListener("click", refresh);
   window.setInterval(function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
-  }, 60_000);
+  }, 10_000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   });
