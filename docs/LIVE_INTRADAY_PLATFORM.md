@@ -34,7 +34,7 @@ The watchlist quote tool depends on the upstream all-stocks cache. Athena checks
 
 The NSE MCP service owns that crawler/cache. Athena cannot force the external crawler to run. A cache state that remains unavailable during the NSE cash session must be treated as an upstream NSE MCP service issue, not a dashboard refresh failure.
 
-The browser requests a new quote snapshot every 60 seconds while the monitor is selected and visible. The server keeps only a short-lived in-memory cache.
+The browser checks the watchlist snapshot every 10 seconds while the monitor is selected and visible. The server keeps a 45-second in-memory cache, so those browser checks do not force a new NSE MCP request every time. The upstream snapshot itself is typically delayed by approximately 1–3 minutes and may remain unchanged across several checks. Athena displays cache age and preserves the provider's source timestamp when supplied.
 
 ## Daily candlestick chart — NSE Bhavcopy MCP
 
