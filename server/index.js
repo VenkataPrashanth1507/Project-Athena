@@ -254,7 +254,12 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
   const cacheKey = candidates.map((row) => row.symbol + "|" + row.isin).join(",");
   if (freeResearchCache && freeResearchCacheKey === cacheKey &&
       now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
-    return { ...freeResearchCache, cached: true };
+    return {
+      ...freeResearchCache,
+      cached: true,
+      cacheAgeSeconds: Math.max(0, Math.floor((now - freeResearchCacheAt) / 1000)),
+      cacheTtlSeconds: Math.floor(FREE_RESEARCH_CACHE_TTL_MS / 1000),
+    };
   }
   const pending = freeResearchInFlight.get(cacheKey);
   if (pending) return pending;
@@ -283,7 +288,7 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
     freeResearchCache = snapshot;
     freeResearchCacheKey = cacheKey;
     freeResearchCacheAt = Date.now();
-    return { ...snapshot, cached: false };
+    return { ...snapshot, cached: false, cacheAgeSeconds: 0, cacheTtlSeconds: Math.floor(FREE_RESEARCH_CACHE_TTL_MS / 1000) };
   })();
 
   freeResearchInFlight.set(cacheKey, request);
