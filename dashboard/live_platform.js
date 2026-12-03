@@ -56,6 +56,8 @@
     .lp-chart-actions button[data-range][aria-pressed="true"]{background:#234e42;border-color:#61c99d;color:#c9f2df}
     .lp-chart-actions button[data-pan="true"][aria-pressed="true"]{background:#234e42;border-color:#61c99d;color:#c9f2df}
     .lp-chart-canvas.pan-enabled{cursor:grab}.lp-chart-canvas.pan-enabled:active{cursor:grabbing}
+    @media(max-width:980px){.lp-chart-panel:fullscreen .lp-chart-readout,.lp-chart-panel.lp-chart-fullscreen .lp-chart-readout{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:620px){.lp-chart-panel:fullscreen .lp-chart-readout,.lp-chart-panel.lp-chart-fullscreen .lp-chart-readout{grid-template-columns:repeat(2,minmax(0,1fr))}.lp-chart-panel:fullscreen,.lp-chart-panel.lp-chart-fullscreen{padding:8px}.lp-chart-panel:fullscreen .lp-chart-actions button,.lp-chart-panel.lp-chart-fullscreen .lp-chart-actions button{font-size:10px;padding:6px 8px}}
     .lp-chart-empty{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
     .lp-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:18px;padding:6px 9px;color:var(--m);font-size:10px}
     .lp-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72}
@@ -98,7 +100,7 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
-      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><span class="lp-badge">NSE Bhavcopy · 1D</span></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge">NSE Bhavcopy · 1D</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button">Refresh history ↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
         '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Interactive daily candles from NSE Bhavcopy MCP. Use wheel/pinch to zoom, drag to pan, and select a pattern to inspect the candles.</div>' +
@@ -111,7 +113,7 @@
     '<div class="fine">The dashboard checks NSE CM delayed quote snapshots every 10 seconds while this monitor is selected and visible; the server reuses a 45-second cache and NSE’s upstream snapshot may be older still. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and an expanded fullscreen workspace. The chart is daily (1D), not intraday 1-minute/5-minute data. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
-  var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
+  var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0, lastResearchData: null };
   function esc(value) {
     return String(value === null || value === undefined ? "—" : value)
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
@@ -300,9 +302,13 @@
     }
     function clampView() {
       view.count = Math.max(1, Math.min(candles.length, Math.round(view.count)));
-      // Keep the viewport fractional for smooth drag-pan and reserve a little
-      // right-side whitespace, while keeping at least one real candle visible.
-      view.start = Math.max(0, Math.min(Math.max(0, candles.length - 1), view.start));
+      // Keep the viewport fractional for smooth drag-pan. Reserve at most a few
+      // future slots, but never allow the real history to disappear off-screen.
+      var futureOffset = view.count >= candles.length
+        ? 0
+        : Math.min(view.futureBars, Math.max(1, Math.round(view.count * 0.12)));
+      var maxStart = Math.max(0, Math.min(candles.length - 1, candles.length - view.count + futureOffset));
+      view.start = Math.max(0, Math.min(maxStart, view.start));
     }
     function setSelected(index) {
       if (!Number.isFinite(index)) return;
@@ -906,7 +912,8 @@
       }) : [];
       if (response.ok && candles.length) {
         drawCandles(symbol, candles);
-        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions · scroll to zoom · drag to pan";
+        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions · wheel to zoom at cursor · drag to pan";
+        updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
         var corporateNote = data.corporateActionsStatus === "unavailable"
           ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
@@ -940,6 +947,37 @@
     }
   }
 
+  function updateChartQuote(data) {
+    var badge = document.getElementById("lp-chart-quote");
+    if (!badge) return;
+    if (!state.chartSymbol) {
+      badge.textContent = "CM snapshot · select a symbol";
+      badge.title = "Delayed NSE CM quote snapshots are separate from the daily Bhavcopy candles.";
+      return;
+    }
+    var rows = Array.isArray(data && data.rows) ? data.rows : [];
+    var quote = rows.find(function (row) { return row && row.symbol === state.chartSymbol; });
+    if (!quote || !quote.quoteAvailable || !Number.isFinite(Number(quote.ltp))) {
+      badge.textContent = state.chartSymbol + " · quote unavailable";
+      badge.title = "No verified NSE CM quote was returned for this symbol. No price has been inferred.";
+      return;
+    }
+    var changeText = quote.changePct === null || quote.changePct === undefined
+      ? "change unavailable"
+      : (quote.changePct >= 0 ? "+" : "") + number(quote.changePct, 2) + "%";
+    var sourceTime = quote.sourceTimestamp
+      ? "NSE source " + formatSourceTime(quote.sourceTimestamp)
+      : quote.receivedAt
+        ? "Snapshot received " + formatSourceTime(quote.receivedAt)
+        : "Timestamp unavailable";
+    var cacheText = data && data.cached
+      ? " · dashboard cache " + (data.cacheAgeSeconds ?? "—") + "s"
+      : "";
+    badge.textContent = state.chartSymbol + " · " + price(quote.ltp) + " · " + changeText;
+    badge.title = "Delayed display-only quote. " + sourceTime + cacheText +
+      ". This value is not appended to the daily OHLCV candles.";
+  }
+
   async function refresh() {
     if (state.refreshing) return;
     state.refreshing = true;
@@ -953,6 +991,7 @@
         headers: { Accept: "application/json", "Cache-Control": "no-cache" }
       });
       var data = await response.json();
+      state.lastResearchData = data;
       var receivedLabel = data.capturedAt
         ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })
         : "time not supplied";
@@ -962,6 +1001,7 @@
       renderKpis(data);
       renderRows(data);
       renderFreshness(data);
+      updateChartQuote(data);
       var notice = document.getElementById("lp-notice");
       if (data.status === "connected") {
         notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " The dashboard checks every 10 seconds; server-side cache is " + (data.cacheTtlSeconds ?? 45) + " seconds, and NSE may return older delayed values. Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
