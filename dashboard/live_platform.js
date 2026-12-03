@@ -292,7 +292,7 @@
     root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting daily history from NSE Bhavcopy MCP…</div>';
     note.textContent = "End-of-day daily bars only. No external chart widget or broker market-data API is used.";
     try {
-      var response = await fetch("/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&_=" + Date.now(), {
+      var response = await fetch("/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now(), {
         cache: "no-store",
         credentials: "same-origin",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" }
