@@ -46,7 +46,7 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertIn(row["assetClass"], {"Equity"})
 
     def test_dashboard_sections_and_filters_exist(self):
-        for section in ("overview", "live", "suggestions", "analysis", "radar", "activity", "backtest", "quality"):
+        for section in ("overview", "live", "stock-intelligence", "suggestions", "analysis", "radar", "activity", "backtest", "quality"):
             self.assertIn(f'id="{section}"', self.html)
         for control in (
             'id="search"', 'id="rs"', 'id="liq"', 'id="discovery"',
@@ -61,6 +61,39 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertIn(control, self.html)
         self.assertIn("Insufficient history", self.html)
 
+
+    def test_stock_intelligence_groups_views_without_merging_their_engines(self):
+        self.assertIn('<section class="section" id="stock-intelligence">', self.html)
+        self.assertIn('id="stock-intelligence-tabs"', self.html)
+        self.assertIn('id="stock-intelligence-panes"', self.html)
+        for pane, tab in (
+            ("suggestions", "si-tab-suggestions"),
+            ("analysis", "si-tab-analysis"),
+            ("radar", "si-tab-radar"),
+        ):
+            self.assertRegex(self.html, rf'<section class="si-pane[^"]*" id="{pane}"')
+            self.assertIn(f'data-si-tab="{pane}"', self.html)
+            self.assertIn(f'id="{tab}"', self.html)
+        self.assertIn('data-tab="stock-intelligence"', self.html)
+
+        nav = self.html[self.html.index('<nav class="nav">'):self.html.index("</nav>", self.html.index('<nav class="nav">'))]
+        for old_tab in ("suggestions", "analysis", "radar"):
+            self.assertNotIn(f'data-tab="{old_tab}"', nav)
+        self.assertIn("data-si-tab", self.html)
+
+        trade_filter_js = (DASHBOARD / "trade_filter.js").read_text(encoding="utf-8")
+        self.assertIn('getElementById("stock-intelligence-panes")', trade_filter_js)
+        self.assertIn('section.className = "si-pane"', trade_filter_js)
+        self.assertIn("panes.appendChild(section)", trade_filter_js)
+        self.assertNotIn("nav.appendChild", trade_filter_js)
+        self.assertNotIn('data-tab", "trade-filter"', trade_filter_js)
+
+        self.assertIn("STOCK_INTELLIGENCE_PANES", self.app_js)
+        self.assertIn("window.athenaSelectIntelligenceTab", self.app_js)
+        self.assertIn('data-si-tab', self.app_js)
+        builder = (ROOT / "scripts" / "build_dashboard.py").read_text(encoding="utf-8")
+        self.assertIn('id="stock-intelligence-tabs"', builder)
+        self.assertIn('data-si-tab="radar"', builder)
 
     def test_market_analysis_is_grounded_and_watchlists_follow_the_rules(self):
         analysis = self.payload["analysis"]
