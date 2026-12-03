@@ -59,3 +59,25 @@ test("live snapshot labels confirmed, watch, no-trade and unavailable separately
   assert.deepEqual(result.rows.map((row) => row.signal), ["BULLISH_SETUP", "BREAKOUT_WATCH", "DATA_UNAVAILABLE"]);
   assert.ok(result.rows.every((row) => row.paperTradeApproval === false));
 });
+
+test("free NSE snapshot is display-only and never infers a signal", () => {
+  const candidates = [
+    { symbol: "ABC", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 88, liquidity: "Thin" },
+    { symbol: "XYZ", isin: "INE123A01024", marketCapClass: "Mid Cap", radarScore: 72, liquidity: "Moderate" },
+  ];
+  const result = buildFreeResearchSnapshot({
+    candidates,
+    stocks: [{ symbol: "ABC", series: "EQ", ltp: 123.4, open: 120, high: 125, low: 119,
+      previousClose: 121, changePct: 1.98, volume: 10000, sourceTimestamp: "2026-12-03T10:00:00Z" }],
+    radarSessionDate: "2026-12-02",
+    receivedAt: "2026-12-03T10:02:00Z",
+  });
+  assert.equal(result.status, "connected");
+  assert.equal(result.dataMode, "delayed_informational_snapshot");
+  assert.equal(result.quotesReceived, 1);
+  assert.equal(result.rows[0].ltp, 123.4);
+  assert.equal(result.rows[1].ltp, null);
+  assert.equal(result.rows[0].displayOnly, true);
+  assert.equal(result.signalPolicy, "No live prediction or trade signal is generated from this NSE MCP data.");
+  assert.equal(Object.hasOwn(result.rows[0], "signal"), false);
+});
