@@ -822,7 +822,7 @@
       }) : [];
       if (response.ok && candles.length) {
         drawCandles(symbol, candles);
-        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions";
+        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions · scroll to zoom · drag to pan";
         var last = candles[candles.length - 1];
         var corporateNote = data.corporateActionsStatus === "unavailable"
           ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
