@@ -10,6 +10,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 from datetime import date, timedelta
 import sys
@@ -377,8 +378,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir = output_dir.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
     errors, price_meta, panel_rows = [], {}, 0
-    panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
+    panel_path = output_dir / "price_panel_audit.parquet"
+    report_path = output_dir / "training_readiness.json"
     source_audit = {"all_verified": False}
+    security_master = {"valid": False, "errors": ["NSE security-master audit not run."]}
+    manifest: dict[str, Any] = {}
     try:
         manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
         source_audit = verify_source_sessions(root, manifest)
@@ -387,23 +391,57 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         panel, price_meta = load_price_history(root)
         panel.to_parquet(panel_path, index=False, compression="zstd")
         panel_rows = len(panel)
+        expected_sessions = sorted(manifest.get("sessions", {}).keys())
+        security_master = audit_security_master_history(root, expected_sessions)
+        if not security_master.get("valid"):
+            errors.append("Daily NSE CM security-master coverage or provenance is incomplete.")
+            errors.extend(security_master.get("errors", []))
+            if security_master.get("missing_sessions"):
+                errors.append(
+                    "NSE security-master files missing for sessions: "
+                    + ", ".join(security_master["missing_sessions"][:20])
+                )
     except Exception as exc:
         errors.append(f"Price-panel build failed: {type(exc).__name__}: {exc}")
-    amfi = audit_amfi_history(root)
+        expected_sessions = sorted(manifest.get("sessions", {}).keys()) if manifest else []
+    amfi = audit_amfi_history(
+        root, price_meta.get("first_session"), price_meta.get("latest_session")
+    )
     if not amfi.get("valid"):
         errors.extend(amfi.get("errors", []))
-    block_reasons = [
-        "Historical per-session symbol-to-ISIN mapping is not present in the NSE bhavcopy panel.",
-        "Point-in-time AMFI snapshots are not yet joined to each historical security-session by verified ISIN.",
+
+    identity_verified = bool(
+        security_master.get("valid")
+        and price_meta.get("security_master_identity_complete") is True
+    )
+    pit_join_verified = bool(
+        amfi.get("valid")
+        and price_meta.get("point_in_time_category_join_complete") is True
+    )
+    universe_verified = identity_verified and pit_join_verified and source_audit.get("all_verified") is True
+    block_reasons = []
+    if not source_audit.get("all_verified"):
+        block_reasons.append("NSE raw bhavcopy source provenance is incomplete.")
+    if not identity_verified:
+        block_reasons.append("Historical per-session NSE security-master ISIN mapping is incomplete.")
+    if not pit_join_verified:
+        block_reasons.append("Point-in-time AMFI category membership is incomplete for the panel's date range.")
+    if not price_meta.get("security_master_identity_complete"):
+        block_reasons.append("One or more main-board EQ rows lack a verified session-specific ISIN.")
+    if not price_meta.get("point_in_time_category_join_complete"):
+        block_reasons.append("One or more main-board EQ rows lack an AMFI point-in-time category.")
+    block_reasons.extend([
         "Forward labels are raw close-to-close returns; corporate-action adjustments are not verified.",
         "The audit panel does not contain the complete calibrated model feature and target schema.",
-    ]
+        "NSE data-source permissions for this intended model-training use have not been attested.",
+    ])
     report = {
         "schema_version": 1,
         "status": "audit_complete_training_blocked" if panel_rows else "audit_blocked",
         "created_utc": pd.Timestamp.now(tz="UTC").isoformat(),
-        "source_policy": "Official NSE full bhavcopy; original gzip payload SHA-256 and byte count checked against manifest.",
+        "source_policy": "Official NSE full bhavcopy and daily CM MII security master; original source SHA-256 and byte counts checked against manifests.",
         "nse_source_provenance": source_audit,
+        "security_master_history": security_master,
         "price_panel": price_meta,
         "amfi_history": amfi,
         "dataset": {
@@ -411,25 +449,31 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "rows": int(panel_rows),
             "sha256": _sha256(panel_path.read_bytes()) if panel_path.exists() else None,
             "forward_labels_are_corporate_action_adjusted": False,
-            "historical_isin_mapping_verified": False,
-            "point_in_time_category_join_verified": False,
+            "historical_isin_mapping_verified": identity_verified,
+            "point_in_time_category_join_verified": pit_join_verified,
             "point_in_time_feature_policy_verified": False,
             "target_policy_verified": False,
-            "source_lineage_verified": False,
-            "eligible_universe_coverage_verified": False,
+            "source_lineage_verified": bool(source_audit.get("all_verified") and security_master.get("valid")),
+            "eligible_universe_coverage_verified": universe_verified,
             "source_usage_rights_verified": False,
             "licence_reference": None,
             "usage_scope": None,
         },
         "model_training": {
-            "status": "blocked_data_quality", "training_started": False, "eligible_rows": 0,
+            "status": "blocked_data_quality",
+            "training_started": False,
+            "eligible_rows": 0,
             "reasons": block_reasons,
         },
         "audit_errors": errors,
-        "important": "This is an audit/research panel, not a training-ready or prediction dataset. Never use FWD*_RAW_UNADJUSTED as FWD1_ADJ.",
+        "important": "This is an audit/research panel, not a training-ready or prediction dataset. Never use FWD*_RAW_UNADJUSTED as FWD1_ADJ. Complete identity and AMFI mapping does not waive corporate-action, source-rights, leakage or model-release gates.",
     }
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
     return report
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
