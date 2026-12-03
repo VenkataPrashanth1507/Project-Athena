@@ -29,6 +29,7 @@ let cmMarketCacheAt = 0;
 let cmMarketInFlight = null;
 let freeResearchCache = null;
 let freeResearchCacheAt = 0;
+let freeResearchCacheKey = null;
 const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const intradayCache = new Map();
