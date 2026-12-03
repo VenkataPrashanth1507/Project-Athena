@@ -69,7 +69,7 @@
     '<div class="fine">Auto-refresh: every 60 seconds while this tab is open. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake. Candlestick availability depends on TradingView coverage for the selected NSE symbol.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
-  var state = { selected: "", refreshing: false };
+  var state = { selected: "", refreshing: false, chartSymbol: "" };
   function esc(value) {
     return String(value === null || value === undefined ? "—" : value)
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
@@ -159,7 +159,8 @@
   }
 
   function loadChart(symbol) {
-    if (!symbol) return;
+    if (!symbol || state.chartSymbol === symbol) return;
+    state.chartSymbol = symbol;
     var title = document.getElementById("lp-chart-title");
     var subtitle = document.getElementById("lp-chart-subtitle");
     var root = document.getElementById("lp-chart-container");
