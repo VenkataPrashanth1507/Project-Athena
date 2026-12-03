@@ -49,9 +49,15 @@ test("entry engine confirms only the full five-part price-action rule set", () =
 test("entry engine fails closed on stale, sparse and out-of-session data", () => {
   const bars = normaliseUpstoxCandles({ candles: validRawCandles(25) }, { now });
   const sparse = bars.filter((_, index) => index !== bars.length - 2);
-  assert.equal(evaluateIntradayEntry(sparse, { now }).status, "missing_recent_candles");
+  assert.equal(evaluateIntradayEntry(sparse, { now }).status, "missing_session_candles");
   assert.equal(evaluateIntradayEntry(bars, { now: new Date("2026-12-04T07:00:00Z") }).status, "stale_candles");
   assert.equal(evaluateIntradayEntry(bars, { now: new Date("2026-12-04T10:30:00Z") }).status, "outside_cash_session");
+});
+
+test("entry engine rejects an earlier missing candle because session VWAP would be incomplete", () => {
+  const bars = normaliseUpstoxCandles({ candles: validRawCandles(25) }, { now });
+  const gap = bars.filter((_, index) => index !== 10);
+  assert.equal(evaluateIntradayEntry(gap, { now }).status, "missing_session_candles");
 });
 
 test("NSE quote snapshots are never used as a candle fallback", async () => {
