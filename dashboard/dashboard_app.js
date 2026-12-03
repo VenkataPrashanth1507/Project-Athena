@@ -10,69 +10,9 @@ document.getElementById("radardate").textContent=S.latest;
 
 document.getElementById("built").textContent=S.buildUtc;
 
-var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=60000;
-var liveLastSuccess=null;
-function liveState(label,state){
- var el=document.getElementById("liveState");
- el.className="live-status"+(state?" "+state:"");
- document.getElementById("liveStateText").textContent=label;
-}
-function renderLive(payload){
- var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
- quotes=quotes.filter(function(q){return q&&q.symbol&&Number.isFinite(Number(q.changePct))&&Number.isFinite(Number(q.last))});
- quotes.sort(function(a,b){return Number(b.changePct)-Number(a.changePct)});
- var mode=String(payload.feedMode||payload.mode||"live").toLowerCase();
- var isLive=mode==="live"||mode==="real_time"||mode==="realtime";
- var source=payload.source||"Authorised provider";
- var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
- liveLastSuccess=Date.now();
- liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
- document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". "+(payload.delayNote||"").trim()+" Quotes are for monitoring; they are not order instructions.";
- document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
- var best=quotes.length?quotes[0]:null;
- document.getElementById("liveKpis").innerHTML=[
-  card("Instruments received",f(quotes.length,0),"Provider quote rows"),
-  card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
-  card("Feed source",h(source),"Provider supplied"),
-  card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
-  card("Refresh cycle","60 sec","NSE delayed snapshot polling")
- ].join("");
- if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
- var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
- quotes.slice(0,100).forEach(function(q){
-  var tm=q.timestamp||q.asOf||updated;
-  html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
-   "<td>"+f(q.last)+"</td><td class='"+cls(q.changePct)+"'>"+pc(q.changePct)+"</td>"+
-   "<td>"+f(q.volume,0)+"</td><td>"+f(q.turnoverCr)+"</td>"+
-   "<td>"+f(q.high)+"</td><td>"+h(new Date(tm).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}))+"</td></tr>";
- });
- document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";
-}
-async function refreshLive(){
- document.getElementById("liveChecked").textContent="Checked "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
- if(location.protocol==="file:"){
-  liveState("HOSTED LIVE ENDPOINT REQUIRED","");
-  document.getElementById("liveNotice").textContent="This downloaded HTML artifact is running locally. A hosted dashboard and server-side market-data endpoint are required for continuous updates.";
-  return;
- }
- try{
-  var response=await fetch(LIVE_ENDPOINT,{cache:"no-store",headers:{"Accept":"application/json"}});
-  if(!response.ok)throw new Error("HTTP "+response.status);
-  var payload=await response.json();
-  if(!payload||!Array.isArray(payload.quotes)||!(payload.connected===true||payload.status==="connected"||payload.status==="live"||payload.status==="delayed")){
-   throw new Error("Feed response schema or connection status is invalid");
-  }
-  renderLive(payload);
- }catch(error){
-  liveState("FEED NOT CONNECTED","");
-  document.getElementById("liveNotice").textContent="No authorised market-data endpoint is connected ("+String(error.message||error)+"). Historical dashboard data remains separate; no prices are fabricated.";
-  if(!liveLastSuccess)document.getElementById("liveTable").textContent="Live quotes unavailable until the server-side provider is configured.";
- }
-}
-document.getElementById("refreshLive").addEventListener("click",refreshLive);
-refreshLive();
-window.setInterval(refreshLive,LIVE_REFRESH_MS);
+// Live market quotes are handled by dashboard/live_platform.js in the
+// single NSE Market Monitor tab. Historical panels remain snapshot-based.
+
 
 
 function renderAssistantSuggestions(){
