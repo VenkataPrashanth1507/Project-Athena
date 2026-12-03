@@ -93,7 +93,7 @@ def run(
     admission = evaluate_training_admission(panel_path, readiness_path)
     gate_report_path.parent.mkdir(parents=True, exist_ok=True)
     gate_report_path.write_text(
-        json.dumps(admission, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+        json.dumps(admission, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
 
@@ -171,7 +171,7 @@ def run(
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\\n",
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\n",
         encoding="utf-8",
     )
     print(json.dumps({
