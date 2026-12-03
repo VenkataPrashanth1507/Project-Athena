@@ -19,9 +19,29 @@
     .lp-table tr{cursor:pointer}
     .lp-table tr:hover td{background:#1c303c}
     .lp-badge{display:inline-block;padding:4px 7px;border-radius:6px;border:1px solid #365063;color:#b8cbd5;font-size:9px}
-    .lp-chart-wrap{height:430px;width:100%;position:relative;overflow:hidden}
-    .lp-chart-widget{height:100%;width:100%}
-    .lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;border-radius:8px}
+    .lp-chart-wrap{height:560px;width:100%;position:relative;overflow:hidden}
+    .lp-chart-widget{height:100%;width:100%;min-height:0}
+    .lp-chart-module{display:flex;flex-direction:column;gap:9px;height:100%;min-height:0;color:#d9e5ec}
+    .lp-chart-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+    .lp-chart-actions button{background:#15313b;border:1px solid #355567;border-radius:7px;color:#d9e5ec;padding:6px 9px;font:inherit;font-size:10px;cursor:pointer}
+    .lp-chart-actions button:hover{background:#214554;border-color:#5f91a5}
+    .lp-chart-actions button[aria-pressed="true"]{background:#235042;border-color:#61c99d;color:#bff2da}
+    .lp-chart-stage{position:relative;flex:1;min-height:250px;width:100%;overflow:hidden;border:1px solid #233a48;border-radius:9px;background:#0b1218}
+    .lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;border-radius:8px;touch-action:none;cursor:crosshair}
+    .lp-chart-readout{display:flex;flex-wrap:wrap;gap:8px 14px;padding:8px 10px;background:#10202b;border:1px solid #263d4d;border-radius:8px;font-size:10px;color:#9fb3c0}
+    .lp-chart-readout strong{color:#e5edf2;font-weight:650}
+    .lp-pattern-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,0.9fr);gap:9px;min-height:80px}
+    .lp-pattern-list{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;max-height:95px;overflow:auto}
+    .lp-pattern-chip{display:flex;flex-direction:column;gap:2px;text-align:left;background:#142b35;border:1px solid #345161;border-radius:7px;padding:6px 8px;color:#d8e5eb;font:inherit;font-size:9px;cursor:pointer}
+    .lp-pattern-chip.bull{border-color:#35745d}.lp-pattern-chip.bear{border-color:#865057}
+    .lp-pattern-chip span{color:#9eb3bf;font-size:8px}
+    .lp-pattern-empty{font-size:10px;color:#92a7b4;padding:4px 0}
+    .lp-chart-module:fullscreen,.lp-chart-module.lp-chart-fullscreen{position:fixed;inset:0;z-index:99999;background:#0c1720;padding:16px;height:100vh;width:100vw;box-sizing:border-box;overflow:auto}
+    .lp-chart-module:fullscreen .lp-chart-stage,.lp-chart-module.lp-chart-fullscreen .lp-chart-stage{min-height:0}
+    .lp-chart-module:fullscreen .lp-chart-wrap,.lp-chart-module.lp-chart-fullscreen .lp-chart-wrap{height:calc(100vh - 210px)}
+    .lp-chart-panel:fullscreen,.lp-chart-panel.lp-chart-fullscreen{position:fixed;inset:0;z-index:99999;background:#101b25;padding:18px;box-sizing:border-box;overflow:auto;border-radius:0}
+    .lp-chart-panel:fullscreen .lp-chart-wrap,.lp-chart-panel.lp-chart-fullscreen .lp-chart-wrap{height:calc(100vh - 245px);min-height:420px}
+    .lp-chart-panel:fullscreen .lp-chart-stage,.lp-chart-panel.lp-chart-fullscreen .lp-chart-stage{min-height:300px}
     .lp-chart-empty{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
     .lp-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:18px;padding:6px 9px;color:var(--m);font-size:10px}
     .lp-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72}
@@ -64,17 +84,17 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
-      '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><span class="lp-badge">NSE Bhavcopy · 1D</span></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><span class="lp-badge">NSE Bhavcopy · 1D</span></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button">Refresh history ↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Daily candles are sourced from NSE Bhavcopy MCP (end-of-day). They are not intraday five-minute bars.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Interactive daily candles from NSE Bhavcopy MCP. Use wheel/pinch to zoom, drag to pan, and select a pattern to inspect the candles.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
       '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. The free MCP endpoints do not supply official five-minute OHLCV candles or a tick-by-tick stream. NSE&#39;s official 1- and 5-minute snapshot feed is a separate paid SFTP product. Missing values remain unavailable; quote samples are never turned into fabricated candles. NSE MCP data is for informational/educational use and is not licensed for AI/model training or commercial use.</div></div>' +
     '</div>' +
-    '<div class="fine">NSE CM quotes refresh every 60 seconds while this monitor is selected and visible (when the NSE source cache is available). Daily Bhavcopy candles refresh from NSE after each trading day; use “Refresh history” to request the latest published daily series. The chart is 1D, not 5-minute. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
+    '<div class="fine">NSE CM quotes refresh every 60 seconds while this monitor is selected and visible (when the NSE source cache is available). Daily Bhavcopy candles refresh from NSE after each trading day; use “Refresh history” to request the latest published daily series. The chart is 1D, not 5-minute. The chart supports pan, zoom, crosshair OHLCV inspection, heuristic pattern annotations, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
