@@ -34,7 +34,7 @@ When either is absent, GET /api/intraday/entry?symbol=HUBTOWN returns a disconne
 - OHLCV fields, price inequalities, positive prices, non-negative volume, timestamps, duplicate timestamps and 5-minute alignment are validated.
 - In-progress candles are discarded; no partial candle is treated as complete.
 - Missing candles are never forward-filled.
-- Latest six bars must be contiguous and the most recent completed bar must be no more than 10 minutes old for confirmation.
+- The complete current-session 5-minute sequence from the 09:15 opening bar through the latest completed bar must be contiguous; a missing bar invalidates the session VWAP proxy and blocks confirmation. The most recent completed bar must be no more than 10 minutes old for confirmation.
 
 ## Price-action confirmation rules
 
