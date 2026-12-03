@@ -227,6 +227,67 @@ def audit_security_master_history(root: Path, expected_sessions: list[str]) -> d
     }
 
 
+def load_security_master_crosswalk(root: Path) -> pd.DataFrame:
+    directory = root / "data" / "normalized" / "security_master_crosswalk"
+    paths = sorted(directory.glob("*.csv.gz")) if directory.exists() else []
+    if not paths:
+        return pd.DataFrame(columns=["DATE", "SYMBOL", "SERIES", "ISIN"])
+    frames = [pd.read_csv(path, compression="gzip", dtype="string") for path in paths]
+    crosswalk = pd.concat(frames, ignore_index=True, sort=False)
+    crosswalk["DATE"] = pd.to_datetime(crosswalk["EXCHANGE_DATE"], errors="coerce").dt.normalize()
+    for column in ("SYMBOL", "SERIES", "ISIN"):
+        crosswalk[column] = crosswalk[column].astype("string").str.strip().str.upper()
+    crosswalk = crosswalk.drop(columns=["EXCHANGE_DATE"])
+    return crosswalk
+
+
+def apply_point_in_time_amfi(
+    root: Path,
+    featured: pd.DataFrame,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    out = featured.copy()
+    out["MARKET_CAP_CLASS"] = "Unverified"
+    out["AMFI_SNAPSHOT_ID"] = pd.NA
+    directory = root / "data" / "amfi_history"
+    snapshots_loaded, mapping_rows = [], 0
+    if directory.exists():
+        for path in sorted(directory.glob("20[0-9][0-9]H[12].json")):
+            try:
+                payload = json.loads(path.read_text(encoding="utf-8"))
+                snapshot_id = str(payload.get("snapshot_id", path.stem))
+                valid_from = pd.to_datetime(payload["valid_from_conservative"], errors="raise")
+                valid_to = pd.to_datetime(payload["valid_to"], errors="raise")
+                category_by_isin = {
+                    str(item.get("isin", "")).strip().upper(): str(item.get("category", "")).strip().title()
+                    for item in payload.get("rows", [])
+                    if re.fullmatch(r"INE[A-Z0-9]{9}", str(item.get("isin", "")).strip().upper())
+                }
+                if not category_by_isin:
+                    continue
+                date_mask = out["DATE"].between(valid_from, valid_to)
+                category = out.loc[date_mask, "ISIN"].astype("string").str.upper().map(category_by_isin)
+                matched = category.isin(["Large Cap", "Mid Cap", "Small Cap"])
+                matched_index = category.index[matched]
+                out.loc[matched_index, "MARKET_CAP_CLASS"] = category.loc[matched_index]
+                out.loc[matched_index, "AMFI_SNAPSHOT_ID"] = snapshot_id
+                mapping_rows += int(matched.sum())
+                snapshots_loaded.append(snapshot_id)
+            except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+                # The separate AMFI audit records invalid snapshots; never infer categories here.
+                continue
+    out["PIT_ELIGIBLE"] = (
+        out["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
+        & out["SERIES"].astype(str).str.upper().eq("EQ")
+    )
+    return out, {
+        "snapshots_loaded": snapshots_loaded,
+        "classification_rows": mapping_rows,
+        "classified_rows": int(out["MARKET_CAP_CLASS"].isin(["Large Cap", "Mid Cap", "Small Cap"]).sum()),
+        "unclassified_rows": int(out["MARKET_CAP_CLASS"].eq("Unverified").sum()),
+        "small_mid_cap_rows": int(out["PIT_ELIGIBLE"].sum()),
+    }
+
+
 def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
@@ -280,11 +341,18 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
         "FWD1": "FWD1_RAW_UNADJUSTED", "FWD5": "FWD5_RAW_UNADJUSTED",
         "FWD10": "FWD10_RAW_UNADJUSTED",
     })
-    featured["ISIN"] = pd.NA
-    featured["MARKET_CAP_CLASS"] = "Unverified"
-    featured["PIT_ELIGIBLE"] = False
-    featured["CORPORATE_ACTION_ADJUSTED"] = False
+    crosswalk = load_security_master_crosswalk(root)
+    if not crosswalk.empty:
+        featured = featured.merge(
+            crosswalk, on=["DATE", "SYMBOL", "SERIES"],
+            how="left", validate="many_to_one",
+        )
+    else:
+        featured["ISIN"] = pd.NA
+    featured["ISIN"] = featured["ISIN"].astype("string").str.strip().str.upper()
     featured["ASSET_CLASS"] = "Equity"
+    featured, amfi_join = apply_point_in_time_amfi(root, featured)
+    featured["CORPORATE_ACTION_ADJUSTED"] = False
     featured["LABEL_POLICY"] = "Raw close-to-close; corporate actions not adjusted"
     meta = {
         "normalized_partitions": len(paths), "manifest_sessions": len(expected_dates),
@@ -295,6 +363,11 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
         "duplicate_security_session_rows": duplicate_count,
         "rows_with_nonpositive_ohlc_or_previous_close": bad_prices,
         "forward_label": "FWD1_RAW_UNADJUSTED",
+        "security_master_mapped_eq_rows": int(featured["ISIN"].notna().sum()),
+        "security_master_unmapped_eq_rows": int(featured["ISIN"].isna().sum()),
+        "security_master_identity_complete": bool(featured["ISIN"].notna().all()),
+        "amfi_join": amfi_join,
+        "point_in_time_category_join_complete": bool(amfi_join["classified_rows"] == len(featured)),
     }
     return featured, meta
 
