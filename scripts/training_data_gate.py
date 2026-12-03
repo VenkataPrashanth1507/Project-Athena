@@ -78,6 +78,7 @@ def evaluate_training_admission(
     readiness_path: Path,
     *,
     minimum_training_sessions: int = 145,
+    minimum_universe_size_per_session: int = 25,
 ) -> dict[str, Any]:
     """Return an auditable ADMIT/REJECT decision without fitting any model."""
     panel_path = panel_path.resolve()
@@ -267,7 +268,10 @@ def evaluate_training_admission(
                 & eligible_asset & target_finite
             )
             eligible_rows = int(eligible.sum())
-            eligible_sessions = int(pd.to_datetime(panel.loc[eligible, "DATE"], errors="coerce").dt.normalize().nunique())
+            eligible_dates = pd.to_datetime(panel.loc[eligible, "DATE"], errors="coerce").dt.normalize()
+            eligible_sessions = int(eligible_dates.nunique())
+            per_session_counts = panel.loc[eligible].assign(_GATE_DATE=eligible_dates).groupby("_GATE_DATE")["ISIN"].nunique()
+            qualified_sessions = int((per_session_counts >= int(minimum_universe_size_per_session)).sum())
             checks.append(_check(
                 "row_level_eligibility",
                 eligible_rows > 0,
@@ -279,6 +283,8 @@ def evaluate_training_admission(
                     "small_mid_cap_rows": int(eligible_class.sum()),
                     "corporate_action_adjusted_rows": int(adjusted.sum()),
                     "usable_adjusted_target_rows": int(target_finite.sum()),
+                    "sessions_with_minimum_universe": qualified_sessions,
+                    "minimum_universe_size_per_session": int(minimum_universe_size_per_session),
                 },
                 "No rows satisfy all identity, point-in-time, universe, adjustment and target requirements.",
             ))
@@ -301,15 +307,20 @@ def evaluate_training_admission(
             ))
 
             required_sessions = max(145, int(minimum_training_sessions))
-            sufficient_history = eligible_sessions >= required_sessions
+            sufficient_history = (
+                eligible_sessions >= required_sessions
+                and qualified_sessions >= required_sessions
+            )
             checks.append(_check(
                 "chronological_history",
                 sufficient_history,
                 {
                     "eligible_sessions": eligible_sessions,
+                    "sessions_with_minimum_universe": qualified_sessions,
                     "minimum_required_sessions": required_sessions,
+                    "minimum_universe_size_per_session": int(minimum_universe_size_per_session),
                 },
-                "Insufficient eligible chronological sessions for the configured training and validation policy.",
+                "Insufficient eligible chronological sessions or too few eligible securities per session for the configured training policy.",
             ))
 
             declared_eligible = model_status.get("eligible_rows") if isinstance(model_status, dict) else None
@@ -346,6 +357,7 @@ def evaluate_training_admission(
         "readiness_path": str(readiness_path),
         "rows_seen": int(len(panel)) if panel is not None else 0,
         "minimum_training_sessions": max(145, int(minimum_training_sessions)),
+        "minimum_universe_size_per_session": int(minimum_universe_size_per_session),
         "gates": checks,
         "reasons": reasons,
         "policy": {
