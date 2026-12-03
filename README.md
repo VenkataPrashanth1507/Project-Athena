@@ -146,17 +146,17 @@ The default low-cost route uses the official NSE CM Market MCP as an information
 
 This is an informational research dashboard, not a trading or execution platform. See `docs/LIVE_INTRADAY_PLATFORM.md` for the signal boundaries and provider limitations.
 
-## Live intraday predictions and candlestick workspace
+## Optional authorised-provider intraday mode
 
-The Live Predictions workspace scans up to 15 highest-ranked verified Radar candidates (default 10), restricted to mapped NSE main-board EQ common equities in the AMFI Small-/Mid-cap universe. It adds a five-minute candlestick chart, completed-bar technical diagnostics and an automatically deduplicated browser-local signal ledger.
+A separate Upstox V3 adapter remains in the codebase for a future authorised market-data plan. It is not used by the zero-budget deployment.
 
-- Configure `ATHENA_INTRADAY_PROVIDER=upstox_v3` and `UPSTOX_ACCESS_TOKEN` in the persistent server's environment only. Never expose the token in browser code or source control.
-- Open the **Live Predictions** tab. The scan refreshes about every 60 seconds, but uses completed five-minute REST candles; this is near-live bar polling, not tick-by-tick streaming.
-- `GET /api/live/predictions?limit=10` returns the candidate scan. `GET /api/intraday/entry?symbol=SYMBOL` returns detailed indicators and validated candle data for the selected chart.
-- Signal names are `BULLISH_SETUP`, `BREAKOUT_WATCH`, `NO_CONFIRMED_SETUP`, `OUTSIDE_SESSION`, or `DATA_UNAVAILABLE`. No missing feed is replaced with synthetic prices.
-- The current thresholds are unvalidated heuristics, not calibrated probabilities or expected returns. A bullish setup never approves a trade; `paperTradeApproval` remains false.
-- The signal ledger is local to the current browser profile and is not the official central next-session forecast archive.
-- See `docs/LIVE_INTRADAY_PLATFORM.md` for endpoint contracts, security setup, signal semantics and limitations. Pull requests run the new `Athena Live Platform Tests` workflow.
+- It requires `ATHENA_INTRADAY_PROVIDER=upstox_v3` and `UPSTOX_ACCESS_TOKEN` as server-only environment variables.
+- `GET /api/live/predictions?limit=10` scans the verified Radar subset; `GET /api/intraday/entry?symbol=SYMBOL` returns completed five-minute candles and price-action checks.
+- It requires validated candles, and missing/stale/sparse data fails closed. It never approves a paper trade.
+- Thresholds remain unvalidated engineering heuristics. They are not calibrated probabilities or expected returns.
+- The code path is disabled in the zero-budget UI. It should only be re-enabled with a properly authorised market-data plan and further testing.
+
+See `docs/LIVE_INTRADAY_PLATFORM.md` for the current zero-budget mode and the limits of the optional provider adapter.
 
 ## Athena 3.0 — prediction-first research and daily focus list
 
