@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot } from "./cm_market.js";
 import { fetchIntradayEntrySnapshot } from "./intraday.js";
-import { selectLiveCandidates, buildLivePredictionSnapshot } from "./live_predictions.js";
+import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -320,6 +320,49 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+
+  if (req.method === "GET" && url.pathname === "/api/live/free-research") {
+    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
+    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
+    try {
+      const [raw, symbolMapRaw, isinMapRaw, market] = await Promise.all([
+        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+        getCmMarketSnapshot(),
+      ]);
+      const payload = JSON.parse(raw);
+      const candidates = selectLiveCandidates(
+        payload.radar,
+        JSON.parse(symbolMapRaw),
+        JSON.parse(isinMapRaw),
+        limit,
+      );
+      const snapshot = buildFreeResearchSnapshot({
+        candidates,
+        stocks: Array.isArray(market.stocks) ? market.stocks : [],
+        radarSessionDate: payload.summary?.latest || null,
+        radarBuiltAt: payload.summary?.buildUtc || null,
+        receivedAt: market.receivedAt || new Date().toISOString(),
+        feedFreshness: market.feedFreshness || null,
+      });
+      json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
+    } catch (error) {
+      json(res, 503, {
+        engine: "athena_zero_budget_market_monitor_v1",
+        status: "data_unavailable",
+        source: "NSE CM Market MCP",
+        dataMode: "delayed_informational_snapshot",
+        capturedAt: new Date().toISOString(),
+        candidateCount: 0,
+        quotesReceived: 0,
+        rows: [],
+        signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
+        error: error instanceof Error ? error.message : "Free market snapshot unavailable",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/live/predictions") {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
