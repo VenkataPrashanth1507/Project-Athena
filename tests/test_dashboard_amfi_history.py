@@ -66,7 +66,7 @@ class AmfiHistoryNormalizationTests(unittest.TestCase):
             result = audit_amfi_history(root)
             self.assertFalse(result["valid"])
             self.assertEqual(result["expected_snapshots"], 18)
-            self.assertEqual(result["missing_snapshots"][0]["snapshot_id"], "2017H2")
+            self.assertEqual(result["missing_snapshots"][0], "2017H2")
             self.assertTrue(any("coverage incomplete" in error for error in result["errors"]))
 
 
