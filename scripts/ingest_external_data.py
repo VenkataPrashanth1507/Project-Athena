@@ -97,7 +97,8 @@ def ingest(incoming_dir: Path = DEFAULT_INCOMING, raw_dir: Path = DEFAULT_RAW,
             evidence_present, evidence = _verify_evidence(incoming_dir, metadata)
             rights_reviewed = metadata.get("usage_rights_reviewed") is True
             training_permitted = metadata.get("training_use_permitted") is True
-            rights_verified = evidence_present and rights_reviewed and training_permitted
+            licence_reference_present = bool(str(metadata.get("licence_reference") or "").strip())
+            rights_verified = evidence_present and rights_reviewed and training_permitted and licence_reference_present
             destination_dir = raw_dir / source
             destination_dir.mkdir(parents=True, exist_ok=True)
             destination = destination_dir / source_path.name
