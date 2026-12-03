@@ -21,7 +21,7 @@ function parseMcpJson(result) {
 function extractRows(payload) {
   if (Array.isArray(payload)) return payload;
   if (!payload || typeof payload !== "object") return [];
-  for (const key of ["data", "rows", "history", "records", "candles", "result"]) {
+  for (const key of ["data", "rows", "history", "records", "candles", "events", "actions", "corporateActions", "corporate_actions", "result"]) {
     const value = payload[key];
     if (Array.isArray(value)) return value;
     if (value && typeof value === "object") {
