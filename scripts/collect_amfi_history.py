@@ -90,6 +90,14 @@ def normalize_workbook(raw: pd.DataFrame, snapshot: dict) -> list[dict]:
         raise ValueError("AMFI workbook has fewer than 1,000 valid ISIN/category rows")
     return rows
 
+def _pdf_alternative(snapshot: dict) -> str | None:
+    """Return the matching official AMFI PDF link for manual recovery."""
+    url = str(snapshot.get("url", ""))
+    if url.lower().endswith(".xlsx"):
+        return url[:-5] + ".pdf"
+    return None
+
+
 def collect() -> dict:
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
@@ -99,52 +107,91 @@ def collect() -> dict:
         "Accept":"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/octet-stream,*/*",
         "Referer":"https://www.amfiindia.com/otherdata/categorisation-of-stocks",
     })
-    records = []
+    records, missing = [], []
     for snapshot in SNAPSHOTS:
         raw_path = RAW_DIR / snapshot["filename"]
-        if raw_path.exists():
-            content = raw_path.read_bytes()
-        else:
-            response = session.get(snapshot["url"], timeout=60)
-            response.raise_for_status()
-            content = response.content
+        try:
+            if raw_path.exists():
+                content = raw_path.read_bytes()
+                source_method = "existing_archived_workbook"
+            else:
+                response = session.get(snapshot["url"], timeout=60)
+                response.raise_for_status()
+                content = response.content
+                source_method = "downloaded_from_official_amfi"
             if len(content) < 10000 or content[:2] != b"PK":
-                raise ValueError("AMFI workbook download failed validation: " + snapshot["id"])
-            raw_path.write_bytes(content)
-        if len(content) < 10000 or content[:2] != b"PK":
-            raise ValueError("Stored AMFI workbook is not a valid XLSX: " + snapshot["id"])
-        raw = pd.read_excel(BytesIO(content), engine="openpyxl", header=None)
-        rows = normalize_workbook(raw, snapshot)
-        as_of = date.fromisoformat(snapshot["data_as_of"])
-        valid_from = as_of + timedelta(days=6)  # conservative: SEBI says publish within five calendar days
-        valid_to = date(valid_from.year, 6 if valid_from.month == 1 else 12, 30 if valid_from.month == 1 else 31)
-        # First five calendar days after each half-year boundary are deliberately unclassified.
-        categories = {name:sum(1 for item in rows if item["category"] == name)
-                      for name in ("Large Cap","Mid Cap","Small Cap")}
-        payload = {
-            "snapshot_id":snapshot["id"],"data_as_of":snapshot["data_as_of"],
-            "data_window":snapshot["data_window"],"valid_from_conservative":valid_from.isoformat(),
-            "valid_to":valid_to.isoformat(),"transition_days_excluded":5,
-            "source_url":snapshot["url"],"sha256":hashlib.sha256(content).hexdigest(),
-            "raw_bytes":len(content),"row_count":len(rows),"category_counts":categories,
-            "classification_basis":"Official AMFI category column keyed by ISIN; NSE symbol retained for historical matching.",
-            "rows":rows,
-        }
-        out_path = OUT_DIR / (snapshot["id"] + ".json")
-        out_path.write_text(json.dumps(payload,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
-        records.append({k:payload[k] for k in (
-            "snapshot_id","data_as_of","data_window","valid_from_conservative","valid_to",
-            "transition_days_excluded","source_url","sha256","raw_bytes","row_count","category_counts"
-        )})
+                raise ValueError("response is not a valid XLSX workbook")
+            raw = pd.read_excel(BytesIO(content), engine="openpyxl", header=None)
+            rows = normalize_workbook(raw, snapshot)
+            # Preserve the source workbook only after it has passed format and parser validation.
+            if not raw_path.exists():
+                raw_path.write_bytes(content)
+            as_of = date.fromisoformat(snapshot["data_as_of"])
+            valid_from = as_of + timedelta(days=6)
+            valid_to = date(valid_from.year, 6 if valid_from.month == 1 else 12, 30 if valid_from.month == 1 else 31)
+            categories = {name:sum(1 for item in rows if item["category"] == name)
+                          for name in ("Large Cap","Mid Cap","Small Cap")}
+            digest = hashlib.sha256(content).hexdigest()
+            payload = {
+                "snapshot_id":snapshot["id"],"data_as_of":snapshot["data_as_of"],
+                "data_window":snapshot["data_window"],"valid_from_conservative":valid_from.isoformat(),
+                "valid_to":valid_to.isoformat(),"transition_days_excluded":5,
+                "source_url":snapshot["url"],"source_method":source_method,
+                "sha256":digest,"raw_bytes":len(content),"row_count":len(rows),
+                "category_counts":categories,
+                "classification_basis":"Official AMFI category column keyed by ISIN; NSE symbol retained for historical matching.",
+                "rows":rows,
+            }
+            out_path = OUT_DIR / (snapshot["id"] + ".json")
+            out_path.write_text(json.dumps(payload,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+            records.append({k:payload[k] for k in (
+                "snapshot_id","data_as_of","data_window","valid_from_conservative","valid_to",
+                "transition_days_excluded","source_url","source_method","sha256","raw_bytes","row_count","category_counts"
+            )})
+        except Exception as exc:
+            missing.append({
+                "snapshot_id": snapshot["id"],
+                "data_as_of": snapshot["data_as_of"],
+                "data_window": snapshot["data_window"],
+                "excel_url": snapshot["url"],
+                "pdf_alternative_url": _pdf_alternative(snapshot),
+                "error_type": type(exc).__name__,
+                "error": str(exc),
+                "action_required": "Download the official source file and provide it for ingestion; do not substitute current classifications for this historical period.",
+            })
+            print(json.dumps({"snapshot_failed": snapshot["id"], "error": str(exc), "excel_url": snapshot["url"]}, ensure_ascii=False))
+
     manifest = {
         "source":"Association of Mutual Funds in India — Categorisation of Stocks",
         "source_page":"https://www.amfiindia.com/otherdata/categorisation-of-stocks",
-        "policy":"Conservative point-in-time assignment begins six calendar days after each half-year measurement date; first five transition days are excluded because AMFI publication may occur any time within that five-day window.",
+        "policy":"Conservative point-in-time assignment begins six calendar days after each half-year measurement date; first five transition days are deliberately excluded.",
+        "expected_snapshot_count":len(SNAPSHOTS),
+        "received_snapshot_count":len(records),
+        "complete":len(records) == len(SNAPSHOTS) and not missing,
+        "missing_snapshots":missing,
         "snapshots":records,
     }
     MANIFEST_PATH.write_text(json.dumps(manifest,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    acquisition_path = OUT_DIR / "acquisition_report.json"
+    acquisition_path.write_text(json.dumps({
+        "status":"complete" if manifest["complete"] else "partial",
+        "source_page":manifest["source_page"],
+        "expected_snapshot_count":len(SNAPSHOTS),
+        "received_snapshot_count":len(records),
+        "missing_snapshots":missing,
+    },ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
     return manifest
 
 if __name__ == "__main__":
     result = collect()
-    print(json.dumps({"snapshots":len(result["snapshots"]),"rows":sum(x["row_count"] for x in result["snapshots"]),"manifest":str(MANIFEST_PATH)},indent=2))
+    print(json.dumps({
+        "status": "complete" if result["complete"] else "partial",
+        "snapshots_received": result["received_snapshot_count"],
+        "snapshots_expected": result["expected_snapshot_count"],
+        "rows": sum(x["row_count"] for x in result["snapshots"]),
+        "missing": result["missing_snapshots"],
+        "manifest": str(MANIFEST_PATH),
+        "acquisition_report": str(OUT_DIR / "acquisition_report.json"),
+    }, indent=2))
+    # Continue to the artifact-upload step even if a public source has disappeared.
+    # The independent TDG audit will still REJECT incomplete historical coverage.
