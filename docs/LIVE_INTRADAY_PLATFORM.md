@@ -8,8 +8,8 @@ The authenticated `GET /api/live/free-research?limit=10` endpoint:
 
 1. Reads the latest end-of-day Radar list and its security metadata.
 2. Retains only NSE main-board EQ common equities in the AMFI Small/Mid-cap classes where the symbol and ISIN category maps agree.
-3. Joins those candidates to the NSE CM Market equity quote snapshot.
-4. Returns quotes, source timestamps and the EOD Radar score for display. It does not calculate a live signal, expected return, probability or trade decision from NSE MCP values.
+3. Calls the per-symbol NSE quote endpoint only for the shortlisted verified candidates, with bounded concurrency and a 45-second server cache. The full-universe 36-prefix scan remains reserved for the existing CM Market research tab.
+4. Counts a quote as received only when its LTP is a finite positive number. Returns source timestamps where supplied and leaves missing fields null. It does not calculate a live signal, expected return, probability or trade decision from NSE MCP values.
 
 NSE publishes CM Market MCP data with approximately 1–3 minutes of delay. The feed has no tick-by-tick or order-book data. The upstream cache can be empty or unavailable outside market hours; missing prices/timestamps remain null.
 
