@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fetchCmMarketSnapshot, CM_MARKET_PREFIXES, parseMcpPayload } from "./cm_market.js";
+import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes, CM_MARKET_PREFIXES, parseMcpPayload } from "./cm_market.js";
 
 function result(payload) {
   return { content: [{ type: "text", text: JSON.stringify(payload) }] };
@@ -46,4 +46,54 @@ test("CM Market ingestion scans every supported symbol prefix and reports incomp
 test("CM Market parser rejects malformed payloads", () => {
   assert.throws(() => parseMcpPayload({ content: [{ type: "text", text: "not-json" }] }), /invalid JSON/);
   assert.throws(() => parseMcpPayload({ isError: true }), /tool error/);
+});
+
+
+test("watchlist quote path requests only verified EQ candidates, not the full prefix universe", async () => {
+  const calls = [];
+  const client = {
+    async callTool({ name, arguments: args }) {
+      calls.push({ name, args });
+      if (name === "cm_get_data_status") return result({ indices: { gainers: { available: true } } });
+      if (name === "cm_get_allstocks_status") return result({ available: true, segmentCounts: { EQUITY: 3000 } });
+      if (name === "cm_get_stock_quote") {
+        if (args.symbol === "ABC") return result({
+          symbol: "ABC", series: "EQ", lastTradedPrice: 123.4,
+          openPrice: 120, highPrice: 125, lowPrice: 119,
+          preClosePrice: 121, perChange: 1.98, volume: 10000,
+          latestTimestamp: "2026-12-04T04:00:00Z",
+        });
+        throw new Error("quote unavailable");
+      }
+      throw new Error("Unexpected tool " + name);
+    },
+  };
+  const candidates = [
+    { symbol: "ABC", series: "EQ" },
+    { symbol: "XYZ", series: "EQ" },
+  ];
+  const snapshot = await fetchCmWatchlistQuotes(client, candidates, new Date("2026-12-04T04:01:00Z"));
+  assert.equal(snapshot.status, "connected");
+  assert.equal(snapshot.stocks.length, 1);
+  assert.equal(snapshot.stocks[0].symbol, "ABC");
+  assert.equal(snapshot.stocks[0].ltp, 123.4);
+  assert.equal(snapshot.stocks[0].series, "EQ");
+  assert.equal(calls.filter((x) => x.name === "cm_get_stock_quote").length, 2);
+  assert.equal(calls.some((x) => x.name === "cm_get_equity_stocks"), false);
+});
+
+test("watchlist quote path rejects symbol/series mismatches and marks no-quote result unavailable", async () => {
+  const client = {
+    async callTool({ name }) {
+      if (name === "cm_get_data_status") return result({});
+      if (name === "cm_get_allstocks_status") return result({ available: true });
+      if (name === "cm_get_stock_quote") return result({
+        symbol: "OTHER", series: "BE", lastTradedPrice: 88.5,
+      });
+      throw new Error("Unexpected tool " + name);
+    },
+  };
+  const snapshot = await fetchCmWatchlistQuotes(client, [{ symbol: "ABC", series: "EQ" }]);
+  assert.equal(snapshot.status, "data_unavailable");
+  assert.equal(snapshot.stocks.length, 0);
 });
