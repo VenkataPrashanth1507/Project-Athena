@@ -123,8 +123,8 @@
       body.innerHTML = '<tr><td colspan="7" class="lp-muted">No eligible Radar candidates were returned.</td></tr>';
     } else {
       body.innerHTML = rows.map(function (row) {
-        var changeClass = row.changePct > 0 ? "lp-up" : row.changePct < 0 ? "lp-down" : "";
-        var change = row.changePct === null || row.changePct === undefined ? "—" :
+        var changeClass = row.quoteAvailable && row.changePct > 0 ? "lp-up" : row.quoteAvailable && row.changePct < 0 ? "lp-down" : "";
+        var change = !row.quoteAvailable || row.changePct === null || row.changePct === undefined ? "—" :
           (row.changePct > 0 ? "+" : "") + number(row.changePct, 2) + "%";
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
           '<td><strong>' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + '</span></td>' +
