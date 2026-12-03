@@ -309,9 +309,22 @@
         drawCandles(symbol, candles);
         subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions";
         var last = candles[candles.length - 1];
+        var corporateNote = data.corporateActionsStatus === "unavailable"
+          ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
+          : data.corporateActionsStatus === "incomplete"
+            ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "NSE warning returned") + "."
+            : (data.corporateActions || []).length + " NSE corporate-action event(s) checked.";
+        var matchedMoves = (data.corporateActionDiscontinuities || []).map(function (event) {
+          return event.date + " " + event.actionType + " (" + number(event.changePct, 2) + "%)";
+        });
+        var unexplainedMoves = (data.unexplainedPriceDiscontinuities || []).map(function (event) {
+          return event.date + " " + number(event.changePct, 2) + "%";
+        });
         note.textContent = "Source: NSE Bhavcopy MCP · Latest published session: " + last.date +
-          " · Retrieved: " + formatSourceTime(data.receivedAt) +
-          " · Daily prices are raw as published; check corporate actions for long-range comparisons.";
+          " · Retrieved: " + formatSourceTime(data.receivedAt) + " · " + corporateNote +
+          (matchedMoves.length ? " Matched corporate-action price moves: " + matchedMoves.join(", ") + "." : "") +
+          (unexplainedMoves.length ? " Unmatched moves over 20%: " + unexplainedMoves.join(", ") + "." : "") +
+          " Raw daily prices are not adjusted; review corporate actions before comparing long-range returns.";
         return;
       }
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
