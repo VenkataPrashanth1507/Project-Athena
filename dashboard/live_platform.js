@@ -50,11 +50,11 @@
   section.className = "section";
   section.id = "live-platform";
   section.innerHTML =
-    '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>Verified NSE-equity quote snapshots + a native five-minute OHLCV chart when an authorised candle feed is configured.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
+    '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>NSE CM Market quote snapshots + official NSE Bhavcopy daily OHLCV candles. No broker account or API token.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
-      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">Awaiting provider</div><div class="hint">NSE / authorised API</div></div>' +
+      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">NSE CM Market</div><div class="hint">Official NSE MCP snapshot</div></div>' +
       '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
@@ -64,17 +64,17 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
-      '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request NSE five-minute OHLCV bars.</div></div><span class="lp-badge">NSE · 5m OHLCV</span></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select></div>' +
+      '<div class="lp-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><span class="lp-badge">NSE Bhavcopy · 1D</span></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button">Refresh history ↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Candles are requested from the server-side authorised NSE-equity provider. NSE CM MCP quote snapshots are not converted into candles. Missing provider data is shown as unavailable.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Daily candles are sourced from NSE Bhavcopy MCP (end-of-day). They are not intraday five-minute bars.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
-      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM MCP supplies delayed informational quote snapshots only; it does not supply five-minute candles. The optional Upstox V3 provider supplies request-time market quotes and current-session OHLCV candles when configured with a read-only token. No WebSocket tick stream, execution-grade market depth, market-impact estimate or calibrated live prediction is claimed. NSE MCP data is not used for AI/model training.</div></div>' +
+      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. The free MCP endpoints do not supply official five-minute OHLCV candles or a tick-by-tick stream. NSE&#39;s official 1- and 5-minute snapshot feed is a separate paid SFTP product. Missing values remain unavailable; quote samples are never turned into fabricated candles. NSE MCP data is for informational/educational use and is not licensed for AI/model training or commercial use.</div></div>' +
     '</div>' +
-    '<div class="fine">Auto-refresh: every 60 seconds while this NSE Market Monitor is selected and the browser tab is visible. Quote freshness depends on the selected provider. Five-minute bars are fetched from the authorised server-side candle provider; if it is not configured or returns no validated bars, the chart remains unavailable instead of substituting an external widget. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
+    '<div class="fine">NSE CM quotes refresh every 60 seconds while this monitor is selected and visible (when the NSE source cache is available). Daily Bhavcopy candles refresh from NSE after each trading day; use “Refresh history” to request the latest published daily series. The chart is 1D, not 5-minute. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0 };
@@ -151,7 +151,7 @@
     if (rows.some(function (row) { return row.symbol === previous; })) select.value = previous;
     else if (rows.length) select.value = rows[0].symbol;
     state.selected = select.value;
-    if (state.selected) loadChart(state.selected, true);
+    if (state.selected) loadChart(state.selected, false);
   }
 
   function renderFreshness(data) {
@@ -179,7 +179,7 @@
     var canvas = document.createElement("canvas");
     canvas.className = "lp-chart-canvas";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", symbol + " NSE five-minute OHLCV candlestick chart");
+    canvas.setAttribute("aria-label", symbol + " NSE daily OHLCV candlestick chart");
     root.appendChild(canvas);
 
     var width = Math.max(320, root.clientWidth || 640);
@@ -269,8 +269,8 @@
       if (!candle) return;
       var stamp = Date.parse(candle.timestamp);
       if (!Number.isFinite(stamp)) return;
-      var label = new Date(stamp).toLocaleTimeString("en-IN", {
-        timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit"
+      var label = new Date(stamp).toLocaleDateString("en-IN", {
+        timeZone: "Asia/Kolkata", day: "2-digit", month: "short"
       });
       ctx.fillText(label, left + slot * (index + 0.5), height - 10);
     });
@@ -287,12 +287,12 @@
     var subtitle = document.getElementById("lp-chart-subtitle");
     var root = document.getElementById("lp-chart-container");
     var note = document.getElementById("lp-chart-note");
-    title.textContent = symbol + " · NSE 5-minute candles";
-    subtitle.textContent = "Fetching completed OHLCV bars by verified NSE instrument identity…";
-    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting NSE five-minute candle data…</div>';
-    note.textContent = "Requesting the authorised server-side candle provider. No third-party chart widget or synthetic candles are used.";
+    title.textContent = symbol + " · NSE daily candles";
+    subtitle.textContent = "Fetching official NSE Bhavcopy daily OHLCV history…";
+    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting daily history from NSE Bhavcopy MCP…</div>';
+    note.textContent = "End-of-day daily bars only. No external chart widget or broker market-data API is used.";
     try {
-      var response = await fetch("/api/intraday/entry?symbol=" + encodeURIComponent(symbol) + "&_=" + Date.now(), {
+      var response = await fetch("/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now(), {
         cache: "no-store",
         credentials: "same-origin",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" }
@@ -300,40 +300,44 @@
       var data = await response.json();
       if (requestId !== state.chartRequestId) return;
       var candles = Array.isArray(data.candles) ? data.candles.filter(function (c) {
-        return c && [c.open, c.high, c.low, c.close, c.volume].every(function (v) {
-          return v !== null && v !== undefined && Number.isFinite(Number(v));
-        });
+        return c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date || "")) &&
+          [c.open, c.high, c.low, c.close, c.volume].every(function (v) {
+            return v !== null && v !== undefined && Number.isFinite(Number(v));
+          });
       }) : [];
-      if (candles.length) {
+      if (response.ok && candles.length) {
         drawCandles(symbol, candles);
-        subtitle.textContent = (data.provider || "Authorised NSE-equity provider") +
-          " · five-minute interval · " + candles.length + " completed bars";
+        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions";
         var last = candles[candles.length - 1];
-        note.textContent = "Provider: " + (data.provider || "not identified") +
-          " · Last completed candle: " + formatSourceTime(last.timestamp) +
-          " · Received: " + formatSourceTime(data.receivedAt) +
-          " · Missing and incomplete bars are not filled.";
+        var corporateNote = data.corporateActionsStatus === "unavailable"
+          ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
+          : data.corporateActionsStatus === "incomplete"
+            ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "NSE warning returned") + "."
+            : (data.corporateActions || []).length + " NSE corporate-action event(s) checked.";
+        var matchedMoves = (data.corporateActionDiscontinuities || []).map(function (event) {
+          return event.date + " " + event.actionType + " (" + number(event.changePct, 2) + "%)";
+        });
+        var unexplainedMoves = (data.unexplainedPriceDiscontinuities || []).map(function (event) {
+          return event.date + " " + number(event.changePct, 2) + "%";
+        });
+        note.textContent = "Source: NSE Bhavcopy MCP · Latest published session: " + last.date +
+          " · Retrieved: " + formatSourceTime(data.receivedAt) + " · " + corporateNote +
+          (matchedMoves.length ? " Matched corporate-action price moves: " + matchedMoves.join(", ") + "." : "") +
+          (unexplainedMoves.length ? " Unmatched moves over 20%: " + unexplainedMoves.join(", ") + "." : "") +
+          " Raw daily prices are not adjusted; review corporate actions before comparing long-range returns.";
         return;
       }
-
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
-      var reason = data.reason || data.error || "No validated candle rows were returned.";
-      if (data.status === "provider_not_configured" || data.status === "provider_credentials_missing") {
-        reason = "NSE five-minute candles need the authorised Upstox V3 provider. Set ATHENA_INTRADAY_PROVIDER=upstox_v3 and UPSTOX_ACCESS_TOKEN in Render → Environment. The NSE quote MCP is not a candle feed.";
-      }
-      if (data.status === "outside_cash_session") {
-        reason = "The market is outside the NSE cash session. No new intraday candles are expected; no bars are displayed until a validated current-session series is available.";
-      }
+      var reason = data.error || "NSE Bhavcopy returned no valid daily OHLCV rows.";
       root.firstChild.textContent = reason;
-      subtitle.textContent = "NSE candle data unavailable · " + (data.provider || "provider not connected");
-      note.textContent = "Status: " + (data.status || (response.ok ? "no_data" : "request_failed")) +
-        " · " + reason;
+      subtitle.textContent = "NSE daily history unavailable";
+      note.textContent = "Status: " + (data.status || "history_unavailable") + " · " + reason;
     } catch (error) {
       if (requestId !== state.chartRequestId) return;
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
-      root.firstChild.textContent = "Unable to load NSE candle data: " + error.message;
-      subtitle.textContent = "Candle request failed";
-      note.textContent = "No alternative chart provider or fabricated candle data is substituted.";
+      root.firstChild.textContent = "Unable to load NSE Bhavcopy history: " + error.message;
+      subtitle.textContent = "NSE daily history request failed";
+      note.textContent = "No external chart provider, broker API or synthetic candle data is substituted.";
     }
   }
 
@@ -387,7 +391,10 @@
   });
   document.getElementById("lp-symbol-select").addEventListener("change", function (event) {
     state.selected = event.target.value;
-    loadChart(state.selected);
+    loadChart(state.selected, true);
+  });
+  document.getElementById("lp-chart-refresh").addEventListener("click", function () {
+    loadChart(state.selected, true);
   });
   document.getElementById("lp-refresh").addEventListener("click", refresh);
   window.setInterval(function () {

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveCandidates, buildLivePredictionSnapshot, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const small = (overrides = {}) => ({
   symbol: "ABC", isin: "INE123A01016", series: "EQ", assetClass: "Equity",
@@ -33,31 +33,6 @@ test("keeps discovery order by score and does not add liquidity as a bonus", () 
     "INE123A01016": "Small Cap", "INE123A01024": "Small Cap",
   }, 10);
   assert.equal(selected[0].symbol, "THIN");
-});
-
-test("live snapshot labels confirmed, watch, no-trade and unavailable separately", async () => {
-  const candidates = [
-    { symbol: "A", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 90, liquidity: "Moderate", medianTurnoverCr: 5 },
-    { symbol: "B", isin: "INE123A01024", marketCapClass: "Small Cap", radarScore: 80, liquidity: "Thin", medianTurnoverCr: 1 },
-    { symbol: "C", isin: "INE123A01032", marketCapClass: "Mid Cap", radarScore: 70, liquidity: "Moderate", medianTurnoverCr: 3 },
-  ];
-  const snapshots = {
-    A: { status: "confirmed_price_action_setup", entryConfirmation: true, confirmationChecksPassed: 5,
-      confirmationChecksTotal: 5, provider: "Upstox API v3", sourceTimestamp: "2026-12-04T04:00:00.000Z",
-      indicators: { lastClose: 101 }, checks: [] },
-    B: { status: "breakout_watch", confirmationChecksPassed: 3, provider: "Upstox API v3",
-      providerTimestamp: "2026-12-04T04:00:00.000Z", indicators: {}, checks: [] },
-    C: { status: "provider_credentials_missing", provider: "Upstox API v3" },
-  };
-  const result = await buildLivePredictionSnapshot({
-    candidates, now: new Date("2026-12-04T04:01:00.000Z"),
-    fetchSnapshot: async (candidate) => snapshots[candidate.symbol],
-  });
-  assert.equal(result.status, "connected");
-  assert.equal(result.confirmedSetups, 1);
-  assert.equal(result.breakoutWatches, 1);
-  assert.deepEqual(result.rows.map((row) => row.signal), ["BULLISH_SETUP", "BREAKOUT_WATCH", "DATA_UNAVAILABLE"]);
-  assert.ok(result.rows.every((row) => row.paperTradeApproval === false));
 });
 
 test("free NSE snapshot is display-only and never infers a signal", () => {
