@@ -20,19 +20,20 @@ def make_panel(sessions: int = 150) -> pd.DataFrame:
     dates = pd.bdate_range("2025-01-01", periods=sessions)
     rows = []
     for date in dates:
-        row = {
-            "DATE": date,
-            "SYMBOL": "TESTCO",
-            "SERIES": "EQ",
-            "ISIN": "INE123A01010",
-            "PIT_ELIGIBLE": True,
-            "MARKET_CAP_CLASS": "Small Cap",
-            "ASSET_CLASS": "Equity",
-            "CORPORATE_ACTION_ADJUSTED": True,
-            "FWD1_ADJ": 0.01,
-        }
-        row.update({feature: 0.25 for feature in FEATURES})
-        rows.append(row)
+        for security_number in range(25):
+            row = {
+                "DATE": date,
+                "SYMBOL": f"TEST{security_number:02d}",
+                "SERIES": "EQ",
+                "ISIN": f"INE{security_number:09d}",
+                "PIT_ELIGIBLE": True,
+                "MARKET_CAP_CLASS": "Small Cap",
+                "ASSET_CLASS": "Equity",
+                "CORPORATE_ACTION_ADJUSTED": True,
+                "FWD1_ADJ": 0.01,
+            }
+            row.update({feature: 0.25 for feature in FEATURES})
+            rows.append(row)
     return pd.DataFrame(rows)
 
 
@@ -60,6 +61,7 @@ class TrainingDataGateTests(unittest.TestCase):
                 "point_in_time_feature_policy_verified": True,
                 "target_policy_verified": True,
                 "source_lineage_verified": True,
+                "eligible_universe_coverage_verified": True,
             },
             "model_training": {
                 "status": "ready_for_training",
@@ -105,6 +107,7 @@ class TrainingDataGateTests(unittest.TestCase):
                     "point_in_time_feature_policy_verified": False,
                     "target_policy_verified": False,
                     "source_lineage_verified": False,
+                    "eligible_universe_coverage_verified": False,
                 },
             })
             result = evaluate_training_admission(panel_path, readiness_path)
