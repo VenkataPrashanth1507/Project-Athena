@@ -1,57 +1,32 @@
 # Athena Live Intraday Platform
 
-## What the platform does
+## Zero-budget operating mode
 
-The Live Predictions workspace adds a live intraday technical scan and a five-minute candlestick view to the authenticated dashboard.
+The default deployment uses the official NSE CM Market MCP as a display-only information source. No Dhan or Upstox market-data subscription, API token or static outbound IP is required.
 
-1. Candidate selection starts from the latest dashboard Radar and retains only NSE main-board EQ common equities classified AMFI Small Cap or Mid Cap.
-2. Both the symbol-to-market-cap map and ISIN-to-market-cap map must agree with the Radar row. Large Cap, SME, non-EQ, unclassified, invalid-ISIN and ambiguous rows are excluded.
-3. The server requests current-session five-minute OHLCV candles from Upstox API V3. It uses the existing strict candle validator and five-part entry confirmation engine.
-4. The scan considers at most 15 of the highest-ranked verified Radar candidates per request (default 10). Provider requests run with bounded concurrency and reuse the existing short-lived per-symbol cache.
-5. The chart displays completed OHLCV bars only. Incomplete, stale, malformed, duplicate, wrong-session or missing bars fail closed.
-6. The browser stores newly observed completed-bar signals in a local JSON ledger, deduplicated by symbol and bar timestamp. The user can export this ledger.
+The authenticated `GET /api/live/free-research?limit=10` endpoint:
 
-## Configuration
+1. Reads the latest end-of-day Radar list and its security metadata.
+2. Retains only NSE main-board EQ common equities in the AMFI Small/Mid-cap classes where the symbol and ISIN category maps agree.
+3. Joins those candidates to the NSE CM Market equity quote snapshot.
+4. Returns quotes, source timestamps and the EOD Radar score for display. It does not calculate a live signal, expected return, probability or trade decision from NSE MCP values.
 
-Set these variables in the persistent dashboard host's server-side environment:
+NSE publishes CM Market MCP data with approximately 1–3 minutes of delay. The feed has no tick-by-tick or order-book data. The upstream cache can be empty or unavailable outside market hours; missing prices/timestamps remain null.
 
-- `ATHENA_INTRADAY_PROVIDER=upstox_v3`
-- `UPSTOX_ACCESS_TOKEN=<authorised Upstox access token>`
-- `ATHENA_DASHBOARD_PASSWORD=<existing dashboard password>`
+**Permitted-use boundary:** NSE describes MCP data as informational and educational, not for real-time trading, commercial products or AI/model/algorithm training/fine-tuning. Athena's implementation treats it as display-only and does not feed it into a prediction or training pipeline. This private dashboard must not be marketed or redistributed as an NSE real-time trading product.
 
-Never place the Upstox token in browser JavaScript, a URL, a committed file or chat. Restart/redeploy the server after changing environment variables. The access token must remain valid according to the provider's current authorisation rules.
+## Candlestick view
 
-## Endpoints
+The Zero Budget Monitor embeds the TradingView Advanced Chart widget for the selected NSE symbol at a five-minute interval. TradingView's free embedded NSE widget data is delayed by approximately 15 minutes. It is a separate visual source and does not supply data to Athena's model, signals or training logic. Symbol coverage depends on TradingView.
 
-- `GET /api/live/predictions?limit=10` — ranked live intraday signal scan; limit is clamped to 1–15.
-- `GET /api/intraday/entry?symbol=SYMBOL` — detailed checks, indicators and validated five-minute candle array for the selected Radar candidate.
-- `GET /api/live/snapshot` — existing NSE market-mover snapshot.
-- `GET /api/cm-market/snapshot` — existing cash-market index and breadth snapshot.
+## Hosting
 
-All endpoints except `/health` remain behind the existing dashboard Basic Authentication check.
+The monitor uses the existing Render free web service and the authenticated server routes. Render free web services can spin down after 15 minutes without inbound requests; while the dashboard is open it polls every 60 seconds. Render free filesystems are ephemeral, so this mode does not rely on local files for persistent quote storage.
 
-## Signal semantics
+## Dhan / Upstox are not configured
 
-- `BULLISH_SETUP`: all five initial price-action checks passed.
-- `BREAKOUT_WATCH`: opening-range breakout condition is present, but one or more other checks did not pass.
-- `NO_CONFIRMED_SETUP`: no complete bullish setup is confirmed.
-- `OUTSIDE_SESSION`: outside the NSE cash session.
-- `DATA_UNAVAILABLE`: authorised data is missing, invalid or stale.
+Dhan's Trading API is free but its Data API (market quotes, real-time WebSocket and historical intraday candles) is a paid subscription; Dhan also mandates static-IP allowlisting. Upstox V3 remains an optional authorised provider route in the existing backend but is not needed for zero-budget mode. The paid-provider intraday entry tab is not injected in the zero-budget deployment.
 
-Five checks: two completed closes above the first 15-minute range high; EMA(9) above EMA(20) and close above EMA(9); close above the OHLCV VWAP proxy; latest completed-bar volume at least 1.30 times the prior 20-bar median; and no more than 2.0% extension above that proxy.
+## Higher-quality live feed roadmap
 
-The Radar score is an existing historical discovery heuristic. The five checks are unvalidated engineering heuristics. Neither is a probability, expected return, nor a guarantee of future direction. The engine always sets `paperTradeApproval=false`.
-
-## Freshness and limitations
-
-The current implementation polls the intraday-candle REST endpoint and refreshes the workspace approximately every 60 seconds. It only uses completed five-minute bars. This is not tick-by-tick streaming. Upstox documents a separate Market Data Feed V3 WebSocket for real-time updates and states that the candle API is not the preferred mechanism for tracking live prices; a WebSocket tick aggregation layer remains a separate follow-on build.
-
-The scan is limited to the highest-ranked verified Radar candidates, not the full eligible universe. A missing provider token results in an explicit unavailable state, not fabricated candles or inferred values.
-
-The browser ledger is local to that browser/profile. It is not an official central immutable Athena forecast archive. Do not use it as the official Top-10/Top-20 next-session forecast record.
-
-A confirmed setup is not an instruction to trade. Spread, order-book depth, price bands, market impact, slippage, position sizing, risk limits and a separate Trade Filter are still required. No order is submitted by this platform.
-
-## Test coverage
-
-`server/live_predictions.test.js` verifies universe gating, ranking behaviour, distinct signal states and the no-approval invariant. The repository's `npm test` script discovers it alongside the existing server tests.
+A true tick/stream-driven 5-minute candle service and model-driven intraday predictions require an authorised market-data source whose licence permits those uses, a stable backend and independent historical validation. Do not use NSE MCP data for training or live trading. Do not present the free TradingView chart as a real-time feed.
