@@ -18,10 +18,11 @@ TDG is the mandatory, fail-closed admission controller between historical data p
 4. Producer readiness: upstream builder must report `ready_for_training` and `training_started=false`.
 5. Dataset binding: SHA-256 and row count in readiness metadata must match the exact Parquet artifact passed to the gate.
 6. Schema and identity: required model features, adjusted target, valid exchange dates, symbols and unique date/symbol/series keys.
-7. Row-level eligibility: valid Indian ISIN, verified PIT flag, Small/Mid Cap category, main-board EQ, Equity asset class, adjusted flag and finite adjusted target must all hold on the same row.
-8. Feature integrity: every required feature must contain finite observations among eligible rows. Missing values may be imputed fold-locally by the model pipeline; an entirely empty feature blocks admission.
-9. Chronological history: at least 145 eligible target-bearing sessions by default (120 minimum train + 5 embargo + 20 test under the current model policy).
-10. Upstream eligible-row count must equal the gate's independently recomputed eligible-row count.
+7. Full-universe coverage attestation: the producer must verify that the point-in-time eligible universe was completely represented; the gate also requires at least 25 eligible securities on each of at least 145 target-bearing sessions.
+8. Row-level eligibility: valid Indian ISIN, verified PIT flag, Small/Mid Cap category, main-board EQ, Equity asset class, adjusted flag and finite adjusted target must all hold on the same row.
+9. Feature integrity: every required feature must contain finite observations among eligible rows. Missing values may be imputed fold-locally by the model pipeline; an entirely empty feature blocks admission.
+10. Chronological history: at least 145 eligible target-bearing sessions by default (120 minimum train + 5 embargo + 20 test under the current model policy).
+11. Upstream eligible-row count must equal the gate's independently recomputed eligible-row count.
 
 Unknown values are false. The gate does not infer ISIN identity, category history, corporate-action factors, or feature availability.
 
