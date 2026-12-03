@@ -225,6 +225,9 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "target_policy_verified": False,
             "source_lineage_verified": False,
             "eligible_universe_coverage_verified": False,
+            "source_usage_rights_verified": False,
+            "licence_reference": None,
+            "usage_scope": None,
         },
         "model_training": {
             "status": "blocked_data_quality", "training_started": False, "eligible_rows": 0,
