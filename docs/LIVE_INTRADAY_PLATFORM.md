@@ -63,6 +63,22 @@ The current dashboard requests one history window per symbol; longer history pag
 
 This is a **daily (1D) chart**, not an intraday 5-minute chart. The chart updates when NSE publishes the new Bhavcopy after market close. It does not redraw from quote snapshots or fabricate intraday candles.
 
+## Interactive candlestick analysis window
+
+The daily Bhavcopy chart is rendered natively in Athena and supports:
+
+- **Zoom:** toolbar controls and mouse-wheel/trackpad scrolling; zoom anchors around the pointer position.
+- **Pan:** drag the chart horizontally to inspect earlier or later sessions.
+- **Crosshair and OHLCV readout:** hover or tap a candle to inspect its session date, open, high, low, close, daily close-to-close change and volume.
+- **Keyboard navigation:** focus the chart and use left/right arrows to move between candles, `+` / `-` to zoom, and `Home` to reset to the latest view.
+- **Pattern annotations:** heuristic Doji, bullish/bearish Engulfing, Hammer, Shooting Star, Harami, Morning-/Evening-Star structures and Three White Soldiers/Black Crows are annotated when their OHLC geometry matches. The pattern list is clickable and recent occurrences can be selected to jump to the corresponding candle.
+- **Fullscreen:** expands the chart panel. Browsers that do not support element fullscreen use an in-page fullscreen fallback.
+- **Pop out:** opens a separate interactive browser window with the currently loaded NSE daily OHLCV history. The pop-out retains zoom, pan, crosshair, pattern annotations and fullscreen controls.
+
+Pattern matches are descriptive technical heuristics, not predictive probabilities or independent buy/sell recommendations. A candle's shape must be assessed alongside trend, volume, liquidity, corporate actions, market regime and subsequent confirmation. No pattern is used to manufacture a price or expected return.
+
+The chart always uses verified NSE Bhavcopy daily OHLCV rows. Its interval stays **1D**; interactions do not change the source granularity or convert quote snapshots into intraday candles. Corporate-action warnings and raw-price limitations remain visible below the chart.
+
 ## What NSE provides for intraday candles
 
 NSE's own real-time data page lists a separate **1-minute and 5-minute Snapshot Data** product. The snapshots are generated in binary files at regular intervals and delivered over SFTP. NSE lists this under its paid real-time data products; it is not part of the free CM Market or Bhavcopy MCP endpoints.
