@@ -22,10 +22,10 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     if (unique.has(key)) continue;
     unique.set(key, {
       symbol, isin, series: "EQ", assetClass: "Equity", marketCapClass,
-      radarScore: Number.isFinite(Number(row.score)) ? Number(row.score) : null,
+      radarScore: optionalNumber(row.score),
       liquidity: String(row.liquidity || "Unclassified"),
-      medianTurnoverCr: Number.isFinite(Number(row.medianTurnover)) ? Number(row.medianTurnover) : null,
-      evidenceComponents: Number.isFinite(Number(row.evidenceComponents)) ? Number(row.evidenceComponents) : null,
+      medianTurnoverCr: optionalNumber(row.medianTurnover),
+      evidenceComponents: optionalNumber(row.evidenceComponents),
     });
   }
 
@@ -53,6 +53,10 @@ async function mapWithConcurrency(items, concurrency, mapper) {
   });
   await Promise.all(workers);
   return results;
+}
+
+function optionalNumber(value) {
+  return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 }
 
 function signalFor(snapshot) {
@@ -95,13 +99,12 @@ export async function buildLivePredictionSnapshot({
       checksPassed: Number.isFinite(Number(snapshot?.confirmationChecksPassed)) ? Number(snapshot.confirmationChecksPassed) : null,
       checksTotal: Number.isFinite(Number(snapshot?.confirmationChecksTotal)) ? Number(snapshot.confirmationChecksTotal) : 5,
       lastCompletedBarAt: snapshot?.sourceTimestamp || snapshot?.providerTimestamp || null,
-      lastClose: Number.isFinite(Number(indicators.lastClose)) ? Number(indicators.lastClose) : null,
-      openingRangeHigh: Number.isFinite(Number(indicators.openingRangeHigh)) ? Number(indicators.openingRangeHigh) : null,
-      ema9: Number.isFinite(Number(indicators.ema9)) ? Number(indicators.ema9) : null,
-      ema20: Number.isFinite(Number(indicators.ema20)) ? Number(indicators.ema20) : null,
-      vwapProxy: Number.isFinite(Number(indicators.vwapProxy)) ? Number(indicators.vwapProxy) : null,
-      volumeRatio: Number.isFinite(Number(indicators.latestVolumeVsPrior20BarMedian))
-        ? Number(indicators.latestVolumeVsPrior20BarMedian) : null,
+      lastClose: optionalNumber(indicators.lastClose),
+      openingRangeHigh: optionalNumber(indicators.openingRangeHigh),
+      ema9: optionalNumber(indicators.ema9),
+      ema20: optionalNumber(indicators.ema20),
+      vwapProxy: optionalNumber(indicators.vwapProxy),
+      volumeRatio: optionalNumber(indicators.latestVolumeVsPrior20BarMedian),
       reason: snapshot?.reason || snapshot?.error || (checks.length
         ? checks.filter((check) => !check.passed).map((check) => check.name).join("; ")
         : "No verified confirmation details returned."),
