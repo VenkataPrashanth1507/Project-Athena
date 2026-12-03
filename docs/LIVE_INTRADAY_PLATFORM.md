@@ -34,7 +34,7 @@ The watchlist quote tool depends on the upstream all-stocks cache. Athena checks
 
 The NSE MCP service owns that crawler/cache. Athena cannot force the external crawler to run. A cache state that remains unavailable during the NSE cash session must be treated as an upstream NSE MCP service issue, not a dashboard refresh failure.
 
-The browser requests a new quote snapshot every 60 seconds while the monitor is selected and visible. The server keeps only a short-lived in-memory cache.
+The browser checks the watchlist snapshot every 10 seconds while the monitor is selected and visible. The server keeps a 45-second in-memory cache, so those browser checks do not force a new NSE MCP request every time. The upstream snapshot itself is typically delayed by approximately 1–3 minutes and may remain unchanged across several checks. Athena displays cache age and preserves the provider's source timestamp when supplied.
 
 ## Daily candlestick chart — NSE Bhavcopy MCP
 
@@ -67,13 +67,17 @@ This is a **daily (1D) chart**, not an intraday 5-minute chart. The chart update
 
 The daily Bhavcopy chart is rendered natively in Athena and supports:
 
-- **Zoom:** toolbar controls and mouse-wheel/trackpad scrolling; zoom anchors around the pointer position.
-- **Pan:** drag the chart horizontally to inspect earlier or later sessions.
+- **Zoom:** toolbar controls and mouse-wheel/trackpad scrolling. Wheel zoom preserves the data coordinate under the pointer; zooming no longer snaps the view by whole-candle increments.
+- **Pan:** drag the chart horizontally with fractional candle offsets for smooth movement. The explicit Pan toggle switches drag navigation on or off, and the viewport preserves a small future margin without allowing the full history to disappear.
+- **Price scale:** price labels appear on the right, with a current-close guide and a crosshair price readout.
+- **Quick ranges:** 1W, 1M, 3M, 6M and All select windows of daily sessions; these are history ranges, not intraday timeframes.
 - **Crosshair and OHLCV readout:** hover or tap a candle to inspect its session date, open, high, low, close, daily close-to-close change and volume.
 - **Keyboard navigation:** focus the chart and use left/right arrows to move between candles, `+` / `-` to zoom, and `Home` to reset to the latest view.
 - **Pattern annotations:** heuristic Doji, bullish/bearish Engulfing, Hammer, Shooting Star, Harami, Morning-/Evening-Star structures and Three White Soldiers/Black Crows are annotated when their OHLC geometry matches. The pattern list is clickable and recent occurrences can be selected to jump to the corresponding candle.
-- **Fullscreen:** expands the chart panel. Browsers that do not support element fullscreen use an in-page fullscreen fallback.
+- **Fullscreen:** expands the complete panel into a full-viewport workspace, enlarging the plot and OHLCV strip while keeping ranges, patterns and source notes accessible. Browsers that do not support element fullscreen use an in-page fullscreen fallback.
 - **Pop out:** opens a separate interactive browser window with the currently loaded NSE daily OHLCV history. The pop-out retains zoom, pan, crosshair, pattern annotations and fullscreen controls.
+
+The live CM Market quote appears as a separate, timestamped delayed quote snapshot in the chart header. It is not appended to daily candles and is not used to fabricate intraday OHLCV bars.
 
 Pattern matches are descriptive technical heuristics, not predictive probabilities or independent buy/sell recommendations. A candle's shape must be assessed alongside trend, volume, liquidity, corporate actions, market regime and subsequent confirmation. No pattern is used to manufacture a price or expected return.
 
