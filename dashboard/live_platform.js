@@ -54,7 +54,7 @@
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
-      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">Awaiting provider</div><div class="hint">NSE / authorised API</div></div>' +
+      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">NSE CM Market</div><div class="hint">Official NSE MCP snapshot</div></div>' +
       '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
