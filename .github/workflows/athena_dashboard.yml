@@ -8,15 +8,24 @@ on:
       - "scripts/build_trade_filter.py"
       - "scripts/trade_filter.py"
       - "dashboard/trade_filter.js"
+      - "dashboard/dashboard_app.js"
+      - "dashboard/live_platform.js"
+      - "dashboard/model_performance.js"
       - "tests/test_trade_filter.py"
       - "scripts/collect_amfi_history.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/nse_historical_collector.py"
       - "scripts/build_audited_training_panel.py"
+      - "scripts/point_in_time_universe.py"
+      - "scripts/daily_model_performance.py"
+      - "scripts/build_model_performance_view.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/upstox_historical_collector.py"
       - "tests/test_training_preflight.py"
+      - "tests/test_point_in_time_universe.py"
+      - "tests/test_daily_model_performance.py"
+      - "tests/test_model_performance_view.py"
       - "tests/test_upstox_historical_collector.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
@@ -34,8 +43,8 @@ on:
       - "docs/**"
       - ".github/workflows/athena_dashboard.yml"
   schedule:
-    # 19:53 Asia/Kolkata; not at the top of the hour.
-    - cron: "23 14 * * 1-5"
+    # 19:00 Asia/Kolkata, after the NSE cash-market close and archive publication window.
+    - cron: "30 13 * * 1-5"
   workflow_dispatch:
     inputs:
       mode:
@@ -88,8 +97,12 @@ jobs:
         run: node --check server/index.js
       - name: Test NSE collector
         run: python -m unittest discover -s tests -p "test_collector.py" -v
-      - name: Test point-in-time AMFI history parser
-        run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
+      - name: Test point-in-time AMFI history parser and security reconstruction
+        run: |
+          python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
+          python -m unittest discover -s tests -p "test_point_in_time_universe.py" -v
+          python -m unittest discover -s tests -p "test_daily_model_performance.py" -v
+          python -m unittest discover -s tests -p "test_model_performance_view.py" -v
       - name: Test market-session feature calculations
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Test weekend-safe shadow session freshness
@@ -140,10 +153,16 @@ jobs:
         run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
+      - name: Install daily model performance workspace
+        run: python scripts/build_model_performance_view.py
       - name: Test independent Trade Filter gates
         run: python -m unittest discover -s tests -p "test_trade_filter.py" -v
       - name: Test independent discovery ensemble
         run: python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
+      - name: Validate live chart and model performance JavaScript
+        run: |
+          node --check dashboard/live_platform.js
+          node --check dashboard/model_performance.js
       - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
       - name: Upload dashboard bundle
@@ -157,6 +176,8 @@ jobs:
             dashboard/dashboard_data.json
             dashboard/market_cap_universe.json
             dashboard/market_cap_isin_universe.json
+            dashboard/model_performance.js
+            dashboard/model_performance.json
           if-no-files-found: error
           retention-days: 90
           compression-level: 6

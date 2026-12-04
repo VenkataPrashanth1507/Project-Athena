@@ -20,7 +20,7 @@ const NSE_BHAVCOPY_MCP_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp";
 const CACHE_TTL_MS = 60_000;
 const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
-const UPSTOX_LIVE_CACHE_TTL_MS = 15_000;
+const UPSTOX_LIVE_CACHE_TTL_MS = 60_000;
 
 let nseClientPromise = null;
 let nseBhavcopyClientPromise = null;

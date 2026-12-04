@@ -1,0 +1,128 @@
+/* Project Athena — frozen daily forecast performance scorecard. */
+(function () {
+  "use strict";
+  var root = document.getElementById("performance");
+  if (!root) return;
+
+  function esc(value) {
+    return String(value === null || value === undefined ? "" : value)
+      .replace(/[&<>"']/g, function (c) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+      });
+  }
+  function num(value, digits) {
+    if (value === null || value === undefined || !Number.isFinite(Number(value))) return "—";
+    return Number(value).toLocaleString("en-IN", {
+      minimumFractionDigits: digits === undefined ? 2 : digits,
+      maximumFractionDigits: digits === undefined ? 2 : digits,
+    });
+  }
+  function pct(value) {
+    return value === null || value === undefined ? "—" : (Number(value) > 0 ? "+" : "") + num(value, 2) + "%";
+  }
+  function tone(value) {
+    if (value === null || value === undefined) return "";
+    return Number(value) > 0 ? "pos" : Number(value) < 0 ? "neg" : "";
+  }
+  function stat(label, value, hint) {
+    return '<div class="card"><div class="label">' + esc(label) + '</div><div class="value">' +
+      esc(value) + '</div><div class="hint">' + esc(hint || "") + '</div></div>';
+  }
+  function renderScorecard(rows) {
+    if (!rows.length) return '<div class="fine">No matured forecast outcomes yet. New predictions are frozen after the exchange close and evaluated only when later verified NSE sessions arrive.</div>';
+    var html = "<div class='tablewrap'><table><thead><tr>" +
+      ["Model", "Top-K", "Horizon", "Forecast dates", "Scored predictions", "Coverage", "Mean return", "Positive hit rate", "Excess vs universe", "Precision@K", "Recall@K"].map(function (x) {
+        return "<th>" + x + "</th>";
+      }).join("") + "</tr></thead><tbody>";
+    rows.forEach(function (row) {
+      html += "<tr><td>" + esc(row.model) + "</td><td>" + esc(row.topK) + "</td><td>" +
+        esc(row.horizonSessions) + " sessions</td><td>" + esc(row.forecastDatesScored) + "</td><td>" +
+        esc(row.scoredPredictions) + "</td><td>" + esc(num(row.predictionCoveragePct, 1)) + "%</td><td class='" +
+        tone(row.meanReturnPctPerForecastDate) + "'>" + esc(pct(row.meanReturnPctPerForecastDate)) +
+        "</td><td>" + esc(row.positiveHitRatePct === null ? "—" : num(row.positiveHitRatePct, 1) + "%") +
+        "</td><td class='" + tone(row.meanExcessVsUniversePct) + "'>" + esc(pct(row.meanExcessVsUniversePct)) +
+        "</td><td>" + esc(row.meanPrecisionAtKActualTopPerformersPct === null ? "—" : num(row.meanPrecisionAtKActualTopPerformersPct, 1) + "%") +
+        "</td><td>" + esc(row.meanRecallAtKActualTopPerformersPct === null ? "—" : num(row.meanRecallAtKActualTopPerformersPct, 1) + "%") +
+        "</td></tr>";
+    });
+    return html + "</tbody></table></div>";
+  }
+  function renderLatest(latest) {
+    if (!latest) return '<div class="fine">No frozen forecast archive has been evaluated yet.</div>';
+    var html = '<div class="stat"><span>Forecast session</span><strong>' + esc(latest.forecastDate) + '</strong></div>' +
+      '<div class="stat"><span>Evaluation data through</span><strong>' + esc(latest.dataAsOf) + '</strong></div>';
+    var models = (latest.models || []).filter(function (row) { return row.topK === 5; });
+    html += '<div class="tablewrap" style="margin-top:10px"><table><thead><tr><th>Ranker</th><th>1 session</th><th>5 sessions</th><th>10 sessions</th><th>20 sessions</th></tr></thead><tbody>';
+    models.forEach(function (model) {
+      html += "<tr><td>" + esc(model.model) + "</td>";
+      [1, 5, 10, 20].forEach(function (horizon) {
+        var result = (model.horizons || []).find(function (item) { return item.horizonSessions === horizon; });
+        var value = result && result.status === "scored"
+          ? pct(result.meanReturnPct) + " · " + num(result.positiveHitRatePct, 0) + "% hit"
+          : "Pending";
+        html += "<td>" + esc(value) + "</td>";
+      });
+      html += "</tr>";
+    });
+    html += "</tbody></table></div><div class='fine'>Pending horizons are intentionally left blank until the required number of later NSE trading sessions has elapsed.</div>";
+    return html;
+  }
+  function renderCases(cases) {
+    if (!cases || !cases.length) return '<div class="fine">No tracked case-study symbols appear in the current frozen rank arrays.</div>';
+    return cases.map(function (item) {
+      var included = Object.keys(item.selectedAtTopK || {}).filter(function (k) { return item.selectedAtTopK[k]; });
+      var finding = item.rank === null || item.rank === undefined
+        ? "Not in published ranking"
+        : "Rank " + item.rank + (included.length ? " · selected Top " + included.join("/") : " · outside Top 5 / 10 / 15 / 20");
+      var oneDay = (item.outcomes || []).find(function (row) { return row.horizonSessions === 1; });
+      var oneDayText = oneDay
+        ? (oneDay.returnPct === null || oneDay.returnPct === undefined ? "1D pending" : "1D " + pct(oneDay.returnPct))
+        : "";
+      return '<div class="stat"><span><strong>' + esc(item.symbol) + '</strong> · ' + esc(item.model) +
+        (oneDayText ? " · " + esc(oneDayText) : "") + '</span><strong>' + esc(finding) + '</strong></div>';
+    }).join("");
+  }
+  function render(data) {
+    var latest = data.latestForecast || null;
+    document.getElementById("performanceAsOf").textContent =
+      "NSE data through " + (data.marketData && data.marketData.latest_session || "—");
+    document.getElementById("performanceStatus").textContent =
+      data.status === "available" ? "Scorecard available" : data.status || "Unavailable";
+    document.getElementById("performanceKpis").innerHTML = [
+      stat("Frozen forecast dates", num(data.forecastCount, 0), "Archived daily rankings"),
+      stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Verified NSE exchange date"),
+      stat("Matured scorecard rows", num((data.scorecard || []).length, 0), "Model × Top-K × horizon"),
+      stat("Return basis", "Raw", "Corporate actions not adjusted"),
+      stat("Forecast type", "Rank-only", "No calibrated probability"),
+    ].join("");
+    document.getElementById("performanceTable").innerHTML = renderScorecard(data.scorecard || []);
+    document.getElementById("performanceLatest").innerHTML = renderLatest(latest);
+    document.getElementById("performanceCases").innerHTML = renderCases(latest && latest.caseStudies);
+    document.getElementById("performanceLimitations").innerHTML =
+      '<div class="stat"><span>Point-in-time identity coverage</span><strong>' +
+      esc(num(data.marketData && data.marketData.pit && data.marketData.pit.rows_with_isin, 0)) +
+      ' / ' + esc(num(data.marketData && data.marketData.pit && data.marketData.pit.rows_total, 0)) +
+      ' rows mapped</strong></div>' +
+      (data.limitations || []).map(function (item) { return '<div class="stat"><span>' + esc(item) + '</span></div>'; }).join("");
+  }
+  async function load() {
+    document.getElementById("performanceStatus").textContent = "Refreshing";
+    try {
+      var response = await fetch("/model_performance.json?_" + Date.now(), {
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+      });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      var data = await response.json();
+      render(data);
+    } catch (error) {
+      document.getElementById("performanceStatus").textContent = "Unavailable";
+      document.getElementById("performanceTable").textContent =
+        "No verified performance report is currently available. " + String(error.message || error);
+    }
+  }
+  load();
+  var nav = document.querySelector('.nav button[data-tab="performance"]');
+  if (nav) nav.addEventListener("click", load);
+})();
