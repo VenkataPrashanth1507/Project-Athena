@@ -68,7 +68,7 @@ test("missing Analytics Token fails closed before making a network request", asy
 test("quote request batches at 500 instruments and normalizes price, spread, depth and timestamp", async () => {
   const candidates = Array.from({ length: UPSTOX_QUOTE_BATCH_SIZE + 1 }, (_, i) => {
     const suffix = String(i).padStart(6, "0");
-    return candidate("SYM" + suffix, "INE" + suffix + "A01010", "Small Cap", 90);
+    return candidate("SYM" + suffix, "INE" + suffix + "A01", "Small Cap", 90);
   });
   const calls = [];
   const now = new Date(1796376600000 + 1000);
@@ -141,7 +141,7 @@ test("future, missing or stale provider timestamps cannot pass market-data usabi
 test("a failed batch is reported as partial and is not represented as a complete feed", async () => {
   const candidates = Array.from({ length: UPSTOX_QUOTE_BATCH_SIZE + 1 }, (_, i) => {
     const suffix = String(i).padStart(6, "0");
-    return candidate("SYM" + suffix, "INE" + suffix + "A01010");
+    return candidate("SYM" + suffix, "INE" + suffix + "A01");
   });
   let calls = 0;
   const now = new Date(1796376600000);
