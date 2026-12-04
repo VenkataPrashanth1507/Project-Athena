@@ -1,0 +1,50 @@
+name: Upstox market-data adapter checks
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "server/**"
+      - "dashboard/dashboard_app.js"
+      - "dashboard/index.html"
+      - "scripts/build_dashboard.py"
+      - "render.yaml"
+      - "docs/UPSTOX_PRIVATE_DATA.md"
+      - ".github/workflows/upstox-market-data-tests.yml"
+  push:
+    branches: [feature/upstox-private-live-feed]
+    paths:
+      - "server/**"
+      - "dashboard/dashboard_app.js"
+      - "dashboard/index.html"
+      - "scripts/build_dashboard.py"
+      - "render.yaml"
+      - "docs/UPSTOX_PRIVATE_DATA.md"
+      - ".github/workflows/upstox-market-data-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install server dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run all server and Upstox adapter tests
+        run: npm test
+      - name: Check server and dashboard JavaScript syntax
+        run: |
+          node --check server/index.js
+          node --check server/upstox_market_data.js
+          node --check dashboard/dashboard_app.js
+      - name: Check dashboard generator syntax
+        run: python -m py_compile scripts/build_dashboard.py
