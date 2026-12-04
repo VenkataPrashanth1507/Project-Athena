@@ -97,9 +97,66 @@ jobs:
             --max-instruments "${{ steps.limits.outputs.max_instruments }}" \
             --output-dir build/upstox-bootstrap \
             $ACTIONS_FLAG
+      - name: Summarize historical collection outcome
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest_path = Path("build/upstox-bootstrap/manifest.json")
+          lines = ["## Upstox historical bootstrap audit", ""]
+          if not manifest_path.is_file():
+              lines.extend([
+                  "The collector did not produce a manifest. Check the preceding collector step logs.",
+                  "",
+              ])
+          else:
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              selected = int(manifest.get("selected_isins", 0))
+              candle_success = int(manifest.get("candle_request_success_isins", 0))
+              action_success = int(manifest.get("corporate_action_request_success_isins", 0))
+              lines.extend([
+                  f"- **Collection status:** `{manifest.get('status', 'unknown')}`",
+                  f"- **Selected ISINs:** {selected}",
+                  f"- **Candle responses:** {candle_success}/{selected}",
+                  f"- **Candle rows:** {manifest.get('candle_rows', 0)}",
+                  f"- **Corporate-action responses:** {action_success}/{selected}",
+                  f"- **Corporate-action events:** {manifest.get('corporate_action_event_rows', 0)}",
+                  f"- **Current instrument-master matches:** {manifest.get('current_instrument_master_matches', 'not reported')}/{selected}",
+                  f"- **Unmapped ISINs in full AMFI universe:** {manifest.get('eligible_universe_current_instrument_master_miss_count', 'not reported')}",
+                  f"- **Training started:** {manifest.get('training_started', False)}",
+                  f"- **Training ready:** {manifest.get('training_ready', False)}",
+                  "",
+              ])
+              errors = manifest.get("candle_errors", [])
+              if errors:
+                  lines.extend(["### Candle retrieval errors", ""])
+                  for item in errors[:20]:
+                      lines.append(f"- `{item.get('isin', 'unknown')}`: {item.get('error', 'unspecified error')}")
+                  if len(errors) > 20:
+                      lines.append(f"- …and {len(errors) - 20} more")
+                  lines.append("")
+              action_errors = manifest.get("corporate_action_errors", [])
+              if action_errors:
+                  lines.extend(["### Corporate-action retrieval errors", ""])
+                  for item in action_errors[:20]:
+                      lines.append(f"- `{item.get('isin', 'unknown')}`: {item.get('error', 'unspecified error')}")
+                  if len(action_errors) > 20:
+                      lines.append(f"- …and {len(action_errors) - 20} more")
+                  lines.append("")
+              blockers = manifest.get("training_blockers", [])
+              if blockers:
+                  lines.extend(["### Model-training blockers", ""])
+                  lines.extend(f"- {item}" for item in blockers)
+                  lines.append("")
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PY
       - name: Publish private audit artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node.js 24)
         with:
           name: athena-upstox-historical-${{ github.run_id }}
           path: build/upstox-bootstrap/
