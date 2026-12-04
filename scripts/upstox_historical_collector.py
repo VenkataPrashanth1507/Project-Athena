@@ -138,9 +138,11 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
                 "valid_to": valid_to.isoformat(),
                 "data_as_of": str(item.get("data_as_of")),
             })
-            latest_snapshot_by_isin[isin] = sid
-            if symbol:
-                latest_symbol_by_isin[isin] = symbol
+            previous_snapshot = latest_snapshot_by_isin.get(isin)
+            if previous_snapshot is None or sid >= previous_snapshot:
+                latest_snapshot_by_isin[isin] = sid
+                if symbol:
+                    latest_symbol_by_isin[isin] = symbol
             if category in {"Small Cap", "Mid Cap"}:
                 eligible_isins.add(isin)
 
@@ -348,7 +350,7 @@ def resolve_equity_instrument(
     """Resolve an ISIN across NSE/BSE and retain the exchange identity."""
     params = {
         "query": isin,
-        "exchanges": "NSE,BSE",
+        "exchanges": INSTRUMENT_SEARCH_EXCHANGES,
         "segments": "EQ",
         "page_number": 1,
         "records": 30,
@@ -683,7 +685,7 @@ def collect(
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
         ],
-        "note": "A complete download means every requested ISIN returned candles and (when requested) a corporate-actions response. It does not prove price adjustment, inactive-security coverage, model readiness, prediction accuracy or tradeability.",
+        "note": "A complete NSE download means every selected ISIN was classified by exact exchange/ISIN identity, every NSE-matched ISIN returned candles, BSE-only matches were recorded as excluded from the NSE panel, and (when requested) corporate actions were retrieved for every selected ISIN. It does not prove historical delisted-security coverage, price adjustment, model readiness, prediction accuracy or tradeability.",
     }
     atomic_write_json(output_dir / "manifest.json", manifest)
     print(json.dumps({
