@@ -653,10 +653,11 @@ def collect(
         key, key_source = choose_nse_instrument_key(
             isin, instruments, suspended_instruments
         )
+        if isin not in instruments:
+            master_misses.append(isin)
         if key_source == "suspended_instrument_master":
             suspended_instrument_matches += 1
         if key is None:
-            master_misses.append(isin)
             instrument_search_attempts += 1
             try:
                 resolved, resolution_error = resolve_equity_instrument(
