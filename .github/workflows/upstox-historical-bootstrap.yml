@@ -171,7 +171,7 @@ jobs:
                   f"- **Instrument Search NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
                   f"- **BSE-only current listings among NSE-history candidates (historical mapping blockers):** {manifest.get('instrument_search_bse_only_count', 0)}",
                   f"- **NSE candle targets:** {manifest.get('nse_candle_target_isins', 0)}",
-                  f"- **Instrument Search unresolved:** {manifest.get('instrument_search_misses', 0)}",
+                  f"- **Instrument Search without a usable NSE key:** {manifest.get('instrument_search_nse_unresolved_count', manifest.get('instrument_search_misses', 0))}",
                   f"- **Training started:** {manifest.get('training_started', False)}",
                   f"- **Training ready:** {manifest.get('training_ready', False)}",
                   "",
