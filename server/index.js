@@ -355,8 +355,12 @@ async function getUpstoxLiveSnapshot() {
       const lastTradeAgeSeconds = quote.lastTradeAgeSeconds === null
         ? null
         : quote.lastTradeAgeSeconds + cacheAgeSeconds;
-      const quoteFresh = quoteAgeSeconds !== null && quoteAgeSeconds <= 120;
-      const lastTradeFresh = lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120;
+      // Cache aging may invalidate a fresh quote, but must never rehabilitate
+      // a timestamp that failed validation when the provider response arrived.
+      const quoteFresh = quote.quoteFresh === true &&
+        quoteAgeSeconds !== null && quoteAgeSeconds <= 120;
+      const lastTradeFresh = quote.lastTradeFresh === true &&
+        lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120;
       const marketDataUsable = quote.last !== null && quote.last > 0 &&
         quoteFresh && lastTradeFresh && quote.twoSidedBook;
       return {
