@@ -95,10 +95,18 @@ class DashboardArtifactTests(unittest.TestCase):
 
         self.assertIn("STOCK_INTELLIGENCE_PANES", self.app_js)
         self.assertIn("window.athenaSelectIntelligenceTab", self.app_js)
+        self.assertIn('panes.querySelectorAll(".si-pane")', self.app_js)
+        self.assertIn('x.setAttribute("aria-hidden",selected?"false":"true")', self.app_js)
+        self.assertIn('selectStockIntelligencePane(x.getAttribute("data-si-tab"))', self.app_js)
         self.assertIn('data-si-tab', self.app_js)
         builder = (ROOT / "scripts" / "build_dashboard.py").read_text(encoding="utf-8")
         self.assertIn('id="stock-intelligence-tabs"', builder)
         self.assertIn('data-si-tab="radar"', builder)
+        # The builder embeds APP_JS and overwrites dashboard_app.js on every build.
+        # Guard the template itself so a checked-in runtime asset cannot mask a stale generator.
+        self.assertIn('var STOCK_INTELLIGENCE_PANES', builder)
+        self.assertIn('function selectStockIntelligencePane(id)', builder)
+        self.assertIn('panes.querySelectorAll(".si-pane")', builder)
 
     def test_consensus_rankings_output_is_rank_only_and_corroborated(self):
         path = DASHBOARD / "consensus_rankings.json"

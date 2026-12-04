@@ -1068,9 +1068,39 @@ document.getElementById("bttable").innerHTML="<div class='tablewrap'><table><the
 document.getElementById("qkpis").innerHTML=[card("Verified sessions",f(S.sessions,0)+" / "+f(S.target,0),"Complete archive","pos"),card("Normalized rows",f(S.rows,0),"Security × series × session"),card("Unique symbols",f(S.symbols,0),"Full history"),card("Raw manifest files",f(S.rawManifest,0),"Exchange-date verified"),card("Parquet partitions",f(S.partitions,0),"Monthly datasets")].join("");
 document.getElementById("integrity").innerHTML=[["Duplicate security-date keys",S.duplicates],["Invalid/missing close rows",S.badClose],["Exchange-date mismatches",S.dateMismatch],["Separate SME archive files",S.separateSmeFiles],["SM-series rows in Full Bhavcopy",S.smRows]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
 document.getElementById("notes").innerHTML=S.notes.map(function(n,i){return '<div class="stat"><span>'+f(i+1,0)+". "+h(n)+'</span></div>'}).join("");
-function tab(id){document.querySelectorAll(".section").forEach(function(x){x.classList.toggle("active",x.id===id)});document.querySelectorAll(".nav button").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-tab")===id)})}
-document.querySelectorAll(".nav button").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
-document.querySelectorAll("[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+var STOCK_INTELLIGENCE_PANES = ["suggestions", "analysis", "radar", "trade-filter", "consensus"];
+function selectStockIntelligencePane(id) {
+ var tabs=document.getElementById("stock-intelligence-tabs"),
+     panes=document.getElementById("stock-intelligence-panes"),
+     pane=document.getElementById(id);
+ if(!tabs||!panes||!pane||!pane.classList.contains("si-pane"))return false;
+ document.querySelectorAll(".section").forEach(function(x){x.classList.toggle("active",x.id==="stock-intelligence")});
+ document.querySelectorAll(".nav button[data-tab]").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-tab")==="stock-intelligence")});
+ panes.querySelectorAll(".si-pane").forEach(function(x){
+  var selected=x===pane;
+  x.classList.toggle("active",selected);
+  x.setAttribute("aria-hidden",selected?"false":"true");
+ });
+ tabs.querySelectorAll("[data-si-tab]").forEach(function(x){
+  var selected=x.getAttribute("data-si-tab")===id;
+  x.classList.toggle("active",selected);
+  x.setAttribute("aria-selected",selected?"true":"false");
+  x.setAttribute("tabindex",selected?"0":"-1");
+ });
+ return true;
+}
+window.athenaSelectIntelligenceTab=selectStockIntelligencePane;
+function tab(id){
+ if(STOCK_INTELLIGENCE_PANES.indexOf(id)>=0){selectStockIntelligencePane(id);return;}
+ document.querySelectorAll(".section").forEach(function(x){x.classList.toggle("active",x.id===id)});
+ document.querySelectorAll(".nav button[data-tab]").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-tab")===id)});
+ if(id==="stock-intelligence"){
+  var current=document.querySelector("#stock-intelligence-panes .si-pane.active");
+  selectStockIntelligencePane(current?current.id:"suggestions");
+ }
+}
+document.querySelectorAll(".nav button[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
+document.querySelectorAll("#stock-intelligence-tabs [data-si-tab]").forEach(function(x){x.addEventListener("click",function(){selectStockIntelligencePane(x.getAttribute("data-si-tab"))})});
 window.addEventListener("resize",function(){chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)})});
 """
 
