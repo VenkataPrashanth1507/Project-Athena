@@ -2,6 +2,16 @@
 
 A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
 
+## Current provider migration — 4 December 2026
+
+- The primary private **Live Monitor** route, `GET /api/live/snapshot`, now uses the Upstox Full Market Quote API v2. Its read-only Analytics Token is read from the server-only `UPSTOX_ANALYTICS_TOKEN` environment secret.
+- The live quote adapter validates current AMFI Small/Mid-cap main-board EQ candidates against symbol and ISIN maps, requests up to 500 ISIN-keyed instruments per batch, and reports source time, last-trade age, spread and top-five bid/ask depth.
+- The browser never receives the Upstox token. A missing token, failed batch, missing timestamp or stale quote is explicit; there is no NSE or historical-price fallback.
+- The live monitor is a REST snapshot refreshed every 30 seconds, not yet a persistent WebSocket stream. The market-data quality flag is not a trade approval.
+- **Historical Upstox ingestion and ML training are not yet enabled.** The current NSE archive is retained for exchange-record reference and dashboard history; it is not a substitute for the Upstox private training corpus. Fitted models and probabilities remain blocked until the separate historical ingestion, point-in-time universe, corporate-action adjustment, walk-forward and calibration gates pass.
+- Upstox policy permits private-use backtesting and ML research on the account holder's own data, but does not permit display or redistribution to other users. Do not share the Upstox-connected dashboard or its credentials. See [Upstox private data setup](docs/UPSTOX_PRIVATE_DATA.md).
+
+
 ## Data scope
 
 - Target baseline: 500 verified NSE trading sessions.
@@ -122,7 +132,7 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
 
-## NSE-only live market monitor
+## Legacy NSE MCP market-data paths (not the primary live feed)
 
 Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP data services. No broker account, broker API key, TradingView embed or third-party market-data provider is required.
 
