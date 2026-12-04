@@ -372,16 +372,16 @@ def parse_equity_instrument_search(
     return None, "instrument_search_no_exact_nse_or_bse_equity_match"
 
 
-def resolve_equity_instrument(
+def _search_equity_query(
     session: requests.Session,
-    isin: str,
+    query: str,
+    exchanges: str,
     token: str,
     limiter: RateLimiter,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Resolve an ISIN across NSE/BSE and retain the exchange identity."""
     params = {
-        "query": isin,
-        "exchanges": INSTRUMENT_SEARCH_EXCHANGES,
+        "query": query,
+        "exchanges": exchanges,
         "segments": "EQ",
         "page_number": 1,
         "records": 30,
@@ -390,7 +390,50 @@ def resolve_equity_instrument(
     payload, error = request_upstox_json(session, url, token, limiter)
     if error:
         return None, "instrument_search_request:" + error
-    return parse_equity_instrument_search(payload, isin)
+    return payload, None
+
+
+def resolve_equity_instrument(
+    session: requests.Session,
+    isin: str,
+    token: str,
+    limiter: RateLimiter,
+    nse_symbol: str | None = None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Resolve by ISIN first, then verify the archived NSE symbol against the same ISIN."""
+    payload, error = _search_equity_query(
+        session, isin, INSTRUMENT_SEARCH_EXCHANGES, token, limiter
+    )
+    if error:
+        isin_result, isin_error = None, error
+    else:
+        isin_result, isin_error = parse_equity_instrument_search(payload, isin)
+        if isin_result and isin_result.get("resolved_exchange") == "NSE":
+            isin_result["resolution_method"] = "exact_isin_search"
+            return isin_result, None
+
+    symbol = str(nse_symbol or "").strip().upper()
+    if symbol:
+        symbol_payload, symbol_error = _search_equity_query(
+            session, symbol, "NSE", token, limiter
+        )
+        if not symbol_error:
+            symbol_result, parse_error = parse_equity_instrument_search(symbol_payload, isin)
+            if symbol_result and symbol_result.get("resolved_exchange") == "NSE":
+                symbol_result["resolution_method"] = "exact_isin_verified_nse_symbol_search"
+                return symbol_result, None
+            if parse_error:
+                symbol_error = parse_error
+        if isin_result and isin_result.get("resolved_exchange") == "BSE":
+            isin_result["resolution_method"] = "isin_search_bse_only_after_nse_symbol_fallback"
+            return isin_result, None
+        combined = symbol_error or isin_error or "instrument_search_no_exact_nse_equity_match"
+        return None, combined
+
+    if isin_result:
+        isin_result["resolution_method"] = "exact_isin_search"
+        return isin_result, None
+    return None, isin_error or "instrument_search_no_exact_nse_or_bse_equity_match"
 
 
 def parse_daily_candles(
@@ -521,6 +564,7 @@ def collect(
     master_misses: list[str] = []
     instrument_search_attempts = 0
     instrument_search_nse_matches = 0
+    instrument_search_symbol_fallback_successes = 0
     instrument_search_bse_only: list[dict[str, str]] = []
     instrument_search_errors: list[dict[str, str]] = []
     candle_success = 0
@@ -538,7 +582,8 @@ def collect(
             instrument_search_attempts += 1
             try:
                 resolved, resolution_error = resolve_equity_instrument(
-                    session, isin, token, limiter
+                    session, isin, token, limiter,
+                    item.get("amfi_symbol_latest") or item.get("nse_symbol_last_seen"),
                 )
             except UpstoxRequestError:
                 raise
@@ -548,7 +593,11 @@ def collect(
 
             if resolved and resolved.get("resolved_exchange") == "NSE":
                 key = str(resolved["instrument_key"])
-                key_source = "instrument_search_api"
+                if resolved.get("resolution_method") == "exact_isin_verified_nse_symbol_search":
+                    key_source = "instrument_search_symbol_fallback"
+                    instrument_search_symbol_fallback_successes += 1
+                else:
+                    key_source = "instrument_search_api"
                 instrument_search_nse_matches += 1
             elif resolved and resolved.get("resolved_exchange") == "BSE":
                 key = None
@@ -624,6 +673,7 @@ def collect(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
                 f"instrument-search NSE matches={instrument_search_nse_matches}; "
+                f"symbol fallbacks={instrument_search_symbol_fallback_successes}; "
                 f"BSE-only={len(instrument_search_bse_only)}; "
                 f"search unresolved={len(instrument_search_errors)}; "
                 f"corporate-action responses={action_success}; "
@@ -694,6 +744,7 @@ def collect(
         "instrument_search_bse_only_current_matches": len(instrument_search_bse_only),
         "instrument_search_nse_unresolved_count": len(instrument_search_errors) + len(instrument_search_bse_only),
         "instrument_search_nse_matches": instrument_search_nse_matches,
+        "instrument_search_symbol_fallback_successes": instrument_search_symbol_fallback_successes,
         "instrument_search_bse_only_count": len(instrument_search_bse_only),
         "instrument_search_bse_only_isins": instrument_search_bse_only,
         "instrument_search_misses": len(instrument_search_errors),
