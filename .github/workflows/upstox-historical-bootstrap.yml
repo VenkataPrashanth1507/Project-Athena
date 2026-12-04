@@ -67,11 +67,11 @@ jobs:
         id: limits
         shell: bash
         env:
-          BOOTSTRAP_MODE: ${{ inputs.mode || 'sample' }}
-          REQUESTED_SAMPLE_ISINS: ${{ inputs.sample_isins || '10' }}
-          REQUESTED_FROM_DATE: ${{ inputs.from_date || '2024-11-12' }}
-          REQUESTED_TO_DATE: ${{ inputs.to_date || '' }}
-          INCLUDE_CORPORATE_ACTIONS: ${{ inputs.include_corporate_actions == false && 'false' || 'true' }}
+          BOOTSTRAP_MODE: ${{ github.event.inputs.mode || 'sample' }}
+          REQUESTED_SAMPLE_ISINS: ${{ github.event.inputs.sample_isins || '10' }}
+          REQUESTED_FROM_DATE: ${{ github.event.inputs.from_date || '2024-11-12' }}
+          REQUESTED_TO_DATE: ${{ github.event.inputs.to_date || '' }}
+          INCLUDE_CORPORATE_ACTIONS: ${{ github.event.inputs.include_corporate_actions || 'true' }}
         run: |
           set -euo pipefail
           if [ "$BOOTSTRAP_MODE" = "full" ]; then
