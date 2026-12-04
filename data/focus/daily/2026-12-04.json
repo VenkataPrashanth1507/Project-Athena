@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "status": "shortlist_ready",
+  "asOf": "2026-12-04",
+  "generatedAt": "2026-12-04T21:19:50.591323+00:00",
+  "method": "equal-weight Reciprocal Rank Fusion (RRF)",
+  "rankConstant": 60,
+  "maximumCandidates": 5,
+  "minimumRankerSupport": 2,
+  "minimumEvidenceFamilies": 2,
+  "availableRankers": [
+    "V2",
+    "V3",
+    "Precision-first"
+  ],
+  "sourceRowCount": 150,
+  "eligibleConsensusCount": 50,
+  "rejectedSingleRankerOrLess": 25,
+  "rejectedInsufficientEvidence": 0,
+  "identityConflictsExcluded": 0,
+  "candidates": [
+    {
+      "symbol": "TRU",
+      "series": "EQ",
+      "isin": "INE615R01029",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 97.4747,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 1,
+        "V2": 6,
+        "V3": 1
+      },
+      "meanEngineRank": 2.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "riskFlags": [
+        "Prior-session move was at least 15%; continuation and exhaustion are both possible."
+      ],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 1
+    },
+    {
+      "symbol": "INDIGOPNTS",
+      "series": "EQ",
+      "isin": "INE09VQ01012",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 96.8417,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 2,
+        "V2": 4,
+        "V3": 3
+      },
+      "meanEngineRank": 3.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "riskFlags": [],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 2
+    },
+    {
+      "symbol": "QUICKHEAL",
+      "series": "EQ",
+      "isin": "INE306L01010",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 95.4191,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 7,
+        "V2": 3,
+        "V3": 2
+      },
+      "meanEngineRank": 4.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "riskFlags": [],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 3
+    },
+    {
+      "symbol": "CARRARO",
+      "series": "EQ",
+      "isin": "INE0V7W01012",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 92.9548,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 8,
+        "V2": 5,
+        "V3": 4
+      },
+      "meanEngineRank": 5.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "riskFlags": [],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 4
+    },
+    {
+      "symbol": "SYNCOMF",
+      "series": "EQ",
+      "isin": "INE312C01025",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 92.1957,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 3,
+        "V2": 11,
+        "V3": 5
+      },
+      "meanEngineRank": 6.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "riskFlags": [],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 5
+    }
+  ],
+  "noQualifyingCandidates": false,
+  "limitations": [
+    "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
+    "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
+    "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
+    "No more than five names are returned, and the list is not padded when fewer qualify."
+  ]
+}
