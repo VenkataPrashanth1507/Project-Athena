@@ -1,6 +1,13 @@
 name: Upstox private historical bootstrap
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/upstox_historical_collector.py"
+      - "tests/test_upstox_historical_collector.py"
+      - ".github/workflows/upstox-historical-bootstrap.yml"
+      - "data/amfi_history/**"
   workflow_dispatch:
     inputs:
       mode:
@@ -27,7 +34,7 @@ on:
         required: true
         default: "10"
       sample_include_unmapped:
-        description: "Classify recent ISINs absent from the current master across NSE and BSE"
+        description: "Probe ISINs absent from the current master; current NSE symbols are tried first, then historical NSE-symbol ISINs"
         type: boolean
         required: true
         default: false
@@ -162,13 +169,21 @@ jobs:
                   f"- **Unmapped ISINs in NSE cohort:** {manifest.get('eligible_universe_current_instrument_master_miss_count', 'not reported')}",
                   f"- **Instrument Search resolutions:** {manifest.get('instrument_search_successes', 0)}/{manifest.get('instrument_search_attempts', 0)}",
                   f"- **Instrument Search NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
-                  f"- **BSE-only listings excluded from NSE panel:** {manifest.get('instrument_search_bse_only_count', 0)}",
+                  f"- **BSE-only current listings among NSE-history candidates (historical mapping blockers):** {manifest.get('instrument_search_bse_only_count', 0)}",
                   f"- **NSE candle targets:** {manifest.get('nse_candle_target_isins', 0)}",
                   f"- **Instrument Search unresolved:** {manifest.get('instrument_search_misses', 0)}",
                   f"- **Training started:** {manifest.get('training_started', False)}",
                   f"- **Training ready:** {manifest.get('training_ready', False)}",
                   "",
               ])
+              bse_history = manifest.get("instrument_search_bse_only_isins", [])
+              if bse_history:
+                  lines.extend(["### Historical NSE candidates now resolving only to BSE", ""])
+                  for item in bse_history[:20]:
+                      lines.append(f"- `{item.get('isin', 'unknown')}` ({item.get('trading_symbol', 'unknown symbol')}): {item.get('reason', 'historical NSE key unavailable')}")
+                  if len(bse_history) > 20:
+                      lines.append(f"- …and {len(bse_history) - 20} more")
+                  lines.append("")
               search_errors = manifest.get("instrument_search_errors", [])
               if search_errors:
                   lines.extend(["### Instrument Search resolution errors", ""])
