@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
+from shadow_session_guard import is_recent_verified_session
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DATA = ROOT / "dashboard" / "dashboard_data.json"
@@ -20,12 +21,9 @@ IST = ZoneInfo("Asia/Kolkata")
 def main() -> int:
     now = datetime.now(IST)
     today = now.date()
-    # A current official NSE session is established by the upstream collector
-    # and dashboard build. No fresh session in the verified dashboard means
-    # this scheduled shadow run is skipped (weekends/holidays/failed refresh).
-    if today.weekday() >= 5:
-        print(json.dumps({"status": "skipped", "reason": "weekend; no weekday schedule"}))
-        return 0
+    # workflow_run may execute after midnight or on weekends. Rank the latest
+    # verified exchange session regardless of the host weekday; the freshness
+    # gate below prevents replaying stale snapshots after holidays/failed refreshes.
     if not DASHBOARD_DATA.exists():
         print(json.dumps({"status": "skipped", "reason": "verified dashboard snapshot missing"}))
         return 0
@@ -36,10 +34,9 @@ def main() -> int:
     except ValueError:
         raise RuntimeError("Dashboard summary.latest is missing or is not an ISO exchange date")
     session_age_days = (today - session_date).days
-    # A successful EOD pipeline commonly finishes before the next session close.
     # Rank the latest verified completed session rather than requiring today's date.
     # Seven calendar days accommodates weekends and ordinary exchange holidays.
-    if session_age_days < 0 or session_age_days > 7:
+    if not is_recent_verified_session(today, session_date, maximum_age_days=7):
         print(json.dumps({
             "status": "skipped",
             "reason": "latest verified NSE session is future-dated or stale",
