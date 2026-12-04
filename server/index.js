@@ -35,6 +35,11 @@ let freeResearchCacheKey = null;
 const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const NSE_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
+const NSE_PROVIDER_HEALTH_CACHE_TTL_MS = 30_000;
+let nseProviderHealthCache = null;
+let nseProviderHealthCacheAt = 0;
+let nseProviderHealthInFlight = null;
+
 const nseDailyHistoryCache = new Map();
 const nseDailyHistoryInFlight = new Map();
 
@@ -150,6 +155,99 @@ function parseToolResult(result) {
   }
   if (data?.error) throw new Error(String(data.error));
   return data;
+}
+
+async function getNseProviderHealth() {
+  const now = Date.now();
+  if (nseProviderHealthCache && now - nseProviderHealthCacheAt < NSE_PROVIDER_HEALTH_CACHE_TTL_MS) {
+    return { ...nseProviderHealthCache, cached: true };
+  }
+  if (nseProviderHealthInFlight) return nseProviderHealthInFlight;
+
+  nseProviderHealthInFlight = (async () => {
+    const checkCmMarket = async () => {
+      try {
+        const client = await getNseClient();
+        const listing = await client.listTools();
+        const names = new Set((listing?.tools || []).map((tool) => tool.name));
+        const required = ["cm_get_data_status", "cm_get_allstocks_status", "nse_get_market_movers", "cm_get_live_indices"];
+        const toolAvailability = Object.fromEntries(required.map((name) => [name, names.has(name)]));
+        const caches = {};
+        for (const [key, name] of [
+          ["marketMovers", "cm_get_data_status"],
+          ["allStocks", "cm_get_allstocks_status"],
+        ]) {
+          if (!names.has(name)) {
+            caches[key] = { status: "tool_missing" };
+            continue;
+          }
+          try {
+            caches[key] = parseToolResult(await client.callTool({ name, arguments: {} }));
+          } catch (error) {
+            caches[key] = {
+              status: "probe_failed",
+              error: error instanceof Error ? error.message : String(error),
+            };
+          }
+        }
+        return {
+          transport: "connected",
+          endpoint: NSE_MCP_URL,
+          toolCount: names.size,
+          requiredTools: toolAvailability,
+          caches,
+        };
+      } catch (error) {
+        nseClientPromise = null;
+        return {
+          transport: "unavailable",
+          endpoint: NSE_MCP_URL,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    };
+
+    const checkBhavcopy = async () => {
+      try {
+        const client = await getNseBhavcopyClient();
+        const listing = await client.listTools();
+        const names = new Set((listing?.tools || []).map((tool) => tool.name));
+        return {
+          transport: "connected",
+          endpoint: NSE_BHAVCOPY_MCP_URL,
+          toolCount: names.size,
+          requiredTools: {
+            getStockHistory: names.has("get_stock_history"),
+            getCorporateActions: names.has("get_corporate_actions"),
+          },
+        };
+      } catch (error) {
+        nseBhavcopyClientPromise = null;
+        return {
+          transport: "unavailable",
+          endpoint: NSE_BHAVCOPY_MCP_URL,
+          error: error instanceof Error ? error.message : String(error),
+        };
+      }
+    };
+
+    const [cmMarket, bhavcopy] = await Promise.all([checkCmMarket(), checkBhavcopy()]);
+    return {
+      checkedAt: new Date().toISOString(),
+      overallStatus: cmMarket.transport === "connected" && bhavcopy.transport === "connected"
+        ? "connected"
+        : "degraded",
+      providers: { cmMarket, bhavcopy },
+      note: "Read-only transport and cache-health diagnostic. No stock quotes are exposed by this endpoint.",
+    };
+  })().then((health) => {
+    nseProviderHealthCache = health;
+    nseProviderHealthCacheAt = Date.now();
+    return { ...health, cached: false };
+  }).finally(() => {
+    nseProviderHealthInFlight = null;
+  });
+  return nseProviderHealthInFlight;
 }
 
 async function fetchLiveSnapshot() {
@@ -394,6 +492,21 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === "/health") {
     json(res, 200, { ok: true, service: "project-athena-dashboard" });
+    return;
+  }
+
+  // Public, read-only provider diagnostic. It exposes connectivity and cache
+  // health only; it never returns stock data, credentials or dashboard content.
+  if (url.pathname === "/health/market-data") {
+    try {
+      json(res, 200, await getNseProviderHealth());
+    } catch (error) {
+      json(res, 200, {
+        checkedAt: new Date().toISOString(),
+        overallStatus: "degraded",
+        error: error instanceof Error ? error.message : "Market-data health probe failed",
+      });
+    }
     return;
   }
 
