@@ -11,7 +11,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=30000;
+var LIVE_REFRESH_MS=60000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
@@ -27,9 +27,12 @@ function renderLive(payload){
  var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
  quotes=quotes.filter(function(q){return q&&q.symbol&&q.last!==null&&q.last!==undefined&&Number.isFinite(Number(q.last))});
  quotes.sort(function(a,b){
-  var av=a.changePct===null||a.changePct===undefined?-Infinity:Number(a.changePct);
-  var bv=b.changePct===null||b.changePct===undefined?-Infinity:Number(b.changePct);
-  return bv-av;
+  var av=a.radarScore===null||a.radarScore===undefined?-Infinity:Number(a.radarScore);
+  var bv=b.radarScore===null||b.radarScore===undefined?-Infinity:Number(b.radarScore);
+  if(bv!==av)return bv-av;
+  var ac=a.changePct===null||a.changePct===undefined?-Infinity:Number(a.changePct);
+  var bc=b.changePct===null||b.changePct===undefined?-Infinity:Number(b.changePct);
+  return bc-ac;
  });
  var status=String(payload.status||"data_unavailable").toLowerCase();
  var connected=status==="connected";
@@ -53,13 +56,13 @@ function renderLive(payload){
   card("Quotes received",f(quotes.length,0),coverage+" coverage"),
   card("Fresh + two-sided",f(freshCount,0),"Market-data quality only"),
   card("Newest quote time",liveTime(sourceAsOf),"Provider timestamp; may be absent"),
-  card("Refresh cycle","30 sec","Upstox REST quote snapshots")
+  card("Refresh cycle","1 min","Upstox REST quote snapshots")
  ].join("");
  if(!quotes.length){
   document.getElementById("liveTable").innerHTML='<div class="fine">'+h(payload.error||"No current Upstox quote rows were returned. No fallback prices are used.")+'</div>';
   return;
  }
- var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Last trade age</th><th>Data gate</th></tr></thead><tbody>";
+ var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>Athena rank score</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Last trade age</th><th>Data gate</th></tr></thead><tbody>";
  quotes.slice(0,150).forEach(function(q){
   var age=q.quoteAgeSeconds===null||q.quoteAgeSeconds===undefined?"—":f(q.quoteAgeSeconds,0)+"s";
   var tradeAge=q.lastTradeAgeSeconds===null||q.lastTradeAgeSeconds===undefined?"—":f(q.lastTradeAgeSeconds,0)+"s";
