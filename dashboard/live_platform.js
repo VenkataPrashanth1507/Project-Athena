@@ -386,11 +386,20 @@
           chip.appendChild(name);
           chip.appendChild(meta);
           chip.addEventListener("click", function () {
-            view.count = Math.min(candles.length, Math.max(20, Math.min(40, view.count)));
-            view.start = Math.max(0, Math.min(candles.length - view.count, pattern.index - Math.floor(view.count / 2)));
+            if (view.dayOnly) {
+              view.count = 1;
+              view.start = pattern.index;
+            } else {
+              view.count = Math.min(candles.length, Math.max(20, Math.min(40, view.count)));
+              view.start = Math.max(0, Math.min(candles.length - view.count, pattern.index - Math.floor(view.count / 2)));
+            }
             view.hover = pattern.index;
             view.hoverY = null;
             setSelected(pattern.index);
+            if (view.dayOnly) {
+              previousDayButton.disabled = pattern.index <= 0;
+              nextDayButton.disabled = pattern.index >= candles.length - 1;
+            }
             draw();
           });
           patternList.appendChild(chip);
