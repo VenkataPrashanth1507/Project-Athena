@@ -94,9 +94,9 @@ main{min-width:0}
 <div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
 <div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
 <div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
-<div class="card"><div class="label">Refresh cycle</div><div class="value">60 sec</div><div class="hint">NSE delayed snapshot polling</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">30 sec</div><div class="hint">Upstox exchange quote snapshots</div></div>
 </div>
-<div class="notice" id="liveNotice">Live prices are not connected yet. The dashboard is ready to poll <code>/api/live/snapshot</code>, but a licensed market-data provider and a persistent server are required. Historical data is not substituted for live prices.</div>
+<div class="notice" id="liveNotice">Upstox private market-data feed is not configured yet. Add the read-only Analytics Token to the Render secret UPSTOX_ANALYTICS_TOKEN. No NSE or stale-price fallback is used.</div>
 <div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
 <div class="fine">Expected server response: connected status, source, feed mode, timestamp, and quote rows. A stale or disconnected feed is always labelled. This static dashboard artifact does not host a persistent WebSocket itself.</div>
 </section>
