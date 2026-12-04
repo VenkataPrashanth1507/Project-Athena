@@ -274,6 +274,7 @@
       hover: -1,
       hoverY: null,
       patternsVisible: true,
+      dayOnly: false,
       panEnabled: true,
       futureBars: 8,
       drag: null,
@@ -365,7 +366,9 @@
         return;
       }
       patternPanel.style.display = "grid";
-      var visiblePatterns = patterns.slice(-8).reverse();
+      var visiblePatterns = view.dayOnly
+        ? patterns.filter(function (pattern) { return pattern.index === view.selected; })
+        : patterns.slice(-8).reverse();
       if (!visiblePatterns.length) {
         var empty = document.createElement("div");
         empty.className = "lp-pattern-empty";
@@ -393,8 +396,11 @@
           patternList.appendChild(chip);
         });
       }
-      patternRight.textContent = patterns.length + " pattern occurrence(s) detected across " +
-        candles.length + " daily sessions. Shapes are descriptive only; trend, volume, corporate actions and context still matter.";
+      patternRight.textContent = view.dayOnly
+        ? "Single-session view for " + shortDate(candles[view.selected]) + ". " +
+          visiblePatterns.length + " pattern(s) detected on this candle; context from surrounding sessions still matters."
+        : patterns.length + " pattern occurrence(s) detected across " +
+          candles.length + " daily sessions. Shapes are descriptive only; trend, volume, corporate actions and context still matter.";
     }
 
     function coordinates(event) {
@@ -652,6 +658,8 @@
     addAction("−", "Zoom out around the chart centre", function () { zoom(1.35); });
     addAction("+", "Zoom in around the chart centre", function () { zoom(0.74); });
     function setRange(sessions) {
+      view.dayOnly = false;
+      if (dayButton) dayButton.setAttribute("aria-pressed", "false");
       view.count = Math.min(candles.length, Math.max(5, sessions));
       view.start = view.count >= candles.length
         ? 0
@@ -662,6 +670,7 @@
       rangeButtons.forEach(function (button) {
         button.setAttribute("aria-pressed", Number(button.getAttribute("data-range")) === sessions ? "true" : "false");
       });
+      renderPatterns();
       draw();
     }
     var rangeButtons = [];
@@ -682,7 +691,33 @@
     }, true);
     panButton.setAttribute("data-pan", "true");
     canvas.classList.add("pan-enabled");
+    var dayButton = addAction("Per day", "Inspect one selected NSE trading session and its detected candle patterns", function () {
+      setSingleDay(view.selected);
+    }, false);
+    var previousDayButton = addAction("← Day", "Move to the previous NSE trading session", function () {
+      setSingleDay(view.selected - 1);
+    }, false);
+    var nextDayButton = addAction("Day →", "Move to the next NSE trading session", function () {
+      setSingleDay(view.selected + 1);
+    }, false);
+    function setSingleDay(index) {
+      var selected = Math.max(0, Math.min(candles.length - 1, Math.round(index)));
+      view.dayOnly = true;
+      view.count = 1;
+      view.start = selected;
+      view.hover = -1;
+      view.hoverY = null;
+      setSelected(selected);
+      dayButton.setAttribute("aria-pressed", "true");
+      rangeButtons.forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
+      previousDayButton.disabled = selected <= 0;
+      nextDayButton.disabled = selected >= candles.length - 1;
+      renderPatterns();
+      draw();
+    }
     var resetButton = addAction("Latest", "Return to the latest available candles", function () {
+      view.dayOnly = false;
+      dayButton.setAttribute("aria-pressed", "false");
       setRange(Math.min(candles.length, 45));
     });
     patternButton = addAction("Patterns: On", "Show or hide candlestick pattern markers and analysis", function () {
@@ -696,7 +731,7 @@
     if (!standalone) addAction("Pop out ↗", "Open an interactive candlestick analysis in a separate window", popout);
 
     canvas.addEventListener("pointerdown", function (event) {
-      if (!view.panEnabled || event.button !== 0) return;
+      if (view.dayOnly || !view.panEnabled || event.button !== 0) return;
       var point = coordinates(event);
       view.drag = { x: point.x, start: view.start };
       view.moved = false;
@@ -751,6 +786,7 @@
       }
     });
     canvas.addEventListener("wheel", function (event) {
+      if (view.dayOnly) return;
       event.preventDefault();
       var point = coordinates(event);
       zoom(event.deltaY < 0 ? 0.78 : 1.28, point.x);
