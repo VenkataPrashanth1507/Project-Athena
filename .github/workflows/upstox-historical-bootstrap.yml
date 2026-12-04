@@ -1,10 +1,6 @@
 name: Upstox private historical bootstrap
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/upstox-historical-bootstrap.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -30,6 +26,11 @@ on:
         type: string
         required: true
         default: "10"
+      sample_include_unmapped:
+        description: "Test documented NSE_EQ|ISIN fallback using ISINs absent from the current instrument master"
+        type: boolean
+        required: true
+        default: false
       include_corporate_actions:
         description: "Retrieve corporate actions for the selected ISINs"
         type: boolean
@@ -69,6 +70,7 @@ jobs:
         env:
           BOOTSTRAP_MODE: ${{ github.event.inputs.mode || 'sample' }}
           REQUESTED_SAMPLE_ISINS: ${{ github.event.inputs.sample_isins || '10' }}
+          INCLUDE_UNMAPPED_SAMPLE: ${{ github.event.inputs.sample_include_unmapped || 'false' }}
           REQUESTED_FROM_DATE: ${{ github.event.inputs.from_date || '2024-11-12' }}
           REQUESTED_TO_DATE: ${{ github.event.inputs.to_date || '' }}
           INCLUDE_CORPORATE_ACTIONS: ${{ github.event.inputs.include_corporate_actions || 'true' }}
@@ -103,6 +105,7 @@ jobs:
             echo "from_date=$START_DATE"
             echo "to_date=$END_DATE"
             echo "include_corporate_actions=$INCLUDE_CORPORATE_ACTIONS"
+            echo "include_unmapped_sample=$INCLUDE_UNMAPPED_SAMPLE"
           } >> "$GITHUB_OUTPUT"
       - name: Fetch private Upstox candles and corporate actions
         env:
@@ -113,12 +116,17 @@ jobs:
           if [ "${{ steps.limits.outputs.include_corporate_actions }}" = "false" ]; then
             ACTIONS_FLAG="--skip-corporate-actions"
           fi
+          UNMAPPED_FLAG=""
+          if [ "${{ steps.limits.outputs.include_unmapped_sample }}" = "true" ]; then
+            UNMAPPED_FLAG="--include-unmapped-sample"
+          fi
           python scripts/upstox_historical_collector.py \
             --from-date "${{ steps.limits.outputs.from_date }}" \
             --to-date "${{ steps.limits.outputs.to_date }}" \
             --max-instruments "${{ steps.limits.outputs.max_instruments }}" \
             --output-dir build/upstox-bootstrap \
-            $ACTIONS_FLAG
+            $ACTIONS_FLAG \
+            $UNMAPPED_FLAG
       - name: Summarize historical collection outcome
         if: always()
         shell: bash

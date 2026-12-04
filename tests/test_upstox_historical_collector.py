@@ -77,6 +77,27 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             ["INE123A01010", "INE123B01010"],
         )
 
+    def test_unmapped_sample_selector_exercises_isin_fallback_candidates(self):
+        universe = [
+            {"isin": "INE001F01019", "amfi_symbol_latest": None},
+            {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1"},
+            {"isin": "INE001O01029", "amfi_symbol_latest": None},
+        ]
+        instruments = {"INE123A01010": {"instrument_key": "NSE_EQ|INE123A01010"}}
+        selected = select_instruments_for_collection(universe, instruments, 2, include_unmapped_sample=True)
+        self.assertEqual([row["isin"] for row in selected], ["INE001F01019", "INE001O01029"])
+
+    def test_candle_rows_record_instrument_key_provenance(self):
+        payload = {"data": {"candles": [
+            ["2026-12-03T00:00:00+05:30", 100, 110, 95, 105, 12345, 0],
+        ]}}
+        rows = parse_daily_candles(
+            payload, isin="INE123A01010", instrument_key="NSE_EQ|INE123A01010",
+            amfi_symbol_latest="ABC", from_date="2026-12-01", to_date="2026-12-03",
+            instrument_key_source="isin_format_fallback",
+        )
+        self.assertEqual(rows[0]["instrument_key_source"], "isin_format_fallback")
+
     def test_sample_selector_fails_instead_of_silently_returning_too_few_isins(self):
         universe = [
             {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1"},
