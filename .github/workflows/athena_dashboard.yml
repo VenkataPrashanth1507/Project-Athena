@@ -8,6 +8,9 @@ on:
       - "scripts/build_trade_filter.py"
       - "scripts/trade_filter.py"
       - "dashboard/trade_filter.js"
+      - "dashboard/dashboard_app.js"
+      - "dashboard/live_platform.js"
+      - "dashboard/model_performance.js"
       - "tests/test_trade_filter.py"
       - "scripts/collect_amfi_history.py"
       - "scripts/discovery_ensemble.py"
@@ -156,6 +159,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_trade_filter.py" -v
       - name: Test independent discovery ensemble
         run: python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
+      - name: Validate live chart and model performance JavaScript
+        run: |
+          node --check dashboard/live_platform.js
+          node --check dashboard/model_performance.js
       - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
       - name: Upload dashboard bundle
