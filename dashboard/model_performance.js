@@ -71,10 +71,11 @@
     if (!cases || !cases.length) return '<div class="fine">No tracked case-study symbols appear in the current frozen rank arrays.</div>';
     return cases.map(function (item) {
       var included = Object.keys(item.selectedAtTopK || {}).filter(function (k) { return item.selectedAtTopK[k]; });
+      var finding = item.rank === null || item.rank === undefined
+        ? "Not in published ranking"
+        : "Rank " + item.rank + (included.length ? " · selected Top " + included.join("/") : " · outside Top 5 / 10 / 15 / 20");
       return '<div class="stat"><span><strong>' + esc(item.symbol) + '</strong> · ' + esc(item.model) +
-        ' rank ' + esc(item.rank) + '</span><strong>' +
-        esc(included.length ? "Selected in Top " + included.join("/") : "Outside Top 5 / 10 / 15 / 20") +
-        '</strong></div>';
+        '</span><strong>' + esc(finding) + '</strong></div>';
     }).join("");
   }
   function render(data) {
