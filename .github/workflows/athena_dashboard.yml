@@ -20,6 +20,8 @@ on:
       - "tests/test_upstox_historical_collector.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
+      - "scripts/shadow_session_guard.py"
+      - "tests/test_shadow_session_guard.py"
       - "tests/test_dashboard_*.py"
       - "tests/test_prediction_engine.py"
       - "tests/test_collector.py"
@@ -90,6 +92,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
       - name: Test market-session feature calculations
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
+      - name: Test weekend-safe shadow session freshness
+        run: python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
       - name: Test Athena 3.0 prediction targets, baselines and release gate
         run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
       - name: Test Upstox historical collector and Upstox-only model source gate
