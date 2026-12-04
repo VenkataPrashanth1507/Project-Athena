@@ -200,6 +200,23 @@ def load_nse_equity_instrument_master(
     return by_isin, sha256(compressed), len(ambiguous)
 
 
+def select_instruments_for_collection(
+    universe: list[dict[str, Any]],
+    instruments: dict[str, dict[str, str]],
+    max_instruments: int,
+) -> list[dict[str, Any]]:
+    """Use current-master-mapped names for smoke tests; retain all PIT names for full audits."""
+    if max_instruments == 0:
+        return list(universe)
+    mapped = [item for item in universe if item["isin"] in instruments]
+    if len(mapped) < max_instruments:
+        raise ValueError(
+            f"Requested {max_instruments} sample ISINs but only {len(mapped)} "
+            "AMFI Small/Mid-cap ISINs have a current Upstox NSE_EQ instrument key"
+        )
+    return mapped[:max_instruments]
+
+
 def request_upstox_json(
     session: requests.Session,
     url: str,
@@ -373,7 +390,7 @@ def collect(
 
     universe, membership_rows, amfi_meta = load_amfi_universe(root)
     instruments, master_hash, ambiguous_master_isins = load_nse_equity_instrument_master(session)
-    selected = universe if max_instruments == 0 else universe[:max_instruments]
+    selected = select_instruments_for_collection(universe, instruments, max_instruments)
     started_at = datetime.now(timezone.utc).isoformat()
     candle_rows: list[dict[str, Any]] = []
     action_rows: list[dict[str, Any]] = []
@@ -387,30 +404,37 @@ def collect(
     for index, item in enumerate(selected, start=1):
         isin = item["isin"]
         master = instruments.get(isin)
-        key = master["instrument_key"] if master else "NSE_EQ|" + isin
         if not master:
+            # Do not manufacture an instrument key for an inactive/unmapped ISIN.
+            # Keep the miss explicit so a full-universe run cannot appear complete.
             master_misses.append(isin)
-        encoded_key = quote(key, safe="")
-        url = f"{UPSTOX_BASE}/v3/historical-candle/{encoded_key}/days/1/{to_date}/{from_date}"
-        try:
-            payload, error = request_upstox_json(session, url, token, limiter)
-            if error:
-                candle_errors.append({"isin": isin, "error": error})
-            else:
-                parsed = parse_daily_candles(
-                    payload, isin=isin, instrument_key=key,
-                    amfi_symbol_latest=item["amfi_symbol_latest"],
-                    from_date=from_date, to_date=to_date,
-                )
-                if not parsed:
-                    candle_errors.append({"isin": isin, "error": "empty_candle_history"})
+            candle_errors.append({
+                "isin": isin,
+                "error": "missing_current_upstox_nse_equity_instrument_key",
+            })
+        else:
+            key = master["instrument_key"]
+            encoded_key = quote(key, safe="")
+            url = f"{UPSTOX_BASE}/v3/historical-candle/{encoded_key}/days/1/{to_date}/{from_date}"
+            try:
+                payload, error = request_upstox_json(session, url, token, limiter)
+                if error:
+                    candle_errors.append({"isin": isin, "error": error})
                 else:
-                    candle_rows.extend(parsed)
-                    candle_success += 1
-        except UpstoxRequestError:
-            raise
-        except Exception as exc:
-            candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180]})
+                    parsed = parse_daily_candles(
+                        payload, isin=isin, instrument_key=key,
+                        amfi_symbol_latest=item["amfi_symbol_latest"],
+                        from_date=from_date, to_date=to_date,
+                    )
+                    if not parsed:
+                        candle_errors.append({"isin": isin, "error": "empty_candle_history"})
+                    else:
+                        candle_rows.extend(parsed)
+                        candle_success += 1
+            except UpstoxRequestError:
+                raise
+            except Exception as exc:
+                candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180]})
 
         if include_corporate_actions:
             action_url = f"{UPSTOX_BASE}/v2/fundamentals/{isin}/corporate-actions"
@@ -489,6 +513,15 @@ def collect(
         "max_instruments_test_limit": max_instruments,
         "current_instrument_master_matches": len(selected) - len(master_misses),
         "current_instrument_master_misses": master_misses,
+        "eligible_universe_current_instrument_master_matches": sum(
+            1 for item in universe if item["isin"] in instruments
+        ),
+        "eligible_universe_current_instrument_master_miss_count": sum(
+            1 for item in universe if item["isin"] not in instruments
+        ),
+        "eligible_universe_unmapped_isins_sample": [
+            item["isin"] for item in universe if item["isin"] not in instruments
+        ][:100],
         "candle_request_success_isins": candle_success,
         "candle_error_count": len(candle_errors),
         "candle_errors": candle_errors,
