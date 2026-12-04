@@ -1,0 +1,121 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from upstox_historical_collector import (
+    RateLimiter,
+    load_amfi_universe,
+    parse_corporate_actions,
+    parse_daily_candles,
+    validate_range,
+)
+
+
+class UpstoxHistoricalCollectorTests(unittest.TestCase):
+    def test_date_range_is_validated_and_limited_to_one_decade(self):
+        self.assertEqual(validate_range("2024-11-12", "2026-12-03"), (date(2024, 11, 12), date(2026, 12, 3)))
+        with self.assertRaises(ValueError):
+            validate_range("2026-01-01", "2025-01-01")
+        with self.assertRaises(ValueError):
+            validate_range("2000-01-01", "2026-01-01")
+
+    def test_amfi_loader_preserves_pit_windows_and_only_requests_small_mid_union(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "data" / "amfi_history"
+            folder.mkdir(parents=True)
+            snapshot = {
+                "snapshot_id": "2026H1",
+                "data_as_of": "2026-06-30",
+                "valid_from_conservative": "2026-07-06",
+                "valid_to": "2026-12-31",
+                "sha256": "test-sha",
+            }
+            manifest = {"source": "AMFI", "policy": "six-day delay", "snapshots": [snapshot]}
+            (folder / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            payload = {
+                "snapshot_id": "2026H1",
+                "sha256": "test-sha",
+                "rows": [
+                    {"isin": "INE123A01010", "nse_symbol": "SMALL", "category": "Small Cap", "amfi_printed_rank": 251},
+                    {"isin": "INE123B01010", "nse_symbol": "MID", "category": "Mid Cap", "amfi_printed_rank": 101},
+                    {"isin": "INE123C01010", "nse_symbol": "LARGE", "category": "Large Cap", "amfi_printed_rank": 1},
+                ],
+            }
+            (folder / "2026H1.json").write_text(json.dumps(payload), encoding="utf-8")
+            universe, members, metadata = load_amfi_universe(root)
+            self.assertEqual({row["isin"] for row in universe}, {"INE123A01010", "INE123B01010"})
+            self.assertEqual(len(members), 3)
+            self.assertEqual(metadata["eligible_unique_isins"], 2)
+            self.assertEqual(universe[0]["amfi_symbol_latest"], "MID" if universe[0]["isin"] == "INE123B01010" else "SMALL")
+            self.assertEqual(members[0]["valid_from"], "2026-07-06")
+
+    def test_daily_candle_parser_validates_and_normalizes_rows(self):
+        payload = {
+            "status": "success",
+            "data": {"candles": [
+                ["2026-12-03T00:00:00+05:30", 100, 110, 95, 105, 12345, 0],
+                ["2026-12-02T00:00:00+05:30", 90, 105, 85, 100, 9876, 0],
+            ]},
+        }
+        rows = parse_daily_candles(
+            payload, isin="INE123A01010", instrument_key="NSE_EQ|INE123A01010",
+            amfi_symbol_latest="ABC", from_date="2026-12-01", to_date="2026-12-03",
+        )
+        self.assertEqual([row["date"] for row in rows], ["2026-12-02", "2026-12-03"])
+        self.assertEqual(rows[0]["close"], 100)
+        self.assertEqual(rows[1]["volume"], 12345)
+
+    def test_duplicate_dates_and_invalid_ohlc_are_rejected(self):
+        duplicate = {"data": {"candles": [
+            ["2026-12-03T00:00:00+05:30", 100, 110, 95, 105, 123],
+            ["2026-12-03T00:00:00+05:30", 100, 110, 95, 105, 123],
+        ]}}
+        kwargs = {
+            "isin": "INE123A01010", "instrument_key": "NSE_EQ|INE123A01010",
+            "amfi_symbol_latest": "ABC", "from_date": "2026-12-01", "to_date": "2026-12-03",
+        }
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            parse_daily_candles(duplicate, **kwargs)
+        impossible = {"data": {"candles": [
+            ["2026-12-03T00:00:00+05:30", 100, 90, 95, 105, 123],
+        ]}}
+        with self.assertRaisesRegex(ValueError, "Impossible OHLC"):
+            parse_daily_candles(impossible, **kwargs)
+
+    def test_corporate_action_parser_preserves_event_details(self):
+        payload = {"data": [{
+            "name": "Split", "expiry_date": "10 Dec 2026", "amount": None,
+            "ratio": "5:1",
+            "event_details": [{"name": "Announcement date", "value": "30 Nov 2026"}],
+        }]}
+        rows = parse_corporate_actions(payload, "INE123A01010", "2026-12-04T00:00:00Z")
+        self.assertEqual(rows[0]["ratio"], "5:1")
+        self.assertEqual(rows[0]["event_details"][0]["value"], "30 Nov 2026")
+
+    def test_rate_limiter_obeys_spacing(self):
+        now = [0.0]
+        sleeps = []
+        def clock():
+            return now[0]
+        def sleeper(delay):
+            sleeps.append(delay)
+            now[0] += delay
+        limiter = RateLimiter(min_interval=1.1, clock=clock, sleeper=sleeper)
+        limiter.wait()
+        limiter.wait()
+        limiter.wait()
+        self.assertEqual(len(sleeps), 2)
+        self.assertAlmostEqual(sleeps[0], 1.1)
+        self.assertAlmostEqual(sleeps[1], 1.1)
+
+
+if __name__ == "__main__":
+    unittest.main()

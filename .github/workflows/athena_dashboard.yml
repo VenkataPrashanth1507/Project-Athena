@@ -15,7 +15,9 @@ on:
       - "scripts/nse_historical_collector.py"
       - "scripts/build_audited_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
+      - "scripts/upstox_historical_collector.py"
       - "tests/test_training_preflight.py"
+      - "tests/test_upstox_historical_collector.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
       - "tests/test_dashboard_*.py"
@@ -90,6 +92,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
       - name: Test Athena 3.0 prediction targets, baselines and release gate
         run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+      - name: Test Upstox historical collector and Upstox-only model source gate
+        run: |
+          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
         continue-on-error: true

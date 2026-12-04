@@ -352,19 +352,27 @@ async function getUpstoxLiveSnapshot() {
       const quoteAgeSeconds = quote.quoteAgeSeconds === null
         ? null
         : quote.quoteAgeSeconds + cacheAgeSeconds;
+      const lastTradeAgeSeconds = quote.lastTradeAgeSeconds === null
+        ? null
+        : quote.lastTradeAgeSeconds + cacheAgeSeconds;
       const quoteFresh = quoteAgeSeconds !== null && quoteAgeSeconds <= 120;
+      const lastTradeFresh = lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120;
       const marketDataUsable = quote.last !== null && quote.last > 0 &&
-        quoteFresh && quote.twoSidedBook;
+        quoteFresh && lastTradeFresh && quote.twoSidedBook;
       return {
         ...quote,
         quoteAgeSeconds,
+        lastTradeAgeSeconds,
         quoteFresh,
+        lastTradeFresh,
         marketDataUsable,
         marketDataStatus: marketDataUsable
-          ? "fresh_two_sided_book"
+          ? "fresh_quote_recent_trade_two_sided_book"
           : !quoteFresh
-            ? "stale_or_timestamp_missing"
-            : "two_sided_book_unavailable",
+            ? "quote_snapshot_stale_or_timestamp_missing"
+            : !lastTradeFresh
+              ? "last_trade_stale_or_timestamp_missing"
+              : "two_sided_book_unavailable",
       };
     });
     return {

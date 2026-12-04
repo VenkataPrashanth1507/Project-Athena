@@ -35,7 +35,17 @@ function toEpochMs(value) {
 }
 
 function quoteTimestamp(quote) {
-  const raw = quote?.last_trade_time ?? quote?.timestamp ?? null;
+  const raw = quote?.timestamp ?? null;
+  const epoch = toEpochMs(raw);
+  return {
+    raw: raw === null ? null : String(raw),
+    epoch,
+    iso: epoch === null ? null : new Date(epoch).toISOString(),
+  };
+}
+
+function lastTradeTimestamp(quote) {
+  const raw = quote?.last_trade_time ?? null;
   const epoch = toEpochMs(raw);
   return {
     raw: raw === null ? null : String(raw),
@@ -91,15 +101,23 @@ function normalizeQuote(instrumentKey, candidate, quote, capturedAtMs) {
     : null;
 
   const timestamp = quoteTimestamp(quote);
-  const ageSeconds = timestamp.epoch === null
+  const lastTrade = lastTradeTimestamp(quote);
+  const quoteAgeSeconds = timestamp.epoch === null
     ? null
     : (capturedAtMs - timestamp.epoch) / 1000;
-  const quoteFresh = ageSeconds !== null &&
-    ageSeconds >= -30 &&
-    ageSeconds <= MAX_QUOTE_AGE_SECONDS;
+  const lastTradeAgeSeconds = lastTrade.epoch === null
+    ? null
+    : (capturedAtMs - lastTrade.epoch) / 1000;
+  const quoteFresh = quoteAgeSeconds !== null &&
+    quoteAgeSeconds >= -30 &&
+    quoteAgeSeconds <= MAX_QUOTE_AGE_SECONDS;
+  const lastTradeFresh = lastTradeAgeSeconds !== null &&
+    lastTradeAgeSeconds >= -30 &&
+    lastTradeAgeSeconds <= MAX_QUOTE_AGE_SECONDS;
   const twoSidedBook = bestBid !== null && bestAsk !== null &&
     bestBid > 0 && bestAsk > bestBid;
-  const marketDataUsable = last !== null && last > 0 && quoteFresh && twoSidedBook;
+  const marketDataUsable = last !== null && last > 0 &&
+    quoteFresh && lastTradeFresh && twoSidedBook;
 
   return {
     symbol,
@@ -129,15 +147,21 @@ function normalizeQuote(instrumentKey, candidate, quote, capturedAtMs) {
     lowerCircuitLimit: finite(quote.lower_circuit_limit),
     sourceTimestampRaw: timestamp.raw,
     timestamp: timestamp.iso,
-    quoteAgeSeconds: ageSeconds === null ? null : Math.max(0, ageSeconds),
+    lastTradeTimestampRaw: lastTrade.raw,
+    lastTradeTimestamp: lastTrade.iso,
+    quoteAgeSeconds: quoteAgeSeconds === null ? null : Math.max(0, quoteAgeSeconds),
+    lastTradeAgeSeconds: lastTradeAgeSeconds === null ? null : Math.max(0, lastTradeAgeSeconds),
     quoteFresh,
+    lastTradeFresh,
     twoSidedBook,
     marketDataUsable,
     marketDataStatus: marketDataUsable
-      ? "fresh_two_sided_book"
+      ? "fresh_quote_recent_trade_two_sided_book"
       : !quoteFresh
-        ? "stale_or_timestamp_missing"
-        : "two_sided_book_unavailable",
+        ? "quote_snapshot_stale_or_timestamp_missing"
+        : !lastTradeFresh
+          ? "last_trade_stale_or_timestamp_missing"
+          : "two_sided_book_unavailable",
     receivedAt: new Date(capturedAtMs).toISOString(),
   };
 }
@@ -249,11 +273,14 @@ export async function fetchUpstoxLiveSnapshot({
       batchErrors.push({ batch: result.index + 1, error: result.error });
       continue;
     }
-    for (const [key, quote] of Object.entries(result.data || {})) {
-      const candidate = byKey.get(key);
+    for (const quote of Object.values(result.data || {})) {
+      // Upstox's response object key is a display symbol (e.g. NSE_EQ:NHPC).
+      // The stable ISIN-backed instrument key is inside quote.instrument_token.
+      const instrumentKey = String(quote?.instrument_token || "").trim();
+      const candidate = byKey.get(instrumentKey);
       if (!candidate) continue;
-      const normalized = normalizeQuote(key, candidate, quote, capturedAtMs);
-      if (normalized) quoteByKey.set(key, normalized);
+      const normalized = normalizeQuote(instrumentKey, candidate, quote, capturedAtMs);
+      if (normalized) quoteByKey.set(instrumentKey, normalized);
     }
   }
 

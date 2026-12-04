@@ -826,16 +826,17 @@ function renderLive(payload){
   document.getElementById("liveTable").innerHTML='<div class="fine">'+h(payload.error||"No current Upstox quote rows were returned. No fallback prices are used.")+'</div>';
   return;
  }
- var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Data gate</th></tr></thead><tbody>";
+ var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Last trade age</th><th>Data gate</th></tr></thead><tbody>";
  quotes.slice(0,150).forEach(function(q){
   var age=q.quoteAgeSeconds===null||q.quoteAgeSeconds===undefined?"—":f(q.quoteAgeSeconds,0)+"s";
+  var tradeAge=q.lastTradeAgeSeconds===null||q.lastTradeAgeSeconds===undefined?"—":f(q.lastTradeAgeSeconds,0)+"s";
   var spread=q.spreadPct===null||q.spreadPct===undefined?"—":f(q.spreadPct,3)+"%";
   var change=q.changePct===null||q.changePct===undefined?"—":pc(q.changePct);
-  var dataGate=q.marketDataUsable?"FRESH + BOOK":"NOT CLEARED";
+  var dataGate=q.marketDataUsable?"FRESH + BOOK":!q.quoteFresh?"QUOTE STALE":!q.lastTradeFresh?"LAST TRADE STALE":"BOOK MISSING";
   html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
    "<td>"+f(q.last)+"</td><td class='"+(q.changePct===null?"":cls(q.changePct))+"'>"+change+"</td>"+
    "<td>"+f(q.volume,0)+"</td><td>"+spread+"</td><td>"+f(q.bestBid)+"</td><td>"+f(q.bestAsk)+"</td>"+
-   "<td>"+f(q.bidDepthQty5,0)+"</td><td>"+f(q.askDepthQty5,0)+"</td><td>"+age+"</td>"+
+   "<td>"+f(q.bidDepthQty5,0)+"</td><td>"+f(q.askDepthQty5,0)+"</td><td>"+age+"</td><td>"+tradeAge+"</td>"+
    "<td>"+dataGate+"</td></tr>";
  });
  document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";

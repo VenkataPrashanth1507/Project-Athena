@@ -23,6 +23,7 @@ function quote(instrumentKey, overrides = {}) {
     net_change: 5,
     volume: 10000,
     average_price: 103,
+    timestamp: 1796376600000,
     last_trade_time: 1796376600000,
     ohlc: { open: 101, high: 106, low: 100, close: 100 },
     depth: {
@@ -116,9 +117,9 @@ test("future, missing or stale provider timestamps cannot pass market-data usabi
     candidate("GHI", "INE123C01010"),
   ];
   const overrides = [
-    { last_trade_time: now.getTime() - 300000 },
-    { last_trade_time: null, timestamp: null },
-    { last_trade_time: now.getTime() + 60000 },
+    { timestamp: now.getTime() - 300000, last_trade_time: now.getTime() },
+    { timestamp: null, last_trade_time: null },
+    { timestamp: now.getTime() + 60000, last_trade_time: now.getTime() + 60000 },
   ];
   const snapshot = await fetchUpstoxLiveSnapshot({
     token: "test-token",
@@ -159,6 +160,49 @@ test("a failed batch is reported as partial and is not represented as a complete
   assert.equal(snapshot.status, "partial");
   assert.equal(snapshot.connected, false);
   assert.equal(snapshot.failedBatches.length, 1);
+});
+
+
+test("response display keys do not replace the stable ISIN instrument token", async () => {
+  const item = candidate("NHPC", "INE848E01016");
+  const now = new Date(1796376600000);
+  const snapshot = await fetchUpstoxLiveSnapshot({
+    token: "test-token",
+    candidates: [item],
+    now,
+    fetchImpl: async () => mockResponse({
+      "NSE_EQ:NHPC": quote(item.instrumentKey, {
+        symbol: "NHPC",
+        last_trade_time: now.getTime(),
+      }),
+    }),
+  });
+  assert.equal(snapshot.status, "connected");
+  assert.equal(snapshot.quotesReceived, 1);
+  assert.equal(snapshot.quotes[0].instrumentKey, item.instrumentKey);
+  assert.equal(snapshot.quotes[0].symbol, "NHPC");
+  assert.equal(snapshot.marketDataUsableCount, 1);
+});
+
+
+test("fresh quote book with an old last trade remains non-usable", async () => {
+  const item = candidate("ABC", "INE123A01012");
+  const now = new Date(1796376600000);
+  const snapshot = await fetchUpstoxLiveSnapshot({
+    token: "test-token",
+    candidates: [item],
+    now,
+    fetchImpl: async () => mockResponse({
+      "NSE_EQ:ABC": quote(item.instrumentKey, {
+        timestamp: now.getTime(),
+        last_trade_time: now.getTime() - 300000,
+      }),
+    }),
+  });
+  assert.equal(snapshot.quotes[0].quoteFresh, true);
+  assert.equal(snapshot.quotes[0].lastTradeFresh, false);
+  assert.equal(snapshot.quotes[0].marketDataUsable, false);
+  assert.equal(snapshot.quotes[0].marketDataStatus, "last_trade_stale_or_timestamp_missing");
 });
 
 test("provider cannot inject an unexpected instrument token into a requested ISIN slot", async () => {

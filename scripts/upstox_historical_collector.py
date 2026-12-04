@@ -1,0 +1,560 @@
+#!/usr/bin/env python3
+"""Private Upstox daily-candle and corporate-action bootstrap for Athena.
+
+This collector deliberately does not train a model or adjust prices. It writes
+source-attributed raw OHLCV and event data plus an audit manifest. A separate,
+reviewed adjustment/panel builder must pass before the model gate can open.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import hashlib
+import json
+import re
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+import pandas as pd
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+AMFI_DIR = ROOT / "data" / "amfi_history"
+AMFI_MANIFEST = AMFI_DIR / "manifest.json"
+UPSTOX_BASE = "https://api.upstox.com"
+INSTRUMENT_MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+HISTORICAL_DOC = "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/"
+CORPORATE_ACTIONS_DOC = "https://upstox.com/developer/api-documentation/get-corporate-actions/"
+INSTRUMENTS_DOC = "https://upstox.com/developer/api-documentation/instruments/"
+ISIN_RE = re.compile(r"^INE[A-Z0-9]{9}$")
+OHLC_COLUMNS = [
+    "isin", "instrument_key", "amfi_symbol_latest", "date", "source_timestamp",
+    "open", "high", "low", "close", "volume", "open_interest",
+]
+MEMBERSHIP_COLUMNS = [
+    "snapshot_id", "isin", "nse_symbol", "category", "amfi_printed_rank",
+    "valid_from", "valid_to", "data_as_of",
+]
+
+
+class UpstoxRequestError(RuntimeError):
+    pass
+
+
+class RateLimiter:
+    """Conservative 1.1-second spacing: respects the 2,000/30-minute cap."""
+    def __init__(self, min_interval: float = 1.1, clock=time.monotonic, sleeper=time.sleep):
+        self.min_interval = min_interval
+        self.clock = clock
+        self.sleeper = sleeper
+        self.last_request: float | None = None
+
+    def wait(self) -> None:
+        now = self.clock()
+        if self.last_request is not None:
+            delay = self.min_interval - (now - self.last_request)
+            if delay > 0:
+                self.sleeper(delay)
+        self.last_request = self.clock()
+
+
+def sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def parse_date(value: str, label: str) -> date:
+    try:
+        return date.fromisoformat(str(value))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{label} must be YYYY-MM-DD") from exc
+
+
+def validate_range(from_date: str, to_date: str) -> tuple[date, date]:
+    start = parse_date(from_date, "from_date")
+    end = parse_date(to_date, "to_date")
+    if start > end:
+        raise ValueError("from_date must not be after to_date")
+    if (end - start).days > 3653:
+        raise ValueError("Upstox daily-candle range must not exceed approximately one decade")
+    return start, end
+
+
+def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """Load the archived AMFI PIT snapshots; keep all classes for explicit exclusion."""
+    manifest_path = root / "data" / "amfi_history" / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError("Verified AMFI half-year manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    snapshots = manifest.get("snapshots")
+    if not isinstance(snapshots, list) or not snapshots:
+        raise ValueError("AMFI manifest contains no snapshots")
+
+    members: list[dict[str, Any]] = []
+    latest_symbol_by_isin: dict[str, str] = {}
+    eligible_isins: set[str] = set()
+    for item in snapshots:
+        sid = str(item.get("snapshot_id", "")).strip()
+        if not re.fullmatch(r"\d{4}H[12]", sid):
+            raise ValueError(f"Invalid AMFI snapshot id: {sid!r}")
+        path = manifest_path.parent / f"{sid}.json"
+        if not path.is_file():
+            raise FileNotFoundError(f"AMFI normalized snapshot missing: {sid}")
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if payload.get("snapshot_id") != sid:
+            raise ValueError(f"AMFI snapshot identity mismatch: {sid}")
+        if payload.get("sha256") != item.get("sha256"):
+            raise ValueError(f"AMFI source SHA mismatch: {sid}")
+        valid_from = parse_date(str(item.get("valid_from_conservative")), "valid_from_conservative")
+        valid_to = parse_date(str(item.get("valid_to")), "valid_to")
+        if valid_from > valid_to:
+            raise ValueError(f"Invalid AMFI validity window: {sid}")
+        seen: dict[str, str] = {}
+        for row in payload.get("rows", []):
+            isin = str(row.get("isin", "")).strip().upper()
+            category = str(row.get("category", "")).strip()
+            if not ISIN_RE.fullmatch(isin):
+                raise ValueError(f"Invalid ISIN in AMFI snapshot {sid}: {isin!r}")
+            if category not in {"Large Cap", "Mid Cap", "Small Cap"}:
+                raise ValueError(f"Unexpected AMFI category in {sid}: {category!r}")
+            if isin in seen and seen[isin] != category:
+                raise ValueError(f"Conflicting category for {isin} in {sid}")
+            seen[isin] = category
+            symbol = str(row.get("nse_symbol") or "").strip().upper() or None
+            members.append({
+                "snapshot_id": sid,
+                "isin": isin,
+                "nse_symbol": symbol,
+                "category": category,
+                "amfi_printed_rank": row.get("amfi_printed_rank"),
+                "valid_from": valid_from.isoformat(),
+                "valid_to": valid_to.isoformat(),
+                "data_as_of": str(item.get("data_as_of")),
+            })
+            if symbol:
+                latest_symbol_by_isin[isin] = symbol
+            if category in {"Small Cap", "Mid Cap"}:
+                eligible_isins.add(isin)
+
+    by_isin = {
+        isin: latest_symbol_by_isin.get(isin)
+        for isin in sorted(eligible_isins)
+    }
+    universe = [
+        {"isin": isin, "amfi_symbol_latest": by_isin[isin]}
+        for isin in sorted(eligible_isins)
+    ]
+    return universe, members, {
+        "snapshot_count": len(snapshots),
+        "snapshot_ids": [str(item["snapshot_id"]) for item in snapshots],
+        "eligible_unique_isins": len(universe),
+        "membership_rows": len(members),
+        "classification_source": manifest.get("source"),
+        "classification_policy": manifest.get("policy"),
+    }
+
+
+def load_nse_equity_instrument_master(
+    session: requests.Session,
+    timeout: int = 60,
+) -> tuple[dict[str, dict[str, str]], str, int]:
+    response = session.get(INSTRUMENT_MASTER_URL, timeout=timeout)
+    response.raise_for_status()
+    compressed = response.content
+    try:
+        decoded = gzip.decompress(compressed)
+    except OSError as exc:
+        raise ValueError("Upstox NSE BOD instrument master is not valid gzip") from exc
+    try:
+        items = json.loads(decoded)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Upstox NSE BOD instrument master is not valid JSON") from exc
+    if not isinstance(items, list) or not items:
+        raise ValueError("Upstox NSE BOD instrument master is empty or has an invalid schema")
+
+    by_isin: dict[str, dict[str, str]] = {}
+    ambiguous: set[str] = set()
+    for row in items:
+        if not isinstance(row, dict):
+            continue
+        if row.get("segment") != "NSE_EQ" or row.get("instrument_type") != "EQ":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        if not ISIN_RE.fullmatch(isin) or not key.startswith("NSE_EQ|"):
+            continue
+        entry = {
+            "instrument_key": key,
+            "trading_symbol": str(row.get("trading_symbol") or "").strip().upper(),
+            "name": str(row.get("name") or "").strip(),
+        }
+        if isin in by_isin and by_isin[isin]["instrument_key"] != key:
+            ambiguous.add(isin)
+        else:
+            by_isin[isin] = entry
+    for isin in ambiguous:
+        by_isin.pop(isin, None)
+    return by_isin, sha256(compressed), len(ambiguous)
+
+
+def request_upstox_json(
+    session: requests.Session,
+    url: str,
+    token: str,
+    limiter: RateLimiter,
+    *,
+    timeout: int = 30,
+    max_retries: int = 5,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Return (payload, error_code); 401/403 and rate-limit exhaustion abort the run."""
+    for attempt in range(max_retries):
+        limiter.wait()
+        try:
+            response = session.get(
+                url,
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": "Bearer " + token,
+                },
+                timeout=timeout,
+            )
+        except requests.RequestException as exc:
+            if attempt + 1 >= max_retries:
+                return None, "network_error:" + type(exc).__name__
+            time.sleep(min(2 ** attempt, 30))
+            continue
+
+        if response.status_code in {401, 403}:
+            raise UpstoxRequestError(
+                f"Upstox authentication/permission failed (HTTP {response.status_code}); verify the Analytics Token and endpoint access"
+            )
+        if response.status_code == 429:
+            if attempt + 1 >= max_retries:
+                raise UpstoxRequestError("Upstox rate limit remained active after retries; run stopped to protect the API quota")
+            retry_after = response.headers.get("Retry-After")
+            try:
+                delay = max(float(retry_after), 1.0) if retry_after else min(30 * (attempt + 1), 180)
+            except ValueError:
+                delay = min(30 * (attempt + 1), 180)
+            time.sleep(delay)
+            continue
+        if response.status_code == 404:
+            return None, "not_found"
+        if response.status_code >= 500:
+            if attempt + 1 >= max_retries:
+                return None, f"upstream_http_{response.status_code}"
+            time.sleep(min(2 ** attempt, 30))
+            continue
+        if not response.ok:
+            body = response.text[:220].replace("\n", " ")
+            return None, f"http_{response.status_code}:{body}"
+        try:
+            payload = response.json()
+        except ValueError:
+            return None, "invalid_json"
+        if not isinstance(payload, dict) or payload.get("status") != "success":
+            message = payload.get("message") if isinstance(payload, dict) else "invalid response"
+            return None, "provider_error:" + str(message)[:180]
+        return payload, None
+    return None, "retry_exhausted"
+
+
+def parse_daily_candles(
+    payload: dict[str, Any],
+    *,
+    isin: str,
+    instrument_key: str,
+    amfi_symbol_latest: str | None,
+    from_date: str,
+    to_date: str,
+) -> list[dict[str, Any]]:
+    start, end = validate_range(from_date, to_date)
+    candles = payload.get("data", {}).get("candles")
+    if not isinstance(candles, list):
+        raise ValueError("Historical candle response is missing data.candles")
+    rows = []
+    seen_dates: set[str] = set()
+    for item in candles:
+        if not isinstance(item, list) or len(item) < 6:
+            raise ValueError("Historical candle row has fewer than six fields")
+        timestamp = str(item[0])
+        try:
+            dt = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"Invalid candle timestamp: {timestamp!r}") from exc
+        session_date = dt.date()
+        if session_date < start or session_date > end:
+            raise ValueError(f"Out-of-range candle returned for {isin}: {session_date}")
+        if session_date.isoformat() in seen_dates:
+            raise ValueError(f"Duplicate Upstox candle date for {isin}: {session_date}")
+        seen_dates.add(session_date.isoformat())
+        try:
+            open_price, high, low, close = [float(x) for x in item[1:5]]
+            volume = int(item[5])
+            open_interest = int(item[6]) if len(item) > 6 and item[6] is not None else 0
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"Non-numeric OHLCV for {isin} on {session_date}") from exc
+        if any(not pd.notna(v) for v in (open_price, high, low, close)):
+            raise ValueError(f"Non-finite OHLC for {isin} on {session_date}")
+        if min(open_price, high, low, close) <= 0:
+            raise ValueError(f"Non-positive OHLC for {isin} on {session_date}")
+        if low > min(open_price, close) or high < max(open_price, close) or low > high:
+            raise ValueError(f"Impossible OHLC relationship for {isin} on {session_date}")
+        if volume < 0 or open_interest < 0:
+            raise ValueError(f"Negative volume/open interest for {isin} on {session_date}")
+        rows.append({
+            "isin": isin,
+            "instrument_key": instrument_key,
+            "amfi_symbol_latest": amfi_symbol_latest,
+            "date": session_date.isoformat(),
+            "source_timestamp": timestamp,
+            "open": open_price,
+            "high": high,
+            "low": low,
+            "close": close,
+            "volume": volume,
+            "open_interest": open_interest,
+        })
+    rows.sort(key=lambda row: row["date"])
+    return rows
+
+
+def parse_corporate_actions(payload: dict[str, Any], isin: str, retrieved_at: str) -> list[dict[str, Any]]:
+    events = payload.get("data")
+    if not isinstance(events, list):
+        raise ValueError("Corporate-actions response is missing data array")
+    parsed = []
+    for event in events:
+        if not isinstance(event, dict):
+            raise ValueError("Corporate-actions event has invalid schema")
+        parsed.append({
+            "isin": isin,
+            "retrieved_at": retrieved_at,
+            "name": event.get("name"),
+            "expiry_date": event.get("expiry_date"),
+            "amount": event.get("amount"),
+            "ratio": event.get("ratio"),
+            "event_details": event.get("event_details") if isinstance(event.get("event_details"), list) else [],
+        })
+    return parsed
+
+
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    tmp.replace(path)
+
+
+def collect(
+    *,
+    token: str,
+    from_date: str,
+    to_date: str,
+    output_dir: Path,
+    max_instruments: int = 10,
+    include_corporate_actions: bool = True,
+    root: Path = ROOT,
+    session: requests.Session | None = None,
+    limiter: RateLimiter | None = None,
+) -> dict[str, Any]:
+    validate_range(from_date, to_date)
+    if not token or not token.strip():
+        raise ValueError("UPSTOX_ANALYTICS_TOKEN is required; it must remain a server-side secret")
+    if max_instruments < 0:
+        raise ValueError("max_instruments must be zero (all instruments) or a positive sample size")
+
+    session = session or requests.Session()
+    session.headers.update({"User-Agent": "ProjectAthena/3.0 private historical research"})
+    limiter = limiter or RateLimiter()
+
+    universe, membership_rows, amfi_meta = load_amfi_universe(root)
+    instruments, master_hash, ambiguous_master_isins = load_nse_equity_instrument_master(session)
+    selected = universe if max_instruments == 0 else universe[:max_instruments]
+    started_at = datetime.now(timezone.utc).isoformat()
+    candle_rows: list[dict[str, Any]] = []
+    action_rows: list[dict[str, Any]] = []
+    candle_errors: list[dict[str, str]] = []
+    action_errors: list[dict[str, str]] = []
+    master_misses: list[str] = []
+    candle_success = 0
+    action_success = 0
+    total = len(selected)
+
+    for index, item in enumerate(selected, start=1):
+        isin = item["isin"]
+        master = instruments.get(isin)
+        key = master["instrument_key"] if master else "NSE_EQ|" + isin
+        if not master:
+            master_misses.append(isin)
+        encoded_key = quote(key, safe="")
+        url = f"{UPSTOX_BASE}/v3/historical-candle/{encoded_key}/days/1/{to_date}/{from_date}"
+        try:
+            payload, error = request_upstox_json(session, url, token, limiter)
+            if error:
+                candle_errors.append({"isin": isin, "error": error})
+            else:
+                parsed = parse_daily_candles(
+                    payload, isin=isin, instrument_key=key,
+                    amfi_symbol_latest=item["amfi_symbol_latest"],
+                    from_date=from_date, to_date=to_date,
+                )
+                if not parsed:
+                    candle_errors.append({"isin": isin, "error": "empty_candle_history"})
+                else:
+                    candle_rows.extend(parsed)
+                    candle_success += 1
+        except UpstoxRequestError:
+            raise
+        except Exception as exc:
+            candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180]})
+
+        if include_corporate_actions:
+            action_url = f"{UPSTOX_BASE}/v2/fundamentals/{isin}/corporate-actions"
+            try:
+                payload, error = request_upstox_json(session, action_url, token, limiter)
+                if error:
+                    action_errors.append({"isin": isin, "error": error})
+                else:
+                    action_rows.extend(parse_corporate_actions(
+                        payload, isin, datetime.now(timezone.utc).isoformat()
+                    ))
+                    action_success += 1
+            except UpstoxRequestError:
+                raise
+            except Exception as exc:
+                action_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180]})
+
+        if index == 1 or index % 100 == 0 or index == total:
+            print(
+                f"Upstox bootstrap progress: {index}/{total} ISINs; "
+                f"candle responses={candle_success}; "
+                f"corporate-action responses={action_success}; "
+                f"failed candle requests={len(candle_errors)}; "
+                f"failed action requests={len(action_errors)}",
+                flush=True,
+            )
+
+    candles_df = pd.DataFrame(candle_rows, columns=OHLC_COLUMNS)
+    if not candles_df.empty:
+        candles_df = candles_df.sort_values(["isin", "date"]).drop_duplicates(["isin", "date"], keep="last")
+    membership_df = pd.DataFrame(membership_rows, columns=MEMBERSHIP_COLUMNS)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    candles_path = output_dir / "candles.parquet"
+    membership_path = output_dir / "amfi_membership.parquet"
+    candles_df.to_parquet(candles_path, index=False, compression="zstd")
+    membership_df.to_parquet(membership_path, index=False, compression="zstd")
+
+    actions_path = output_dir / "corporate_actions.json"
+    atomic_write_json(actions_path, {
+        "source": "Upstox Corporate Actions API",
+        "documentation": CORPORATE_ACTIONS_DOC,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "events": action_rows,
+        "request_success_count": action_success,
+        "request_error_count": len(action_errors),
+    })
+
+    complete_universe = max_instruments == 0
+    candles_complete = candle_success == len(selected) and not candle_errors
+    actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
+    status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
+    manifest = {
+        "schema_version": 1,
+        "provider": "Upstox",
+        "purpose": "Private-use historical research and future supervised training, subject to separate data-quality gates",
+        "rights_mode": "private_personal_use_only",
+        "training_started": False,
+        "training_ready": False,
+        "status": status,
+        "retrieved_at": datetime.now(timezone.utc).isoformat(),
+        "started_at": started_at,
+        "from_date": from_date,
+        "to_date": to_date,
+        "candle_interval": "days/1",
+        "historical_api_documentation": HISTORICAL_DOC,
+        "corporate_actions_documentation": CORPORATE_ACTIONS_DOC,
+        "instrument_master_documentation": INSTRUMENTS_DOC,
+        "instrument_master_url": INSTRUMENT_MASTER_URL,
+        "instrument_master_sha256": master_hash,
+        "instrument_master_rows": len(instruments),
+        "ambiguous_instrument_master_isins": ambiguous_master_isins,
+        "amfi": amfi_meta,
+        "eligible_unique_isins_in_full_amfi_union": len(universe),
+        "selected_isins": len(selected),
+        "max_instruments_test_limit": max_instruments,
+        "current_instrument_master_matches": len(selected) - len(master_misses),
+        "current_instrument_master_misses": master_misses,
+        "candle_request_success_isins": candle_success,
+        "candle_error_count": len(candle_errors),
+        "candle_errors": candle_errors,
+        "candle_rows": len(candles_df),
+        "candle_coverage_pct": round(100 * candle_success / len(selected), 3) if selected else 0.0,
+        "corporate_actions_requested": include_corporate_actions,
+        "corporate_action_request_success_isins": action_success,
+        "corporate_action_error_count": len(action_errors),
+        "corporate_action_errors": action_errors,
+        "corporate_action_event_rows": len(action_rows),
+        "candles_file": candles_path.name,
+        "candles_file_sha256": sha256(candles_path.read_bytes()),
+        "amfi_membership_file": membership_path.name,
+        "amfi_membership_file_sha256": sha256(membership_path.read_bytes()),
+        "corporate_actions_file": actions_path.name,
+        "corporate_actions_file_sha256": sha256(actions_path.read_bytes()),
+        "training_blockers": [
+            "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
+            "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+            "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
+            "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
+            "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
+        ],
+        "note": "A complete download means every requested ISIN returned candles and (when requested) a corporate-actions response. It does not prove price adjustment, inactive-security coverage, model readiness, prediction accuracy or tradeability.",
+    }
+    atomic_write_json(output_dir / "manifest.json", manifest)
+    print(json.dumps({
+        "status": status,
+        "selected_isins": len(selected),
+        "candle_request_success_isins": candle_success,
+        "candle_rows": len(candles_df),
+        "corporate_action_request_success_isins": action_success,
+        "corporate_action_event_rows": len(action_rows),
+        "training_started": False,
+        "training_ready": False,
+        "manifest": str(output_dir / "manifest.json"),
+    }, indent=2))
+    return manifest
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--from-date", default="2024-11-12")
+    parser.add_argument("--to-date", required=True)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "build" / "upstox-bootstrap")
+    parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the complete historical AMFI Small/Mid-cap ISIN union")
+    parser.add_argument("--skip-corporate-actions", action="store_true")
+    args = parser.parse_args()
+    token = ("" + str(__import__("os").environ.get("UPSTOX_ANALYTICS_TOKEN", ""))).strip()
+    if not token:
+        print("UPSTOX_ANALYTICS_TOKEN is not configured; set it as a GitHub Actions secret. Do not paste it into logs or chat.", file=sys.stderr)
+        return 2
+    try:
+        result = collect(
+            token=token,
+            from_date=args.from_date,
+            to_date=args.to_date,
+            output_dir=args.output_dir,
+            max_instruments=args.max_instruments,
+            include_corporate_actions=not args.skip_corporate_actions,
+        )
+    except Exception as exc:
+        print(f"Upstox historical ingestion stopped: {type(exc).__name__}: {str(exc)[:240]}", file=sys.stderr)
+        return 1
+    return 0 if result["status"] in {"complete", "sample_only"} else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
