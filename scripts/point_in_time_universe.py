@@ -116,8 +116,10 @@ def reconstruct_point_in_time_universe(
         out.loc[idx, "PIT_VALID_FROM"] = start.isoformat()
         out.loc[idx, "PIT_VALID_TO"] = end.isoformat()
         for row_index in idx:
-            symbol = str(symbols.loc[row_index] or "").strip()
-            instrument_series = str(series.loc[row_index] or "").strip()
+            raw_symbol = symbols.loc[row_index]
+            raw_series = series.loc[row_index]
+            symbol = "" if pd.isna(raw_symbol) else str(raw_symbol).strip()
+            instrument_series = "" if pd.isna(raw_series) else str(raw_series).strip()
             if symbol in ambiguous:
                 status = "ambiguous_symbol_mapping"
             elif symbol not in mapping:
