@@ -669,6 +669,8 @@
     function setRange(sessions) {
       view.dayOnly = false;
       if (dayButton) dayButton.setAttribute("aria-pressed", "false");
+      if (previousDayButton) previousDayButton.disabled = false;
+      if (nextDayButton) nextDayButton.disabled = false;
       view.count = Math.min(candles.length, Math.max(5, sessions));
       view.start = view.count >= candles.length
         ? 0
