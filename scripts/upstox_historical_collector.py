@@ -27,6 +27,7 @@ AMFI_DIR = ROOT / "data" / "amfi_history"
 AMFI_MANIFEST = AMFI_DIR / "manifest.json"
 UPSTOX_BASE = "https://api.upstox.com"
 INSTRUMENT_MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+SUSPENDED_INSTRUMENT_MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exchange/suspended-instrument.json.gz"
 HISTORICAL_DOC = "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/"
 CORPORATE_ACTIONS_DOC = "https://upstox.com/developer/api-documentation/get-corporate-actions/"
 INSTRUMENTS_DOC = "https://upstox.com/developer/api-documentation/instruments/"
@@ -225,6 +226,66 @@ def load_nse_equity_instrument_master(
     for isin in ambiguous:
         by_isin.pop(isin, None)
     return by_isin, sha256(compressed), len(ambiguous)
+
+
+def load_upstox_suspended_nse_equity_instrument_master(
+    session: requests.Session,
+    timeout: int = 60,
+) -> tuple[dict[str, dict[str, str]], str, int]:
+    """Load Upstox's non-tradeable suspended list for historical key resolution only."""
+    response = session.get(SUSPENDED_INSTRUMENT_MASTER_URL, timeout=timeout)
+    response.raise_for_status()
+    compressed = response.content
+    try:
+        decoded = gzip.decompress(compressed)
+    except OSError as exc:
+        raise ValueError("Upstox suspended instrument master is not valid gzip") from exc
+    try:
+        items = json.loads(decoded)
+    except json.JSONDecodeError as exc:
+        raise ValueError("Upstox suspended instrument master is not valid JSON") from exc
+    if not isinstance(items, list):
+        raise ValueError("Upstox suspended instrument master has an invalid schema")
+
+    by_isin: dict[str, dict[str, str]] = {}
+    ambiguous: set[str] = set()
+    for row in items:
+        if not isinstance(row, dict):
+            continue
+        if row.get("exchange") != "NSE" or row.get("segment") != "NSE_EQ":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        if not ISIN_RE.fullmatch(isin) or not key.startswith("NSE_EQ|") or key == "NSE_EQ|":
+            continue
+        entry = {
+            "instrument_key": key,
+            "trading_symbol": str(row.get("trading_symbol") or "").strip().upper(),
+            "name": str(row.get("name") or "").strip(),
+            "instrument_type": str(row.get("instrument_type") or "").strip().upper(),
+        }
+        if isin in by_isin and by_isin[isin]["instrument_key"] != key:
+            ambiguous.add(isin)
+        else:
+            by_isin[isin] = entry
+    for isin in ambiguous:
+        by_isin.pop(isin, None)
+    return by_isin, sha256(compressed), len(ambiguous)
+
+
+def choose_nse_instrument_key(
+    isin: str,
+    current_master: dict[str, dict[str, str]],
+    suspended_master: dict[str, dict[str, str]],
+) -> tuple[str | None, str | None]:
+    """Prefer tradable BOD key; otherwise use an exact suspended key for history only."""
+    current = current_master.get(isin)
+    if current:
+        return current["instrument_key"], "current_instrument_master"
+    suspended = suspended_master.get(isin)
+    if suspended:
+        return suspended["instrument_key"], "suspended_instrument_master"
+    return None, None
 
 
 def select_instruments_for_collection(
@@ -550,6 +611,20 @@ def collect(
 
     universe, membership_rows, amfi_meta = load_amfi_universe(root)
     instruments, master_hash, ambiguous_master_isins = load_nse_equity_instrument_master(session)
+    suspended_instruments: dict[str, dict[str, str]] = {}
+    suspended_master_hash: str | None = None
+    ambiguous_suspended_master_isins = 0
+    suspended_master_error: str | None = None
+    try:
+        (
+            suspended_instruments,
+            suspended_master_hash,
+            ambiguous_suspended_master_isins,
+        ) = load_upstox_suspended_nse_equity_instrument_master(session)
+    except Exception as exc:
+        # Keep live BOD collection available if the supplemental suspended list
+        # is unavailable; record the omission as an explicit data-quality blocker.
+        suspended_master_error = type(exc).__name__ + ":" + str(exc)[:180]
     selected = select_instruments_for_collection(universe, instruments, max_instruments, include_unmapped_sample)
     nse_universe = [
         item for item in universe
@@ -563,6 +638,8 @@ def collect(
     action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
     instrument_search_attempts = 0
+    suspended_instrument_matches = 0
+    suspended_instrument_candle_successes = 0
     instrument_search_nse_matches = 0
     instrument_search_symbol_fallback_successes = 0
     instrument_search_bse_only: list[dict[str, str]] = []
@@ -573,12 +650,14 @@ def collect(
 
     for index, item in enumerate(selected, start=1):
         isin = item["isin"]
-        master = instruments.get(isin)
-        if master:
-            key = master["instrument_key"]
-            key_source = "current_instrument_master"
-        else:
+        key, key_source = choose_nse_instrument_key(
+            isin, instruments, suspended_instruments
+        )
+        if isin not in instruments:
             master_misses.append(isin)
+        if key_source == "suspended_instrument_master":
+            suspended_instrument_matches += 1
+        if key is None:
             instrument_search_attempts += 1
             try:
                 resolved, resolution_error = resolve_equity_instrument(
@@ -647,6 +726,8 @@ def collect(
                     else:
                         candle_rows.extend(parsed)
                         candle_success += 1
+                        if key_source == "suspended_instrument_master":
+                            suspended_instrument_candle_successes += 1
             except UpstoxRequestError:
                 raise
             except Exception as exc:
@@ -672,6 +753,8 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
+                f"suspended-key matches={suspended_instrument_matches}; "
+                f"suspended-key candle successes={suspended_instrument_candle_successes}; "
                 f"instrument-search NSE matches={instrument_search_nse_matches}; "
                 f"symbol fallbacks={instrument_search_symbol_fallback_successes}; "
                 f"BSE-only={len(instrument_search_bse_only)}; "
@@ -704,7 +787,11 @@ def collect(
     })
 
     complete_universe = max_instruments == 0
-    nse_candle_targets = sum(1 for item in selected if item["isin"] in instruments) + instrument_search_nse_matches
+    nse_candle_targets = (
+        sum(1 for item in selected if item["isin"] in instruments)
+        + suspended_instrument_matches
+        + instrument_search_nse_matches
+    )
     candles_complete = candle_success == nse_candle_targets and not candle_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
     status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
@@ -729,6 +816,11 @@ def collect(
         "instrument_search_exchanges": INSTRUMENT_SEARCH_EXCHANGES,
         "instrument_master_url": INSTRUMENT_MASTER_URL,
         "instrument_master_sha256": master_hash,
+        "suspended_instrument_master_url": SUSPENDED_INSTRUMENT_MASTER_URL,
+        "suspended_instrument_master_sha256": suspended_master_hash,
+        "suspended_instrument_master_rows": len(suspended_instruments),
+        "ambiguous_suspended_instrument_master_isins": ambiguous_suspended_master_isins,
+        "suspended_instrument_master_error": suspended_master_error,
         "instrument_master_rows": len(instruments),
         "ambiguous_instrument_master_isins": ambiguous_master_isins,
         "amfi": amfi_meta,
@@ -739,10 +831,14 @@ def collect(
         "max_instruments_test_limit": max_instruments,
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
         "current_instrument_master_misses": master_misses,
+        "selected_suspended_instrument_matches": suspended_instrument_matches,
+        "suspended_instrument_candle_successes": suspended_instrument_candle_successes,
         "instrument_search_attempts": instrument_search_attempts,
         "instrument_search_successes": instrument_search_nse_matches,
         "instrument_search_bse_only_current_matches": len(instrument_search_bse_only),
         "instrument_search_nse_unresolved_count": len(instrument_search_errors) + len(instrument_search_bse_only),
+        "suspended_instrument_matches": suspended_instrument_matches,
+        "suspended_instrument_candle_successes": suspended_instrument_candle_successes,
         "instrument_search_nse_matches": instrument_search_nse_matches,
         "instrument_search_symbol_fallback_successes": instrument_search_symbol_fallback_successes,
         "instrument_search_bse_only_count": len(instrument_search_bse_only),
@@ -752,6 +848,10 @@ def collect(
         "nse_candle_target_isins": nse_candle_targets,
         "eligible_universe_current_instrument_master_matches": sum(
             1 for item in nse_universe if item["isin"] in instruments
+        ),
+        "eligible_universe_suspended_master_matches": sum(
+            1 for item in nse_universe
+            if item["isin"] not in instruments and item["isin"] in suspended_instruments
         ),
         "eligible_universe_current_instrument_master_miss_count": sum(
             1 for item in nse_universe if item["isin"] not in instruments
@@ -778,12 +878,17 @@ def collect(
         "training_blockers": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+            "Suspended-instrument keys are used only as historical-data identifiers; those securities are not assumed tradeable or eligible for live execution.",
+            *(
+                ["Upstox suspended-instrument file could not be loaded; unresolved historical NSE keys may remain."]
+                if suspended_master_error else []
+            ),
             "AMFI membership includes BSE/MSEI-only securities; the NSE historical cohort is restricted to ISINs with an NSE symbol in at least one archived AMFI snapshot or an exact current NSE BOD instrument-master match.",
             "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
         ],
-        "note": "A complete NSE download covers the union of AMFI Small/Mid-cap ISINs with NSE-symbol evidence in the archived half-year snapshots plus ISINs independently matched in the current NSE BOD master. ISINs with no NSE-symbol evidence in any archived snapshot and no current NSE master match are excluded from the NSE cohort. Historical NSE candidates that now resolve only to BSE remain explicit blockers and are not silently discarded. Completion does not prove price adjustment, model readiness, prediction accuracy or tradeability.",
+        "note": "A complete NSE download covers the union of AMFI Small/Mid-cap ISINs with NSE-symbol evidence in the archived half-year snapshots plus ISINs independently matched in the current NSE BOD master. Exact NSE keys from Upstox's suspended-instrument list may be used for historical candles only and are never treated as live-tradeable. ISINs with no NSE-symbol evidence in any archived snapshot and no current NSE master match are excluded from the NSE cohort. Historical NSE candidates that remain unresolved are explicit blockers. Completion does not prove price adjustment, model readiness, prediction accuracy or tradeability.",
     }
     atomic_write_json(output_dir / "manifest.json", manifest)
     print(json.dumps({

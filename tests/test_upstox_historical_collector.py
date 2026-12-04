@@ -14,6 +14,8 @@ from upstox_historical_collector import (
     RateLimiter,
     load_amfi_universe,
     load_nse_equity_instrument_master,
+    load_upstox_suspended_nse_equity_instrument_master,
+    choose_nse_instrument_key,
     parse_corporate_actions,
     parse_daily_candles,
     parse_equity_instrument_search,
@@ -65,6 +67,65 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             self.assertTrue(all(row["nse_symbol_ever_observed"] for row in universe))
             self.assertTrue(all(row["nse_symbol_last_seen"] for row in universe))
             self.assertEqual(metadata["eligible_isins_with_nse_symbol_history"], 2)
+
+
+    def test_suspended_master_loader_keeps_only_exact_nse_equity_keys(self):
+        rows = [
+            {"segment": "NSE_EQ", "exchange": "NSE", "isin": "INE123A01010",
+             "instrument_key": "NSE_EQ|INE123A01010", "trading_symbol": "SUSP1",
+             "name": "Suspended One", "instrument_type": "BE"},
+            {"segment": "BSE_EQ", "exchange": "BSE", "isin": "INE123B01010",
+             "instrument_key": "BSE_EQ|INE123B01010", "trading_symbol": "BSESUSP"},
+            {"segment": "NSE_FO", "exchange": "NSE", "isin": "INE123C01010",
+             "instrument_key": "NSE_EQ|INE123C01010", "trading_symbol": "FUT"},
+            {"segment": "NSE_EQ", "exchange": "NSE", "isin": "INE123D01010",
+             "instrument_key": "BSE_EQ|INE123D01010", "trading_symbol": "BADKEY"},
+            {"segment": "NSE_EQ", "exchange": "NSE", "isin": "INE123E01010",
+             "instrument_key": "NSE_EQ|INE123E01010", "trading_symbol": "DUP1"},
+            {"segment": "NSE_EQ", "exchange": "NSE", "isin": "INE123E01010",
+             "instrument_key": "NSE_EQ|OTHERKEY", "trading_symbol": "DUP2"},
+        ]
+
+        class FakeResponse:
+            content = gzip.compress(json.dumps(rows).encode("utf-8"))
+
+            def raise_for_status(self):
+                return None
+
+        class FakeSession:
+            def get(self, url, timeout=None):
+                self.url = url
+                return FakeResponse()
+
+        session = FakeSession()
+        instruments, digest, ambiguous = load_upstox_suspended_nse_equity_instrument_master(session)
+        self.assertIn("suspended-instrument.json.gz", session.url)
+        self.assertEqual(ambiguous, 1)
+        self.assertTrue(digest)
+        self.assertEqual(
+            sorted(instruments),
+            ["INE123A01010"],
+        )
+        self.assertEqual(instruments["INE123A01010"]["instrument_key"], "NSE_EQ|INE123A01010")
+
+    def test_suspended_key_is_used_only_after_current_bod_miss(self):
+        current = {"INE123A01010": {"instrument_key": "NSE_EQ|CURRENT"}}
+        suspended = {
+            "INE123A01010": {"instrument_key": "NSE_EQ|SUSPENDED"},
+            "INE123B01010": {"instrument_key": "NSE_EQ|HISTORICAL"},
+        }
+        self.assertEqual(
+            choose_nse_instrument_key("INE123A01010", current, suspended),
+            ("NSE_EQ|CURRENT", "current_instrument_master"),
+        )
+        self.assertEqual(
+            choose_nse_instrument_key("INE123B01010", current, suspended),
+            ("NSE_EQ|HISTORICAL", "suspended_instrument_master"),
+        )
+        self.assertEqual(
+            choose_nse_instrument_key("INE123C01010", current, suspended),
+            (None, None),
+        )
 
     def test_sample_selector_uses_only_current_master_mapped_isins(self):
         universe = [
