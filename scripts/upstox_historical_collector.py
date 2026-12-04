@@ -101,6 +101,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
     latest_snapshot_by_isin: dict[str, str] = {}
     nse_symbol_ever_by_isin: set[str] = set()
     latest_nse_symbol_snapshot_by_isin: dict[str, str] = {}
+    latest_nse_symbol_by_isin: dict[str, str] = {}
     eligible_isins: set[str] = set()
     for item in snapshots:
         sid = str(item.get("snapshot_id", "")).strip()
@@ -151,6 +152,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
                 previous_nse_symbol_snapshot = latest_nse_symbol_snapshot_by_isin.get(isin)
                 if previous_nse_symbol_snapshot is None or sid >= previous_nse_symbol_snapshot:
                     latest_nse_symbol_snapshot_by_isin[isin] = sid
+                    latest_nse_symbol_by_isin[isin] = symbol
 
     by_isin = {
         isin: latest_symbol_by_isin.get(isin)
@@ -163,6 +165,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
             "latest_snapshot_id": latest_snapshot_by_isin.get(isin),
             "nse_symbol_ever_observed": isin in nse_symbol_ever_by_isin,
             "nse_symbol_last_seen_snapshot_id": latest_nse_symbol_snapshot_by_isin.get(isin),
+            "nse_symbol_last_seen": latest_nse_symbol_by_isin.get(isin),
         }
         for isin in sorted(eligible_isins)
     ]
