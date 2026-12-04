@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "status": "shortlist_ready",
-  "asOf": "2026-12-02",
-  "generatedAt": "2026-12-02T12:19:41.746617+00:00",
+  "asOf": "2026-12-03",
+  "generatedAt": "2026-12-04T05:40:28.412675+00:00",
   "method": "equal-weight Reciprocal Rank Fusion (RRF)",
   "rankConstant": 60,
   "maximumCandidates": 5,
@@ -14,54 +14,25 @@
     "Precision-first"
   ],
   "sourceRowCount": 150,
-  "eligibleConsensusCount": 46,
-  "rejectedSingleRankerOrLess": 29,
+  "eligibleConsensusCount": 47,
+  "rejectedSingleRankerOrLess": 25,
   "rejectedInsufficientEvidence": 0,
   "identityConflictsExcluded": 0,
   "candidates": [
     {
-      "symbol": "THOMASCOTT",
+      "symbol": "KITEX",
       "series": "EQ",
-      "isin": "INE480M01011",
+      "isin": "INE602G01020",
       "marketCapClass": "Small Cap",
       "confidence": "High",
-      "consensusScore": 100.0,
+      "consensusScore": 99.4624,
       "rankerSupport": 3,
       "engineRanks": {
         "Precision-first": 1,
-        "V2": 1,
+        "V2": 2,
         "V3": 1
       },
-      "meanEngineRank": 1.0,
-      "evidenceFamilyCount": 3,
-      "evidenceFamilies": [
-        "Breakout structure",
-        "Participation",
-        "Price trend"
-      ],
-      "candidateTier": "Tier 2 · Speculative",
-      "riskFlags": [
-        "Prior-session move was at least 15%; continuation and exhaustion are both possible."
-      ],
-      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
-      "predictedReturnPct": null,
-      "probability": null,
-      "rank": 1
-    },
-    {
-      "symbol": "SUKHJITS",
-      "series": "EQ",
-      "isin": "INE450E01029",
-      "marketCapClass": "Small Cap",
-      "confidence": "High",
-      "consensusScore": 96.3529,
-      "rankerSupport": 3,
-      "engineRanks": {
-        "Precision-first": 5,
-        "V2": 3,
-        "V3": 2
-      },
-      "meanEngineRank": 3.33,
+      "meanEngineRank": 1.33,
       "evidenceFamilyCount": 3,
       "evidenceFamilies": [
         "Breakout structure",
@@ -73,22 +44,51 @@
       "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
       "predictedReturnPct": null,
       "probability": null,
+      "rank": 1
+    },
+    {
+      "symbol": "NDLVENTURE",
+      "series": "EQ",
+      "isin": "INE353A01023",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 96.8417,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 4,
+        "V2": 3,
+        "V3": 2
+      },
+      "meanEngineRank": 3.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "riskFlags": [
+        "Prior-session move was at least 15%; continuation and exhaustion are both possible."
+      ],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
       "rank": 2
     },
     {
-      "symbol": "HUBTOWN",
+      "symbol": "KECL",
       "series": "EQ",
-      "isin": "INE703H01016",
+      "isin": "INE134B01017",
       "marketCapClass": "Small Cap",
       "confidence": "High",
-      "consensusScore": 96.3211,
+      "consensusScore": 94.854,
       "rankerSupport": 3,
       "engineRanks": {
-        "Precision-first": 3,
+        "Precision-first": 6,
         "V2": 4,
         "V3": 3
       },
-      "meanEngineRank": 3.33,
+      "meanEngineRank": 4.33,
       "evidenceFamilyCount": 3,
       "evidenceFamilies": [
         "Breakout structure",
@@ -103,46 +103,19 @@
       "rank": 3
     },
     {
-      "symbol": "HALEOSLABS",
+      "symbol": "SOLEX",
       "series": "EQ",
-      "isin": "INE320X01016",
+      "isin": "INE880Y01017",
       "marketCapClass": "Small Cap",
       "confidence": "High",
-      "consensusScore": 95.4934,
+      "consensusScore": 93.861,
       "rankerSupport": 3,
       "engineRanks": {
-        "Precision-first": 2,
-        "V2": 2,
-        "V3": 8
-      },
-      "meanEngineRank": 4.0,
-      "evidenceFamilyCount": 3,
-      "evidenceFamilies": [
-        "Breakout structure",
-        "Participation",
-        "Price trend"
-      ],
-      "candidateTier": "Tier 3 · Radar only",
-      "riskFlags": [],
-      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
-      "predictedReturnPct": null,
-      "probability": null,
-      "rank": 4
-    },
-    {
-      "symbol": "TPLPLASTEH",
-      "series": "EQ",
-      "isin": "INE413G01022",
-      "marketCapClass": "Small Cap",
-      "confidence": "High",
-      "consensusScore": 94.8237,
-      "rankerSupport": 3,
-      "engineRanks": {
-        "Precision-first": 4,
-        "V2": 5,
+        "Precision-first": 5,
+        "V2": 6,
         "V3": 4
       },
-      "meanEngineRank": 4.33,
+      "meanEngineRank": 5.0,
       "evidenceFamilyCount": 3,
       "evidenceFamilies": [
         "Breakout structure",
@@ -150,6 +123,35 @@
         "Price trend"
       ],
       "candidateTier": "Tier 2 · Speculative",
+      "riskFlags": [
+        "Prior-session move was at least 15%; continuation and exhaustion are both possible."
+      ],
+      "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+      "predictedReturnPct": null,
+      "probability": null,
+      "rank": 4
+    },
+    {
+      "symbol": "TOKYOPLAST",
+      "series": "EQ",
+      "isin": "INE932C01012",
+      "marketCapClass": "Small Cap",
+      "confidence": "High",
+      "consensusScore": 89.2978,
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 7,
+        "V2": 10,
+        "V3": 8
+      },
+      "meanEngineRank": 8.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
       "riskFlags": [],
       "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
       "predictedReturnPct": null,
