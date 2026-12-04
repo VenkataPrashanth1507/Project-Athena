@@ -98,7 +98,7 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             amfi_symbol_latest="ABC", from_date="2026-12-01", to_date="2026-12-03",
             instrument_key_source="instrument_search_api",
         )
-        self.assertEqual(rows[0]["instrument_key_source"], "isin_format_fallback")
+        self.assertEqual(rows[0]["instrument_key_source"], "instrument_search_api")
 
 
     def test_instrument_search_requires_exact_nse_equity_identity(self):
