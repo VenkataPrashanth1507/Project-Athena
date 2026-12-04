@@ -31,7 +31,17 @@ The REST quote endpoint is a request-time exchange snapshot, not a continuous We
 
 The GitHub workflow must not be given this token unless a separate private historical-data ingestion job needs it. Prefer a dedicated least-privilege secret and avoid sending it to logs or build artifacts.
 
-## Historical training-data migration — gated, not yet active
+## Historical training-data migration — bootstrap prepared, awaiting private token
+
+The manual workflow `.github/workflows/upstox-historical-bootstrap.yml` collects daily Upstox candles V3 and ISIN-keyed corporate actions from the AMFI point-in-time Small/Mid-cap ISIN union. It uses the current Upstox NSE BOD instrument file where available and falls back to the documented `NSE_EQ|<ISIN>` key for historical ISINs; unresolved instruments are reported, never silently omitted.
+
+1. Add a GitHub Actions repository secret named `UPSTOX_ANALYTICS_TOKEN` (Settings → Secrets and variables → Actions). Keep the same token server-side in Render under the same variable name for live quotes. Never commit or log it.
+2. Run **Upstox private historical bootstrap** in `sample` mode first, with 10 ISINs and corporate actions enabled. Inspect the artifact manifest, API authentication, response coverage and failures.
+3. Only after the sample passes, start `full` mode for the 2024-11-12 to latest verified completed session range. The collector is deliberately rate-limited to about one request per second to stay below the documented 2,000 requests / 30-minute allowance; a full universe of several thousand ISINs plus corporate actions can take hours.
+4. The workflow commits `data/upstox/` only when every requested Small/Mid-cap ISIN returned daily candles and every requested ISIN returned a corporate-actions response. Incomplete runs are retained as an audit artifact and are not committed as a complete corpus.
+
+A successful corpus download still sets `training_ready=false`. It is not adjusted and it has not passed PIT/security continuity or walk-forward checks. The existing NSE-derived panel is now explicitly disqualified from model fitting by the challenger source gate.
+
 
 The live quote integration does not by itself build a training corpus. The next ingestion phase must use Upstox Historical Candle V3 plus instrument-master and corporate-action endpoints, with an auditable per-source manifest.
 
