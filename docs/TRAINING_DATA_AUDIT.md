@@ -1,6 +1,6 @@
 # Athena audited training dataset
 
-The scheduled NSE research pipeline builds an audit-only EQ price/feature panel from the verified daily full-bhavcopy archive.
+The scheduled pipeline retains an audit-only NSE EQ price panel for exchange-record provenance, but this panel is **not an eligible ML training source**. The model challenger now requires both `DATA_PROVIDER=Upstox` and `DATA_RIGHTS_VERIFIED=true` on every row; an NSE-derived panel fails closed before model fitting.
 
 ## Generated artifacts
 
@@ -9,6 +9,12 @@ The scheduled NSE research pipeline builds an audit-only EQ price/feature panel 
 - model_training_report.json: preflight result and, only if every required data gate passes, walk-forward model results.
 
 These artifacts are uploaded by the nightly workflow and are not committed into the repository.
+
+## Upstox provider gate and bootstrap
+
+The manual `.github/workflows/upstox-historical-bootstrap.yml` workflow retrieves daily candles through Upstox Historical Candle V3 and corporate actions through the Upstox Fundamentals API. It uses the half-year AMFI ISIN/category snapshots as a point-in-time membership source and records raw provider timestamps, instrument-master provenance, missing ISINs and request failures.
+
+A source download is not training. The normalized corpus must still be reconciled for inactive/delisted securities and symbol/ISIN continuity, corporate-action factors must be implemented and audited, and adjusted targets such as `FWD1_ADJ` must be built. The challenger runner rejects any panel without an actual per-row Upstox source value and explicit private-use rights flag. It must never fit on the legacy NSE bhavcopy panel.
 
 ## Non-negotiable training gates
 
