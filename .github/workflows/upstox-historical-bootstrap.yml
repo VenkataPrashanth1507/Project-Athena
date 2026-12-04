@@ -179,6 +179,7 @@ jobs:
                   f"- **Suspended NSE instrument keys used:** {manifest.get('selected_suspended_instrument_matches', 0)}",
                   f"- **Suspended-key candle responses:** {manifest.get('suspended_instrument_candle_successes', 0)}",
                   f"- **Suspended instrument file rows:** {manifest.get('suspended_instrument_master_rows', 0)}",
+                  f"- **Suspended instrument file load error:** {manifest.get('suspended_instrument_master_error') or 'none'}",
                   f"- **Full AMFI Small/Mid ISIN union:** {manifest.get('eligible_unique_isins_in_full_amfi_union', 'not reported')}",
                   f"- **NSE-evidenced historical cohort:** {manifest.get('eligible_nse_evidenced_isins', 'not reported')}",
                   f"- **Excluded: no AMFI NSE-symbol history or current NSE master match:** {manifest.get('eligible_without_amfi_nse_symbol_or_current_nse_master', 'not reported')}",
