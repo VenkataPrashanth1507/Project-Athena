@@ -328,9 +328,19 @@ def evaluate_forecast(
     for model, rows in ranked_models.items():
         row = next((item for item in rows if item["symbol"] == "OLAELEC"), None)
         if row:
+            case_outcomes = []
+            for horizon in HORIZONS:
+                target_date = horizon_sessions[horizon]
+                case_outcomes.append({
+                    "horizonSessions": horizon,
+                    "targetDate": target_date,
+                    **(_candidate_outcome(row, forecast_date, target_date, lookup)
+                       if target_date else {"status": "pending_target_session", "returnPct": None}),
+                })
             cases.append({
                 "model": model, **row, "status": "ranked",
                 "selectedAtTopK": {str(k): row["rank"] <= k for k in TOP_KS},
+                "outcomes": case_outcomes,
             })
         else:
             cases.append({
