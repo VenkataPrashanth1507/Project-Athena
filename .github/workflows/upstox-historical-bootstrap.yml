@@ -23,7 +23,7 @@ on:
       to_date:
         description: "Last completed date to request (YYYY-MM-DD); leave blank to use yesterday in Asia/Kolkata"
         type: string
-        required: true
+        required: false
         default: ""
       sample_isins:
         description: "Maximum ISINs for sample mode; ignored for full mode"
