@@ -425,11 +425,16 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             for horizon in model.get("horizons", [])
         )
     }
+    pit_eligible_rows = int(source_meta.get("pit", {}).get("rows_small_mid_eq_eligible", 0))
+    report_status = (
+        "no_frozen_forecasts" if not reports
+        else "blocked_data_quality" if pit_eligible_rows == 0
+        else "available" if scorecard
+        else "outcomes_pending"
+    )
     current = {
         "schemaVersion": 1,
-        "status": (
-            "available" if scorecard else "outcomes_pending" if reports else "no_frozen_forecasts"
-        ),
+        "status": report_status,
         "maturedForecastDateCount": len(matured_dates),
         "pendingForecastDateCount": max(0, len(reports) - len(matured_dates)),
         "updatedAt": datetime.now(timezone.utc).isoformat(),
@@ -445,6 +450,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
             "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
+            "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
         ],
     }
     current_path = output_dir / "current.json"
