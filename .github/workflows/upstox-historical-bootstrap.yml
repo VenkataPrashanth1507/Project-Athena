@@ -156,7 +156,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ARCHIVE_FROM="$(TZ=Asia/Kolkata date -d '180 days ago' +%F)"
+          ARCHIVE_FROM="${{ steps.limits.outputs.from_date }}"
           python scripts/nse_udiff_bhavcopy_collector.py \
             --input-manifest build/upstox-unmapped-probe/manifest.json \
             --from-date "$ARCHIVE_FROM" \
@@ -306,7 +306,7 @@ jobs:
                   f"- **Current NSE master matches:** {manifest.get('current_instrument_master_matches', 0)}",
                   f"- **Instrument Search attempts:** {manifest.get('instrument_search_attempts', 0)}",
                   f"- **Suspended NSE key matches:** {manifest.get('selected_suspended_instrument_matches', 0)}",
-                  f"- **Suspended-key candles:** {manifest.get('suspended_instrument_candle_successes', 0)}",
+                  f"- **Suspended-list matches (audit only):** {manifest.get('selected_suspended_instrument_matches', 0)}",
                   f"- **Exact NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
                   f"- **NSE-symbol fallback successes:** {manifest.get('instrument_search_symbol_fallback_successes', 0)}",
                   f"- **BSE-only current listings among NSE-history candidates:** {manifest.get('instrument_search_bse_only_count', 0)}",
