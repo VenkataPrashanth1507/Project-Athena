@@ -1,5 +1,7 @@
 # Athena 3.0 — prediction-first research and daily Top-5 focus list
 
+> **Data-provider migration — 4 December 2026:** The current NSE historical archive remains a reference dataset and the previous challenger preflight is still blocked. The future fitted-model training corpus must be built from Upstox private-use historical candles and audited corporate-action data, with point-in-time AMFI / instrument identity. The live Upstox REST quote route is being introduced separately; it does not mean historical ingestion or model training has started. No probabilities or executable suggestions are enabled by this migration alone.
+
 ## Current operating state
 
 Athena maintains two separate lanes:

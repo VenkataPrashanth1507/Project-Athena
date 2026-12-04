@@ -11,63 +11,84 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=60000;
+var LIVE_REFRESH_MS=30000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
  el.className="live-status"+(state?" "+state:"");
  document.getElementById("liveStateText").textContent=label;
 }
+function liveTime(value){
+ if(!value)return "—";
+ var d=new Date(value);
+ return Number.isNaN(d.getTime())?"—":d.toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+}
 function renderLive(payload){
  var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
- quotes=quotes.filter(function(q){return q&&q.symbol&&Number.isFinite(Number(q.changePct))&&Number.isFinite(Number(q.last))});
- quotes.sort(function(a,b){return Number(b.changePct)-Number(a.changePct)});
- var mode=String(payload.feedMode||payload.mode||"live").toLowerCase();
- var isLive=mode==="live"||mode==="real_time"||mode==="realtime";
- var source=payload.source||"Authorised provider";
- var updated=payload.asOf||payload.timestamp||payload.updatedAt||new Date().toISOString();
- liveLastSuccess=Date.now();
- liveState(isLive?"LIVE FEED CONNECTED":"DELAYED FEED CONNECTED","connected");
- document.getElementById("liveNotice").textContent=(isLive?"Live":"Delayed")+" market data from "+source+". Display timestamp: "+updated+". "+(payload.delayNote||"").trim()+" Quotes are for monitoring; they are not order instructions.";
- document.getElementById("liveChecked").textContent="Updated "+new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
- var best=quotes.length?quotes[0]:null;
+ quotes=quotes.filter(function(q){return q&&q.symbol&&q.last!==null&&q.last!==undefined&&Number.isFinite(Number(q.last))});
+ quotes.sort(function(a,b){
+  var av=a.changePct===null||a.changePct===undefined?-Infinity:Number(a.changePct);
+  var bv=b.changePct===null||b.changePct===undefined?-Infinity:Number(b.changePct);
+  return bv-av;
+ });
+ var status=String(payload.status||"data_unavailable").toLowerCase();
+ var connected=status==="connected";
+ var partial=status==="partial";
+ var source=payload.source||"Upstox Full Market Quote API v2";
+ var sourceAsOf=payload.asOf||null;
+ var capturedAt=payload.capturedAt||payload.receivedAt||null;
+ var freshCount=Number(payload.marketDataUsableCount||0);
+ var coverage=payload.quoteCoveragePct===null||payload.quoteCoveragePct===undefined?"—":f(payload.quoteCoveragePct,1)+"%";
+ if(connected||partial)liveLastSuccess=Date.now();
+ if(connected)liveState("UPSTOX SNAPSHOT CONNECTED","connected");
+ else if(partial)liveState("UPSTOX PARTIAL BATCH COVERAGE","stale");
+ else if(status==="not_configured")liveState("UPSTOX TOKEN NOT CONFIGURED","");
+ else liveState("UPSTOX DATA UNAVAILABLE","");
+ var message="Private Upstox request-time exchange snapshots. Newest provider quote timestamp: "+(sourceAsOf||"not supplied")+". API request received: "+(capturedAt||"not supplied")+". "+(payload.batchCount!==undefined?String(payload.successfulBatches||0)+"/"+String(payload.batchCount)+" quote batches succeeded. ":"")+
+  String(payload.error||"")+" This is not a continuous WebSocket stream or trade approval. Stale or untimestamped rows do not pass the market-data usability check.";
+ document.getElementById("liveNotice").textContent=message;
+ document.getElementById("liveChecked").textContent="Checked "+liveTime(capturedAt);
  document.getElementById("liveKpis").innerHTML=[
-  card("Instruments received",f(quotes.length,0),"Provider quote rows"),
-  card("Top observed move",best?pc(best.changePct):"—",best?best.symbol:"No valid quote",best?cls(best.changePct):""),
-  card("Feed source",h(source),"Provider supplied"),
-  card("Last update",h(new Date(updated).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"})),"India time"),
-  card("Refresh cycle","60 sec","NSE delayed snapshot polling")
+  card("Eligible Small/Mid EQ",f(payload.candidateCount||0,0),"Verified AMFI + ISIN universe"),
+  card("Quotes received",f(quotes.length,0),coverage+" coverage"),
+  card("Fresh + two-sided",f(freshCount,0),"Market-data quality only"),
+  card("Newest quote time",liveTime(sourceAsOf),"Provider timestamp; may be absent"),
+  card("Refresh cycle","30 sec","Upstox REST quote snapshots")
  ].join("");
- if(!quotes.length){document.getElementById("liveTable").innerHTML='<div class="fine">The provider is connected but returned no valid quote rows.</div>';return}
- var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Turnover ₹ Cr</th><th>Day high</th><th>Quote time</th></tr></thead><tbody>";
- quotes.slice(0,100).forEach(function(q){
-  var tm=q.timestamp||q.asOf||updated;
+ if(!quotes.length){
+  document.getElementById("liveTable").innerHTML='<div class="fine">'+h(payload.error||"No current Upstox quote rows were returned. No fallback prices are used.")+'</div>';
+  return;
+ }
+ var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Data gate</th></tr></thead><tbody>";
+ quotes.slice(0,150).forEach(function(q){
+  var age=q.quoteAgeSeconds===null||q.quoteAgeSeconds===undefined?"—":f(q.quoteAgeSeconds,0)+"s";
+  var spread=q.spreadPct===null||q.spreadPct===undefined?"—":f(q.spreadPct,3)+"%";
+  var change=q.changePct===null||q.changePct===undefined?"—":pc(q.changePct);
+  var dataGate=q.marketDataUsable?"FRESH + BOOK":"NOT CLEARED";
   html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
-   "<td>"+f(q.last)+"</td><td class='"+cls(q.changePct)+"'>"+pc(q.changePct)+"</td>"+
-   "<td>"+f(q.volume,0)+"</td><td>"+f(q.turnoverCr)+"</td>"+
-   "<td>"+f(q.high)+"</td><td>"+h(new Date(tm).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}))+"</td></tr>";
+   "<td>"+f(q.last)+"</td><td class='"+(q.changePct===null?"":cls(q.changePct))+"'>"+change+"</td>"+
+   "<td>"+f(q.volume,0)+"</td><td>"+spread+"</td><td>"+f(q.bestBid)+"</td><td>"+f(q.bestAsk)+"</td>"+
+   "<td>"+f(q.bidDepthQty5,0)+"</td><td>"+f(q.askDepthQty5,0)+"</td><td>"+age+"</td>"+
+   "<td>"+dataGate+"</td></tr>";
  });
  document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";
 }
 async function refreshLive(){
- document.getElementById("liveChecked").textContent="Checked "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
+ document.getElementById("liveChecked").textContent="Checking "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
  if(location.protocol==="file:"){
   liveState("HOSTED LIVE ENDPOINT REQUIRED","");
-  document.getElementById("liveNotice").textContent="This downloaded HTML artifact is running locally. A hosted dashboard and server-side market-data endpoint are required for continuous updates.";
+  document.getElementById("liveNotice").textContent="This downloaded HTML artifact runs locally. The Upstox Analytics Token must remain on the protected server; use the private hosted dashboard for live quotes.";
   return;
  }
  try{
   var response=await fetch(LIVE_ENDPOINT,{cache:"no-store",headers:{"Accept":"application/json"}});
-  if(!response.ok)throw new Error("HTTP "+response.status);
   var payload=await response.json();
-  if(!payload||!Array.isArray(payload.quotes)||!(payload.connected===true||payload.status==="connected"||payload.status==="live"||payload.status==="delayed")){
-   throw new Error("Feed response schema or connection status is invalid");
-  }
+  if(!payload||!Array.isArray(payload.quotes)||!payload.status)throw new Error("Upstox response schema is invalid");
   renderLive(payload);
  }catch(error){
-  liveState("FEED NOT CONNECTED","");
-  document.getElementById("liveNotice").textContent="No authorised market-data endpoint is connected ("+String(error.message||error)+"). Historical dashboard data remains separate; no prices are fabricated.";
-  if(!liveLastSuccess)document.getElementById("liveTable").textContent="Live quotes unavailable until the server-side provider is configured.";
+  liveState(liveLastSuccess?"CONNECTION FAILED · PREVIOUS SNAPSHOT EXPIRED":"UPSTOX FEED NOT CONNECTED","stale");
+  document.getElementById("liveNotice").textContent="Upstox refresh failed: "+String(error.message||error)+". No old snapshot should be used for a trade assessment.";
+  document.getElementById("liveTable").innerHTML='<div class="fine">Current quote refresh failed. Previous rows are hidden until a new verified Upstox snapshot is received.</div>';
  }
 }
 document.getElementById("refreshLive").addEventListener("click",refreshLive);

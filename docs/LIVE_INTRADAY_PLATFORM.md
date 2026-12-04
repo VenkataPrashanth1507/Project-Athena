@@ -1,4 +1,6 @@
-# Athena NSE-Only Market Data Platform
+# Athena Market Data Platform
+
+> **Provider migration — 4 December 2026:** The primary Athena Live Monitor now uses the Upstox Full Market Quote API v2 through the protected server route `GET /api/live/snapshot`. The NSE CM Market MCP and Bhavcopy material below describes legacy/reference-only components; it is not the primary live quote source and NSE MCP data is not admitted to the Upstox ML training corpus. See [UPSTOX_PRIVATE_DATA.md](UPSTOX_PRIVATE_DATA.md) for token setup, private-use restrictions and calibration gates. Historical Upstox ingestion is not yet active, so no fitted model is claimed.
 
 ## Operating principle
 
