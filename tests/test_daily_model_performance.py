@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from daily_model_performance import _row_lookup, evaluate_forecast
+
+
+def shadow_snapshot():
+    return {
+        "status": "shadow_rankings_only",
+        "asOf": "2026-12-01",
+        "predictedReturns": False,
+        "probabilities": False,
+        "v2Top50": [
+            {"rank": 1, "symbol": "ALPHA", "series": "EQ", "isin": "INE000A01011", "marketCapClass": "Small Cap"},
+            {"rank": 2, "symbol": "BETA", "series": "EQ", "isin": "INE000B01011", "marketCapClass": "Mid Cap"},
+        ],
+        "v3Top50": [],
+        "precisionFirstTop50": [],
+    }
+
+
+def price_panel():
+    rows = []
+    closes = {
+        "ALPHA": [100.0, 110.0, 120.0],
+        "BETA": [100.0, 90.0, 95.0],
+        "GAMMA": [100.0, 105.0, 110.0],
+    }
+    dates = ["2026-12-01", "2026-12-02", "2026-12-03"]
+    isins = {"ALPHA": "INE000A01011", "BETA": "INE000B01011", "GAMMA": "INE000C01011"}
+    for symbol, values in closes.items():
+        for date, close in zip(dates, values):
+            rows.append({
+                "DATE": date, "SYMBOL": symbol, "SERIES": "EQ", "ISIN": isins[symbol],
+                "MARKET_CAP_CLASS": "Small Cap", "PIT_ELIGIBLE": True,
+                "CLOSE_PRICE": close, "PIT_MAPPING_STATUS": "verified_small_mid_eq",
+            })
+    frame = pd.DataFrame(rows)
+    return _row_lookup(frame)
+
+
+class DailyModelPerformanceTests(unittest.TestCase):
+    def test_outcomes_start_after_forecast_close_and_use_exact_exchange_sessions(self):
+        lookup, universe = price_panel()
+        report = evaluate_forecast(
+            shadow_snapshot(),
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        v2_top5 = next(x for x in report["models"] if x["model"] == "V2" and x["topK"] == 5)
+        one = next(x for x in v2_top5["horizons"] if x["horizonSessions"] == 1)
+        self.assertEqual(one["targetDate"], "2026-12-02")
+        self.assertEqual(one["scoredCandidates"], 2)
+        self.assertAlmostEqual(one["meanReturnPct"], 0.0, places=10)
+        self.assertAlmostEqual(one["positiveHitRatePct"], 50.0, places=10)
+        five = next(x for x in v2_top5["horizons"] if x["horizonSessions"] == 5)
+        self.assertEqual(five["status"], "pending_target_session")
+        self.assertIsNone(five["meanReturnPct"])
+
+    def test_same_day_price_is_not_counted_as_forecast_success(self):
+        lookup, universe = price_panel()
+        report = evaluate_forecast(
+            shadow_snapshot(),
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        row = report["models"][0]["rankedCandidates"][0]
+        self.assertEqual(row["outcomes"][0]["targetDate"], "2026-12-02")
+        self.assertNotEqual(row["outcomes"][0]["targetClose"], row["outcomes"][0]["forecastClose"])
+
+    def test_unverified_identity_is_excluded_from_model_score(self):
+        lookup, universe = price_panel()
+        lookup.pop(("2026-12-01", "BETA", "EQ", "INE000B01011"))
+        report = evaluate_forecast(
+            shadow_snapshot(),
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        v2_top5 = next(x for x in report["models"] if x["model"] == "V2" and x["topK"] == 5)
+        one = next(x for x in v2_top5["horizons"] if x["horizonSessions"] == 1)
+        self.assertEqual(one["scoredCandidates"], 1)
+        self.assertEqual(one["outcomeCoveragePct"], 50.0)
+
+    def test_focus_top_five_is_not_padded_to_larger_requested_sizes(self):
+        lookup, universe = price_panel()
+        report = evaluate_forecast(
+            shadow_snapshot(),
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        rrf10 = next(x for x in report["models"] if x["model"] == "RRF Top-5" and x["topK"] == 10)
+        self.assertEqual(rrf10["status"], "unsupported_list_length")
+        self.assertEqual(rrf10["candidateCount"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
