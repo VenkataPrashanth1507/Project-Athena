@@ -21,6 +21,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe
+from build_audited_training_panel import audit_amfi_history, verify_source_sessions
 from daily_focus_list import build_focus_list
 from build_consensus_rankings import build_consensus_rankings
 
@@ -48,6 +49,12 @@ def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str,
     sessions = sorted(str(value) for value in manifest.get("sessions", {}))
     if not sessions:
         raise ValueError("NSE manifest contains no verified sessions")
+    source_audit = verify_source_sessions(root, manifest)
+    if not source_audit.get("all_verified"):
+        raise ValueError("NSE raw source provenance failed verification; daily scorecard withheld")
+    amfi_audit = audit_amfi_history(root)
+    if not amfi_audit.get("valid"):
+        raise ValueError("AMFI point-in-time source audit failed; daily scorecard withheld")
     partitions = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
     if not partitions:
         raise FileNotFoundError("No normalized NSE Parquet partitions found")
@@ -65,6 +72,9 @@ def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str,
         raise ValueError("NSE history contains invalid exchange dates")
     if frame.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
         raise ValueError("Duplicate NSE date/symbol/series rows; refusing scorecard")
+    actual_dates = set(frame["DATE"].dropna().unique())
+    if actual_dates != set(sessions):
+        raise ValueError("NSE manifest and normalized Parquet session coverage differ")
     snapshots = load_amfi_snapshots(root)
     frame, pit = reconstruct_point_in_time_universe(frame, snapshots)
     return frame, sessions, {
@@ -73,6 +83,13 @@ def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str,
         "latest_session": sessions[-1],
         "normalized_eq_rows": int(len(frame)),
         "pit": pit,
+        "nse_source_provenance": source_audit,
+        "amfi_history_audit": {
+            "valid": bool(amfi_audit.get("valid")),
+            "snapshots": int(amfi_audit.get("snapshots", 0)),
+            "valid_snapshots": int(amfi_audit.get("valid_snapshots", 0)),
+            "latest_snapshot_as_of": amfi_audit.get("latest_snapshot_as_of"),
+        },
         "price_basis": "NSE EQ CLOSE_PRICE; raw and not corporate-action adjusted",
     }
 
