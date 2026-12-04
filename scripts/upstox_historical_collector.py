@@ -752,6 +752,8 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
+                f"suspended-key matches={suspended_instrument_matches}; "
+                f"suspended-key candle successes={suspended_instrument_candle_successes}; "
                 f"instrument-search NSE matches={instrument_search_nse_matches}; "
                 f"symbol fallbacks={instrument_search_symbol_fallback_successes}; "
                 f"BSE-only={len(instrument_search_bse_only)}; "
@@ -847,7 +849,8 @@ def collect(
             1 for item in nse_universe if item["isin"] in instruments
         ),
         "eligible_universe_suspended_master_matches": sum(
-            1 for item in nse_universe if item["isin"] in suspended_instruments
+            1 for item in nse_universe
+            if item["isin"] not in instruments and item["isin"] in suspended_instruments
         ),
         "eligible_universe_current_instrument_master_miss_count": sum(
             1 for item in nse_universe if item["isin"] not in instruments
