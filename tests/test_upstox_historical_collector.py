@@ -63,6 +63,7 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             self.assertEqual({row["latest_snapshot_id"] for row in universe}, {"2026H1"})
             self.assertEqual(members[0]["valid_from"], "2026-07-06")
             self.assertTrue(all(row["nse_symbol_ever_observed"] for row in universe))
+            self.assertTrue(all(row["nse_symbol_last_seen"] for row in universe))
             self.assertEqual(metadata["eligible_isins_with_nse_symbol_history"], 2)
 
     def test_sample_selector_uses_only_current_master_mapped_isins(self):
@@ -269,6 +270,94 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         self.assertIn("query=INE123A01010", session.url)
         self.assertIn("exchanges=NSE%2CBSE", session.url)
         self.assertIn("segments=EQ", session.url)
+
+
+    def test_instrument_search_falls_back_to_amfi_nse_symbol_but_rechecks_isin(self):
+        isin = "INE123A01010"
+        responses = [
+            {"status": "success", "data": [{
+                "isin": isin, "exchange": "BSE", "segment": "BSE_EQ",
+                "instrument_type": "A", "instrument_key": "BSE_EQ|12345",
+            }]},
+            {"status": "success", "data": [
+                {"isin": "INE999A01010", "exchange": "NSE", "segment": "NSE_EQ",
+                 "instrument_type": "EQ", "instrument_key": "NSE_EQ|WRONG"},
+                {"isin": isin, "exchange": "NSE", "segment": "NSE_EQ",
+                 "instrument_type": "BE", "instrument_key": "NSE_EQ|RIGHT"},
+            ]},
+        ]
+
+        class FakeResponse:
+            status_code = 200
+            ok = True
+            headers = {}
+            text = ""
+
+            def __init__(self, payload):
+                self.payload = payload
+
+            def json(self):
+                return self.payload
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+                self.urls = []
+                self.responses = list(responses)
+
+            def get(self, url, headers=None, timeout=None):
+                self.urls.append(url)
+                return FakeResponse(self.responses.pop(0))
+
+        session = FakeSession()
+        match, error = resolve_equity_instrument(
+            session, isin, "test-token", RateLimiter(min_interval=0),
+            nse_symbol="VALIDNSE",
+        )
+        self.assertIsNone(error)
+        self.assertEqual(match["instrument_key"], "NSE_EQ|RIGHT")
+        self.assertEqual(match["resolution_method"], "exact_isin_verified_nse_symbol_search")
+        self.assertIn("query=INE123A01010", session.urls[0])
+        self.assertIn("exchanges=NSE%2CBSE", session.urls[0])
+        self.assertIn("query=VALIDNSE", session.urls[1])
+        self.assertIn("exchanges=NSE", session.urls[1])
+
+    def test_instrument_search_symbol_fallback_does_not_accept_another_isin(self):
+        isin = "INE123A01010"
+        responses = [
+            {"status": "success", "data": []},
+            {"status": "success", "data": [{
+                "isin": "INE999A01010", "exchange": "NSE", "segment": "NSE_EQ",
+                "instrument_type": "EQ", "instrument_key": "NSE_EQ|WRONG",
+            }]},
+        ]
+
+        class FakeResponse:
+            status_code = 200
+            ok = True
+            headers = {}
+            text = ""
+
+            def __init__(self, payload):
+                self.payload = payload
+
+            def json(self):
+                return self.payload
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+                self.responses = list(responses)
+
+            def get(self, url, headers=None, timeout=None):
+                return FakeResponse(self.responses.pop(0))
+
+        match, error = resolve_equity_instrument(
+            FakeSession(), isin, "test-token", RateLimiter(min_interval=0),
+            nse_symbol="SIMILAR",
+        )
+        self.assertIsNone(match)
+        self.assertEqual(error, "instrument_search_no_exact_nse_or_bse_equity_match")
 
     def test_sample_selector_fails_instead_of_silently_returning_too_few_isins(self):
         universe = [
