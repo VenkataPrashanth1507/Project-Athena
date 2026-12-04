@@ -39,7 +39,7 @@ SECTION = """
 
 def install_view(html: str) -> str:
     if 'data-tab="performance"' not in html:
-        anchor = '</nav><div class="side">'
+        anchor = '</nav>'
         if html.count(anchor) != 1:
             raise ValueError("Dashboard navigation anchor is missing or ambiguous")
         html = html.replace(anchor, NAV_BUTTON + anchor, 1)
