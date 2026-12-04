@@ -116,3 +116,60 @@ test("watchlist quote path rejects symbol/series mismatches and marks no-quote r
   assert.equal(snapshot.status, "data_unavailable");
   assert.equal(snapshot.stocks.length, 0);
 });
+
+
+test("full CM Market snapshot fails fast when provider caches are unpopulated", async () => {
+  const calls = [];
+  const client = {
+    async callTool({ name }) {
+      calls.push(name);
+      if (name === "cm_get_data_status") return result({
+        indices: {
+          gainers: { available: false, lastCrawled: "never" },
+          loosers: { available: false, lastCrawled: "never" },
+        },
+      });
+      if (name === "cm_get_allstocks_status") return result({
+        available: false,
+        lastCrawled: "never",
+      });
+      if (name === "cm_get_live_indices") return result({
+        error: "No live indices data available right now.",
+      });
+      if (name === "nse_get_market_movers" || name === "cm_get_equity_stocks") {
+        throw new Error("This unavailable cache-backed tool should not be called");
+      }
+      throw new Error("Unexpected tool " + name);
+    },
+  };
+
+  const snapshot = await fetchCmMarketSnapshot(client, new Date("2026-12-04T04:05:00Z"));
+  assert.equal(snapshot.status, "data_unavailable");
+  assert.equal(snapshot.providerStatus, "upstream_cache_unavailable");
+  assert.match(snapshot.unavailableReason, /lastCrawled: never/);
+  assert.match(snapshot.unavailableReason, /skipped all 36 equity-prefix requests/);
+  assert.equal(snapshot.stocks.length, 0);
+  assert.equal(snapshot.universe.prefixesQueried.length, 0);
+  assert.equal(calls.filter((name) => name === "cm_get_equity_stocks").length, 0);
+  assert.equal(calls.includes("nse_get_market_movers"), false);
+});
+
+test("CM Market snapshot reports connected only when at least one usable dataset exists", async () => {
+  const client = {
+    async callTool({ name }) {
+      if (name === "cm_get_data_status") return result({
+        indices: { gainers: { available: false }, loosers: { available: false } },
+      });
+      if (name === "cm_get_allstocks_status") return result({ available: false, lastCrawled: "never" });
+      if (name === "cm_get_live_indices") return result({
+        indices: { broad: [{ indexName: "NIFTY 50", last: 25000 }] },
+      });
+      throw new Error("Unexpected tool " + name);
+    },
+  };
+  const snapshot = await fetchCmMarketSnapshot(client);
+  assert.equal(snapshot.status, "connected");
+  assert.equal(snapshot.providerStatus, "connected");
+  assert.equal(snapshot.indices.length, 1);
+  assert.equal(snapshot.stocks.length, 0);
+});

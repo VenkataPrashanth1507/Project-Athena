@@ -82,7 +82,7 @@
     try {
       var response = await fetch("/api/cm-market/snapshot", { credentials: "same-origin", cache: "no-store" });
       var data = await response.json();
-      if (!response.ok) throw new Error(data.error || "CM Market API returned HTTP " + response.status);
+      if (!response.ok) throw new Error(data.error || data.unavailableReason || "CM Market API returned HTTP " + response.status);
       render(data);
     } catch (error) {
       document.getElementById("cm-status").textContent = "Feed unavailable";

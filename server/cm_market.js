@@ -26,6 +26,17 @@ async function call(client, name, args = {}) {
   return parseMcpPayload(await client.callTool({ name, arguments: args }));
 }
 
+async function callOptional(client, name, args = {}) {
+  try {
+    return { data: await call(client, name, args), error: null };
+  } catch (error) {
+    return {
+      data: null,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
 async function mapLimit(items, limit, worker) {
   const out = new Array(items.length);
   let cursor = 0;
@@ -72,54 +83,105 @@ function numberOrNull(value) {
 
 export async function fetchCmMarketSnapshot(client, now = new Date()) {
   const receivedAt = now.toISOString();
-  const [marketStatus, stockStatus, indices, movers] = await Promise.all([
+
+  // Read provider health first. The all-stocks and movers APIs are cache-backed;
+  // when their status endpoints say the caches have never populated, do not
+  // fan out dozens of requests that cannot return data.
+  const [marketStatus, stockStatus] = await Promise.all([
     call(client, "cm_get_data_status"),
     call(client, "cm_get_allstocks_status"),
-    call(client, "cm_get_live_indices", { group: "all", nameFilter: "" }),
-    call(client, "nse_get_market_movers", { indexName: "", limit: 50 }),
   ]);
 
-  const batches = await mapLimit(PREFIXES, CONCURRENCY, async (prefix) => {
-    const response = await call(client, "cm_get_equity_stocks", {
-      limit: PAGE_LIMIT, symbolFilter: prefix,
-    });
-    const rows = Array.isArray(response.stocks) ? response.stocks : [];
-    return {
-      prefix,
-      returned: Number.isFinite(Number(response.returned)) ? Number(response.returned) : rows.length,
-      updatedAt: response.updatedAt || null,
-      truncated: rows.length >= PAGE_LIMIT || Number(response.returned) >= PAGE_LIMIT,
-      stocks: rows.map((row) => normaliseStock(row, receivedAt, prefix)).filter(Boolean),
-    };
+  const indicesResult = await callOptional(client, "cm_get_live_indices", {
+    group: "all",
+    nameFilter: "",
   });
+
+  const moversUnavailable =
+    marketStatus?.indices?.gainers?.available === false &&
+    marketStatus?.indices?.loosers?.available === false;
+  const moversResult = moversUnavailable
+    ? {
+        data: null,
+        error: "NSE gainers/losers cache unavailable (lastCrawled: " +
+          String(marketStatus?.indices?.gainers?.lastCrawled || "unknown") + ").",
+      }
+    : await callOptional(client, "nse_get_market_movers", {
+        indexName: "",
+        limit: 50,
+      });
+
+  const batches = stockStatus?.available === false
+    ? []
+    : await mapLimit(PREFIXES, CONCURRENCY, async (prefix) => {
+        const response = await call(client, "cm_get_equity_stocks", {
+          limit: PAGE_LIMIT,
+          symbolFilter: prefix,
+        });
+        const rows = Array.isArray(response.stocks) ? response.stocks : [];
+        return {
+          prefix,
+          returned: Number.isFinite(Number(response.returned)) ? Number(response.returned) : rows.length,
+          updatedAt: response.updatedAt || null,
+          truncated: rows.length >= PAGE_LIMIT || Number(response.returned) >= PAGE_LIMIT,
+          stocks: rows.map((row) => normaliseStock(row, receivedAt, prefix)).filter(Boolean),
+        };
+      });
 
   const byKey = new Map();
   for (const batch of batches) {
     for (const stock of batch.stocks) byKey.set(stock.symbol + ":" + stock.series, stock);
   }
-  const stocks = [...byKey.values()].sort((a, b) => a.symbol.localeCompare(b.symbol) || a.series.localeCompare(b.series));
+  const stocks = [...byKey.values()].sort((a, b) =>
+    a.symbol.localeCompare(b.symbol) || a.series.localeCompare(b.series));
   const expected = numberOrNull(stockStatus?.segmentCounts?.EQUITY);
   const truncatedPrefixes = batches.filter((x) => x.truncated).map((x) => x.prefix);
   const coverage = expected === null ? "unverified" :
     stocks.length >= expected && truncatedPrefixes.length === 0 ? "complete" :
     stocks.length < expected ? "partial" : "ambiguous";
+
+  const indices = indicesResult.data || {};
   const indexGroups = indices?.indices && typeof indices.indices === "object" && !Array.isArray(indices.indices)
     ? indices.indices : null;
   const indexRows = Array.isArray(indices.indices) ? indices.indices :
     indexGroups ? Object.entries(indexGroups).flatMap(([group, rows]) =>
       Array.isArray(rows) ? rows.map((row) => ({ ...row, group })) : []) :
     Array.isArray(indices.data) ? indices.data : [];
-  const moverData = movers?.data && typeof movers.data === "object" ? movers.data : movers;
+
+  const moverData = moversResult.data?.data && typeof moversResult.data.data === "object"
+    ? moversResult.data.data : (moversResult.data || {});
   const gainers = Array.isArray(moverData.gainers) ? moverData.gainers : [];
   const losers = Array.isArray(moverData.losers) ? moverData.losers : [];
 
+  const hasAnyData = stocks.length > 0 || indexRows.length > 0 ||
+    gainers.length > 0 || losers.length > 0;
+  const status = hasAnyData ? "connected" : "data_unavailable";
+  const unavailableReasons = [];
+  if (stockStatus?.available === false) {
+    unavailableReasons.push(
+      "NSE all-stocks cache unavailable (lastCrawled: " +
+      String(stockStatus.lastCrawled || "unknown") +
+      "); skipped all 36 equity-prefix requests."
+    );
+  }
+  if (indicesResult.error) unavailableReasons.push("Index feed: " + indicesResult.error);
+  if (moversResult.error) unavailableReasons.push("Market movers: " + moversResult.error);
+  if (!hasAnyData && unavailableReasons.length === 0) {
+    unavailableReasons.push("NSE CM Market returned no usable equity, index or market-mover rows.");
+  }
+
   return {
-    status: "connected",
+    status,
+    providerStatus: status === "connected" ? "connected" :
+      stockStatus?.available === false ? "upstream_cache_unavailable" : "upstream_data_unavailable",
     source: "NSE CM Market MCP",
     receivedAt,
+    unavailableReason: status === "connected" ? null : unavailableReasons.join(" "),
     feedFreshness: {
       marketMovers: marketStatus,
       allStocks: stockStatus,
+      indexError: indicesResult.error,
+      moversError: moversResult.error,
       equityBatchTimestamps: Object.fromEntries(batches.map((x) => [x.prefix, x.updatedAt])),
     },
     universe: {
@@ -128,11 +190,13 @@ export async function fetchCmMarketSnapshot(client, now = new Date()) {
       retrievedUniqueCount: stocks.length,
       coverage,
       coveragePct: expected ? Number((stocks.length / expected * 100).toFixed(2)) : null,
-      prefixesQueried: PREFIXES,
+      prefixesQueried: batches.map((x) => x.prefix),
       truncatedPrefixes,
       note: coverage === "complete"
         ? "Retrieved count meets the provider's reported EQUITY count with no saturated prefix."
-        : "Universe coverage is not proven complete. Treat missing symbols as unknown; do not infer that they are absent from NSE.",
+        : stockStatus?.available === false
+          ? "Provider all-stocks cache is unavailable; no equity prefixes were queried."
+          : "Universe coverage is not proven complete. Treat missing symbols as unknown; do not infer that they are absent from NSE.",
     },
     stocks,
     indices: indexRows,
@@ -142,6 +206,7 @@ export async function fetchCmMarketSnapshot(client, now = new Date()) {
       "This feed does not provide a complete Level 1/2 order book, executable spread, depth or validated market-impact estimate.",
       "A complete universe scan requires every prefix partition to be retrieved and reconciled against the provider's segment count.",
       "The provider value/turnover field is preserved as turnoverValue; confirm its unit contract before using it in rupee-denominated thresholds.",
+      ...(status === "connected" ? [] : ["The upstream NSE cache is unavailable. Athena does not retry empty-cache requests or substitute stale values."]),
     ],
   };
 }

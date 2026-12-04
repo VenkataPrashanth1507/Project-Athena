@@ -471,7 +471,8 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
     try {
-      json(res, 200, await getCmMarketSnapshot());
+      const snapshot = await getCmMarketSnapshot();
+      json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
     } catch (error) {
       json(res, 503, {
         status: "disconnected",
