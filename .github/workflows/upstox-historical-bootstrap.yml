@@ -26,6 +26,11 @@ on:
         type: string
         required: true
         default: "10"
+      sample_include_unmapped:
+        description: "Test documented NSE_EQ|ISIN fallback using ISINs absent from the current instrument master"
+        type: boolean
+        required: true
+        default: false
       include_corporate_actions:
         description: "Retrieve corporate actions for the selected ISINs"
         type: boolean
@@ -65,6 +70,7 @@ jobs:
         env:
           BOOTSTRAP_MODE: ${{ github.event.inputs.mode || 'sample' }}
           REQUESTED_SAMPLE_ISINS: ${{ github.event.inputs.sample_isins || '10' }}
+          INCLUDE_UNMAPPED_SAMPLE: ${{ github.event.inputs.sample_include_unmapped || 'false' }}
           REQUESTED_FROM_DATE: ${{ github.event.inputs.from_date || '2024-11-12' }}
           REQUESTED_TO_DATE: ${{ github.event.inputs.to_date || '' }}
           INCLUDE_CORPORATE_ACTIONS: ${{ github.event.inputs.include_corporate_actions || 'true' }}
@@ -114,7 +120,8 @@ jobs:
             --to-date "${{ steps.limits.outputs.to_date }}" \
             --max-instruments "${{ steps.limits.outputs.max_instruments }}" \
             --output-dir build/upstox-bootstrap \
-            $ACTIONS_FLAG
+            $ACTIONS_FLAG \
+            ${{ env.INCLUDE_UNMAPPED_SAMPLE == 'true' && '--include-unmapped-sample' || '' }}
       - name: Summarize historical collection outcome
         if: always()
         shell: bash
