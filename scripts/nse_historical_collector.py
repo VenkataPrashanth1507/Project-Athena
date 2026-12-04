@@ -124,7 +124,17 @@ def make_session() -> requests.Session:
                               headers=BASE_HEADERS, timeout=(10, 25))
         print(f"NSE landing page HTTP {landing.status_code}")
         if landing.status_code in (401, 403, 429):
-            raise RuntimeError(f"nse_access_denied_http_{landing.status_code}")
+            # The public landing page and the historical archive host are separate
+            # endpoints. A landing-page block must not prevent the direct archive probe.
+            print(
+                f"NSE landing page HTTP {landing.status_code}; "
+                "continuing to probe the archive host directly"
+            )
+        elif landing.status_code >= 400:
+            print(
+                f"NSE landing page returned HTTP {landing.status_code}; "
+                "continuing to probe the archive host directly"
+            )
     except requests.RequestException as exc:
         print(f"Landing page unavailable; probing archive host directly: {exc}")
     return session
