@@ -18,6 +18,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from dashboard_metrics import add_market_session_features  # noqa: E402
+from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe  # noqa: E402
 
 PRICE_REQUIRED = {
     "EXCHANGE_DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "HIGH_PRICE",
@@ -108,7 +109,7 @@ def audit_amfi_history(root: Path) -> dict[str, Any]:
         "latest_snapshot_as_of": max((str(item.get("data_as_of", "")) for item in records), default=None),
     }
 
-def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
+def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
     if not paths:
@@ -161,12 +162,29 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
         "FWD1": "FWD1_RAW_UNADJUSTED", "FWD5": "FWD5_RAW_UNADJUSTED",
         "FWD10": "FWD10_RAW_UNADJUSTED",
     })
-    featured["ISIN"] = pd.NA
-    featured["MARKET_CAP_CLASS"] = "Unverified"
-    featured["PIT_ELIGIBLE"] = False
-    featured["CORPORATE_ACTION_ADJUSTED"] = False
     featured["ASSET_CLASS"] = "Equity"
+    featured["CORPORATE_ACTION_ADJUSTED"] = False
     featured["LABEL_POLICY"] = "Raw close-to-close; corporate actions not adjusted"
+    if snapshots:
+        featured, pit_meta = reconstruct_point_in_time_universe(featured, snapshots)
+    else:
+        featured["ISIN"] = pd.NA
+        featured["MARKET_CAP_CLASS"] = "Unverified"
+        featured["PIT_ELIGIBLE"] = False
+        featured["PIT_SNAPSHOT_ID"] = pd.NA
+        featured["PIT_VALID_FROM"] = pd.NA
+        featured["PIT_VALID_TO"] = pd.NA
+        featured["PIT_MAPPING_STATUS"] = "amfi_history_unavailable"
+        pit_meta = {
+            "method": "No PIT join performed because the AMFI history failed integrity validation.",
+            "rows_total": int(len(featured)), "rows_with_isin": 0,
+            "rows_small_mid_eq_eligible": 0, "rows_not_eligible": int(len(featured)),
+            "mapping_status_counts": {"amfi_history_unavailable": int(len(featured))},
+        }
+    # This panel is derived from public NSE archives. It must never be mislabeled
+    # as Upstox private-use training data or silently admitted to that model gate.
+    featured["DATA_PROVIDER"] = "NSE"
+    featured["DATA_RIGHTS_VERIFIED"] = False
     meta = {
         "normalized_partitions": len(paths), "manifest_sessions": len(expected_dates),
         "normalized_sessions": len(actual_dates),
@@ -176,6 +194,7 @@ def load_price_history(root: Path) -> tuple[pd.DataFrame, dict[str, Any]]:
         "duplicate_security_session_rows": duplicate_count,
         "rows_with_nonpositive_ohlc_or_previous_close": bad_prices,
         "forward_label": "FWD1_RAW_UNADJUSTED",
+        "point_in_time_universe": pit_meta,
     }
     return featured, meta
 
@@ -187,19 +206,26 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     errors, price_meta, panel_rows = [], {}, 0
     panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
     source_audit = {"all_verified": False}
+    amfi = audit_amfi_history(root)
+    snapshots = None
+    if amfi.get("valid"):
+        try:
+            snapshots = load_amfi_snapshots(root)
+        except Exception as exc:
+            amfi["valid"] = False
+            amfi.setdefault("errors", []).append("PIT snapshot load failed: " + type(exc).__name__ + ": " + str(exc))
+    if not amfi.get("valid"):
+        errors.extend(amfi.get("errors", []))
     try:
         manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
         source_audit = verify_source_sessions(root, manifest)
         if not source_audit.get("all_verified"):
             errors.append("One or more raw NSE source files failed provenance verification")
-        panel, price_meta = load_price_history(root)
+        panel, price_meta = load_price_history(root, snapshots=snapshots)
         panel.to_parquet(panel_path, index=False, compression="zstd")
         panel_rows = len(panel)
     except Exception as exc:
         errors.append(f"Price-panel build failed: {type(exc).__name__}: {exc}")
-    amfi = audit_amfi_history(root)
-    if not amfi.get("valid"):
-        errors.extend(amfi.get("errors", []))
     block_reasons = [
         "Historical per-session symbol-to-ISIN mapping is not present in the NSE bhavcopy panel.",
         "Point-in-time AMFI snapshots are not yet joined to each historical security-session by verified ISIN.",
@@ -213,6 +239,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "source_policy": "Official NSE full bhavcopy; original gzip payload SHA-256 and byte count checked against manifest.",
         "nse_source_provenance": source_audit,
         "price_panel": price_meta,
+        "point_in_time_universe": price_meta.get("point_in_time_universe", {}),
         "amfi_history": amfi,
         "dataset": {
             "path": str(panel_path.relative_to(root)) if panel_path.exists() else None,
