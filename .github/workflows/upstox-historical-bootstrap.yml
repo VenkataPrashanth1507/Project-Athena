@@ -134,6 +134,19 @@ jobs:
             --output-dir build/upstox-bootstrap \
             $ACTIONS_FLAG \
             $UNMAPPED_FLAG
+      - name: Probe ten unmapped NSE-history ISINs (diagnostic)
+        if: success() && steps.limits.outputs.mode == 'sample' && steps.limits.outputs.include_unmapped_sample != 'true'
+        continue-on-error: true
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          python scripts/upstox_historical_collector.py \
+            --from-date "${{ steps.limits.outputs.from_date }}" \
+            --to-date "${{ steps.limits.outputs.to_date }}" \
+            --max-instruments "10" \
+            --output-dir build/upstox-unmapped-probe \
+            --include-unmapped-sample
       - name: Summarize historical collection outcome
         if: always()
         shell: bash
@@ -215,12 +228,54 @@ jobs:
                   lines.append("")
           Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
+      - name: Summarize unmapped NSE-history resolution diagnostic
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest_path = Path("build/upstox-unmapped-probe/manifest.json")
+          lines = ["", "## Unmapped NSE-history resolver diagnostic", ""]
+          if not manifest_path.is_file():
+              lines.extend([
+                  "The diagnostic did not produce a manifest (it may have been skipped or stopped before collection).",
+                  "",
+              ])
+          else:
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              selected = int(manifest.get("selected_isins", 0))
+              lines.extend([
+                  f"- **Diagnostic status:** `{manifest.get('status', 'unknown')}`",
+                  f"- **ISINs probed:** {selected}",
+                  f"- **Current NSE master matches:** {manifest.get('current_instrument_master_matches', 0)}",
+                  f"- **Instrument Search attempts:** {manifest.get('instrument_search_attempts', 0)}",
+                  f"- **Exact NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
+                  f"- **NSE-symbol fallback successes:** {manifest.get('instrument_search_symbol_fallback_successes', 0)}",
+                  f"- **BSE-only current listings among NSE-history candidates:** {manifest.get('instrument_search_bse_only_count', 0)}",
+                  f"- **Usable NSE keys unresolved:** {manifest.get('instrument_search_nse_unresolved_count', 0)}",
+                  f"- **Candle responses:** {manifest.get('candle_request_success_isins', 0)}/{manifest.get('nse_candle_target_isins', 0)}",
+                  f"- **Candle rows:** {manifest.get('candle_rows', 0)}",
+                  "",
+              ])
+              for item in manifest.get("instrument_search_bse_only_isins", [])[:20]:
+                  lines.append(f"- BSE-only now: `{item.get('isin', 'unknown')}` ({item.get('trading_symbol', 'unknown symbol')})")
+              for item in manifest.get("instrument_search_errors", [])[:20]:
+                  lines.append(f"- Unresolved: `{item.get('isin', 'unknown')}`: {item.get('error', 'unspecified error')}")
+              lines.append("")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write("\\n".join(lines) + "\\n")
+          PY
       - name: Publish private audit artifact
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node.js 24)
         with:
           name: athena-upstox-historical-${{ github.run_id }}
-          path: build/upstox-bootstrap/
+          path: |
+            build/upstox-bootstrap/
+            build/upstox-unmapped-probe/
           if-no-files-found: warn
           retention-days: 90
       - name: Persist complete full-universe corpus to private repository
