@@ -36,7 +36,6 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
-          cache: npm
       - name: Install server dependencies
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run all server and Upstox adapter tests
