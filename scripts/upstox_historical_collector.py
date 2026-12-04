@@ -32,6 +32,7 @@ CORPORATE_ACTIONS_DOC = "https://upstox.com/developer/api-documentation/get-corp
 INSTRUMENTS_DOC = "https://upstox.com/developer/api-documentation/instruments/"
 INSTRUMENT_SEARCH_DOC = "https://upstox.com/developer/api-documentation/instrument-search/"
 INSTRUMENT_SEARCH_ENDPOINT = f"{UPSTOX_BASE}/v2/instruments/search"
+INSTRUMENT_SEARCH_EXCHANGES = "NSE,BSE"
 ISIN_RE = re.compile(r"^INE[A-Z0-9]{9}$")
 OHLC_COLUMNS = [
     "isin", "instrument_key", "instrument_key_source", "amfi_symbol_latest", "date", "source_timestamp",
@@ -96,7 +97,8 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
         raise ValueError("AMFI manifest contains no snapshots")
 
     members: list[dict[str, Any]] = []
-    latest_symbol_by_isin: dict[str, str] = {}
+    latest_symbol_by_isin: dict[str, str | None] = {}
+    latest_snapshot_by_isin: dict[str, str] = {}
     eligible_isins: set[str] = set()
     for item in snapshots:
         sid = str(item.get("snapshot_id", "")).strip()
@@ -136,7 +138,9 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
                 "valid_to": valid_to.isoformat(),
                 "data_as_of": str(item.get("data_as_of")),
             })
-            if symbol:
+            previous_snapshot = latest_snapshot_by_isin.get(isin)
+            if previous_snapshot is None or sid >= previous_snapshot:
+                latest_snapshot_by_isin[isin] = sid
                 latest_symbol_by_isin[isin] = symbol
             if category in {"Small Cap", "Mid Cap"}:
                 eligible_isins.add(isin)
@@ -146,7 +150,11 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
         for isin in sorted(eligible_isins)
     }
     universe = [
-        {"isin": isin, "amfi_symbol_latest": by_isin[isin]}
+        {
+            "isin": isin,
+            "amfi_symbol_latest": by_isin[isin],
+            "latest_snapshot_id": latest_snapshot_by_isin.get(isin),
+        }
         for isin in sorted(eligible_isins)
     ]
     return universe, members, {
@@ -182,7 +190,10 @@ def load_nse_equity_instrument_master(
     for row in items:
         if not isinstance(row, dict):
             continue
-        if row.get("segment") != "NSE_EQ" or row.get("instrument_type") != "EQ":
+        # NSE cash-equity series are broader than the "EQ" trading series
+        # (e.g. BE/BZ). The segment + provider-issued key identify cash equity;
+        # do not discard those securities just because their series differs.
+        if row.get("segment") != "NSE_EQ":
             continue
         isin = str(row.get("isin") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
@@ -212,6 +223,12 @@ def select_instruments_for_collection(
     if max_instruments == 0:
         return list(universe)
     candidates = [item for item in universe if (item["isin"] not in instruments) == include_unmapped_sample]
+    if include_unmapped_sample:
+        # Exercise recent gaps first; alphabetically earliest ISINs skew toward stale listings.
+        candidates.sort(
+            key=lambda item: str(item.get("latest_snapshot_id") or ""),
+            reverse=True,
+        )
     if len(candidates) < max_instruments:
         label = "without" if include_unmapped_sample else "with"
         raise ValueError(
@@ -283,50 +300,57 @@ def request_upstox_json(
     return None, "retry_exhausted"
 
 
-def parse_nse_equity_instrument_search(
+def parse_equity_instrument_search(
     payload: dict[str, Any],
     isin: str,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Return one exact NSE cash-equity match; never infer or manufacture a key."""
+    """Resolve exact NSE equity first; classify BSE-only matches without mixing exchanges."""
     data = payload.get("data")
     if not isinstance(data, list):
         return None, "instrument_search_invalid_response_schema"
 
     expected_isin = str(isin).strip().upper()
-    matches: dict[str, dict[str, Any]] = {}
+    nse_matches: dict[str, dict[str, Any]] = {}
+    bse_matches: dict[str, dict[str, Any]] = {}
     for row in data:
         if not isinstance(row, dict):
             continue
         if str(row.get("isin") or "").strip().upper() != expected_isin:
             continue
-        if str(row.get("exchange") or "").strip().upper() != "NSE":
-            continue
-        if str(row.get("segment") or "").strip().upper() != "NSE_EQ":
-            continue
-        if str(row.get("instrument_type") or "").strip().upper() != "EQ":
-            continue
+        exchange = str(row.get("exchange") or "").strip().upper()
+        segment = str(row.get("segment") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
-        if not key.startswith("NSE_EQ|") or key == "NSE_EQ|":
-            continue
-        matches[key] = row
+        if exchange == "NSE" and segment == "NSE_EQ":
+            if key.startswith("NSE_EQ|") and key != "NSE_EQ|":
+                nse_matches[key] = row
+        elif exchange == "BSE" and segment == "BSE_EQ":
+            if key.startswith("BSE_EQ|") and key != "BSE_EQ|":
+                bse_matches[key] = row
 
-    if not matches:
-        return None, "instrument_search_no_exact_nse_equity_match"
-    if len(matches) > 1:
+    if len(nse_matches) > 1:
         return None, "instrument_search_ambiguous_exact_nse_equity_matches"
-    return next(iter(matches.values())), None
+    if nse_matches:
+        row = next(iter(nse_matches.values())).copy()
+        row["resolved_exchange"] = "NSE"
+        return row, None
+    if bse_matches:
+        row = next(iter(bse_matches.values())).copy()
+        row["resolved_exchange"] = "BSE"
+        row["bse_matching_instrument_count"] = len(bse_matches)
+        return row, None
+    return None, "instrument_search_no_exact_nse_or_bse_equity_match"
 
 
-def resolve_nse_equity_instrument(
+def resolve_equity_instrument(
     session: requests.Session,
     isin: str,
     token: str,
     limiter: RateLimiter,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Resolve an ISIN with Upstox Instrument Search, validating the full identity."""
+    """Resolve an ISIN across NSE/BSE and retain the exchange identity."""
     params = {
         "query": isin,
-        "exchanges": "NSE",
+        "exchanges": INSTRUMENT_SEARCH_EXCHANGES,
         "segments": "EQ",
         "page_number": 1,
         "records": 30,
@@ -335,7 +359,7 @@ def resolve_nse_equity_instrument(
     payload, error = request_upstox_json(session, url, token, limiter)
     if error:
         return None, "instrument_search_request:" + error
-    return parse_nse_equity_instrument_search(payload, isin)
+    return parse_equity_instrument_search(payload, isin)
 
 
 def parse_daily_candles(
@@ -460,7 +484,8 @@ def collect(
     action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
     instrument_search_attempts = 0
-    instrument_search_successes = 0
+    instrument_search_nse_matches = 0
+    instrument_search_bse_only: list[dict[str, str]] = []
     instrument_search_errors: list[dict[str, str]] = []
     candle_success = 0
     action_success = 0
@@ -476,7 +501,7 @@ def collect(
             master_misses.append(isin)
             instrument_search_attempts += 1
             try:
-                resolved, resolution_error = resolve_nse_equity_instrument(
+                resolved, resolution_error = resolve_equity_instrument(
                     session, isin, token, limiter
                 )
             except UpstoxRequestError:
@@ -485,10 +510,19 @@ def collect(
                 resolved = None
                 resolution_error = type(exc).__name__ + ":" + str(exc)[:180]
 
-            if resolved:
+            if resolved and resolved.get("resolved_exchange") == "NSE":
                 key = str(resolved["instrument_key"])
                 key_source = "instrument_search_api"
-                instrument_search_successes += 1
+                instrument_search_nse_matches += 1
+            elif resolved and resolved.get("resolved_exchange") == "BSE":
+                key = None
+                key_source = "bse_only_excluded"
+                instrument_search_bse_only.append({
+                    "isin": isin,
+                    "trading_symbol": str(resolved.get("trading_symbol") or ""),
+                    "instrument_key": str(resolved.get("instrument_key") or ""),
+                    "reason": "Exact BSE equity match found; no NSE equity match returned",
+                })
             else:
                 key = None
                 key_source = "instrument_search_unresolved"
@@ -546,7 +580,9 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
-                f"instrument-search resolutions={instrument_search_successes}/{instrument_search_attempts}; "
+                f"instrument-search NSE matches={instrument_search_nse_matches}; "
+                f"BSE-only={len(instrument_search_bse_only)}; "
+                f"search unresolved={len(instrument_search_errors)}; "
                 f"corporate-action responses={action_success}; "
                 f"failed candle requests={len(candle_errors)}; "
                 f"failed action requests={len(action_errors)}",
@@ -575,7 +611,8 @@ def collect(
     })
 
     complete_universe = max_instruments == 0
-    candles_complete = candle_success == len(selected) and not candle_errors
+    nse_candle_targets = sum(1 for item in selected if item["isin"] in instruments) + instrument_search_nse_matches
+    candles_complete = candle_success == nse_candle_targets and not candle_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
     status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
     manifest = {
@@ -596,6 +633,7 @@ def collect(
         "instrument_master_documentation": INSTRUMENTS_DOC,
         "instrument_search_documentation": INSTRUMENT_SEARCH_DOC,
         "instrument_search_endpoint": INSTRUMENT_SEARCH_ENDPOINT,
+        "instrument_search_exchanges": INSTRUMENT_SEARCH_EXCHANGES,
         "instrument_master_url": INSTRUMENT_MASTER_URL,
         "instrument_master_sha256": master_hash,
         "instrument_master_rows": len(instruments),
@@ -607,9 +645,13 @@ def collect(
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
         "current_instrument_master_misses": master_misses,
         "instrument_search_attempts": instrument_search_attempts,
-        "instrument_search_successes": instrument_search_successes,
+        "instrument_search_successes": instrument_search_nse_matches + len(instrument_search_bse_only),
+        "instrument_search_nse_matches": instrument_search_nse_matches,
+        "instrument_search_bse_only_count": len(instrument_search_bse_only),
+        "instrument_search_bse_only_isins": instrument_search_bse_only,
         "instrument_search_misses": len(instrument_search_errors),
         "instrument_search_errors": instrument_search_errors,
+        "nse_candle_target_isins": nse_candle_targets,
         "eligible_universe_current_instrument_master_matches": sum(
             1 for item in universe if item["isin"] in instruments
         ),
@@ -623,7 +665,7 @@ def collect(
         "candle_error_count": len(candle_errors),
         "candle_errors": candle_errors,
         "candle_rows": len(candles_df),
-        "candle_coverage_pct": round(100 * candle_success / len(selected), 3) if selected else 0.0,
+        "candle_coverage_pct": round(100 * candle_success / nse_candle_targets, 3) if nse_candle_targets else None,
         "corporate_actions_requested": include_corporate_actions,
         "corporate_action_request_success_isins": action_success,
         "corporate_action_error_count": len(action_errors),
@@ -638,11 +680,12 @@ def collect(
         "training_blockers": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+            "AMFI membership is broader than the NSE listing universe; current BSE-only matches are recorded and excluded from the NSE candle panel rather than mixed into it.",
             "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
         ],
-        "note": "A complete download means every requested ISIN returned candles and (when requested) a corporate-actions response. It does not prove price adjustment, inactive-security coverage, model readiness, prediction accuracy or tradeability.",
+        "note": "A complete NSE download means every selected ISIN was classified by exact exchange/ISIN identity, every NSE-matched ISIN returned candles, BSE-only matches were recorded as excluded from the NSE panel, and (when requested) corporate actions were retrieved for every selected ISIN. It does not prove historical delisted-security coverage, price adjustment, model readiness, prediction accuracy or tradeability.",
     }
     atomic_write_json(output_dir / "manifest.json", manifest)
     print(json.dumps({
@@ -652,6 +695,10 @@ def collect(
         "candle_rows": len(candles_df),
         "corporate_action_request_success_isins": action_success,
         "corporate_action_event_rows": len(action_rows),
+        "instrument_search_nse_matches": instrument_search_nse_matches,
+        "instrument_search_bse_only_count": len(instrument_search_bse_only),
+        "instrument_search_unresolved": len(instrument_search_errors),
+        "nse_candle_target_isins": nse_candle_targets,
         "training_started": False,
         "training_ready": False,
         "manifest": str(output_dir / "manifest.json"),
@@ -666,7 +713,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build" / "upstox-bootstrap")
     parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the complete historical AMFI Small/Mid-cap ISIN union")
     parser.add_argument("--skip-corporate-actions", action="store_true")
-    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select ISINs absent from the current BOD master to validate exact-ISIN Instrument Search resolution")
+    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select recent ISINs absent from the current BOD master to validate NSE/BSE Instrument Search classification")
     args = parser.parse_args()
     token = ("" + str(__import__("os").environ.get("UPSTOX_ANALYTICS_TOKEN", ""))).strip()
     if not token:

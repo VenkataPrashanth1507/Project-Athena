@@ -27,7 +27,7 @@ on:
         required: true
         default: "10"
       sample_include_unmapped:
-        description: "Test exact-ISIN Upstox Instrument Search for securities absent from the current instrument master"
+        description: "Classify recent ISINs absent from the current master across NSE and BSE"
         type: boolean
         required: true
         default: false
@@ -158,6 +158,9 @@ jobs:
                   f"- **Current instrument-master matches:** {manifest.get('current_instrument_master_matches', 'not reported')}/{selected}",
                   f"- **Unmapped ISINs in full AMFI universe:** {manifest.get('eligible_universe_current_instrument_master_miss_count', 'not reported')}",
                   f"- **Instrument Search resolutions:** {manifest.get('instrument_search_successes', 0)}/{manifest.get('instrument_search_attempts', 0)}",
+                  f"- **Instrument Search NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
+                  f"- **BSE-only listings excluded from NSE panel:** {manifest.get('instrument_search_bse_only_count', 0)}",
+                  f"- **NSE candle targets:** {manifest.get('nse_candle_target_isins', 0)}",
                   f"- **Instrument Search unresolved:** {manifest.get('instrument_search_misses', 0)}",
                   f"- **Training started:** {manifest.get('training_started', False)}",
                   f"- **Training ready:** {manifest.get('training_ready', False)}",
