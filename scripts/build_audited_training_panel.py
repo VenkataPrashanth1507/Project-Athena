@@ -226,11 +226,13 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         panel_rows = len(panel)
     except Exception as exc:
         errors.append(f"Price-panel build failed: {type(exc).__name__}: {exc}")
+    pit_summary = price_meta.get("point_in_time_universe", {})
     block_reasons = [
-        "Historical per-session symbol-to-ISIN mapping is not present in the NSE bhavcopy panel.",
-        "Point-in-time AMFI snapshots are not yet joined to each historical security-session by verified ISIN.",
-        "Forward labels are raw close-to-close returns; corporate-action adjustments are not verified.",
-        "The audit panel does not contain the complete calibrated model feature and target schema.",
+        "Historical identity is reconstructed only where an exact NSE symbol maps uniquely to an AMFI ISIN inside its conservative validity interval; unmatched and ambiguous rows remain excluded.",
+        "Only mapped Small/Mid-cap EQ rows are PIT eligible; transition-window, Large-cap, non-EQ and unmatched rows are not admitted.",
+        "Forward labels are raw close-to-close returns; corporate-action adjustment factors and adjusted FWD1_ADJ are not yet verified.",
+        "The public NSE audit panel is not private-use Upstox data and cannot satisfy the Upstox-only training source and rights gate.",
+        "The audit panel does not yet contain the complete calibrated model feature and target schema.",
     ]
     report = {
         "schema_version": 1,
