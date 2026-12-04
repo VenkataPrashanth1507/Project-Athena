@@ -81,7 +81,7 @@ def main() -> int:
                 "No forecast is scored until later verified NSE exchange-session closes are available.",
             ],
         }
-        report_path.write_text(json.dumps(placeholder, indent=2) + "\\n", encoding="utf-8")
+        report_path.write_text(json.dumps(placeholder, indent=2) + "\n", encoding="utf-8")
     print("Model Performance workspace and pending report placeholder installed.")
     return 0
 
