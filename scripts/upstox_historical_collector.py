@@ -32,6 +32,7 @@ CORPORATE_ACTIONS_DOC = "https://upstox.com/developer/api-documentation/get-corp
 INSTRUMENTS_DOC = "https://upstox.com/developer/api-documentation/instruments/"
 INSTRUMENT_SEARCH_DOC = "https://upstox.com/developer/api-documentation/instrument-search/"
 INSTRUMENT_SEARCH_ENDPOINT = f"{UPSTOX_BASE}/v2/instruments/search"
+INSTRUMENT_SEARCH_EXCHANGES = "NSE,BSE"
 ISIN_RE = re.compile(r"^INE[A-Z0-9]{9}$")
 OHLC_COLUMNS = [
     "isin", "instrument_key", "instrument_key_source", "amfi_symbol_latest", "date", "source_timestamp",
@@ -97,6 +98,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
 
     members: list[dict[str, Any]] = []
     latest_symbol_by_isin: dict[str, str] = {}
+    latest_snapshot_by_isin: dict[str, str] = {}
     eligible_isins: set[str] = set()
     for item in snapshots:
         sid = str(item.get("snapshot_id", "")).strip()
@@ -136,6 +138,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
                 "valid_to": valid_to.isoformat(),
                 "data_as_of": str(item.get("data_as_of")),
             })
+            latest_snapshot_by_isin[isin] = sid
             if symbol:
                 latest_symbol_by_isin[isin] = symbol
             if category in {"Small Cap", "Mid Cap"}:
@@ -146,7 +149,11 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
         for isin in sorted(eligible_isins)
     }
     universe = [
-        {"isin": isin, "amfi_symbol_latest": by_isin[isin]}
+        {
+            "isin": isin,
+            "amfi_symbol_latest": by_isin[isin],
+            "latest_snapshot_id": latest_snapshot_by_isin.get(isin),
+        }
         for isin in sorted(eligible_isins)
     ]
     return universe, members, {
@@ -212,6 +219,12 @@ def select_instruments_for_collection(
     if max_instruments == 0:
         return list(universe)
     candidates = [item for item in universe if (item["isin"] not in instruments) == include_unmapped_sample]
+    if include_unmapped_sample:
+        # Exercise recent gaps first; alphabetically earliest ISINs skew toward stale listings.
+        candidates.sort(
+            key=lambda item: str(item.get("latest_snapshot_id") or ""),
+            reverse=True,
+        )
     if len(candidates) < max_instruments:
         label = "without" if include_unmapped_sample else "with"
         raise ValueError(
@@ -283,50 +296,59 @@ def request_upstox_json(
     return None, "retry_exhausted"
 
 
-def parse_nse_equity_instrument_search(
+def parse_equity_instrument_search(
     payload: dict[str, Any],
     isin: str,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Return one exact NSE cash-equity match; never infer or manufacture a key."""
+    """Resolve exact NSE equity first; classify BSE-only matches without mixing exchanges."""
     data = payload.get("data")
     if not isinstance(data, list):
         return None, "instrument_search_invalid_response_schema"
 
     expected_isin = str(isin).strip().upper()
-    matches: dict[str, dict[str, Any]] = {}
+    nse_matches: dict[str, dict[str, Any]] = {}
+    bse_matches: dict[str, dict[str, Any]] = {}
     for row in data:
         if not isinstance(row, dict):
             continue
         if str(row.get("isin") or "").strip().upper() != expected_isin:
             continue
-        if str(row.get("exchange") or "").strip().upper() != "NSE":
-            continue
-        if str(row.get("segment") or "").strip().upper() != "NSE_EQ":
-            continue
-        if str(row.get("instrument_type") or "").strip().upper() != "EQ":
-            continue
+        exchange = str(row.get("exchange") or "").strip().upper()
+        segment = str(row.get("segment") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
-        if not key.startswith("NSE_EQ|") or key == "NSE_EQ|":
-            continue
-        matches[key] = row
+        if exchange == "NSE" and segment == "NSE_EQ":
+            if str(row.get("instrument_type") or "").strip().upper() != "EQ":
+                continue
+            if key.startswith("NSE_EQ|") and key != "NSE_EQ|":
+                nse_matches[key] = row
+        elif exchange == "BSE" and segment == "BSE_EQ":
+            if key.startswith("BSE_EQ|") and key != "BSE_EQ|":
+                bse_matches[key] = row
 
-    if not matches:
-        return None, "instrument_search_no_exact_nse_equity_match"
-    if len(matches) > 1:
+    if len(nse_matches) > 1:
         return None, "instrument_search_ambiguous_exact_nse_equity_matches"
-    return next(iter(matches.values())), None
+    if nse_matches:
+        row = next(iter(nse_matches.values())).copy()
+        row["resolved_exchange"] = "NSE"
+        return row, None
+    if bse_matches:
+        row = next(iter(bse_matches.values())).copy()
+        row["resolved_exchange"] = "BSE"
+        row["bse_matching_instrument_count"] = len(bse_matches)
+        return row, None
+    return None, "instrument_search_no_exact_nse_or_bse_equity_match"
 
 
-def resolve_nse_equity_instrument(
+def resolve_equity_instrument(
     session: requests.Session,
     isin: str,
     token: str,
     limiter: RateLimiter,
 ) -> tuple[dict[str, Any] | None, str | None]:
-    """Resolve an ISIN with Upstox Instrument Search, validating the full identity."""
+    """Resolve an ISIN across NSE/BSE and retain the exchange identity."""
     params = {
         "query": isin,
-        "exchanges": "NSE",
+        "exchanges": "NSE,BSE",
         "segments": "EQ",
         "page_number": 1,
         "records": 30,
@@ -335,7 +357,7 @@ def resolve_nse_equity_instrument(
     payload, error = request_upstox_json(session, url, token, limiter)
     if error:
         return None, "instrument_search_request:" + error
-    return parse_nse_equity_instrument_search(payload, isin)
+    return parse_equity_instrument_search(payload, isin)
 
 
 def parse_daily_candles(
