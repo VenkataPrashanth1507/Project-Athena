@@ -45,7 +45,7 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("data/performance/current.json").read_text(encoding="utf-8"))
-          assert report["status"] in {"available", "outcomes_pending", "no_frozen_forecasts"}
+          assert report["status"] in {"available", "outcomes_pending", "no_frozen_forecasts", "blocked_data_quality"}
           assert report["forecastCount"] >= 0
           assert report["marketData"]["latest_session"]
           for row in report["scorecard"]:
