@@ -99,6 +99,8 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
     members: list[dict[str, Any]] = []
     latest_symbol_by_isin: dict[str, str | None] = {}
     latest_snapshot_by_isin: dict[str, str] = {}
+    nse_symbol_ever_by_isin: set[str] = set()
+    latest_nse_symbol_snapshot_by_isin: dict[str, str] = {}
     eligible_isins: set[str] = set()
     for item in snapshots:
         sid = str(item.get("snapshot_id", "")).strip()
@@ -144,6 +146,11 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
                 latest_symbol_by_isin[isin] = symbol
             if category in {"Small Cap", "Mid Cap"}:
                 eligible_isins.add(isin)
+            if symbol:
+                nse_symbol_ever_by_isin.add(isin)
+                previous_nse_symbol_snapshot = latest_nse_symbol_snapshot_by_isin.get(isin)
+                if previous_nse_symbol_snapshot is None or sid >= previous_nse_symbol_snapshot:
+                    latest_nse_symbol_snapshot_by_isin[isin] = sid
 
     by_isin = {
         isin: latest_symbol_by_isin.get(isin)
@@ -154,6 +161,8 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
             "isin": isin,
             "amfi_symbol_latest": by_isin[isin],
             "latest_snapshot_id": latest_snapshot_by_isin.get(isin),
+            "nse_symbol_ever_observed": isin in nse_symbol_ever_by_isin,
+            "nse_symbol_last_seen_snapshot_id": latest_nse_symbol_snapshot_by_isin.get(isin),
         }
         for isin in sorted(eligible_isins)
     ]
@@ -161,6 +170,8 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
         "snapshot_count": len(snapshots),
         "snapshot_ids": [str(item["snapshot_id"]) for item in snapshots],
         "eligible_unique_isins": len(universe),
+        "eligible_isins_with_nse_symbol_history": sum(1 for isin in eligible_isins if isin in nse_symbol_ever_by_isin),
+        "eligible_isins_without_nse_symbol_history": sum(1 for isin in eligible_isins if isin not in nse_symbol_ever_by_isin),
         "membership_rows": len(members),
         "classification_source": manifest.get("source"),
         "classification_policy": manifest.get("policy"),
@@ -219,16 +230,34 @@ def select_instruments_for_collection(
     max_instruments: int,
     include_unmapped_sample: bool = False,
 ) -> list[dict[str, Any]]:
-    """Select mapped smoke-test ISINs by default, or unmapped ISINs to exercise search resolution."""
+    """Select an NSE-evidenced universe; unmapped smoke tests require a latest AMFI NSE symbol."""
+    def has_nse_history(item: dict[str, Any]) -> bool:
+        # Backward-compatible fallback for synthetic/older rows with only the latest symbol.
+        return bool(item.get("nse_symbol_ever_observed", item.get("amfi_symbol_latest")))
+
+    nse_candidates = [
+        item for item in universe
+        if item["isin"] in instruments or has_nse_history(item)
+    ]
     if max_instruments == 0:
-        return list(universe)
-    candidates = [item for item in universe if (item["isin"] not in instruments) == include_unmapped_sample]
+        return nse_candidates
+
     if include_unmapped_sample:
-        # Exercise recent gaps first; alphabetically earliest ISINs skew toward stale listings.
+        # Test only current AMFI NSE symbols, never BSE/MSEI-only ISINs whose NSE
+        # symbol field is blank in the latest official half-year workbook.
+        candidates = [
+            item for item in nse_candidates
+            if item["isin"] not in instruments and bool(item.get("amfi_symbol_latest"))
+        ]
         candidates.sort(
-            key=lambda item: str(item.get("latest_snapshot_id") or ""),
+            key=lambda item: (
+                str(item.get("latest_snapshot_id") or ""),
+                str(item.get("nse_symbol_last_seen_snapshot_id") or ""),
+            ),
             reverse=True,
         )
+    else:
+        candidates = [item for item in nse_candidates if item["isin"] in instruments]
     if len(candidates) < max_instruments:
         label = "without" if include_unmapped_sample else "with"
         raise ValueError(
@@ -477,6 +506,11 @@ def collect(
     universe, membership_rows, amfi_meta = load_amfi_universe(root)
     instruments, master_hash, ambiguous_master_isins = load_nse_equity_instrument_master(session)
     selected = select_instruments_for_collection(universe, instruments, max_instruments, include_unmapped_sample)
+    nse_universe = [
+        item for item in universe
+        if item["isin"] in instruments or bool(item.get("nse_symbol_ever_observed"))
+    ]
+    non_nse_evidenced_count = len(universe) - len(nse_universe)
     started_at = datetime.now(timezone.utc).isoformat()
     candle_rows: list[dict[str, Any]] = []
     action_rows: list[dict[str, Any]] = []
@@ -516,12 +550,19 @@ def collect(
                 instrument_search_nse_matches += 1
             elif resolved and resolved.get("resolved_exchange") == "BSE":
                 key = None
-                key_source = "bse_only_excluded"
-                instrument_search_bse_only.append({
+                key_source = "bse_only_historical_nse_candidate"
+                bse_match = {
                     "isin": isin,
                     "trading_symbol": str(resolved.get("trading_symbol") or ""),
                     "instrument_key": str(resolved.get("instrument_key") or ""),
-                    "reason": "Exact BSE equity match found; no NSE equity match returned",
+                    "nse_symbol_ever_observed": bool(item.get("nse_symbol_ever_observed")),
+                    "reason": "Upstox returned only a BSE equity key for an ISIN with AMFI NSE-symbol history; historical NSE instrument continuity remains unresolved",
+                }
+                instrument_search_bse_only.append(bse_match)
+                candle_errors.append({
+                    "isin": isin,
+                    "error": "historical_nse_candidate_resolved_bse_only_requires_nse_history_reconciliation",
+                    "instrument_key_source": key_source,
                 })
             else:
                 key = None
@@ -640,6 +681,8 @@ def collect(
         "ambiguous_instrument_master_isins": ambiguous_master_isins,
         "amfi": amfi_meta,
         "eligible_unique_isins_in_full_amfi_union": len(universe),
+        "eligible_nse_evidenced_isins": len(nse_universe),
+        "eligible_without_amfi_nse_symbol_or_current_nse_master": non_nse_evidenced_count,
         "selected_isins": len(selected),
         "max_instruments_test_limit": max_instruments,
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
@@ -653,13 +696,13 @@ def collect(
         "instrument_search_errors": instrument_search_errors,
         "nse_candle_target_isins": nse_candle_targets,
         "eligible_universe_current_instrument_master_matches": sum(
-            1 for item in universe if item["isin"] in instruments
+            1 for item in nse_universe if item["isin"] in instruments
         ),
         "eligible_universe_current_instrument_master_miss_count": sum(
-            1 for item in universe if item["isin"] not in instruments
+            1 for item in nse_universe if item["isin"] not in instruments
         ),
         "eligible_universe_unmapped_isins_sample": [
-            item["isin"] for item in universe if item["isin"] not in instruments
+            item["isin"] for item in nse_universe if item["isin"] not in instruments
         ][:100],
         "candle_request_success_isins": candle_success,
         "candle_error_count": len(candle_errors),
@@ -680,12 +723,12 @@ def collect(
         "training_blockers": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
-            "AMFI membership is broader than the NSE listing universe; current BSE-only matches are recorded and excluded from the NSE candle panel rather than mixed into it.",
+            "AMFI membership includes BSE/MSEI-only securities; the NSE historical cohort is restricted to ISINs with an NSE symbol in at least one archived AMFI snapshot or an exact current NSE BOD instrument-master match.",
             "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
         ],
-        "note": "A complete NSE download means every selected ISIN was classified by exact exchange/ISIN identity, every NSE-matched ISIN returned candles, BSE-only matches were recorded as excluded from the NSE panel, and (when requested) corporate actions were retrieved for every selected ISIN. It does not prove historical delisted-security coverage, price adjustment, model readiness, prediction accuracy or tradeability.",
+        "note": "A complete NSE download covers the union of AMFI Small/Mid-cap ISINs with NSE-symbol evidence in the archived half-year snapshots plus ISINs independently matched in the current NSE BOD master. ISINs with no NSE-symbol evidence in any archived snapshot and no current NSE master match are excluded from the NSE cohort. Historical NSE candidates that now resolve only to BSE remain explicit blockers and are not silently discarded. Completion does not prove price adjustment, model readiness, prediction accuracy or tradeability.",
     }
     atomic_write_json(output_dir / "manifest.json", manifest)
     print(json.dumps({
@@ -711,9 +754,9 @@ def main() -> int:
     parser.add_argument("--from-date", default="2024-11-12")
     parser.add_argument("--to-date", required=True)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build" / "upstox-bootstrap")
-    parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the complete historical AMFI Small/Mid-cap ISIN union")
+    parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the full NSE-evidenced AMFI Small/Mid-cap ISIN cohort")
     parser.add_argument("--skip-corporate-actions", action="store_true")
-    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select recent ISINs absent from the current BOD master to validate NSE/BSE Instrument Search classification")
+    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select recent unmapped ISINs with a current AMFI NSE symbol to validate Upstox NSE Instrument Search resolution")
     args = parser.parse_args()
     token = ("" + str(__import__("os").environ.get("UPSTOX_ANALYTICS_TOKEN", ""))).strip()
     if not token:
