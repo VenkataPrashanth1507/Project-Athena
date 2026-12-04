@@ -125,7 +125,7 @@ def parse_trade_date(value: Any) -> date | None:
     if not text:
         return None
     try:
-        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", text):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text):
             return date.fromisoformat(text)
     except ValueError:
         return None
