@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import sys
 import unittest
+from unittest.mock import patch
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import clear_date_flags, collection_exit_code, validate_full_bhavcopy
+from nse_historical_collector import clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy
 
 
 HEADER = (
@@ -47,6 +48,20 @@ class BhavcopyValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "column_count_mismatch"):
             validate_full_bhavcopy((HEADER + malformed).encode(), date(2026, 11, 23))
 
+
+
+class SessionBootstrapTests(unittest.TestCase):
+    @patch("nse_historical_collector.requests.Session.get")
+    def test_landing_page_403_does_not_block_direct_archive_probe(self, mock_get):
+        response = type("Response", (), {"status_code": 403})()
+        mock_get.return_value = response
+
+        # The landing page is only a cookie/bootstrap convenience. The caller must
+        # still receive a session so smoke_test() can probe nsearchives.nseindia.com.
+        session = make_session()
+
+        self.assertIsNotNone(session)
+        self.assertIn("Mozilla", session.headers.get("User-Agent", ""))
 
 
 class CollectionRecoveryTests(unittest.TestCase):
