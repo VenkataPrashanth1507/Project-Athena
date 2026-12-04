@@ -62,6 +62,8 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             self.assertEqual(universe[0]["amfi_symbol_latest"], "MID" if universe[0]["isin"] == "INE123B01010" else "SMALL")
             self.assertEqual({row["latest_snapshot_id"] for row in universe}, {"2026H1"})
             self.assertEqual(members[0]["valid_from"], "2026-07-06")
+            self.assertTrue(all(row["nse_symbol_ever_observed"] for row in universe))
+            self.assertEqual(metadata["eligible_isins_with_nse_symbol_history"], 2)
 
     def test_sample_selector_uses_only_current_master_mapped_isins(self):
         universe = [
@@ -82,22 +84,28 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             ["INE123A01010", "INE123B01010"],
         )
 
-    def test_unmapped_sample_selector_exercises_isin_search_candidates(self):
+    def test_unmapped_sample_selector_excludes_bse_only_and_historic_blank_symbols(self):
         universe = [
-            {"isin": "INE001F01019", "amfi_symbol_latest": None},
-            {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1"},
-            {"isin": "INE001O01029", "amfi_symbol_latest": None},
+            {"isin": "INE001F01019", "amfi_symbol_latest": None, "nse_symbol_ever_observed": False},
+            {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1", "nse_symbol_ever_observed": True},
+            {"isin": "INE001O01029", "amfi_symbol_latest": None, "nse_symbol_ever_observed": False},
+            {"isin": "INE999A01010", "amfi_symbol_latest": None, "nse_symbol_ever_observed": True},
+            {"isin": "INE888A01010", "amfi_symbol_latest": "CURRENTNSE", "nse_symbol_ever_observed": True, "latest_snapshot_id": "2026H1"},
+            {"isin": "INE777A01010", "amfi_symbol_latest": "CURRENTNSE2", "nse_symbol_ever_observed": True, "latest_snapshot_id": "2026H1"},
         ]
         instruments = {"INE123A01010": {"instrument_key": "NSE_EQ|INE123A01010"}}
         selected = select_instruments_for_collection(universe, instruments, 2, include_unmapped_sample=True)
-        self.assertEqual([row["isin"] for row in selected], ["INE001F01019", "INE001O01029"])
+        self.assertEqual(
+            [row["isin"] for row in selected],
+            ["INE888A01010", "INE777A01010"],
+        )
 
 
     def test_unmapped_sample_prioritizes_latest_amfi_snapshot(self):
         universe = [
-            {"isin": "INE001A01010", "amfi_symbol_latest": "OLD1", "latest_snapshot_id": "2024H1"},
-            {"isin": "INE002A01010", "amfi_symbol_latest": "NEW1", "latest_snapshot_id": "2026H1"},
-            {"isin": "INE003A01010", "amfi_symbol_latest": "OLD2", "latest_snapshot_id": "2025H1"},
+            {"isin": "INE001A01010", "amfi_symbol_latest": "OLD1", "latest_snapshot_id": "2024H1", "nse_symbol_ever_observed": True},
+            {"isin": "INE002A01010", "amfi_symbol_latest": "NEW1", "latest_snapshot_id": "2026H1", "nse_symbol_ever_observed": True},
+            {"isin": "INE003A01010", "amfi_symbol_latest": "OLD2", "latest_snapshot_id": "2025H1", "nse_symbol_ever_observed": True},
         ]
         selected = select_instruments_for_collection(
             universe, {}, 2, include_unmapped_sample=True
@@ -253,16 +261,22 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "only 1"):
             select_instruments_for_collection(universe, instruments, 2)
 
-    def test_full_selector_retains_unmapped_point_in_time_isins_for_audit(self):
+    def test_full_selector_keeps_historical_nse_candidates_and_excludes_non_nse_amfi_rows(self):
         universe = [
-            {"isin": "INE001F01019", "amfi_symbol_latest": None},
-            {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1"},
+            {"isin": "INE001F01019", "amfi_symbol_latest": None, "nse_symbol_ever_observed": False},
+            {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1", "nse_symbol_ever_observed": True},
+            {"isin": "INE123B01010", "amfi_symbol_latest": None, "nse_symbol_ever_observed": True},
+            {"isin": "INE123C01010", "amfi_symbol_latest": None, "nse_symbol_ever_observed": False},
         ]
         instruments = {
             "INE123A01010": {"instrument_key": "NSE_EQ|INE123A01010"},
+            "INE123C01010": {"instrument_key": "NSE_EQ|INE123C01010"},
         }
         selected = select_instruments_for_collection(universe, instruments, 0)
-        self.assertEqual([row["isin"] for row in selected], [row["isin"] for row in universe])
+        self.assertEqual(
+            [row["isin"] for row in selected],
+            ["INE123A01010", "INE123B01010", "INE123C01010"],
+        )
 
     def test_daily_candle_parser_validates_and_normalizes_rows(self):
         payload = {
