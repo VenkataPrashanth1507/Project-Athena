@@ -14,6 +14,8 @@ from upstox_historical_collector import (
     load_amfi_universe,
     parse_corporate_actions,
     parse_daily_candles,
+    parse_nse_equity_instrument_search,
+    resolve_nse_equity_instrument,
     select_instruments_for_collection,
     validate_range,
 )
@@ -77,7 +79,7 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             ["INE123A01010", "INE123B01010"],
         )
 
-    def test_unmapped_sample_selector_exercises_isin_fallback_candidates(self):
+    def test_unmapped_sample_selector_exercises_isin_search_candidates(self):
         universe = [
             {"isin": "INE001F01019", "amfi_symbol_latest": None},
             {"isin": "INE123A01010", "amfi_symbol_latest": "ACTIVE1"},
@@ -94,9 +96,81 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         rows = parse_daily_candles(
             payload, isin="INE123A01010", instrument_key="NSE_EQ|INE123A01010",
             amfi_symbol_latest="ABC", from_date="2026-12-01", to_date="2026-12-03",
-            instrument_key_source="isin_format_fallback",
+            instrument_key_source="instrument_search_api",
         )
-        self.assertEqual(rows[0]["instrument_key_source"], "isin_format_fallback")
+        self.assertEqual(rows[0]["instrument_key_source"], "instrument_search_api")
+
+
+    def test_instrument_search_requires_exact_nse_equity_identity(self):
+        isin = "INE123A01010"
+        payload = {"data": [
+            {"isin": isin, "exchange": "BSE", "segment": "BSE_EQ",
+             "instrument_type": "EQ", "instrument_key": "BSE_EQ|123"},
+            {"isin": "INE999A01010", "exchange": "NSE", "segment": "NSE_EQ",
+             "instrument_type": "EQ", "instrument_key": "NSE_EQ|WRONG"},
+            {"isin": isin, "exchange": "NSE", "segment": "NSE_FO",
+             "instrument_type": "FUT", "instrument_key": "NSE_FO|456"},
+            {"isin": isin, "exchange": "NSE", "segment": "NSE_EQ",
+             "instrument_type": "EQ", "instrument_key": "NSE_EQ|REALKEY"},
+        ]}
+        match, error = parse_nse_equity_instrument_search(payload, isin)
+        self.assertIsNone(error)
+        self.assertEqual(match["instrument_key"], "NSE_EQ|REALKEY")
+
+    def test_instrument_search_rejects_missing_and_ambiguous_matches(self):
+        isin = "INE123A01010"
+        missing, missing_error = parse_nse_equity_instrument_search(
+            {"data": [{"isin": "INE999A01010", "exchange": "NSE",
+                       "segment": "NSE_EQ", "instrument_type": "EQ",
+                       "instrument_key": "NSE_EQ|OTHER"}]},
+            isin,
+        )
+        self.assertIsNone(missing)
+        self.assertEqual(missing_error, "instrument_search_no_exact_nse_equity_match")
+
+        rows = [
+            {"isin": isin, "exchange": "NSE", "segment": "NSE_EQ",
+             "instrument_type": "EQ", "instrument_key": "NSE_EQ|KEY1"},
+            {"isin": isin, "exchange": "NSE", "segment": "NSE_EQ",
+             "instrument_type": "EQ", "instrument_key": "NSE_EQ|KEY2"},
+        ]
+        ambiguous, ambiguous_error = parse_nse_equity_instrument_search({"data": rows}, isin)
+        self.assertIsNone(ambiguous)
+        self.assertEqual(ambiguous_error, "instrument_search_ambiguous_exact_nse_equity_matches")
+
+    def test_instrument_search_calls_isin_query_with_nse_equity_filters(self):
+        isin = "INE123A01010"
+
+        class FakeResponse:
+            status_code = 200
+            ok = True
+            headers = {}
+            text = ""
+
+            def json(self):
+                return {"status": "success", "data": [{
+                    "isin": isin, "exchange": "NSE", "segment": "NSE_EQ",
+                    "instrument_type": "EQ", "instrument_key": "NSE_EQ|RESOLVED",
+                }]}
+
+        class FakeSession:
+            def __init__(self):
+                self.headers = {}
+                self.url = None
+
+            def get(self, url, headers=None, timeout=None):
+                self.url = url
+                return FakeResponse()
+
+        session = FakeSession()
+        match, error = resolve_nse_equity_instrument(
+            session, isin, "test-token", RateLimiter(min_interval=0)
+        )
+        self.assertIsNone(error)
+        self.assertEqual(match["instrument_key"], "NSE_EQ|RESOLVED")
+        self.assertIn("query=INE123A01010", session.url)
+        self.assertIn("exchanges=NSE", session.url)
+        self.assertIn("segments=EQ", session.url)
 
     def test_sample_selector_fails_instead_of_silently_returning_too_few_isins(self):
         universe = [

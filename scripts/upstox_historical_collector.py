@@ -17,7 +17,7 @@ import time
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import pandas as pd
 import requests
@@ -30,6 +30,8 @@ INSTRUMENT_MASTER_URL = "https://assets.upstox.com/market-quote/instruments/exch
 HISTORICAL_DOC = "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/"
 CORPORATE_ACTIONS_DOC = "https://upstox.com/developer/api-documentation/get-corporate-actions/"
 INSTRUMENTS_DOC = "https://upstox.com/developer/api-documentation/instruments/"
+INSTRUMENT_SEARCH_DOC = "https://upstox.com/developer/api-documentation/instrument-search/"
+INSTRUMENT_SEARCH_ENDPOINT = f"{UPSTOX_BASE}/v2/instruments/search"
 ISIN_RE = re.compile(r"^INE[A-Z0-9]{9}$")
 OHLC_COLUMNS = [
     "isin", "instrument_key", "instrument_key_source", "amfi_symbol_latest", "date", "source_timestamp",
@@ -206,7 +208,7 @@ def select_instruments_for_collection(
     max_instruments: int,
     include_unmapped_sample: bool = False,
 ) -> list[dict[str, Any]]:
-    """Select mapped smoke-test ISINs by default, or unmapped ISINs to test ISIN-key fallback."""
+    """Select mapped smoke-test ISINs by default, or unmapped ISINs to exercise search resolution."""
     if max_instruments == 0:
         return list(universe)
     candidates = [item for item in universe if (item["isin"] not in instruments) == include_unmapped_sample]
@@ -279,6 +281,61 @@ def request_upstox_json(
             return None, "provider_error:" + str(message)[:180]
         return payload, None
     return None, "retry_exhausted"
+
+
+def parse_nse_equity_instrument_search(
+    payload: dict[str, Any],
+    isin: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Return one exact NSE cash-equity match; never infer or manufacture a key."""
+    data = payload.get("data")
+    if not isinstance(data, list):
+        return None, "instrument_search_invalid_response_schema"
+
+    expected_isin = str(isin).strip().upper()
+    matches: dict[str, dict[str, Any]] = {}
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        if str(row.get("isin") or "").strip().upper() != expected_isin:
+            continue
+        if str(row.get("exchange") or "").strip().upper() != "NSE":
+            continue
+        if str(row.get("segment") or "").strip().upper() != "NSE_EQ":
+            continue
+        if str(row.get("instrument_type") or "").strip().upper() != "EQ":
+            continue
+        key = str(row.get("instrument_key") or "").strip()
+        if not key.startswith("NSE_EQ|") or key == "NSE_EQ|":
+            continue
+        matches[key] = row
+
+    if not matches:
+        return None, "instrument_search_no_exact_nse_equity_match"
+    if len(matches) > 1:
+        return None, "instrument_search_ambiguous_exact_nse_equity_matches"
+    return next(iter(matches.values())), None
+
+
+def resolve_nse_equity_instrument(
+    session: requests.Session,
+    isin: str,
+    token: str,
+    limiter: RateLimiter,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Resolve an ISIN with Upstox Instrument Search, validating the full identity."""
+    params = {
+        "query": isin,
+        "exchanges": "NSE",
+        "segments": "EQ",
+        "page_number": 1,
+        "records": 30,
+    }
+    url = INSTRUMENT_SEARCH_ENDPOINT + "?" + urlencode(params)
+    payload, error = request_upstox_json(session, url, token, limiter)
+    if error:
+        return None, "instrument_search_request:" + error
+    return parse_nse_equity_instrument_search(payload, isin)
 
 
 def parse_daily_candles(
@@ -402,7 +459,9 @@ def collect(
     candle_errors: list[dict[str, str]] = []
     action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
-    fallback_success = 0
+    instrument_search_attempts = 0
+    instrument_search_successes = 0
+    instrument_search_errors: list[dict[str, str]] = []
     candle_success = 0
     action_success = 0
     total = len(selected)
@@ -414,36 +473,58 @@ def collect(
             key = master["instrument_key"]
             key_source = "current_instrument_master"
         else:
-            # Upstox documents NSE equity keys as NSE_EQ|<ISIN>. Try this stable
-            # format for historical/inactive ISINs absent from today's BOD master.
-            # The provider must still recognize the key; failed requests remain explicit.
-            key = f"NSE_EQ|{isin}"
-            key_source = "isin_format_fallback"
             master_misses.append(isin)
-        encoded_key = quote(key, safe="")
-        url = f"{UPSTOX_BASE}/v3/historical-candle/{encoded_key}/days/1/{to_date}/{from_date}"
-        try:
-            payload, error = request_upstox_json(session, url, token, limiter)
-            if error:
-                candle_errors.append({"isin": isin, "error": error, "instrument_key_source": key_source})
-            else:
-                parsed = parse_daily_candles(
-                    payload, isin=isin, instrument_key=key,
-                    amfi_symbol_latest=item["amfi_symbol_latest"],
-                    from_date=from_date, to_date=to_date,
-                    instrument_key_source=key_source,
+            instrument_search_attempts += 1
+            try:
+                resolved, resolution_error = resolve_nse_equity_instrument(
+                    session, isin, token, limiter
                 )
-                if not parsed:
-                    candle_errors.append({"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source})
+            except UpstoxRequestError:
+                raise
+            except Exception as exc:
+                resolved = None
+                resolution_error = type(exc).__name__ + ":" + str(exc)[:180]
+
+            if resolved:
+                key = str(resolved["instrument_key"])
+                key_source = "instrument_search_api"
+                instrument_search_successes += 1
+            else:
+                key = None
+                key_source = "instrument_search_unresolved"
+                error_text = resolution_error or "instrument_search_unresolved"
+                instrument_search_errors.append({"isin": isin, "error": error_text})
+                candle_errors.append({
+                    "isin": isin,
+                    "error": error_text,
+                    "instrument_key_source": key_source,
+                })
+
+        # Only request candles after an exact, provider-returned NSE equity key
+        # has been established. A syntactically plausible key is not sufficient.
+        if key:
+            encoded_key = quote(key, safe="")
+            url = f"{UPSTOX_BASE}/v3/historical-candle/{encoded_key}/days/1/{to_date}/{from_date}"
+            try:
+                payload, error = request_upstox_json(session, url, token, limiter)
+                if error:
+                    candle_errors.append({"isin": isin, "error": error, "instrument_key_source": key_source})
                 else:
-                    candle_rows.extend(parsed)
-                    candle_success += 1
-                    if key_source == "isin_format_fallback":
-                        fallback_success += 1
-        except UpstoxRequestError:
-            raise
-        except Exception as exc:
-            candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180], "instrument_key_source": key_source})
+                    parsed = parse_daily_candles(
+                        payload, isin=isin, instrument_key=key,
+                        amfi_symbol_latest=item["amfi_symbol_latest"],
+                        from_date=from_date, to_date=to_date,
+                        instrument_key_source=key_source,
+                    )
+                    if not parsed:
+                        candle_errors.append({"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source})
+                    else:
+                        candle_rows.extend(parsed)
+                        candle_success += 1
+            except UpstoxRequestError:
+                raise
+            except Exception as exc:
+                candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180], "instrument_key_source": key_source})
 
         if include_corporate_actions:
             action_url = f"{UPSTOX_BASE}/v2/fundamentals/{isin}/corporate-actions"
@@ -465,6 +546,7 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
+                f"instrument-search resolutions={instrument_search_successes}/{instrument_search_attempts}; "
                 f"corporate-action responses={action_success}; "
                 f"failed candle requests={len(candle_errors)}; "
                 f"failed action requests={len(action_errors)}",
@@ -512,6 +594,8 @@ def collect(
         "historical_api_documentation": HISTORICAL_DOC,
         "corporate_actions_documentation": CORPORATE_ACTIONS_DOC,
         "instrument_master_documentation": INSTRUMENTS_DOC,
+        "instrument_search_documentation": INSTRUMENT_SEARCH_DOC,
+        "instrument_search_endpoint": INSTRUMENT_SEARCH_ENDPOINT,
         "instrument_master_url": INSTRUMENT_MASTER_URL,
         "instrument_master_sha256": master_hash,
         "instrument_master_rows": len(instruments),
@@ -522,8 +606,10 @@ def collect(
         "max_instruments_test_limit": max_instruments,
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
         "current_instrument_master_misses": master_misses,
-        "instrument_master_fallback_attempts": len(master_misses),
-        "instrument_master_fallback_candle_successes": fallback_success,
+        "instrument_search_attempts": instrument_search_attempts,
+        "instrument_search_successes": instrument_search_successes,
+        "instrument_search_misses": len(instrument_search_errors),
+        "instrument_search_errors": instrument_search_errors,
         "eligible_universe_current_instrument_master_matches": sum(
             1 for item in universe if item["isin"] in instruments
         ),
@@ -580,7 +666,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build" / "upstox-bootstrap")
     parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the complete historical AMFI Small/Mid-cap ISIN union")
     parser.add_argument("--skip-corporate-actions", action="store_true")
-    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select ISINs absent from the current BOD master to validate documented NSE_EQ|ISIN fallback")
+    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select ISINs absent from the current BOD master to validate exact-ISIN Instrument Search resolution")
     args = parser.parse_args()
     token = ("" + str(__import__("os").environ.get("UPSTOX_ANALYTICS_TOKEN", ""))).strip()
     if not token:
