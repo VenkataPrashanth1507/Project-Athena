@@ -161,6 +161,28 @@ test("a failed batch is reported as partial and is not represented as a complete
   assert.equal(snapshot.failedBatches.length, 1);
 });
 
+
+test("response display keys do not replace the stable ISIN instrument token", async () => {
+  const item = candidate("NHPC", "INE848E01016");
+  const now = new Date(1796376600000);
+  const snapshot = await fetchUpstoxLiveSnapshot({
+    token: "test-token",
+    candidates: [item],
+    now,
+    fetchImpl: async () => mockResponse({
+      "NSE_EQ:NHPC": quote(item.instrumentKey, {
+        symbol: "NHPC",
+        last_trade_time: now.getTime(),
+      }),
+    }),
+  });
+  assert.equal(snapshot.status, "connected");
+  assert.equal(snapshot.quotesReceived, 1);
+  assert.equal(snapshot.quotes[0].instrumentKey, item.instrumentKey);
+  assert.equal(snapshot.quotes[0].symbol, "NHPC");
+  assert.equal(snapshot.marketDataUsableCount, 1);
+});
+
 test("provider cannot inject an unexpected instrument token into a requested ISIN slot", async () => {
   const item = candidate("ABC", "INE123A01012");
   const snapshot = await fetchUpstoxLiveSnapshot({
