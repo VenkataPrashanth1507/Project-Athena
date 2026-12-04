@@ -101,6 +101,26 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         )
 
 
+    def test_unmapped_sample_fills_current_nse_candidates_before_historical_only(self):
+        universe = [
+            {"isin": "INE001A01010", "amfi_symbol_latest": None,
+             "latest_snapshot_id": "2026H1", "nse_symbol_ever_observed": True,
+             "nse_symbol_last_seen_snapshot_id": "2024H1"},
+            {"isin": "INE002A01010", "amfi_symbol_latest": "CURRENT",
+             "latest_snapshot_id": "2026H1", "nse_symbol_ever_observed": True,
+             "nse_symbol_last_seen_snapshot_id": "2026H1"},
+            {"isin": "INE003A01010", "amfi_symbol_latest": None,
+             "latest_snapshot_id": "2026H1", "nse_symbol_ever_observed": True,
+             "nse_symbol_last_seen_snapshot_id": "2025H2"},
+        ]
+        selected = select_instruments_for_collection(
+            universe, {}, 3, include_unmapped_sample=True
+        )
+        self.assertEqual(
+            [row["isin"] for row in selected],
+            ["INE002A01010", "INE003A01010", "INE001A01010"],
+        )
+
     def test_unmapped_sample_prioritizes_latest_amfi_snapshot(self):
         universe = [
             {"isin": "INE001A01010", "amfi_symbol_latest": "OLD1", "latest_snapshot_id": "2024H1", "nse_symbol_ever_observed": True},
