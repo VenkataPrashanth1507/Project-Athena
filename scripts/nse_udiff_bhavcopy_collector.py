@@ -325,6 +325,17 @@ def collect_nse_udiff_archive(
                         "error": type(exc).__name__ + ":" + str(exc)[:240],
                         "source_file_sha256": sha256(blob),
                     })
+        if request_days and (request_days % 25 == 0 or cursor == end):
+            print(
+                f"NSE UDiFF archive progress: weekday files checked={request_days}; "
+                f"valid session files={session_file_days}; "
+                f"rows collected={len(all_rows)}; "
+                f"ISINs found={len({row['isin'] for row in all_rows})}/{len(targets)}; "
+                f"missing files={missing_file_days}; "
+                f"stale copies rejected={stale_file_days}; "
+                f"failed files={failed_file_days}",
+                flush=True,
+            )
         cursor += timedelta(days=1)
 
     frame = pd.DataFrame(all_rows, columns=OUTPUT_COLUMNS)
