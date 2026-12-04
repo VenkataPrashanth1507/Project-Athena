@@ -119,8 +119,8 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     return output
 
 
-def _row_lookup(prices: pd.DataFrame) -> dict[tuple[str, str, str], dict[str, Any]]:
-    lookup: dict[tuple[str, str, str], dict[str, Any]] = {}
+def _row_lookup(prices: pd.DataFrame) -> tuple[dict[tuple[str, str, str, str], dict[str, Any]], dict[str, list[dict[str, Any]]]]:
+    lookup: dict[tuple[str, str, str, str], dict[str, Any]] = {}
     eligible_by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in prices.itertuples(index=False):
         date = str(row.DATE)
@@ -178,7 +178,6 @@ def _metrics(
                  if outcome.get("returnPct") is not None]
     returns = [float(outcome["returnPct"]) for _, outcome in available]
     benchmark = sum(benchmark_returns) / len(benchmark_returns) if benchmark_returns else None
-    actual_top = set(sorted(benchmark_returns, reverse=True)[:top_k])
     # Recall/precision need the universe-level returns keyed by ISIN; supplied
     # by the caller on each daily evaluation to avoid treating a list-only
     # sample as the market universe.
