@@ -249,11 +249,14 @@ export async function fetchUpstoxLiveSnapshot({
       batchErrors.push({ batch: result.index + 1, error: result.error });
       continue;
     }
-    for (const [key, quote] of Object.entries(result.data || {})) {
-      const candidate = byKey.get(key);
+    for (const quote of Object.values(result.data || {})) {
+      // Upstox's response object key is a display symbol (e.g. NSE_EQ:NHPC).
+      // The stable ISIN-backed instrument key is inside quote.instrument_token.
+      const instrumentKey = String(quote?.instrument_token || "").trim();
+      const candidate = byKey.get(instrumentKey);
       if (!candidate) continue;
-      const normalized = normalizeQuote(key, candidate, quote, capturedAtMs);
-      if (normalized) quoteByKey.set(key, normalized);
+      const normalized = normalizeQuote(instrumentKey, candidate, quote, capturedAtMs);
+      if (normalized) quoteByKey.set(instrumentKey, normalized);
     }
   }
 
