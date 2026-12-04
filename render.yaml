@@ -10,3 +10,5 @@ services:
     envVars:
       - key: ATHENA_DASHBOARD_PASSWORD
         sync: false
+      - key: UPSTOX_ANALYTICS_TOKEN
+        sync: false
