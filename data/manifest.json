@@ -103,9 +103,9 @@
     }
   },
   "last_collection": {
-    "attempted_weekdays": 1,
+    "attempted_weekdays": 0,
     "end_date": "2026-12-05",
-    "newly_added_sessions": 1,
+    "newly_added_sessions": 0,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -134,7 +134,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-04T19:15:23.464013+00:00",
+    "updated_utc": "2026-12-04T19:43:10.968069+00:00",
     "verified_sessions_total": 508
   },
   "project": "Project Athena",
