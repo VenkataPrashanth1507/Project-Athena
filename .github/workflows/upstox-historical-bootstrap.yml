@@ -266,7 +266,7 @@ jobs:
                   lines.append(f"- Unresolved: `{item.get('isin', 'unknown')}`: {item.get('error', 'unspecified error')}")
               lines.append("")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
-              stream.write("\\n".join(lines) + "\\n")
+              stream.write("\n".join(lines) + "\n")
           PY
       - name: Publish private audit artifact
         if: always()
