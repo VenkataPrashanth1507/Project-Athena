@@ -97,7 +97,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
         raise ValueError("AMFI manifest contains no snapshots")
 
     members: list[dict[str, Any]] = []
-    latest_symbol_by_isin: dict[str, str] = {}
+    latest_symbol_by_isin: dict[str, str | None] = {}
     latest_snapshot_by_isin: dict[str, str] = {}
     eligible_isins: set[str] = set()
     for item in snapshots:
@@ -141,8 +141,7 @@ def load_amfi_universe(root: Path = ROOT) -> tuple[list[dict[str, Any]], list[di
             previous_snapshot = latest_snapshot_by_isin.get(isin)
             if previous_snapshot is None or sid >= previous_snapshot:
                 latest_snapshot_by_isin[isin] = sid
-                if symbol:
-                    latest_symbol_by_isin[isin] = symbol
+                latest_symbol_by_isin[isin] = symbol
             if category in {"Small Cap", "Mid Cap"}:
                 eligible_isins.add(isin)
 
