@@ -15,6 +15,7 @@ on:
       - "tests/test_training_preflight.py"
       - "docs/UPSTOX_PRIVATE_DATA.md"
       - ".github/workflows/upstox-market-data-tests.yml"
+      - ".github/workflows/upstox-historical-bootstrap.yml"
   push:
     branches: [feature/upstox-private-live-feed]
     paths:
@@ -29,6 +30,7 @@ on:
       - "tests/test_training_preflight.py"
       - "docs/UPSTOX_PRIVATE_DATA.md"
       - ".github/workflows/upstox-market-data-tests.yml"
+      - ".github/workflows/upstox-historical-bootstrap.yml"
 
 permissions:
   contents: read
