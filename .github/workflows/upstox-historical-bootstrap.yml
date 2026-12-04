@@ -152,7 +152,7 @@ jobs:
                   lines.extend(["### Model-training blockers", ""])
                   lines.extend(f"- {item}" for item in blockers)
                   lines.append("")
-          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\\n".join(lines) + "\\n", encoding="utf-8")
+          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
       - name: Publish private audit artifact
         if: always()
