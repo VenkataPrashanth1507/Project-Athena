@@ -326,9 +326,18 @@ def evaluate_forecast(
             })
     cases = []
     for model, rows in ranked_models.items():
-        for row in rows:
-            if row["symbol"] == "OLAELEC":
-                cases.append({"model": model, **row, "selectedAtTopK": {str(k): row["rank"] <= k for k in TOP_KS}})
+        row = next((item for item in rows if item["symbol"] == "OLAELEC"), None)
+        if row:
+            cases.append({
+                "model": model, **row, "status": "ranked",
+                "selectedAtTopK": {str(k): row["rank"] <= k for k in TOP_KS},
+            })
+        else:
+            cases.append({
+                "model": model, "symbol": "OLAELEC", "rank": None,
+                "status": "not_in_published_ranking",
+                "selectedAtTopK": {str(k): False for k in TOP_KS},
+            })
     return {
         "schemaVersion": 1,
         "forecastDate": forecast_date,
@@ -360,7 +369,7 @@ def aggregate_scorecard(daily_reports: list[dict[str, Any]]) -> list[dict[str, A
             values = [float(row[field]) for row in rows if row.get(field) is not None]
             return sum(values) / len(values) if values else None
         scored = sum(int(row.get("scoredCandidates", 0)) for row in rows)
-        possible = sum(int(row.get("requestedTopK", 0)) for row in rows)
+        possible = sum(int(row.get("availableRankedCandidates", 0)) for row in rows)
         wins = sum(float(row["positiveHitRatePct"]) * int(row["scoredCandidates"]) / 100.0
                    for row in rows if row.get("positiveHitRatePct") is not None)
         hit_count = sum(int(row.get("scoredCandidates", 0)) for row in rows)
@@ -397,9 +406,22 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         reports.append(report)
     latest = max(reports, key=lambda x: x["forecastDate"]) if reports else None
     scorecard = aggregate_scorecard(reports)
+    matured_dates = {
+        report["forecastDate"]
+        for report in reports
+        if any(
+            horizon.get("status") == "scored"
+            for model in report.get("models", [])
+            for horizon in model.get("horizons", [])
+        )
+    }
     current = {
         "schemaVersion": 1,
-        "status": "available" if reports else "no_frozen_forecasts",
+        "status": (
+            "available" if scorecard else "outcomes_pending" if reports else "no_frozen_forecasts"
+        ),
+        "maturedForecastDateCount": len(matured_dates),
+        "pendingForecastDateCount": max(0, len(reports) - len(matured_dates)),
         "updatedAt": datetime.now(timezone.utc).isoformat(),
         "marketData": source_meta,
         "latestForecast": latest,
