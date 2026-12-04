@@ -9,6 +9,7 @@ import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { fetchUpstoxLiveSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -19,6 +20,7 @@ const NSE_BHAVCOPY_MCP_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp";
 const CACHE_TTL_MS = 60_000;
 const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
+const UPSTOX_LIVE_CACHE_TTL_MS = 15_000;
 
 let nseClientPromise = null;
 let nseBhavcopyClientPromise = null;
@@ -42,6 +44,9 @@ let nseProviderHealthInFlight = null;
 
 const nseDailyHistoryCache = new Map();
 const nseDailyHistoryInFlight = new Map();
+let upstoxLiveCache = null;
+let upstoxLiveCacheAt = 0;
+let upstoxLiveInFlight = null;
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -320,6 +325,89 @@ async function getSnapshot() {
       inFlight = null;
     });
   return inFlight;
+}
+
+
+async function getUpstoxLiveSnapshot() {
+  const token = process.env.UPSTOX_ANALYTICS_TOKEN;
+  if (!token) {
+    return {
+      status: "not_configured",
+      connected: false,
+      source: "Upstox Full Market Quote API v2",
+      feedMode: "live_snapshot",
+      capturedAt: new Date().toISOString(),
+      asOf: null,
+      candidateCount: 0,
+      quotesReceived: 0,
+      quotes: [],
+      error: "UPSTOX_ANALYTICS_TOKEN is not configured in the hosting environment. No NSE or stale-price fallback is used.",
+    };
+  }
+
+  const now = Date.now();
+  if (upstoxLiveCache && now - upstoxLiveCacheAt < UPSTOX_LIVE_CACHE_TTL_MS) {
+    const cacheAgeSeconds = Math.max(0, (now - upstoxLiveCacheAt) / 1000);
+    const quotes = upstoxLiveCache.quotes.map((quote) => {
+      const quoteAgeSeconds = quote.quoteAgeSeconds === null
+        ? null
+        : quote.quoteAgeSeconds + cacheAgeSeconds;
+      const quoteFresh = quoteAgeSeconds !== null && quoteAgeSeconds <= 120;
+      const marketDataUsable = quote.last !== null && quote.last > 0 &&
+        quoteFresh && quote.twoSidedBook;
+      return {
+        ...quote,
+        quoteAgeSeconds,
+        quoteFresh,
+        marketDataUsable,
+        marketDataStatus: marketDataUsable
+          ? "fresh_two_sided_book"
+          : !quoteFresh
+            ? "stale_or_timestamp_missing"
+            : "two_sided_book_unavailable",
+      };
+    });
+    return {
+      ...upstoxLiveCache,
+      quotes,
+      cached: true,
+      cacheAgeSeconds,
+      cacheTtlSeconds: UPSTOX_LIVE_CACHE_TTL_MS / 1000,
+    };
+  }
+  if (upstoxLiveInFlight) return upstoxLiveInFlight;
+
+  upstoxLiveInFlight = (async () => {
+    const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+      fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+    ]);
+    const radarPayload = JSON.parse(raw);
+    const candidates = selectUpstoxEligibleUniverse(
+      radarPayload.radar,
+      JSON.parse(symbolMapRaw),
+      JSON.parse(isinMapRaw),
+    );
+    const snapshot = await fetchUpstoxLiveSnapshot({
+      token,
+      candidates,
+      now: new Date(),
+    });
+    snapshot.radarSessionDate = radarPayload.summary?.latest || null;
+    snapshot.radarBuiltAt = radarPayload.summary?.buildUtc || null;
+    snapshot.cacheTtlSeconds = UPSTOX_LIVE_CACHE_TTL_MS / 1000;
+
+    if (snapshot.status === "connected" || snapshot.status === "partial") {
+      upstoxLiveCache = snapshot;
+      upstoxLiveCacheAt = Date.now();
+    }
+    return { ...snapshot, cached: false, cacheAgeSeconds: 0 };
+  })().finally(() => {
+    upstoxLiveInFlight = null;
+  });
+
+  return upstoxLiveInFlight;
 }
 
 
@@ -603,16 +691,21 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/live/snapshot") {
     try {
-      json(res, 200, await getSnapshot());
+      const snapshot = await getUpstoxLiveSnapshot();
+      const statusCode = snapshot.status === "connected" || snapshot.status === "partial" ? 200 : 503;
+      json(res, statusCode, snapshot);
     } catch (error) {
       json(res, 503, {
-        status: "disconnected",
+        status: "data_unavailable",
         connected: false,
-        source: "NSE CM Market MCP",
-        feedMode: "delayed",
-        error: error instanceof Error ? error.message : "NSE feed unavailable",
+        source: "Upstox Full Market Quote API v2",
+        feedMode: "live_snapshot",
+        capturedAt: new Date().toISOString(),
         asOf: null,
+        candidateCount: 0,
+        quotesReceived: 0,
         quotes: [],
+        error: error instanceof Error ? error.message : "Upstox market-data request failed",
       });
     }
     return;
