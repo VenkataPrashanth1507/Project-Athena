@@ -103,6 +103,8 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                 "isin": isin,
                 "marketCapClass": str(row.get("marketCapClass") or row.get("MARKET_CAP_CLASS") or ""),
             })
+            if rows[-1]["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
+                rows.pop()
         output[name] = sorted(rows, key=lambda x: (x["rank"], x["symbol"]))
     consensus = build_consensus_rankings(shadow)
     output["Mean-rank consensus"] = [
