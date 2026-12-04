@@ -1,10 +1,6 @@
 name: Upstox private historical bootstrap
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/upstox-historical-bootstrap.yml"
   workflow_dispatch:
     inputs:
       mode:
