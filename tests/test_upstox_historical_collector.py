@@ -108,7 +108,7 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         )
         self.assertEqual(instruments["INE123A01010"]["instrument_key"], "NSE_EQ|INE123A01010")
 
-    def test_suspended_key_is_used_only_after_current_bod_miss(self):
+    def test_suspended_key_is_audit_only_and_never_used_for_upstox_v3(self):
         current = {"INE123A01010": {"instrument_key": "NSE_EQ|CURRENT"}}
         suspended = {
             "INE123A01010": {"instrument_key": "NSE_EQ|SUSPENDED"},
@@ -120,7 +120,7 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         )
         self.assertEqual(
             choose_nse_instrument_key("INE123B01010", current, suspended),
-            ("NSE_EQ|HISTORICAL", "suspended_instrument_master"),
+            (None, "suspended_instrument_master_audit_only"),
         )
         self.assertEqual(
             choose_nse_instrument_key("INE123C01010", current, suspended),
