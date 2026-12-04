@@ -482,7 +482,8 @@ def collect(
     action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
     instrument_search_attempts = 0
-    instrument_search_successes = 0
+    instrument_search_nse_matches = 0
+    instrument_search_bse_only: list[dict[str, str]] = []
     instrument_search_errors: list[dict[str, str]] = []
     candle_success = 0
     action_success = 0
@@ -498,7 +499,7 @@ def collect(
             master_misses.append(isin)
             instrument_search_attempts += 1
             try:
-                resolved, resolution_error = resolve_nse_equity_instrument(
+                resolved, resolution_error = resolve_equity_instrument(
                     session, isin, token, limiter
                 )
             except UpstoxRequestError:
@@ -507,10 +508,19 @@ def collect(
                 resolved = None
                 resolution_error = type(exc).__name__ + ":" + str(exc)[:180]
 
-            if resolved:
+            if resolved and resolved.get("resolved_exchange") == "NSE":
                 key = str(resolved["instrument_key"])
                 key_source = "instrument_search_api"
-                instrument_search_successes += 1
+                instrument_search_nse_matches += 1
+            elif resolved and resolved.get("resolved_exchange") == "BSE":
+                key = None
+                key_source = "bse_only_excluded"
+                instrument_search_bse_only.append({
+                    "isin": isin,
+                    "trading_symbol": str(resolved.get("trading_symbol") or ""),
+                    "instrument_key": str(resolved.get("instrument_key") or ""),
+                    "reason": "Exact BSE equity match found; no NSE equity match returned",
+                })
             else:
                 key = None
                 key_source = "instrument_search_unresolved"
@@ -568,7 +578,9 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
-                f"instrument-search resolutions={instrument_search_successes}/{instrument_search_attempts}; "
+                f"instrument-search NSE matches={instrument_search_nse_matches}; "
+                f"BSE-only={len(instrument_search_bse_only)}; "
+                f"search unresolved={len(instrument_search_errors)}; "
                 f"corporate-action responses={action_success}; "
                 f"failed candle requests={len(candle_errors)}; "
                 f"failed action requests={len(action_errors)}",
@@ -597,7 +609,8 @@ def collect(
     })
 
     complete_universe = max_instruments == 0
-    candles_complete = candle_success == len(selected) and not candle_errors
+    nse_candle_targets = sum(1 for item in selected if item["isin"] in instruments) + instrument_search_nse_matches
+    candles_complete = candle_success == nse_candle_targets and not candle_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
     status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
     manifest = {
@@ -618,6 +631,7 @@ def collect(
         "instrument_master_documentation": INSTRUMENTS_DOC,
         "instrument_search_documentation": INSTRUMENT_SEARCH_DOC,
         "instrument_search_endpoint": INSTRUMENT_SEARCH_ENDPOINT,
+        "instrument_search_exchanges": INSTRUMENT_SEARCH_EXCHANGES,
         "instrument_master_url": INSTRUMENT_MASTER_URL,
         "instrument_master_sha256": master_hash,
         "instrument_master_rows": len(instruments),
@@ -629,9 +643,13 @@ def collect(
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
         "current_instrument_master_misses": master_misses,
         "instrument_search_attempts": instrument_search_attempts,
-        "instrument_search_successes": instrument_search_successes,
+        "instrument_search_successes": instrument_search_nse_matches + len(instrument_search_bse_only),
+        "instrument_search_nse_matches": instrument_search_nse_matches,
+        "instrument_search_bse_only_count": len(instrument_search_bse_only),
+        "instrument_search_bse_only_isins": instrument_search_bse_only,
         "instrument_search_misses": len(instrument_search_errors),
         "instrument_search_errors": instrument_search_errors,
+        "nse_candle_target_isins": nse_candle_targets,
         "eligible_universe_current_instrument_master_matches": sum(
             1 for item in universe if item["isin"] in instruments
         ),
@@ -645,7 +663,7 @@ def collect(
         "candle_error_count": len(candle_errors),
         "candle_errors": candle_errors,
         "candle_rows": len(candles_df),
-        "candle_coverage_pct": round(100 * candle_success / len(selected), 3) if selected else 0.0,
+        "candle_coverage_pct": round(100 * candle_success / nse_candle_targets, 3) if nse_candle_targets else None,
         "corporate_actions_requested": include_corporate_actions,
         "corporate_action_request_success_isins": action_success,
         "corporate_action_error_count": len(action_errors),
@@ -660,6 +678,7 @@ def collect(
         "training_blockers": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+            "AMFI membership is broader than the NSE listing universe; current BSE-only matches are recorded and excluded from the NSE candle panel rather than mixed into it.",
             "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
@@ -674,6 +693,10 @@ def collect(
         "candle_rows": len(candles_df),
         "corporate_action_request_success_isins": action_success,
         "corporate_action_event_rows": len(action_rows),
+        "instrument_search_nse_matches": instrument_search_nse_matches,
+        "instrument_search_bse_only_count": len(instrument_search_bse_only),
+        "instrument_search_unresolved": len(instrument_search_errors),
+        "nse_candle_target_isins": nse_candle_targets,
         "training_started": False,
         "training_ready": False,
         "manifest": str(output_dir / "manifest.json"),
@@ -688,7 +711,7 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=ROOT / "build" / "upstox-bootstrap")
     parser.add_argument("--max-instruments", type=int, default=10, help="10 for token smoke test; 0 for the complete historical AMFI Small/Mid-cap ISIN union")
     parser.add_argument("--skip-corporate-actions", action="store_true")
-    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select ISINs absent from the current BOD master to validate exact-ISIN Instrument Search resolution")
+    parser.add_argument("--include-unmapped-sample", action="store_true", help="Select recent ISINs absent from the current BOD master to validate NSE/BSE Instrument Search classification")
     args = parser.parse_args()
     token = ("" + str(__import__("os").environ.get("UPSTOX_ANALYTICS_TOKEN", ""))).strip()
     if not token:
