@@ -78,7 +78,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-12-04T05:43:22.412084+00:00",
+    "buildUtc": "2026-12-04T06:14:33.077821+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -79228,7 +79228,7 @@
   },
   "tradeFilter": {
     "status": "available",
-    "asOf": "2026-12-04T05:44:47.884903+00:00",
+    "asOf": "2026-12-04T06:16:03.621867+00:00",
     "mode": "fail_closed",
     "candidateCount": 50,
     "conditionalPaperEligible": 0,
