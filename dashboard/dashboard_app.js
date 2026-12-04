@@ -70,7 +70,7 @@ function renderLive(payload){
   var change=q.changePct===null||q.changePct===undefined?"—":pc(q.changePct);
   var dataGate=q.marketDataUsable?"FRESH + BOOK":!q.quoteFresh?"QUOTE STALE":!q.lastTradeFresh?"LAST TRADE STALE":"BOOK MISSING";
   html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
-   "<td>"+f(q.last)+"</td><td class='"+(q.changePct===null?"":cls(q.changePct))+"'>"+change+"</td>"+
+   "<td>"+f(q.radarScore,1)+"</td><td>"+f(q.last)+"</td><td class='"+(q.changePct===null?"":cls(q.changePct))+"'>"+change+"</td>"+
    "<td>"+f(q.volume,0)+"</td><td>"+spread+"</td><td>"+f(q.bestBid)+"</td><td>"+f(q.bestAsk)+"</td>"+
    "<td>"+f(q.bidDepthQty5,0)+"</td><td>"+f(q.askDepthQty5,0)+"</td><td>"+age+"</td><td>"+tradeAge+"</td>"+
    "<td>"+dataGate+"</td></tr>";
