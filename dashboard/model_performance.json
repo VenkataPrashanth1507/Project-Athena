@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "status": "outcomes_pending",
+  "updatedAt": null,
+  "forecastCount": 0,
+  "forecastDates": [],
+  "marketData": {},
+  "latestForecast": null,
+  "scorecard": [],
+  "limitations": [
+    "The first independent daily model scorecard is generated after the frozen shadow-ranking workflow completes.",
+    "No forecast is scored until later verified NSE exchange-session closes are available."
+  ]
+}
