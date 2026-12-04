@@ -177,6 +177,7 @@ jobs:
             dashboard/market_cap_universe.json
             dashboard/market_cap_isin_universe.json
             dashboard/model_performance.js
+            dashboard/model_performance.json
           if-no-files-found: error
           retention-days: 90
           compression-level: 6
