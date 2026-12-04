@@ -462,7 +462,7 @@ def collect(
     complete_universe = max_instruments == 0
     candles_complete = candle_success == len(selected) and not candle_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
-    status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors else "partial"
+    status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
     manifest = {
         "schema_version": 1,
         "provider": "Upstox",
