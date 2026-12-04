@@ -95,6 +95,9 @@ class DashboardArtifactTests(unittest.TestCase):
 
         self.assertIn("STOCK_INTELLIGENCE_PANES", self.app_js)
         self.assertIn("window.athenaSelectIntelligenceTab", self.app_js)
+        self.assertIn('panes.querySelectorAll(".si-pane")', self.app_js)
+        self.assertIn('x.setAttribute("aria-hidden",selected?"false":"true")', self.app_js)
+        self.assertIn('selectStockIntelligencePane(x.getAttribute("data-si-tab"))', self.app_js)
         self.assertIn('data-si-tab', self.app_js)
         builder = (ROOT / "scripts" / "build_dashboard.py").read_text(encoding="utf-8")
         self.assertIn('id="stock-intelligence-tabs"', builder)
