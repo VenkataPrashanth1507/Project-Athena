@@ -278,13 +278,14 @@ def choose_nse_instrument_key(
     current_master: dict[str, dict[str, str]],
     suspended_master: dict[str, dict[str, str]],
 ) -> tuple[str | None, str | None]:
-    """Prefer tradable BOD key; otherwise use an exact suspended key for history only."""
+    """Return only a BOD key for Upstox V3; suspended rows are audit-only identifiers."""
     current = current_master.get(isin)
     if current:
         return current["instrument_key"], "current_instrument_master"
-    suspended = suspended_master.get(isin)
-    if suspended:
-        return suspended["instrument_key"], "suspended_instrument_master"
+    if isin in suspended_master:
+        # Upstox exposes a suspended file, but V3 historical-candle rejects its
+        # keys (UDAPI100011). Route their historical prices to the NSE archive.
+        return None, "suspended_instrument_master_audit_only"
     return None, None
 
 
@@ -639,7 +640,6 @@ def collect(
     master_misses: list[str] = []
     instrument_search_attempts = 0
     suspended_instrument_matches = 0
-    suspended_instrument_candle_successes = 0
     instrument_search_nse_matches = 0
     instrument_search_symbol_fallback_successes = 0
     instrument_search_bse_only: list[dict[str, str]] = []
@@ -655,7 +655,7 @@ def collect(
         )
         if isin not in instruments:
             master_misses.append(isin)
-        if key_source == "suspended_instrument_master":
+        if key_source == "suspended_instrument_master_audit_only":
             suspended_instrument_matches += 1
         if key is None:
             instrument_search_attempts += 1
@@ -726,8 +726,6 @@ def collect(
                     else:
                         candle_rows.extend(parsed)
                         candle_success += 1
-                        if key_source == "suspended_instrument_master":
-                            suspended_instrument_candle_successes += 1
             except UpstoxRequestError:
                 raise
             except Exception as exc:
@@ -753,8 +751,7 @@ def collect(
             print(
                 f"Upstox bootstrap progress: {index}/{total} ISINs; "
                 f"candle responses={candle_success}; "
-                f"suspended-key matches={suspended_instrument_matches}; "
-                f"suspended-key candle successes={suspended_instrument_candle_successes}; "
+                f"suspended identifiers (audit-only)={suspended_instrument_matches}; "
                 f"instrument-search NSE matches={instrument_search_nse_matches}; "
                 f"symbol fallbacks={instrument_search_symbol_fallback_successes}; "
                 f"BSE-only={len(instrument_search_bse_only)}; "
@@ -789,7 +786,6 @@ def collect(
     complete_universe = max_instruments == 0
     nse_candle_targets = (
         sum(1 for item in selected if item["isin"] in instruments)
-        + suspended_instrument_matches
         + instrument_search_nse_matches
     )
     candles_complete = candle_success == nse_candle_targets and not candle_errors
@@ -832,13 +828,11 @@ def collect(
         "current_instrument_master_matches": sum(1 for item in selected if item["isin"] in instruments),
         "current_instrument_master_misses": master_misses,
         "selected_suspended_instrument_matches": suspended_instrument_matches,
-        "suspended_instrument_candle_successes": suspended_instrument_candle_successes,
         "instrument_search_attempts": instrument_search_attempts,
         "instrument_search_successes": instrument_search_nse_matches,
         "instrument_search_bse_only_current_matches": len(instrument_search_bse_only),
         "instrument_search_nse_unresolved_count": len(instrument_search_errors) + len(instrument_search_bse_only),
         "suspended_instrument_matches": suspended_instrument_matches,
-        "suspended_instrument_candle_successes": suspended_instrument_candle_successes,
         "instrument_search_nse_matches": instrument_search_nse_matches,
         "instrument_search_symbol_fallback_successes": instrument_search_symbol_fallback_successes,
         "instrument_search_bse_only_count": len(instrument_search_bse_only),
@@ -878,7 +872,7 @@ def collect(
         "training_blockers": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
-            "Suspended-instrument keys are used only as historical-data identifiers; those securities are not assumed tradeable or eligible for live execution.",
+            "Upstox suspended-list keys are audit-only: standard V3 historical-candle requests reject them. Historical prices for these securities require the separate NSE exchange archive; they are not tradeability evidence.",
             *(
                 ["Upstox suspended-instrument file could not be loaded; unresolved historical NSE keys may remain."]
                 if suspended_master_error else []
@@ -888,7 +882,7 @@ def collect(
             "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
             "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus.",
         ],
-        "note": "A complete NSE download covers the union of AMFI Small/Mid-cap ISINs with NSE-symbol evidence in the archived half-year snapshots plus ISINs independently matched in the current NSE BOD master. Exact NSE keys from Upstox's suspended-instrument list may be used for historical candles only and are never treated as live-tradeable. ISINs with no NSE-symbol evidence in any archived snapshot and no current NSE master match are excluded from the NSE cohort. Historical NSE candidates that remain unresolved are explicit blockers. Completion does not prove price adjustment, model readiness, prediction accuracy or tradeability.",
+        "note": "The Upstox dataset contains only ISINs resolved to current BOD or exact provider-returned NSE keys. Suspended-list matches are audit-only because standard V3 candle requests reject those keys. Alternative NSE-archive candles are stored separately with independent provenance and are not eligible for the Upstox-only training gate. This does not prove historical delisted-security completeness, price adjustment, model readiness, prediction accuracy or tradeability.",
     }
     atomic_write_json(output_dir / "manifest.json", manifest)
     print(json.dumps({

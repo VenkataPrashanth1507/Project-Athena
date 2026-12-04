@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - "scripts/upstox_historical_collector.py"
+      - "scripts/nse_udiff_bhavcopy_collector.py"
       - "tests/test_upstox_historical_collector.py"
+      - "tests/test_nse_udiff_bhavcopy_collector.py"
       - ".github/workflows/upstox-historical-bootstrap.yml"
       - "data/amfi_history/**"
   workflow_dispatch:
@@ -70,6 +72,7 @@ jobs:
       - name: Test Upstox historical collector and model-source gate
         run: |
           python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_nse_udiff_bhavcopy_collector.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
       - name: Validate run limits
         id: limits
@@ -147,6 +150,53 @@ jobs:
             --max-instruments "10" \
             --output-dir build/upstox-unmapped-probe \
             --include-unmapped-sample
+      - name: Probe official NSE UDiFF archive for unresolved NSE ISINs (separate public-data diagnostic)
+        if: success() && steps.limits.outputs.mode == 'sample' && steps.limits.outputs.include_unmapped_sample != 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          ARCHIVE_FROM="${{ steps.limits.outputs.from_date }}"
+          python scripts/nse_udiff_bhavcopy_collector.py \
+            --input-manifest build/upstox-unmapped-probe/manifest.json \
+            --from-date "$ARCHIVE_FROM" \
+            --to-date "${{ steps.limits.outputs.to_date }}" \
+            --output-dir build/nse-udiff-probe \
+            --min-interval 2.0
+      - name: Summarize NSE UDiFF public-data diagnostic
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest_path = Path("build/nse-udiff-probe/manifest.json")
+          lines = ["", "## NSE UDiFF public archive diagnostic (separate from Upstox)", ""]
+          if not manifest_path.is_file():
+              lines.extend(["The NSE archive probe did not produce a manifest.", ""])
+          else:
+              manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+              lines.extend([
+                  f"- **Archive status:** `{manifest.get('status', 'unknown')}`",
+                  f"- **Target ISINs:** {manifest.get('target_isin_count', 0)}",
+                  f"- **ISINs found in archive:** {manifest.get('target_isins_with_rows', 0)}",
+                  f"- **NSE UDiFF candle rows:** {manifest.get('rows', 0)}",
+                  f"- **Date range:** {manifest.get('from_date')} to {manifest.get('to_date')}",
+                  f"- **Downloaded session files:** {manifest.get('downloaded_session_files', 0)}",
+                  f"- **Stale previous-session files rejected:** {manifest.get('stale_previous_session_files', 0)}",
+                  f"- **Missing/unpublished files:** {manifest.get('missing_or_unpublished_files', 0)}",
+                  f"- **Failed/unparseable files:** {manifest.get('failed_or_unparseable_files', 0)}",
+                  f"- **Training eligible:** {manifest.get('training_eligible', False)}",
+                  "",
+              ])
+              for isin, coverage in manifest.get("per_isin", {}).items():
+                  lines.append(f"- `{isin}`: {coverage.get('rows', 0)} rows ({coverage.get('first_date')} to {coverage.get('last_date')})")
+              lines.append("")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
+              stream.write("\n".join(lines) + "\n")
+          PY
       - name: Summarize historical collection outcome
         if: always()
         shell: bash
@@ -176,8 +226,7 @@ jobs:
                   f"- **Corporate-action responses:** {action_success}/{selected}",
                   f"- **Corporate-action events:** {manifest.get('corporate_action_event_rows', 0)}",
                   f"- **Current instrument-master matches:** {manifest.get('current_instrument_master_matches', 'not reported')}/{selected}",
-                  f"- **Suspended NSE instrument keys used:** {manifest.get('selected_suspended_instrument_matches', 0)}",
-                  f"- **Suspended-key candle responses:** {manifest.get('suspended_instrument_candle_successes', 0)}",
+                  f"- **Suspended-list ISIN identifiers found (audit only):** {manifest.get('selected_suspended_instrument_matches', 0)}",
                   f"- **Suspended instrument file rows:** {manifest.get('suspended_instrument_master_rows', 0)}",
                   f"- **Suspended instrument file load error:** {manifest.get('suspended_instrument_master_error') or 'none'}",
                   f"- **Full AMFI Small/Mid ISIN union:** {manifest.get('eligible_unique_isins_in_full_amfi_union', 'not reported')}",
@@ -257,7 +306,7 @@ jobs:
                   f"- **Current NSE master matches:** {manifest.get('current_instrument_master_matches', 0)}",
                   f"- **Instrument Search attempts:** {manifest.get('instrument_search_attempts', 0)}",
                   f"- **Suspended NSE key matches:** {manifest.get('selected_suspended_instrument_matches', 0)}",
-                  f"- **Suspended-key candles:** {manifest.get('suspended_instrument_candle_successes', 0)}",
+                  f"- **Suspended-list matches (audit only):** {manifest.get('selected_suspended_instrument_matches', 0)}",
                   f"- **Exact NSE matches:** {manifest.get('instrument_search_nse_matches', 0)}",
                   f"- **NSE-symbol fallback successes:** {manifest.get('instrument_search_symbol_fallback_successes', 0)}",
                   f"- **BSE-only current listings among NSE-history candidates:** {manifest.get('instrument_search_bse_only_count', 0)}",
@@ -283,6 +332,7 @@ jobs:
           path: |
             build/upstox-bootstrap/
             build/upstox-unmapped-probe/
+            build/nse-udiff-probe/
           if-no-files-found: warn
           retention-days: 90
       - name: Persist complete full-universe corpus to private repository
