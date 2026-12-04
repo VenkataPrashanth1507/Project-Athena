@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""Evaluate frozen Athena daily rankings against later NSE exchange sessions.
+
+This is a research scorecard, not a trading P&L statement. Outcomes use raw,
+unadjusted NSE close-to-close prices and are explicitly labelled as such until
+corporate-action adjustment is independently verified.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import sys
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe
+from daily_focus_list import build_focus_list
+from build_consensus_rankings import build_consensus_rankings
+
+HORIZONS = (1, 5, 10, 20)
+TOP_KS = (5, 10, 15, 20)
+RANKERS = {
+    "V2": ("v2Top50", "rank", "symbol", "series", "isin"),
+    "V3": ("v3Top50", "V3_RANK", "SYMBOL", "SERIES", "ISIN"),
+    "Precision-first": ("precisionFirstTop50", "PRECISION_RANK", "SYMBOL", "SERIES", "ISIN"),
+}
+
+
+def _json(path: Path) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"Cannot read {path}: {type(exc).__name__}") from exc
+    if not isinstance(value, dict):
+        raise ValueError(f"Expected JSON object in {path}")
+    return value
+
+
+def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str, Any]]:
+    manifest = _json(root / "data" / "manifest.json")
+    sessions = sorted(str(value) for value in manifest.get("sessions", {}))
+    if not sessions:
+        raise ValueError("NSE manifest contains no verified sessions")
+    partitions = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
+    if not partitions:
+        raise FileNotFoundError("No normalized NSE Parquet partitions found")
+    frame = pd.concat([pd.read_parquet(path) for path in partitions], ignore_index=True, sort=False)
+    required = {"EXCHANGE_DATE", "SYMBOL", "SERIES", "CLOSE_PRICE"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError("NSE history is missing: " + ", ".join(sorted(missing)))
+    frame["DATE"] = pd.to_datetime(frame["EXCHANGE_DATE"], errors="coerce").dt.strftime("%Y-%m-%d")
+    frame["SYMBOL"] = frame["SYMBOL"].astype("string").str.strip().str.upper()
+    frame["SERIES"] = frame["SERIES"].astype("string").str.strip().str.upper()
+    frame["CLOSE_PRICE"] = pd.to_numeric(frame["CLOSE_PRICE"], errors="coerce")
+    frame = frame.loc[frame["SERIES"].eq("EQ")].copy()
+    if frame["DATE"].isna().any():
+        raise ValueError("NSE history contains invalid exchange dates")
+    if frame.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
+        raise ValueError("Duplicate NSE date/symbol/series rows; refusing scorecard")
+    snapshots = load_amfi_snapshots(root)
+    frame, pit = reconstruct_point_in_time_universe(frame, snapshots)
+    return frame, sessions, {
+        "verified_sessions": len(sessions),
+        "first_session": sessions[0],
+        "latest_session": sessions[-1],
+        "normalized_eq_rows": int(len(frame)),
+        "pit": pit,
+        "price_basis": "NSE EQ CLOSE_PRICE; raw and not corporate-action adjusted",
+    }
+
+
+def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    output: dict[str, list[dict[str, Any]]] = {}
+    for name, (key, rank_field, symbol_field, series_field, isin_field) in RANKERS.items():
+        rows = []
+        raw = shadow.get(key, [])
+        if not isinstance(raw, list):
+            raw = []
+        for row in raw:
+            if not isinstance(row, dict):
+                continue
+            try:
+                rank = int(row.get(rank_field))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            symbol = str(row.get(symbol_field) or "").strip().upper()
+            series = str(row.get(series_field) or "").strip().upper()
+            isin = str(row.get(isin_field) or "").strip().upper()
+            if rank < 1 or not symbol or series != "EQ" or len(isin) != 12 or not isin.startswith("INE"):
+                continue
+            rows.append({
+                "rank": rank,
+                "symbol": symbol,
+                "series": series,
+                "isin": isin,
+                "marketCapClass": str(row.get("marketCapClass") or row.get("MARKET_CAP_CLASS") or ""),
+            })
+        output[name] = sorted(rows, key=lambda x: (x["rank"], x["symbol"]))
+    consensus = build_consensus_rankings(shadow)
+    output["Mean-rank consensus"] = [
+        {"rank": int(row["cumulativeRank"]), "symbol": row["symbol"], "series": row["series"],
+         "isin": row["isin"], "marketCapClass": row["marketCapClass"]}
+        for row in consensus.get("candidates", [])
+    ]
+    focus = build_focus_list(shadow)
+    output["RRF Top-5"] = [
+        {"rank": int(row["rank"]), "symbol": row["symbol"], "series": row["series"],
+         "isin": row["isin"], "marketCapClass": row["marketCapClass"]}
+        for row in focus.get("candidates", [])
+    ]
+    return output
+
+
+def _row_lookup(prices: pd.DataFrame) -> dict[tuple[str, str, str], dict[str, Any]]:
+    lookup: dict[tuple[str, str, str], dict[str, Any]] = {}
+    eligible_by_date: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in prices.itertuples(index=False):
+        date = str(row.DATE)
+        symbol = "" if pd.isna(row.SYMBOL) else str(row.SYMBOL).upper()
+        series = "" if pd.isna(row.SERIES) else str(row.SERIES).upper()
+        isin = "" if pd.isna(row.ISIN) else str(row.ISIN).upper()
+        close = None if pd.isna(row.CLOSE_PRICE) else float(row.CLOSE_PRICE)
+        item = {
+            "date": date, "symbol": symbol, "series": series, "isin": isin,
+            "marketCapClass": "" if pd.isna(row.MARKET_CAP_CLASS) else str(row.MARKET_CAP_CLASS),
+            "pitEligible": bool(row.PIT_ELIGIBLE), "close": close,
+            "mappingStatus": str(row.PIT_MAPPING_STATUS),
+        }
+        if isin:
+            lookup[(date, symbol, series, isin)] = item
+        if item["pitEligible"] and close is not None and close > 0:
+            eligible_by_date[date].append(item)
+    return lookup, eligible_by_date
+
+
+def _candidate_outcome(
+    candidate: dict[str, Any],
+    forecast_date: str,
+    target_date: str,
+    lookup: dict[tuple[str, str, str, str], dict[str, Any]],
+) -> dict[str, Any]:
+    key = (forecast_date, candidate["symbol"], candidate["series"], candidate["isin"])
+    start = lookup.get(key)
+    if start is None:
+        return {"status": "identity_or_pit_unverified", "returnPct": None}
+    if not start["pitEligible"] or start["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
+        return {"status": "not_pit_eligible_at_forecast", "returnPct": None}
+    target = lookup.get((target_date, candidate["symbol"], candidate["series"], candidate["isin"]))
+    if target is None:
+        return {"status": "target_identity_unverified", "returnPct": None}
+    if start["close"] is None or target["close"] is None or start["close"] <= 0:
+        return {"status": "missing_or_invalid_close", "returnPct": None}
+    return {
+        "status": "scored_raw_unadjusted",
+        "forecastClose": start["close"],
+        "targetClose": target["close"],
+        "returnPct": (target["close"] / start["close"] - 1.0) * 100.0,
+    }
+
+
+def _metrics(
+    candidates: list[dict[str, Any]],
+    outcomes: list[dict[str, Any]],
+    benchmark_returns: list[float],
+    top_k: int,
+    horizon: int,
+) -> dict[str, Any]:
+    by_rank = sorted(zip(candidates, outcomes), key=lambda pair: pair[0]["rank"])
+    available = [(candidate, outcome) for candidate, outcome in by_rank
+                 if outcome.get("returnPct") is not None]
+    returns = [float(outcome["returnPct"]) for _, outcome in available]
+    benchmark = sum(benchmark_returns) / len(benchmark_returns) if benchmark_returns else None
+    actual_top = set(sorted(benchmark_returns, reverse=True)[:top_k])
+    # Recall/precision need the universe-level returns keyed by ISIN; supplied
+    # by the caller on each daily evaluation to avoid treating a list-only
+    # sample as the market universe.
+    return {
+        "horizonSessions": horizon,
+        "requestedTopK": top_k,
+        "availableRankedCandidates": min(top_k, len(candidates)),
+        "scoredCandidates": len(available),
+        "outcomeCoveragePct": round(100.0 * len(available) / max(1, min(top_k, len(candidates))), 2),
+        "meanReturnPct": sum(returns) / len(returns) if returns else None,
+        "medianReturnPct": float(pd.Series(returns).median()) if returns else None,
+        "positiveHitRatePct": 100.0 * sum(value > 0 for value in returns) / len(returns) if returns else None,
+        "negativeRatePct": 100.0 * sum(value < 0 for value in returns) / len(returns) if returns else None,
+        "bestReturnPct": max(returns) if returns else None,
+        "worstReturnPct": min(returns) if returns else None,
+        "universeMeanReturnPct": benchmark,
+        "excessVsUniverseMeanPct": (
+            (sum(returns) / len(returns)) - benchmark if returns and benchmark is not None else None
+        ),
+        "returnBasis": "raw close-to-close; corporate actions not adjusted",
+        "status": "scored" if returns else "pending_or_unscored",
+    }
+
+
+def evaluate_forecast(
+    shadow: dict[str, Any],
+    sessions: list[str],
+    lookup: dict[tuple[str, str, str, str], dict[str, Any]],
+    eligible_by_date: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any]:
+    forecast_date = str(shadow.get("asOf") or "")
+    if shadow.get("status") != "shadow_rankings_only":
+        raise ValueError("Only frozen rank-only shadow snapshots can be evaluated")
+    if shadow.get("predictedReturns") is not False or shadow.get("probabilities") is not False:
+        raise ValueError("Unexpected shadow payload: this evaluator expects rank-only outputs")
+    if forecast_date not in sessions:
+        raise ValueError(f"Forecast session {forecast_date} is absent from verified NSE manifest")
+    index = sessions.index(forecast_date)
+    ranked_models = _rank_rows(shadow)
+    daily_models = []
+    horizon_sessions: dict[int, str | None] = {}
+    for horizon in HORIZONS:
+        target_index = index + horizon
+        horizon_sessions[horizon] = sessions[target_index] if target_index < len(sessions) else None
+    for model, ranked in ranked_models.items():
+        for k in TOP_KS:
+            if model == "RRF Top-5" and k > 5:
+                daily_models.append({
+                    "model": model, "topK": k, "status": "unsupported_list_length",
+                    "candidateCount": len(ranked), "scoredCandidateCount": 0,
+                    "note": "RRF focus-list output is capped at five; it is not padded to 10/15/20.",
+                    "horizons": [],
+                })
+                continue
+            if not ranked:
+                daily_models.append({
+                    "model": model, "topK": k, "status": "no_candidates",
+                    "candidateCount": 0, "scoredCandidateCount": 0, "horizons": [],
+                })
+                continue
+            candidates = ranked[:k]
+            per_horizon = []
+            for horizon in HORIZONS:
+                target_date = horizon_sessions[horizon]
+                if target_date is None:
+                    per_horizon.append({
+                        "horizonSessions": horizon, "targetDate": None,
+                        "status": "pending_target_session", "scoredCandidates": 0,
+                        "requestedTopK": k, "outcomeCoveragePct": 0,
+                        "meanReturnPct": None, "medianReturnPct": None,
+                        "positiveHitRatePct": None, "negativeRatePct": None,
+                        "bestReturnPct": None, "worstReturnPct": None,
+                        "universeMeanReturnPct": None, "excessVsUniverseMeanPct": None,
+                        "returnBasis": "raw close-to-close; corporate actions not adjusted",
+                    })
+                    continue
+                outcomes = [_candidate_outcome(row, forecast_date, target_date, lookup) for row in candidates]
+                benchmark_rows = eligible_by_date.get(forecast_date, [])
+                benchmark_returns = []
+                benchmark_by_isin: dict[str, float] = {}
+                for item in benchmark_rows:
+                    if item["close"] is None or item["close"] <= 0:
+                        continue
+                    target = lookup.get((target_date, item["symbol"], item["series"], item["isin"]))
+                    if target and target.get("close") and target["close"] > 0:
+                        value = (target["close"] / item["close"] - 1.0) * 100.0
+                        benchmark_returns.append(value)
+                        benchmark_by_isin[item["isin"]] = value
+                scored = [x for x in outcomes if x.get("returnPct") is not None]
+                metrics = _metrics(candidates, outcomes, benchmark_returns, k, horizon)
+                actual_top_isins = {
+                    isin for isin, _ in sorted(benchmark_by_isin.items(), key=lambda pair: pair[1], reverse=True)[:k]
+                }
+                selected_isins = {
+                    row["isin"] for row, outcome in zip(candidates, outcomes)
+                    if outcome.get("returnPct") is not None
+                }
+                overlap = len(selected_isins & actual_top_isins)
+                metrics.update({
+                    "targetDate": target_date,
+                    "status": "scored" if scored else "no_candidates_scored",
+                    "actualTopKUniverseCount": len(actual_top_isins),
+                    "selectedScoredCount": len(selected_isins),
+                    "actualTopKHits": overlap,
+                    "precisionAtKActualTopPerformersPct": 100.0 * overlap / max(1, len(selected_isins)) if selected_isins else None,
+                    "recallAtKActualTopPerformersPct": 100.0 * overlap / max(1, len(actual_top_isins)) if actual_top_isins else None,
+                })
+                per_horizon.append(metrics)
+            daily_models.append({
+                "model": model, "topK": k, "status": "available",
+                "candidateCount": min(k, len(ranked)),
+                "scoredCandidateCount": None,
+                "rankedCandidates": [
+                    {"rank": row["rank"], "symbol": row["symbol"], "series": row["series"],
+                     "isin": row["isin"], "outcomes": [
+                        {
+                            "horizonSessions": horizon,
+                            "targetDate": horizon_sessions[horizon],
+                            **(_candidate_outcome(row, forecast_date, horizon_sessions[horizon], lookup)
+                               if horizon_sessions[horizon] else {"status": "pending_target_session", "returnPct": None}),
+                        } for horizon in HORIZONS
+                     ]}
+                    for row in candidates
+                ],
+                "horizons": per_horizon,
+                "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+            })
+    cases = []
+    for model, rows in ranked_models.items():
+        for row in rows:
+            if row["symbol"] == "OLAELEC":
+                cases.append({"model": model, **row, "selectedAtTopK": {str(k): row["rank"] <= k for k in TOP_KS}})
+    return {
+        "schemaVersion": 1,
+        "forecastDate": forecast_date,
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "dataAsOf": sessions[-1],
+        "models": daily_models,
+        "caseStudies": cases,
+        "dataQuality": {
+            "returnBasis": "Raw NSE EQ close-to-close. Not adjusted for splits, bonuses, rights or cash dividends.",
+            "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
+            "sourcePolicy": "NSE full Bhavcopy used for outcomes. These public NSE prices are research-only and are not the private Upstox training corpus.",
+            "maxForecastDate": forecast_date,
+        },
+    }
+
+
+def aggregate_scorecard(daily_reports: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    buckets: dict[tuple[str, int, int], list[dict[str, Any]]] = defaultdict(list)
+    for report in daily_reports:
+        for model in report.get("models", []):
+            if model.get("status") != "available":
+                continue
+            for horizon in model.get("horizons", []):
+                if horizon.get("status") == "scored":
+                    buckets[(model["model"], int(model["topK"]), int(horizon["horizonSessions"]))].append(horizon)
+    result = []
+    for (model, top_k, horizon), rows in sorted(buckets.items()):
+        def mean(field: str) -> float | None:
+            values = [float(row[field]) for row in rows if row.get(field) is not None]
+            return sum(values) / len(values) if values else None
+        scored = sum(int(row.get("scoredCandidates", 0)) for row in rows)
+        possible = sum(int(row.get("requestedTopK", 0)) for row in rows)
+        wins = sum(float(row["positiveHitRatePct"]) * int(row["scoredCandidates"]) / 100.0
+                   for row in rows if row.get("positiveHitRatePct") is not None)
+        hit_count = sum(int(row.get("scoredCandidates", 0)) for row in rows)
+        result.append({
+            "model": model, "topK": top_k, "horizonSessions": horizon,
+            "forecastDatesScored": len(rows), "scoredPredictions": scored,
+            "predictionCoveragePct": round(100.0 * scored / max(1, possible), 2),
+            "meanReturnPctPerForecastDate": mean("meanReturnPct"),
+            "meanOfDailyMedianReturnPct": mean("medianReturnPct"),
+            "positiveHitRatePct": 100.0 * wins / hit_count if hit_count else None,
+            "meanExcessVsUniversePct": mean("excessVsUniverseMeanPct"),
+            "meanPrecisionAtKActualTopPerformersPct": mean("precisionAtKActualTopPerformersPct"),
+            "meanRecallAtKActualTopPerformersPct": mean("recallAtKActualTopPerformersPct"),
+            "returnBasis": "raw unadjusted",
+        })
+    return result
+
+
+def build(root: Path, output_dir: Path) -> dict[str, Any]:
+    root = Path(root).resolve()
+    output_dir = Path(output_dir)
+    output_dir = output_dir if output_dir.is_absolute() else root / output_dir
+    output_dir.mkdir(parents=True, exist_ok=True)
+    prices, sessions, source_meta = load_verified_prices(root)
+    lookup, eligible_by_date = _row_lookup(prices)
+    shadow_dir = root / "data" / "shadow" / "daily"
+    reports = []
+    for path in sorted(shadow_dir.glob("*.json")):
+        shadow = _json(path)
+        report = evaluate_forecast(shadow, sessions, lookup, eligible_by_date)
+        out = output_dir / "daily" / (report["forecastDate"] + ".json")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        reports.append(report)
+    latest = max(reports, key=lambda x: x["forecastDate"]) if reports else None
+    scorecard = aggregate_scorecard(reports)
+    current = {
+        "schemaVersion": 1,
+        "status": "available" if reports else "no_frozen_forecasts",
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+        "marketData": source_meta,
+        "latestForecast": latest,
+        "forecastDates": [report["forecastDate"] for report in reports],
+        "forecastCount": len(reports),
+        "scorecard": scorecard,
+        "limitations": [
+            "All current shadow engines are ranking heuristics. A high rank is not a predicted return or probability.",
+            "Outcome evaluation begins at the close of the forecast session and uses later verified NSE exchange-session closes; same-session movement is never credited to an after-close forecast.",
+            "Returns are raw and unadjusted. Corporate actions can distort outcomes; these metrics are provisional until adjustment factors are audited.",
+            "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
+            "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
+            "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
+        ],
+    }
+    current_path = output_dir / "current.json"
+    current_path.write_text(json.dumps(current, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    csv_path = output_dir / "scorecard.csv"
+    rows = []
+    for item in scorecard:
+        rows.append(item)
+    with csv_path.open("w", newline="", encoding="utf-8") as handle:
+        if rows:
+            writer = csv.DictWriter(handle, fieldnames=list(rows[0].keys()))
+            writer.writeheader()
+            writer.writerows(rows)
+    dashboard_path = root / "dashboard" / "model_performance.json"
+    dashboard_path.parent.mkdir(parents=True, exist_ok=True)
+    dashboard_path.write_text(json.dumps(current, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    return current
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "data" / "performance")
+    args = parser.parse_args()
+    report = build(args.root, args.output_dir)
+    print(json.dumps({
+        "status": report["status"], "forecast_count": report["forecastCount"],
+        "scorecard_rows": len(report["scorecard"]),
+        "latest_forecast": report["latestForecast"]["forecastDate"] if report["latestForecast"] else None,
+        "data_as_of": report["marketData"]["latest_session"],
+        "report": str(args.output_dir / "current.json"),
+    }, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
