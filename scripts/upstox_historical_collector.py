@@ -191,7 +191,10 @@ def load_nse_equity_instrument_master(
     for row in items:
         if not isinstance(row, dict):
             continue
-        if row.get("segment") != "NSE_EQ" or row.get("instrument_type") != "EQ":
+        # NSE cash-equity series are broader than the "EQ" trading series
+        # (e.g. BE/BZ). The segment + provider-issued key identify cash equity;
+        # do not discard those securities just because their series differs.
+        if row.get("segment") != "NSE_EQ":
             continue
         isin = str(row.get("isin") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
@@ -319,8 +322,6 @@ def parse_equity_instrument_search(
         segment = str(row.get("segment") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
         if exchange == "NSE" and segment == "NSE_EQ":
-            if str(row.get("instrument_type") or "").strip().upper() != "EQ":
-                continue
             if key.startswith("NSE_EQ|") and key != "NSE_EQ|":
                 nse_matches[key] = row
         elif exchange == "BSE" and segment == "BSE_EQ":
