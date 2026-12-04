@@ -74,8 +74,12 @@
       var finding = item.rank === null || item.rank === undefined
         ? "Not in published ranking"
         : "Rank " + item.rank + (included.length ? " · selected Top " + included.join("/") : " · outside Top 5 / 10 / 15 / 20");
+      var oneDay = (item.outcomes || []).find(function (row) { return row.horizonSessions === 1; });
+      var oneDayText = oneDay
+        ? (oneDay.returnPct === null || oneDay.returnPct === undefined ? "1D pending" : "1D " + pct(oneDay.returnPct))
+        : "";
       return '<div class="stat"><span><strong>' + esc(item.symbol) + '</strong> · ' + esc(item.model) +
-        '</span><strong>' + esc(finding) + '</strong></div>';
+        (oneDayText ? " · " + esc(oneDayText) : "") + '</span><strong>' + esc(finding) + '</strong></div>';
     }).join("");
   }
   function render(data) {
