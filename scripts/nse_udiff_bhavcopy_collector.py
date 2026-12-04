@@ -119,6 +119,27 @@ def _read_csv_from_zip(blob: bytes) -> tuple[pd.DataFrame, str]:
     return frame, csv_name
 
 
+def parse_trade_date(value: Any) -> date | None:
+    """Parse NSE trade dates without applying day-first rules to ISO strings."""
+    text = str(value).strip()
+    if not text:
+        return None
+    try:
+        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", text):
+            return date.fromisoformat(text)
+    except ValueError:
+        return None
+    for fmt in ("%d-%b-%Y", "%d-%B-%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    try:
+        return datetime.fromisoformat(text.replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
+
+
 def parse_udiff_bhavcopy(
     blob: bytes,
     requested_date: date,
@@ -131,7 +152,7 @@ def parse_udiff_bhavcopy(
     frame, csv_name = _read_csv_from_zip(blob)
     file_digest = sha256(blob)
 
-    parsed_dates = pd.to_datetime(frame["TradDt"], errors="coerce", dayfirst=True).dt.date
+    parsed_dates = frame["TradDt"].map(parse_trade_date)
     frame = frame.assign(_trad_date=parsed_dates)
     observed_dates = sorted({value.isoformat() for value in frame["_trad_date"].dropna()})
     requested_text = requested_date.isoformat()
