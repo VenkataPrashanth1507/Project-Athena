@@ -243,15 +243,14 @@ def select_instruments_for_collection(
         return nse_candidates
 
     if include_unmapped_sample:
-        # Test only current AMFI NSE symbols, never BSE/MSEI-only ISINs whose NSE
-        # symbol field is blank in the latest official half-year workbook.
-        candidates = [
-            item for item in nse_candidates
-            if item["isin"] not in instruments and bool(item.get("amfi_symbol_latest"))
-        ]
+        # First test ISINs with an NSE symbol in the latest official AMFI snapshot.
+        # If fewer than requested exist, fill from older AMFI snapshots that
+        # provide historical NSE-symbol evidence (e.g. subsequently delisted).
+        candidates = [item for item in nse_candidates if item["isin"] not in instruments]
         candidates.sort(
             key=lambda item: (
-                str(item.get("latest_snapshot_id") or ""),
+                bool(item.get("amfi_symbol_latest")),
+                str(item.get("latest_snapshot_id") or "") if item.get("amfi_symbol_latest") else "",
                 str(item.get("nse_symbol_last_seen_snapshot_id") or ""),
             ),
             reverse=True,
