@@ -59,11 +59,30 @@ def install_view(html: str) -> str:
 
 
 def main() -> int:
-    path = ROOT / "dashboard" / "index.html"
+    dashboard = ROOT / "dashboard"
+    path = dashboard / "index.html"
     html = path.read_text(encoding="utf-8")
     updated = install_view(html)
     path.write_text(updated, encoding="utf-8")
-    print("Model Performance workspace installed.")
+    report_path = dashboard / "model_performance.json"
+    if not report_path.exists():
+        import json
+        placeholder = {
+            "schemaVersion": 1,
+            "status": "outcomes_pending",
+            "updatedAt": None,
+            "forecastCount": 0,
+            "forecastDates": [],
+            "marketData": {},
+            "latestForecast": None,
+            "scorecard": [],
+            "limitations": [
+                "The first independent daily model scorecard is generated after the frozen shadow-ranking workflow completes.",
+                "No forecast is scored until later verified NSE exchange-session closes are available.",
+            ],
+        }
+        report_path.write_text(json.dumps(placeholder, indent=2) + "\\n", encoding="utf-8")
+    print("Model Performance workspace and pending report placeholder installed.")
     return 0
 
 
