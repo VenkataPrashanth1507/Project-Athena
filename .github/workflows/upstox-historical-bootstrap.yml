@@ -1,6 +1,10 @@
 name: Upstox private historical bootstrap
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/upstox-historical-bootstrap.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -17,10 +21,10 @@ on:
         required: true
         default: "2024-11-12"
       to_date:
-        description: "Last completed trading-session date (YYYY-MM-DD)"
+        description: "Last completed date to request (YYYY-MM-DD); leave blank to use yesterday in Asia/Kolkata"
         type: string
         required: true
-        default: "2026-12-03"
+        default: ""
       sample_isins:
         description: "Maximum ISINs for sample mode; ignored for full mode"
         type: string
@@ -62,38 +66,56 @@ jobs:
       - name: Validate run limits
         id: limits
         shell: bash
+        env:
+          BOOTSTRAP_MODE: ${{ inputs.mode || 'sample' }}
+          REQUESTED_SAMPLE_ISINS: ${{ inputs.sample_isins || '10' }}
+          REQUESTED_FROM_DATE: ${{ inputs.from_date || '2024-11-12' }}
+          REQUESTED_TO_DATE: ${{ inputs.to_date || '' }}
+          INCLUDE_CORPORATE_ACTIONS: ${{ inputs.include_corporate_actions == false && 'false' || 'true' }}
         run: |
           set -euo pipefail
-          if [ "${{ inputs.mode }}" = "full" ]; then
+          if [ "$BOOTSTRAP_MODE" = "full" ]; then
             echo "max_instruments=0" >> "$GITHUB_OUTPUT"
           else
-            case "${{ inputs.sample_isins }}" in
+            case "$REQUESTED_SAMPLE_ISINS" in
               ''|*[!0-9]*) echo "sample_isins must be a positive integer"; exit 2 ;;
             esac
-            if [ "${{ inputs.sample_isins }}" -lt 1 ] || [ "${{ inputs.sample_isins }}" -gt 50 ]; then
+            if [ "$REQUESTED_SAMPLE_ISINS" -lt 1 ] || [ "$REQUESTED_SAMPLE_ISINS" -gt 50 ]; then
               echo "sample_isins must be between 1 and 50"; exit 2
             fi
-            echo "max_instruments=${{ inputs.sample_isins }}" >> "$GITHUB_OUTPUT"
+            echo "max_instruments=$REQUESTED_SAMPLE_ISINS" >> "$GITHUB_OUTPUT"
           fi
-          python - <<'PY'
+          START_DATE="$REQUESTED_FROM_DATE"
+          END_DATE="$REQUESTED_TO_DATE"
+          if [ -z "$END_DATE" ]; then
+            END_DATE="$(TZ=Asia/Kolkata date -d 'yesterday' +%F)"
+          fi
+          python - "$START_DATE" "$END_DATE" <<'PY'
+          import sys
           from datetime import date
-          start = date.fromisoformat("${{ inputs.from_date }}")
-          end = date.fromisoformat("${{ inputs.to_date }}")
+          start = date.fromisoformat(sys.argv[1])
+          end = date.fromisoformat(sys.argv[2])
           if start > end or (end - start).days > 3653:
               raise SystemExit("Date range must be valid and no longer than one decade.")
           PY
+          {
+            echo "mode=$BOOTSTRAP_MODE"
+            echo "from_date=$START_DATE"
+            echo "to_date=$END_DATE"
+            echo "include_corporate_actions=$INCLUDE_CORPORATE_ACTIONS"
+          } >> "$GITHUB_OUTPUT"
       - name: Fetch private Upstox candles and corporate actions
         env:
           UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
         run: |
           set -euo pipefail
           ACTIONS_FLAG=""
-          if [ "${{ inputs.include_corporate_actions }}" = "false" ]; then
+          if [ "${{ steps.limits.outputs.include_corporate_actions }}" = "false" ]; then
             ACTIONS_FLAG="--skip-corporate-actions"
           fi
           python scripts/upstox_historical_collector.py \
-            --from-date "${{ inputs.from_date }}" \
-            --to-date "${{ inputs.to_date }}" \
+            --from-date "${{ steps.limits.outputs.from_date }}" \
+            --to-date "${{ steps.limits.outputs.to_date }}" \
             --max-instruments "${{ steps.limits.outputs.max_instruments }}" \
             --output-dir build/upstox-bootstrap \
             $ACTIONS_FLAG
@@ -163,7 +185,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
       - name: Persist complete full-universe corpus to private repository
-        if: success() && inputs.mode == 'full'
+        if: success() && steps.limits.outputs.mode == 'full'
         shell: bash
         run: |
           set -euo pipefail
