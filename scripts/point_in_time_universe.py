@@ -102,9 +102,8 @@ def reconstruct_point_in_time_universe(
         mapping, ambiguous = _snapshot_index(snapshot)
         prepared.append((start, end, str(snapshot.get("snapshot_id")), mapping, ambiguous))
 
-    status_counts: dict[str, int] = {}
-    for session_date in sorted(set(dates)):
-        idx = dates.index[dates == session_date]
+    for session_date, group_indices in dates.groupby(dates).groups.items():
+        idx = group_indices
         selected = [item for item in prepared if item[0] <= session_date <= item[1]]
         if len(selected) > 1:
             raise ValueError(f"Overlapping AMFI validity intervals for {session_date}")
@@ -115,30 +114,31 @@ def reconstruct_point_in_time_universe(
         out.loc[idx, "PIT_SNAPSHOT_ID"] = snapshot_id
         out.loc[idx, "PIT_VALID_FROM"] = start.isoformat()
         out.loc[idx, "PIT_VALID_TO"] = end.isoformat()
-        for row_index in idx:
-            raw_symbol = symbols.loc[row_index]
-            raw_series = series.loc[row_index]
-            symbol = "" if pd.isna(raw_symbol) else str(raw_symbol).strip()
-            instrument_series = "" if pd.isna(raw_series) else str(raw_series).strip()
-            if symbol in ambiguous:
-                status = "ambiguous_symbol_mapping"
-            elif symbol not in mapping:
-                status = "symbol_not_in_snapshot"
-            else:
-                isin, category = mapping[symbol]
-                out.at[row_index, "ISIN"] = isin
-                out.at[row_index, "MARKET_CAP_CLASS"] = category
-                if instrument_series != "EQ":
-                    status = "not_mainboard_eq"
-                elif category not in ELIGIBLE_CLASSES:
-                    status = "not_small_mid_cap"
-                else:
-                    status = "verified_small_mid_eq"
-                    out.at[row_index, "PIT_ELIGIBLE"] = True
-            out.at[row_index, "PIT_MAPPING_STATUS"] = status
 
-    for value, count in out["PIT_MAPPING_STATUS"].value_counts(dropna=False).items():
-        status_counts[str(value)] = int(count)
+        day_symbols = symbols.loc[idx]
+        day_series = series.loc[idx]
+        isin_map = {symbol: identity[0] for symbol, identity in mapping.items()}
+        category_map = {symbol: identity[1] for symbol, identity in mapping.items()}
+        day_isins = day_symbols.map(isin_map).astype("string")
+        day_categories = day_symbols.map(category_map).astype("string")
+        ambiguous_mask = day_symbols.isin(ambiguous)
+        known_mask = day_isins.notna() & ~ambiguous_mask
+
+        out.loc[idx, "ISIN"] = day_isins
+        out.loc[idx, "MARKET_CAP_CLASS"] = day_categories.fillna("Unverified")
+        status = pd.Series("symbol_not_in_snapshot", index=idx, dtype="string")
+        status.loc[ambiguous_mask] = "ambiguous_symbol_mapping"
+        status.loc[known_mask & day_series.ne("EQ")] = "not_mainboard_eq"
+        status.loc[known_mask & day_series.eq("EQ") & day_categories.isin(ELIGIBLE_CLASSES)] = "verified_small_mid_eq"
+        status.loc[known_mask & day_series.eq("EQ") & ~day_categories.isin(ELIGIBLE_CLASSES)] = "not_small_mid_cap"
+        out.loc[idx, "PIT_MAPPING_STATUS"] = status
+        eligible = known_mask & day_series.eq("EQ") & day_categories.isin(ELIGIBLE_CLASSES)
+        out.loc[idx, "PIT_ELIGIBLE"] = eligible.astype(bool)
+
+    status_counts = {
+        str(value): int(count)
+        for value, count in out["PIT_MAPPING_STATUS"].value_counts(dropna=False).items()
+    }
     eligible = out["PIT_ELIGIBLE"].fillna(False).astype(bool)
     mapped = out["ISIN"].notna()
     metadata = {
