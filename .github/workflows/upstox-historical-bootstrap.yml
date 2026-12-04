@@ -1,0 +1,142 @@
+name: Upstox private historical bootstrap
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run a small connectivity sample or the full private-data backfill"
+        type: choice
+        required: true
+        default: sample
+        options:
+          - sample
+          - full
+      from_date:
+        description: "First daily candle date (YYYY-MM-DD); current PIT archive begins in 2024"
+        type: string
+        required: true
+        default: "2024-11-12"
+      to_date:
+        description: "Last completed trading-session date (YYYY-MM-DD)"
+        type: string
+        required: true
+        default: "2026-12-03"
+      sample_isins:
+        description: "Maximum ISINs for sample mode; ignored for full mode"
+        type: string
+        required: true
+        default: "10"
+      include_corporate_actions:
+        description: "Retrieve corporate actions for the selected ISINs"
+        type: boolean
+        required: true
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-upstox-historical-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install data dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test Upstox historical collector and model-source gate
+        run: |
+          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
+      - name: Validate run limits
+        id: limits
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ inputs.mode }}" = "full" ]; then
+            echo "max_instruments=0" >> "$GITHUB_OUTPUT"
+          else
+            case "${{ inputs.sample_isins }}" in
+              ''|*[!0-9]*) echo "sample_isins must be a positive integer"; exit 2 ;;
+            esac
+            if [ "${{ inputs.sample_isins }}" -lt 1 ] || [ "${{ inputs.sample_isins }}" -gt 50 ]; then
+              echo "sample_isins must be between 1 and 50"; exit 2
+            fi
+            echo "max_instruments=${{ inputs.sample_isins }}" >> "$GITHUB_OUTPUT"
+          fi
+          python - <<'PY'
+          from datetime import date
+          start = date.fromisoformat("${{ inputs.from_date }}")
+          end = date.fromisoformat("${{ inputs.to_date }}")
+          if start > end or (end - start).days > 3653:
+              raise SystemExit("Date range must be valid and no longer than one decade.")
+          PY
+      - name: Fetch private Upstox candles and corporate actions
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          ACTIONS_FLAG=""
+          if [ "${{ inputs.include_corporate_actions }}" = "false" ]; then
+            ACTIONS_FLAG="--skip-corporate-actions"
+          fi
+          python scripts/upstox_historical_collector.py \
+            --from-date "${{ inputs.from_date }}" \
+            --to-date "${{ inputs.to_date }}" \
+            --max-instruments "${{ steps.limits.outputs.max_instruments }}" \
+            --output-dir build/upstox-bootstrap \
+            $ACTIONS_FLAG
+      - name: Publish private audit artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-upstox-historical-${{ github.run_id }}
+          path: build/upstox-bootstrap/
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Persist complete full-universe corpus to private repository
+        if: success() && inputs.mode == 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("build/upstox-bootstrap/manifest.json").read_text())
+          if manifest.get("status") != "complete":
+              raise SystemExit("Full corpus is incomplete; it will not be committed.")
+          if manifest.get("training_started") is not False or manifest.get("training_ready") is not False:
+              raise SystemExit("Unexpected training status in ingestion manifest.")
+          required = [
+              "candles.parquet", "amfi_membership.parquet",
+              "corporate_actions.json", "manifest.json",
+          ]
+          base = Path("build/upstox-bootstrap")
+          if any(not (base / name).is_file() for name in required):
+              raise SystemExit("A required Upstox corpus file is missing.")
+          PY
+          mkdir -p data/upstox
+          cp build/upstox-bootstrap/candles.parquet data/upstox/candles.parquet
+          cp build/upstox-bootstrap/amfi_membership.parquet data/upstox/amfi_membership.parquet
+          cp build/upstox-bootstrap/corporate_actions.json data/upstox/corporate_actions.json
+          cp build/upstox-bootstrap/manifest.json data/upstox/manifest.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/upstox/
+          if git diff --cached --quiet; then
+            echo "No changes to persist."
+          else
+            git commit -m "Add verified private Upstox research corpus [skip ci]"
+            git push origin HEAD:main
+          fi
