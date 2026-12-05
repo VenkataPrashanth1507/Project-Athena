@@ -11,7 +11,7 @@
     if (document.getElementById("watchlist-style")) return;
     var style = document.createElement("style");
     style.id = "watchlist-style";
-    style.textContent = \`
+    style.textContent = `
       .watchlist-search-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
       .watchlist-search-form>div{display:flex;flex:1 1 280px;flex-direction:column;gap:6px;min-width:0}
       .watchlist-search-form label{font-size:10px;color:var(--m)}
@@ -48,7 +48,7 @@
       html[data-theme="light"] .watchlist-chart-controls select{background:#fff;border-color:var(--line);color:var(--t)}
       @media(max-width:980px){.watchlist-layout{grid-template-columns:1fr}#watchlist-chart{height:520px;min-height:380px}}
       @media(max-width:520px){.watchlist-search-form{align-items:stretch}.watchlist-search-form button{width:100%}#watchlist-chart{height:440px;min-height:340px}.watchlist-chart-controls{width:100%}.watchlist-chart-controls select{flex:1}}
-    \`;
+    `;
     document.head.appendChild(style);
   }
 
