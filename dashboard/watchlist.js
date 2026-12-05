@@ -18,6 +18,8 @@
       .watchlist-search-form label{font-size:10px;color:var(--m)}
       .watchlist-search-form input,.watchlist-chart-controls select{width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;font-size:12px;min-height:36px}
       .watchlist-search-form button,.watchlist-chart-controls button,.watchlist-search-add{background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;cursor:pointer;min-height:36px}
+      .watchlist-alert{margin:0 0 13px;padding:10px 13px;border:1px solid var(--r);border-radius:9px;background:rgba(236,128,132,.10);color:var(--r);font-size:11px;line-height:1.55}
+      .watchlist-alert[hidden]{display:none!important}
       .watchlist-search-toggle{display:flex;align-items:center;justify-content:center;width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;min-height:36px;margin-bottom:8px}
       .watchlist-search-toggle:hover,.watchlist-intraday-shortcut:hover{border-color:var(--c);color:var(--c)}
       .watchlist-search-form[hidden],.watchlist-search-results[hidden]{display:none!important}
@@ -95,10 +97,15 @@
     updateBookmarks();
   }
   function showMessage(message, isError) {
-    var node = document.getElementById("watchlist-message");
+    var node = document.getElementById("watchlist-alert");
     if (!node) return;
-    node.textContent = String(message || "");
-    node.classList.toggle("error", Boolean(isError));
+    if (!isError) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.textContent = String(message || "Watchlist encountered an issue.");
+    node.hidden = false;
   }
   function isSaved(symbol, series) {
     var key = String(symbol || "").toUpperCase() + "|" + validSeries(series);
