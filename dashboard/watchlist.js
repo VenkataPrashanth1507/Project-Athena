@@ -603,8 +603,7 @@
       });
     }
     renderEodReview(payload);
-    var message = document.getElementById("watchlist-message");
-    if (message) message.textContent = "Performance is based on Upstox data. Live quote fields are shown only when source and last-trade timestamps are fresh.";
+
   }
   async function refreshPerformance(options) {
     options = options || {};
@@ -639,8 +638,7 @@
         cell.className = "watchlist-empty error"; cell.textContent = "Performance request failed: " + (error.message || "unknown error");
         row.appendChild(cell); target.appendChild(row);
       }
-      var message = document.getElementById("watchlist-message");
-      if (message) message.textContent = "Watchlist performance unavailable: " + (error.message || "unknown error");
+      showMessage("Watchlist performance unavailable: " + (error.message || "unknown error"), true);
     }
   }
 
