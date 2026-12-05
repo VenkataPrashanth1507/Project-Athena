@@ -23,7 +23,9 @@ function makeCandles(count, direction = "flat") {
 }
 
 test("bullish trend returns evidence and a conditional watch, not a probability", () => {
-  const report = analyzeCandlesticks("TEST", makeCandles(80, "up"));
+  const candles = makeCandles(80, "up");
+  candles.at(-1).volume = 2500; // Require the breakout branch to have explicit volume confirmation.
+  const report = analyzeCandlesticks("TEST", candles);
   assert.equal(report.bias, "Bullish");
   assert.equal(report.recommendation.action, "CONDITIONAL_LONG_WATCH");
   assert.ok(report.evidence.length >= 3);
@@ -32,7 +34,9 @@ test("bullish trend returns evidence and a conditional watch, not a probability"
 });
 
 test("bearish trend does not produce a long entry", () => {
-  const report = analyzeCandlesticks("TEST", makeCandles(80, "down"));
+  const candles = makeCandles(80, "down");
+  candles.at(-1).volume = 2500; // Require the breakdown branch to have explicit volume confirmation.
+  const report = analyzeCandlesticks("TEST", candles);
   assert.equal(report.bias, "Bearish");
   assert.equal(report.recommendation.action, "AVOID_FRESH_LONGS");
   assert.equal(report.recommendation.entryTrigger, null);
