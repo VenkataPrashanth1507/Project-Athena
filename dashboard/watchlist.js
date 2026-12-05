@@ -533,6 +533,9 @@
     root.appendChild(grid);
     addNode(root, "p", "", "Review method: compare previous close, open-to-close return, opening gap, volume versus the prior 20-session average, 20-session breakout/breakdown, EMA trend, RSI, candle patterns and time-stamped news headlines. Technical/news observations are not proof of causation.");
   }
+  window.AthenaRenderPersistedEod = function (review) {
+    if (review && review.payload) renderEodReview(review.payload);
+  };
   function renderPerformance(payload) {
     state.performanceRows = Array.isArray(payload.rows) ? payload.rows : [];
     var stamp = document.getElementById("watchlist-performance-asof");
