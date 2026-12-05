@@ -365,6 +365,7 @@
         if (selected) loadChart(selected, false);
       }
     });
+    // Capture phase prevents a bookmark click inside a stock row from triggering the row's chart-selection handler.
     document.addEventListener("click", function (event) {
       var bookmark = event.target.closest("[data-watchlist-add]");
       if (bookmark) {
@@ -380,7 +381,7 @@
         updateBookmarks();
         return;
       }
-    });
+    }, true);
     document.getElementById("watchlist-search-form").addEventListener("submit", function (event) {
       event.preventDefault();
       var query = String(searchInput.value || "").trim();
