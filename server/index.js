@@ -19,6 +19,18 @@ import {
   resolveUpstoxNseEquity,
   searchUpstoxNseEquities,
 } from "./upstox_intraday.js";
+import {
+  ensureWatchlistSchema,
+  listWatchlistItems,
+  mergeWatchlistItems,
+  replaceWatchlistItems,
+  removeWatchlistItem,
+  getLatestWatchlistEodReview,
+  getWatchlistDatabaseStatus,
+  startWatchlistJobRun,
+  finishWatchlistJobRun,
+  saveWatchlistEodReview,
+} from "./watchlist_store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -646,6 +658,10 @@ async function serveStatic(res, pathname) {
     let body = await fs.readFile(filePath);
     if (relative === "index.html") {
       let html = body.toString("utf8");
+      // Bootstrap Neon Watchlist before the existing UI reads its legacy localStorage cache.
+      if (html.includes('<script src="watchlist.js" defer></script>')) {
+        html = html.replace('<script src="watchlist.js" defer></script>', '<script src="watchlist_sync.js" defer></script>');
+      }
       if (!html.includes('src="cm_market.js"')) {
         html = html.replace("</body>", '<script src="cm_market.js" defer></script></body>');
       }
@@ -688,6 +704,98 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+  // Scheduled job endpoint. It requires a separate secret stored in Render and GitHub Actions.
+  if (req.method === "POST" && url.pathname === "/api/internal/watchlist/eod-review") {
+    const expectedSecret = process.env.ATHENA_JOB_SECRET;
+    const suppliedSecret = String(req.headers["x-athena-job-secret"] || "");
+    if (!expectedSecret || !safeEqual(suppliedSecret, expectedSecret)) {
+      json(res, 401, { status: "unauthorized", error: "A valid Athena job secret is required." });
+      return;
+    }
+
+    let runId = null;
+    try {
+      runId = await startWatchlistJobRun("watchlist-eod-review");
+      if (!isAfterNseClose()) {
+        await finishWatchlistJobRun(runId, { status: "skipped_before_close", details: { reason: "NSE cash session has not closed." } });
+        json(res, 409, { status: "skipped_before_close", message: "The NSE cash session has not closed yet." });
+        return;
+      }
+
+      const items = await listWatchlistItems();
+      if (!items.length) {
+        await finishWatchlistJobRun(runId, { status: "no_watchlist_items", details: { reason: "The persistent Watchlist is empty." } });
+        json(res, 200, { status: "no_watchlist_items", processed: 0 });
+        return;
+      }
+
+      const previousReview = await getLatestWatchlistEodReview();
+      const password = process.env.ATHENA_DASHBOARD_PASSWORD;
+      if (!password) throw new Error("ATHENA_DASHBOARD_PASSWORD is not configured.");
+      const basicAuth = "Basic " + Buffer.from("athena:" + password, "utf8").toString("base64");
+      const performanceResponse = await fetch("http://127.0.0.1:" + PORT + "/api/upstox/watchlist-performance", {
+        method: "POST",
+        headers: { Authorization: basicAuth, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ items, refreshDaily: true, includeNews: true }),
+        signal: AbortSignal.timeout(8 * 60 * 1000),
+      });
+      const report = await performanceResponse.json().catch(() => ({}));
+      if (!performanceResponse.ok && !Array.isArray(report.rows)) {
+        throw new Error(report.error || "The Upstox Watchlist performance analysis failed.");
+      }
+      if (report.afterClose !== true || !/^\d{4}-\d{2}-\d{2}$/.test(String(report.sessionDate || ""))) {
+        throw new Error("The provider did not return a verified completed NSE session date.");
+      }
+
+      const availableRows = (report.rows || []).filter((row) => row && row.status === "available");
+      if (!availableRows.length) {
+        throw new Error("No Watchlist stocks returned usable completed-session analysis. The review was not saved.");
+      }
+
+      if (previousReview && String(report.sessionDate) <= String(previousReview.sessionDate)) {
+        await finishWatchlistJobRun(runId, {
+          status: "already_processed",
+          sessionDate: report.sessionDate,
+          details: { existingReviewDate: previousReview.sessionDate, stockCount: availableRows.length },
+        });
+        json(res, 200, {
+          status: "already_processed",
+          sessionDate: report.sessionDate,
+          message: "This NSE session already has a saved review; no duplicate was created.",
+        });
+        return;
+      }
+
+      const saved = await saveWatchlistEodReview(report.sessionDate, report);
+      await finishWatchlistJobRun(runId, {
+        status: saved.created ? "complete" : "already_processed",
+        sessionDate: report.sessionDate,
+        details: { stockCount: availableRows.length, requestedCount: items.length },
+      });
+      json(res, 200, {
+        status: saved.created ? "complete" : "already_processed",
+        sessionDate: report.sessionDate,
+        stockCount: availableRows.length,
+        generatedAt: saved.generatedAt,
+      });
+    } catch (error) {
+      if (runId !== null) {
+        try {
+          await finishWatchlistJobRun(runId, {
+            status: "failed",
+            details: { error: error instanceof Error ? error.message : String(error) },
+          });
+        } catch (_) {}
+      }
+      json(res, 503, {
+        status: "eod_review_failed",
+        error: error instanceof Error ? error.message : "Scheduled Watchlist EOD review failed.",
+      });
+    }
+    return;
+  }
+
   const auth = authorized(req);
   if (auth.setupRequired) {
     send(res, 503, "Set ATHENA_DASHBOARD_PASSWORD in the hosting service environment before using Athena.");
@@ -701,6 +809,83 @@ const server = http.createServer(async (req, res) => {
   }
 
 
+
+
+  if (req.method === "GET" && url.pathname === "/api/watchlist") {
+    try {
+      const items = await listWatchlistItems();
+      json(res, 200, { status: "connected", items });
+    } catch (error) {
+      json(res, 503, { status: "database_unavailable", error: error instanceof Error ? error.message : "Watchlist database unavailable." });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/watchlist/import") {
+    try {
+      const body = await readJsonBody(req, 65_536);
+      const items = await mergeWatchlistItems(body.items);
+      json(res, 200, { status: "connected", imported: true, items });
+    } catch (error) {
+      json(res, error?.statusCode || (error instanceof TypeError ? 400 : 503), {
+        status: "database_unavailable",
+        error: error instanceof Error ? error.message : "Watchlist import failed.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "PUT" && url.pathname === "/api/watchlist") {
+    try {
+      const body = await readJsonBody(req, 65_536);
+      if (!Array.isArray(body.items) || body.items.length > 100) {
+        json(res, 400, { status: "invalid_request", error: "Provide at most 100 Watchlist stocks." });
+        return;
+      }
+      const items = await replaceWatchlistItems(body.items);
+      json(res, 200, { status: "connected", items });
+    } catch (error) {
+      json(res, error?.statusCode || (error instanceof TypeError ? 400 : 503), {
+        status: "database_unavailable",
+        error: error instanceof Error ? error.message : "Watchlist save failed.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/watchlist/eod-review/latest") {
+    try {
+      const review = await getLatestWatchlistEodReview();
+      json(res, 200, { status: "connected", review });
+    } catch (error) {
+      json(res, 503, { status: "database_unavailable", error: error instanceof Error ? error.message : "Saved EOD review unavailable." });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/watchlist/status") {
+    try {
+      json(res, 200, { status: "connected", database: await getWatchlistDatabaseStatus() });
+    } catch (error) {
+      json(res, 503, { status: "database_unavailable", error: error instanceof Error ? error.message : "Watchlist database unavailable." });
+    }
+    return;
+  }
+
+  if (req.method === "DELETE" && url.pathname === "/api/watchlist") {
+    try {
+      const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
+      const series = String(url.searchParams.get("series") || "EQ").trim().toUpperCase();
+      const items = await removeWatchlistItem(symbol, series);
+      json(res, 200, { status: "connected", items });
+    } catch (error) {
+      json(res, error instanceof TypeError ? 400 : 503, {
+        status: "database_unavailable",
+        error: error instanceof Error ? error.message : "Watchlist delete failed.",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/live/free-research") {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
