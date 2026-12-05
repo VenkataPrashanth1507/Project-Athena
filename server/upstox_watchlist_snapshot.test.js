@@ -25,7 +25,7 @@ test("private Watchlist quotes accept explicitly saved EQ instruments without AM
     }
   });
   assert.equal(calls.length,1);
-  assert.match(calls[0].url,/v2\\/market-quote\\/quotes/);
+  assert.ok(calls[0].url.includes("/v2/market-quote/quotes"));
   assert.equal(calls[0].options.headers.Authorization,"Bearer analytics-token");
   assert.equal(result.status,"connected");
   assert.equal(result.quoteCount,1);
