@@ -3,7 +3,7 @@
   var KEY = "athena-watchlist-v1";
   var SECTION_ID = "watchlist";
   var SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ"]);
-  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0 };
+  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0, performanceRequest: 0, performanceRows: [] };
   var section, listRoot, searchInput, searchResults, chartRoot, chartNote, chartTitle, timeframe, countNode;
 
 
@@ -47,7 +47,7 @@
       html[data-theme="light"] .watchlist-search-form input,
       html[data-theme="light"] .watchlist-chart-controls select{background:#fff;border-color:var(--line);color:var(--t)}
       @media(max-width:980px){.watchlist-layout{grid-template-columns:1fr}#watchlist-chart{height:520px;min-height:380px}}
-      @media(max-width:520px){.watchlist-search-form{align-items:stretch}.watchlist-search-form button{width:100%}#watchlist-chart{height:440px;min-height:340px}.watchlist-chart-controls{width:100%}.watchlist-chart-controls select{flex:1}}
+      @media(max-width:520px){.watchlist-search-form{align-items:stretch}.watchlist-search-form button{width:100%}#watchlist-chart{height:440px;min-height:340px}.watchlist-chart-controls{width:100%}.watchlist-chart-controls select{flex:1}}\n      .watchlist-performance-detail{margin-top:12px;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel-gradient)}\n      .watchlist-performance-detail h4{margin:0 0 6px;font-size:12px}.watchlist-performance-detail p{font-size:10px;color:var(--m);line-height:1.6;margin:5px 0}.watchlist-performance-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:9px 0}.watchlist-performance-grid>div{border:1px solid var(--line);border-radius:7px;padding:8px;min-width:0}.watchlist-performance-grid span{display:block;font-size:9px;color:var(--m)}.watchlist-performance-grid strong{display:block;font-size:11px;overflow-wrap:anywhere}.watchlist-performance-list{margin:5px 0 0;padding-left:18px;font-size:10px;color:var(--m);line-height:1.6}.watchlist-news-link{display:block;font-size:10px;margin:5px 0;overflow-wrap:anywhere}.watchlist-eod-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.watchlist-eod-card{border:1px solid var(--line);border-radius:8px;padding:10px;margin:7px 0}.watchlist-eod-card strong{font-size:11px}.watchlist-eod-card ul{margin:6px 0 0;padding-left:17px;font-size:10px;color:var(--m);line-height:1.6}.watchlist-number-positive{color:var(--g)}.watchlist-number-negative{color:var(--r)}.watchlist-performance-detail a,.watchlist-eod-card a{color:var(--c)}\n      @media(max-width:760px){.watchlist-performance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.watchlist-eod-grid{grid-template-columns:1fr}}
     `;
     document.head.appendChild(style);
   }
@@ -367,6 +367,264 @@
       chartNote.textContent = "No fallback candles are used. Check the selected NSE series and Upstox data availability.";
     }
   }
+  function formatPercent(value) {
+    var number = Number(value);
+    if (value === null || value === undefined || value === "" || !Number.isFinite(number)) return "—";
+    return (number > 0 ? "+" : "") + number.toFixed(2) + "%";
+  }
+  function formatQuantity(value) {
+    var number = Number(value);
+    return value === null || value === undefined || value === "" || !Number.isFinite(number)
+      ? "—" : Math.round(number).toLocaleString("en-IN");
+  }
+  function indiaClock() {
+    var parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata", weekday: "short", year: "numeric",
+      month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false
+    }).formatToParts(new Date());
+    return Object.fromEntries(parts.map(function (part) { return [part.type, part.value]; }));
+  }
+  function afterNseClose() {
+    var p = indiaClock();
+    if (p.weekday === "Sat" || p.weekday === "Sun") return true;
+    return Number(p.hour) * 60 + Number(p.minute) >= 945;
+  }
+  function addNode(parent, tagName, className, content) {
+    var node = document.createElement(tagName);
+    if (className) node.className = className;
+    if (content !== undefined && content !== null) node.textContent = String(content);
+    parent.appendChild(node);
+    return node;
+  }
+  function performanceCell(row, content, className) {
+    var cell = document.createElement("td");
+    if (className) cell.className = className;
+    cell.textContent = content === null || content === undefined ? "—" : String(content);
+    row.appendChild(cell);
+    return cell;
+  }
+  function renderPerformanceDetails(item) {
+    var root = document.getElementById("watchlist-performance-detail");
+    if (!root) return;
+    root.innerHTML = "";
+    if (!item) {
+      root.textContent = "Select Analyse on a stock to inspect its technical evidence, levels, indicators and available news context.";
+      return;
+    }
+    addNode(root, "h4", "", item.symbol + " · " + (item.sessionDate || "session unavailable") + " · " + (item.technical?.bias || "Technical read unavailable"));
+    addNode(root, "p", "", item.technical?.summary || item.error || "No technical summary is available.");
+    var grid = document.createElement("div");
+    grid.className = "watchlist-performance-grid";
+    [
+      ["Last price / basis", item.price == null ? "—" : "₹" + Number(item.price).toLocaleString("en-IN",{maximumFractionDigits:2}) + " · " + (item.priceSource || "—")],
+      ["Support", item.support == null ? "—" : "₹" + Number(item.support).toFixed(2) + " · " + formatPercent(item.supportDistancePct) + " away"],
+      ["Resistance", item.resistance == null ? "—" : "₹" + Number(item.resistance).toFixed(2) + " · " + formatPercent(item.resistanceDistancePct) + " away"],
+      ["Volume / 20D average", item.volumeRatio20 == null ? "—" : Number(item.volumeRatio20).toFixed(2) + "×"],
+      ["EMA20 / EMA50", item.technical?.indicators ? String(item.technical.indicators.ema20 ?? "—") + " / " + String(item.technical.indicators.ema50 ?? "—") : "—"],
+      ["RSI(14)", item.technical?.indicators?.rsi14 == null ? "—" : Number(item.technical.indicators.rsi14).toFixed(1)],
+      ["MACD histogram", item.technical?.indicators?.macdHistogram == null ? "—" : String(item.technical.indicators.macdHistogram)],
+      ["ATR(14)", item.technical?.indicators?.atr14 == null ? "—" : String(item.technical.indicators.atr14)]
+    ].forEach(function (entry) {
+      var cell = document.createElement("div");
+      addNode(cell, "span", "", entry[0]);
+      addNode(cell, "strong", "", entry[1]);
+      grid.appendChild(cell);
+    });
+    root.appendChild(grid);
+    addNode(root, "strong", "", "Possible technical contributors");
+    var driverList = document.createElement("ul");
+    driverList.className = "watchlist-performance-list";
+    (item.possibleTechnicalDrivers || []).forEach(function (driver) { addNode(driverList, "li", "", driver.text || driver); });
+    root.appendChild(driverList);
+    if (item.technical?.evidence?.length) {
+      addNode(root, "strong", "", "Technical rule evidence");
+      var evidence = document.createElement("ul");
+      evidence.className = "watchlist-performance-list";
+      item.technical.evidence.forEach(function (line) { addNode(evidence, "li", "", line); });
+      root.appendChild(evidence);
+    }
+    if (item.technical?.latestPatterns?.length) {
+      addNode(root, "strong", "", "Latest candle patterns");
+      var patterns = document.createElement("ul");
+      patterns.className = "watchlist-performance-list";
+      item.technical.latestPatterns.forEach(function (pattern) {
+        addNode(patterns, "li", "", pattern.name + " · " + pattern.bias + " — " + pattern.reason);
+      });
+      root.appendChild(patterns);
+    }
+    if (item.news) {
+      addNode(root, "strong", "", "Relevant headlines to verify · " + (item.news.provider || "News search"));
+      if (item.news.items?.length) {
+        item.news.items.forEach(function (story) {
+          if (!/^https:\/\//i.test(String(story.url || ""))) return;
+          var link = document.createElement("a");
+          link.className = "watchlist-news-link";
+          link.href = story.url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = (story.title || "News story") + " · " + (story.source || "Source not labelled") + " · " + (story.publishedAt || "Time unavailable");
+          root.appendChild(link);
+        });
+      } else {
+        addNode(root, "p", "", item.news.error || "No matching headline was returned for this session window.");
+      }
+      addNode(root, "p", "", item.news.note || "Search results are leads, not proof of causation.");
+    }
+    addNode(root, "p", "", item.attributionWarning || "Technical evidence is not proof of causation.");
+    (item.technical?.warnings || []).forEach(function (warning) { addNode(root, "p", "", warning); });
+  }
+  function renderEodReview(payload) {
+    var root = document.getElementById("watchlist-eod-content");
+    var label = document.getElementById("watchlist-eod-session");
+    if (!root || !label) return;
+    root.innerHTML = "";
+    if (!payload.afterClose) {
+      label.textContent = "After NSE cash close";
+      root.textContent = "The retrospective review runs after 15:45 IST, once the current session has completed.";
+      return;
+    }
+    label.textContent = payload.sessionDate ? "Latest session · " + payload.sessionDate : "Session date unavailable";
+    var rows = (payload.rows || []).filter(function (row) { return row.status === "available"; });
+    if (!rows.length) {
+      root.textContent = "No completed-session performance rows were available. Check Upstox candle availability and try Refresh performance.";
+      return;
+    }
+    var positives = rows.filter(function (row) { return Number(row.dailyChangePct) > 0; })
+      .sort(function (a,b) { return b.dailyChangePct - a.dailyChangePct; }).slice(0,5);
+    var negatives = rows.filter(function (row) { return Number(row.dailyChangePct) < 0; })
+      .sort(function (a,b) { return a.dailyChangePct - b.dailyChangePct; }).slice(0,3);
+    if (!positives.length) addNode(root, "p", "", "None of the saved stocks finished the latest completed session higher.");
+    var grid = document.createElement("div");
+    grid.className = "watchlist-eod-grid";
+    function addGroup(title, data, positive) {
+      var column = document.createElement("div");
+      addNode(column, "strong", "", title);
+      if (!data.length) addNode(column, "p", "", "No stocks in this group.");
+      data.forEach(function (item) {
+        var card = document.createElement("div");
+        card.className = "watchlist-eod-card";
+        addNode(card, "strong", positive ? "watchlist-number-positive" : "watchlist-number-negative",
+          item.symbol + " · " + formatPercent(item.dailyChangePct));
+        var list = document.createElement("ul");
+        (item.possibleTechnicalDrivers || []).slice(0,3).forEach(function (driver) { addNode(list, "li", "", driver.text || driver); });
+        if (item.news?.items?.length) {
+          item.news.items.slice(0,2).forEach(function (story) {
+            var li = document.createElement("li");
+            if (/^https:\/\//i.test(String(story.url || ""))) {
+              var a = document.createElement("a");
+              a.href = story.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+              a.textContent = (story.title || "Related headline") + " · " + (story.source || "Source");
+              li.appendChild(a);
+            } else li.textContent = story.title || "Related headline";
+            list.appendChild(li);
+          });
+        } else if (positive) {
+          addNode(list, "li", "", item.news?.error || "No matching headline returned; technical observations only.");
+        }
+        card.appendChild(list);
+        column.appendChild(card);
+      });
+      grid.appendChild(column);
+    }
+    addGroup("Top positive performers", positives, true);
+    addGroup("Largest declines", negatives, false);
+    root.appendChild(grid);
+    addNode(root, "p", "", "Review method: compare previous close, open-to-close return, opening gap, volume versus the prior 20-session average, 20-session breakout/breakdown, EMA trend, RSI, candle patterns and time-stamped news headlines. Technical/news observations are not proof of causation.");
+  }
+  function renderPerformance(payload) {
+    state.performanceRows = Array.isArray(payload.rows) ? payload.rows : [];
+    var stamp = document.getElementById("watchlist-performance-asof");
+    if (stamp) stamp.textContent = "Updated " + (payload.capturedAt ? new Date(payload.capturedAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"}) : "—");
+    var rows = state.performanceRows.filter(function (item) { return item.status === "available"; });
+    var best = rows.slice().sort(function (a,b) { return (b.dailyChangePct ?? -Infinity) - (a.dailyChangePct ?? -Infinity); })[0];
+    var quotes = rows.filter(function (item) { return item.quoteStatus === "fresh"; }).length;
+    var kpis = document.getElementById("watchlist-performance-kpis");
+    if (kpis) {
+      kpis.innerHTML = "";
+      [
+        ["Stocks tracked", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily histories"],
+        ["Best session move", best ? best.symbol + " · " + formatPercent(best.dailyChangePct) : "—", best?.sessionDate || "No completed session"],
+        ["Strong movers", String(rows.filter(function (x) { return x.strongMover; }).length), "Daily gain ≥ 2%"],
+        ["Live quote coverage", String(quotes) + " / " + String(rows.length), "Fresh Upstox quote and last trade"]
+      ].forEach(function (entry) {
+        var card = document.createElement("div"); card.className = "card";
+        addNode(card, "div", "label", entry[0]); addNode(card, "div", "value", entry[1]); addNode(card, "div", "hint", entry[2]);
+        kpis.appendChild(card);
+      });
+    }
+    var body = document.getElementById("watchlist-performance-rows");
+    if (body) {
+      body.innerHTML = "";
+      if (!state.items.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Add stocks to begin monitoring.</td></tr>';
+      else if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Performance data unavailable: ' + String((payload.error || (payload.rows || []).find(function (x) { return x.error; })?.error || "check Upstox data")) .replace(/[&<>]/g,"") + '</td></tr>';
+      rows.forEach(function (item) {
+        var row = document.createElement("tr");
+        performanceCell(row, item.symbol);
+        performanceCell(row, formatPercent(item.dailyChangePct), Number(item.dailyChangePct) >= 0 ? "watchlist-number-positive" : "watchlist-number-negative");
+        performanceCell(row, formatPercent(item.intradayChangePct), Number(item.intradayChangePct) >= 0 ? "watchlist-number-positive" : "watchlist-number-negative");
+        var volume = performanceCell(row, formatQuantity(item.volume));
+        volume.title = item.volumeSource || "";
+        var multiple = item.volumeRatio20 == null ? "—" : Number(item.volumeRatio20).toFixed(2) + "×";
+        performanceCell(row, multiple);
+        performanceCell(row, item.supportDistancePct == null ? "—" : formatPercent(item.supportDistancePct));
+        performanceCell(row, item.resistanceDistancePct == null ? "—" : formatPercent(item.resistanceDistancePct));
+        performanceCell(row, item.technical?.bias || "—");
+        var action = document.createElement("td");
+        var btn = makeButton("Analyse", "watchlist-search-add", "Analyse " + item.symbol);
+        btn.setAttribute("data-performance-symbol", item.symbol);
+        action.appendChild(btn); row.appendChild(action);
+        body.appendChild(row);
+      });
+      (payload.rows || []).filter(function (item) { return item.status !== "available"; }).forEach(function (item) {
+        var row = document.createElement("tr");
+        performanceCell(row, item.symbol || "—");
+        var cell = performanceCell(row, "Data unavailable");
+        cell.colSpan = 8;
+        body.appendChild(row);
+      });
+    }
+    renderEodReview(payload);
+    var message = document.getElementById("watchlist-message");
+    if (message) message.textContent = "Performance is based on Upstox data. Live quote fields are shown only when source and last-trade timestamps are fresh.";
+  }
+  async function refreshPerformance(options) {
+    options = options || {};
+    if (!state.items.length) {
+      renderPerformance({rows:[],requestedCount:0,capturedAt:new Date().toISOString(),afterClose:afterNseClose()});
+      return;
+    }
+    var request = ++state.performanceRequest;
+    var includeNews = options.includeNews === true || (!options.manual && afterNseClose());
+    var refreshDaily = options.refreshDaily === true;
+    var body = document.getElementById("watchlist-performance-rows");
+    if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading Upstox performance data…</td></tr>';
+    try {
+      var response = await fetch("/api/upstox/watchlist-performance", {
+        method: "POST", credentials: "same-origin", cache: "no-store",
+        headers: {"Content-Type":"application/json","Accept":"application/json"},
+        body: JSON.stringify({items:state.items.map(function (item) { return {symbol:item.symbol,series:item.series,name:item.name}; }),refreshDaily:refreshDaily,includeNews:includeNews})
+      });
+      var payload = await response.json();
+      if (request !== state.performanceRequest) return;
+      if (!response.ok && !payload.rows) throw new Error(payload.error || "Watchlist performance request failed.");
+      renderPerformance(payload);
+      if (payload.afterClose) {
+        try { localStorage.setItem("athena-watchlist-eod-review-date", indiaClock().year + "-" + indiaClock().month + "-" + indiaClock().day); } catch (_) {}
+      }
+    } catch (error) {
+      if (request !== state.performanceRequest) return;
+      var target = document.getElementById("watchlist-performance-rows");
+      if (target) {
+        target.innerHTML = "";
+        var row = document.createElement("tr"); var cell = document.createElement("td"); cell.colSpan = 9;
+        cell.className = "watchlist-empty error"; cell.textContent = "Performance request failed: " + (error.message || "unknown error");
+        row.appendChild(cell); target.appendChild(row);
+      }
+      var message = document.getElementById("watchlist-message");
+      if (message) message.textContent = "Watchlist performance unavailable: " + (error.message || "unknown error");
+    }
+  }
+
   function init() {
     section = document.getElementById(SECTION_ID);
     if (!section) return;
@@ -392,6 +650,7 @@
         var selected = state.items.find(function (item) { return keyOf(item) === state.selectedKey; });
         if (selected) loadChart(selected, false);
       }
+      refreshPerformance({manual:true});
     });
     // Capture phase prevents a bookmark click inside a stock row from triggering the row's chart-selection handler.
     document.addEventListener("click", function (event) {
@@ -427,25 +686,55 @@
       var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
       if (item) loadChart(item, true);
     });
+    var perfRefresh = document.getElementById("watchlist-performance-refresh");
+    if (perfRefresh) perfRefresh.addEventListener("click", function () { refreshPerformance({manual:true,refreshDaily:afterNseClose(),includeNews:afterNseClose()}); });
+    var perfRows = document.getElementById("watchlist-performance-rows");
+    if (perfRows) perfRows.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-performance-symbol]");
+      if (!btn) return;
+      var item = state.performanceRows.find(function (row) { return row.symbol === btn.getAttribute("data-performance-symbol"); });
+      renderPerformanceDetails(item);
+    });
     document.addEventListener("athena-chart-ready", function () {
       var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
       if (section.classList.contains("active") && item) loadChart(item, true);
     });
     window.setInterval(function () {
-      if (document.visibilityState !== "visible" || !section.classList.contains("active") ||
-          timeframe.value === "1D" || !isNseCashSessionWindow()) return;
-      var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-      if (item) loadChart(item, true);
+      if (document.visibilityState !== "visible" || !section.classList.contains("active")) return;
+      if (isNseCashSessionWindow()) {
+        if (timeframe.value !== "1D") {
+          var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
+          if (item) loadChart(item, true);
+        }
+        refreshPerformance({manual:false});
+        return;
+      }
+      var clock = indiaClock();
+      var localDate = clock.year + "-" + clock.month + "-" + clock.day;
+      var lastReviewed = "";
+      try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
+      if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
     }, 60_000);
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && section.classList.contains("active") &&
-          timeframe.value !== "1D" && isNseCashSessionWindow()) {
-        var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-        if (item) loadChart(item, true);
+      if (document.visibilityState === "visible" && section.classList.contains("active")) {
+        if (timeframe.value !== "1D" && isNseCashSessionWindow()) {
+          var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
+          if (item) loadChart(item, true);
+        }
+        var clock = indiaClock();
+        var localDate = clock.year + "-" + clock.month + "-" + clock.day;
+        var lastReviewed = ""; try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
+        if (isNseCashSessionWindow()) refreshPerformance({manual:false});
+        else if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
       }
     });
     updateBookmarks();
-    if (state.items.length) selectItem(state.items[0]);
+    if (state.items.length) {
+      selectItem(state.items[0]);
+      refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
+    } else {
+      renderPerformance({rows:[],requestedCount:0,capturedAt:new Date().toISOString(),afterClose:afterNseClose()});
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
