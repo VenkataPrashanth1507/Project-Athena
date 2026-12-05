@@ -81,11 +81,20 @@
       } catch (_) {
         // The server-side import below is still attempted.
       }
-      await request("/api/watchlist/import", {
+      var imported = await request("/api/watchlist/import", {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ items: legacy })
       });
+      var importedKeys = new Set((imported.items || []).map(function (item) {
+        return String(item.symbol || "").toUpperCase() + "|" + String(item.series || "EQ").toUpperCase();
+      }));
+      var missingLegacy = legacy.filter(function (item) {
+        return !importedKeys.has(String(item.symbol || "").toUpperCase() + "|" + String(item.series || "EQ").toUpperCase());
+      });
+      if (missingLegacy.length) {
+        throw new Error("Some existing browser Watchlist items could not be migrated because the database Watchlist reached its 100-stock limit. The original browser copy has been preserved.");
+      }
     }
 
     var current = await request("/api/watchlist", { method: "GET" });
