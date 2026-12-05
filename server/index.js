@@ -10,6 +10,7 @@ import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
+import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -82,6 +83,27 @@ function send(res, status, body, headers = {}) {
 
 function json(res, status, value) {
   send(res, status, JSON.stringify(value), { "Content-Type": "application/json; charset=utf-8" });
+}
+
+async function readJsonBody(req, maxBytes = 4096) {
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of req) {
+    bytes += chunk.length;
+    if (bytes > maxBytes) {
+      const error = new Error("Request body is too large.");
+      error.statusCode = 413;
+      throw error;
+    }
+    chunks.push(chunk);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    const error = new Error("Request body must contain valid JSON.");
+    error.statusCode = 400;
+    throw error;
+  }
 }
 
 async function loadUniverse() {
@@ -677,6 +699,43 @@ const server = http.createServer(async (req, res) => {
         timeframe: "1D",
         candles: [],
         error: error instanceof Error ? error.message : "NSE daily history unavailable",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/analysis/candlestick") {
+    try {
+      const body = await readJsonBody(req);
+      const symbol = String(body?.symbol || "").trim().toUpperCase();
+      if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
+        json(res, 400, { status: "invalid_request", error: "A valid NSE symbol is required." });
+        return;
+      }
+      const requestedAsOf = body?.asOf === undefined ? null : String(body.asOf);
+      const history = await getNseDailyHistory(symbol, { forceRefresh: false });
+      const analysisCandles = requestedAsOf
+        ? candlesThroughDate(history.candles, requestedAsOf)
+        : history.candles;
+      const report = analyzeCandlesticks(symbol, analysisCandles);
+      report.source = history.source;
+      report.dataMode = history.dataMode;
+      report.latestAvailableSession = history.sourceTimestamp;
+      report.corporateActionsStatus = history.corporateActionsStatus;
+      report.corporateActionsWarning = history.corporateActionsWarning;
+      report.priceIntegrityWarnings = [
+        ...(history.limitations || []),
+        ...(history.unexplainedPriceDiscontinuities || []).map((item) =>
+          "Unexplained raw-price discontinuity on " + item.date + " (" + item.changePct + "%); verify corporate actions before interpreting technical levels."
+        ),
+      ];
+      json(res, 200, report);
+    } catch (error) {
+      const statusCode = error?.statusCode ||
+        (error instanceof TypeError || error instanceof RangeError ? 422 : 503);
+      json(res, statusCode, {
+        status: "analysis_unavailable",
+        error: error instanceof Error ? error.message : "Candlestick analysis failed.",
       });
     }
     return;
