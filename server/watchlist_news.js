@@ -9,9 +9,7 @@ function tag(block, name) {
   return match ? decodeXml(match[1]).trim() : "";
 }
 function indiaSessionStart(sessionDate) {
-  const day = new Date(sessionDate + "T00:00:00+05:30");
-  day.setTime(day.getTime() - 24 * 60 * 60 * 1000);
-  return day.getTime();
+  return Date.parse(sessionDate + "T00:00:00+05:30");
 }
 function indiaSessionEnd(sessionDate) {
   return Date.parse(sessionDate + "T23:59:59+05:30");
