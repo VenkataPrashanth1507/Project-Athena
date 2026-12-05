@@ -8,6 +8,7 @@ test("parses matching-session Google News RSS headlines with source and timestam
     <item><title>Old article</title><link>https://news.example/story-2</link><pubDate>Mon, 01 Dec 2026 10:00:00 +0530</pubDate></item>
     <item><title>After-session report</title><link>https://news.example/story-3</link><pubDate>Sat, 05 Dec 2026 10:00:00 +0530</pubDate></item>
     <item><title>Company results &amp; outlook</title><link>https://news.example/story-4</link><pubDate>Fri, 04 Dec 2026 15:00:00 +0530</pubDate></item>
+    <item><title>After-close headline</title><link>https://news.example/story-5</link><pubDate>Fri, 04 Dec 2026 17:00:00 +0530</pubDate></item>
   </channel></rss>`;
   const items = parseGoogleNewsRss(xml,{sessionDate:"2026-12-04"});
   assert.equal(items.length,1);
