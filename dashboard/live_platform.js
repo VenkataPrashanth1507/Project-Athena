@@ -181,6 +181,21 @@
     if (!Number.isFinite(stamp)) return "Time unavailable";
     return new Date(stamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
   }
+  function isNseCashSessionWindow() {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(new Date());
+    var values = {};
+    parts.forEach(function (part) { values[part.type] = part.value; });
+    if (values.weekday === "Sat" || values.weekday === "Sun") return false;
+    var minutes = Number(values.hour) * 60 + Number(values.minute);
+    return minutes >= 555 && minutes <= 930;
+  }
+
   function activate() {
     document.querySelectorAll(".section").forEach(function (node) { node.classList.toggle("active", node.id === "live-platform"); });
     document.querySelectorAll(".nav button").forEach(function (node) { node.classList.toggle("active", node === button); });
@@ -1251,7 +1266,7 @@
   }, 10_000);
   window.setInterval(function () {
     if (document.visibilityState === "visible" && section.classList.contains("active") &&
-        state.selected && state.chartInterval !== "1D") loadChart(state.selected, true);
+        isNseCashSessionWindow() && state.selected && state.chartInterval !== "1D") loadChart(state.selected, true);
   }, 60_000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
