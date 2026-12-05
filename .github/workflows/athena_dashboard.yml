@@ -10,6 +10,7 @@ on:
       - "dashboard/trade_filter.js"
       - "dashboard/dashboard_app.js"
       - "dashboard/live_platform.js"
+      - "dashboard/watchlist.js"
       - "dashboard/model_performance.js"
       - "tests/test_trade_filter.py"
       - "scripts/collect_amfi_history.py"
@@ -174,6 +175,7 @@ jobs:
             dashboard/dashboard_app.js
             dashboard/theme.js
             dashboard/live_platform.js
+            dashboard/watchlist.js
             dashboard/cm_market.js
             dashboard/consensus_rankings.js
             dashboard/trade_filter.js
