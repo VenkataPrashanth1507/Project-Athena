@@ -908,7 +908,7 @@
     canvas.classList.add("pan-enabled");
     var dayButton, previousDayButton, nextDayButton;
     if (!isIntraday) {
-      dayButton = addAction("Per day", "Inspect one selected NSE trading session and its detected candle patterns", function () {
+      dayButton = addAction("Single day", "Show only one selected daily candle. Use Latest or a date range to restore multiple sessions.", function () {
         setSingleDay(view.selected);
       }, false);
       previousDayButton = addAction("← Day", "Move to the previous NSE trading session", function () {

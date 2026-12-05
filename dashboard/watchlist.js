@@ -3,8 +3,9 @@
   var KEY = "athena-watchlist-v1";
   var SECTION_ID = "watchlist";
   var SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ"]);
-  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0, performanceRequest: 0, performanceRows: [] };
+  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0, performanceRequest: 0, performanceRows: [], timeframeManuallySelected: false };
   var section, listRoot, searchInput, searchResults, chartRoot, chartNote, chartTitle, timeframe, countNode;
+  var searchForm, searchToggle, minuteModeButton;
 
 
   function ensureStyles() {
@@ -17,6 +18,10 @@
       .watchlist-search-form label{font-size:10px;color:var(--m)}
       .watchlist-search-form input,.watchlist-chart-controls select{width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;font-size:12px;min-height:36px}
       .watchlist-search-form button,.watchlist-chart-controls button,.watchlist-search-add{background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;cursor:pointer;min-height:36px}
+      .watchlist-search-toggle{display:flex;align-items:center;justify-content:center;width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;min-height:36px;margin-bottom:8px}
+      .watchlist-search-toggle:hover,.watchlist-intraday-shortcut:hover{border-color:var(--c);color:var(--c)}
+      .watchlist-search-form[hidden],.watchlist-search-results[hidden]{display:none!important}
+      .watchlist-intraday-shortcut[aria-pressed="true"]{background:#1b4337!important;color:#c9f2df!important;border-color:#61c99d!important}
       .watchlist-search-results{display:grid;gap:6px;margin-top:10px}
       .watchlist-search-result{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel-gradient);min-width:0}
       .watchlist-search-result>div{display:flex;flex-direction:column;min-width:0}
@@ -328,12 +333,13 @@
       disableAI: tf !== "1D",
       analysisEndpoint: "/api/upstox/analysis/candlestick"
     });
-    chartTitle.textContent = item.symbol + " · " + (tf === "1D" ? "Daily candles" : tf + " intraday candles");
+    var timeframeLabel = tf === "1D" ? "Daily candles" : tf === "1m" ? "1-minute candles" : tf + " intraday candles";
+    chartTitle.textContent = item.symbol + " · " + timeframeLabel;
     chartNote.textContent = "Source: " + payload.source + " · Latest candle: " + payload.sourceTimestamp +
       " · Received: " + (payload.capturedAt || "timestamp unavailable") +
       (payload.cached ? " · Cache age " + (payload.cacheAgeSeconds ?? "—") + " seconds." : ". ") +
       (payload.limitations || []).join(" ") +
-      (tf === "1D" ? "" : " AI technical analysis is currently available on daily candles only; intraday signal rules require separate validation.");
+      (tf === "1D" ? "" : " Each candle represents a " + tf + " OHLCV interval. Athena refreshes the selected intraday chart once per minute while the Watchlist is visible; this is not a tick-by-tick stream. AI technical analysis remains available on daily candles only.");
   }
   async function loadChart(item, force) {
     if (!item || !section.classList.contains("active")) return;
@@ -631,6 +637,70 @@
     }
   }
 
+  function setSearchCollapsed(collapsed) {
+    if (!searchForm || !searchResults || !searchToggle) return;
+    searchForm.hidden = Boolean(collapsed);
+    searchResults.hidden = Boolean(collapsed);
+    searchToggle.textContent = collapsed ? "＋ Add stock" : "− Close search";
+    searchToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    searchToggle.title = collapsed ? "Open NSE stock search" : "Collapse NSE stock search";
+  }
+
+  function setupSearchControls() {
+    searchForm = document.getElementById("watchlist-search-form");
+    searchResults = document.getElementById("watchlist-search-results");
+    if (!searchForm || !searchResults) return;
+    var panel = searchForm.closest(".panel");
+    if (!panel) return;
+
+    searchToggle = document.getElementById("watchlist-search-toggle");
+    if (!searchToggle) {
+      searchToggle = makeButton("＋ Add stock", "watchlist-search-toggle", "Open NSE stock search");
+      searchToggle.id = "watchlist-search-toggle";
+      panel.insertBefore(searchToggle, searchForm);
+    }
+    searchToggle.addEventListener("click", function () {
+      var collapsed = searchForm.hidden;
+      setSearchCollapsed(!collapsed);
+      if (!collapsed) searchResults.innerHTML = "";
+      if (collapsed && searchInput) searchInput.focus();
+    });
+    setSearchCollapsed(state.items.length > 0);
+  }
+
+  function updateMinuteModeControl() {
+    if (!minuteModeButton || !timeframe) return;
+    var active = timeframe.value === "1m";
+    minuteModeButton.textContent = active ? "1m · Active" : "1m Intraday";
+    minuteModeButton.setAttribute("aria-pressed", active ? "true" : "false");
+    minuteModeButton.title = active
+      ? "Showing one-minute Upstox OHLCV candles"
+      : "Switch this stock chart to one-minute Upstox intraday candles";
+  }
+
+  function setupMinuteModeControl() {
+    if (!timeframe) return;
+    minuteModeButton = document.getElementById("watchlist-minute-mode");
+    if (!minuteModeButton) {
+      minuteModeButton = makeButton("1m Intraday", "watchlist-intraday-shortcut", "Switch this stock chart to one-minute Upstox intraday candles");
+      minuteModeButton.id = "watchlist-minute-mode";
+      timeframe.insertAdjacentElement("afterend", minuteModeButton);
+    }
+    minuteModeButton.classList.add("watchlist-intraday-shortcut");
+    minuteModeButton.addEventListener("click", function () {
+      state.timeframeManuallySelected = true;
+      timeframe.value = "1m";
+      updateMinuteModeControl();
+      var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
+      if (item) loadChart(item, true);
+    });
+
+    if (isNseCashSessionWindow() && !state.timeframeManuallySelected) {
+      timeframe.value = "1m";
+    }
+    updateMinuteModeControl();
+  }
+
   function ensurePerformanceMarkup() {
     if (document.getElementById("watchlist-performance-rows")) return;
     var searchForm = document.getElementById("watchlist-search-form");
@@ -662,6 +732,7 @@
     ensurePerformanceMarkup();
     listRoot = document.getElementById("watchlist-items");
     searchInput = document.getElementById("watchlist-search-input");
+    searchForm = document.getElementById("watchlist-search-form");
     searchResults = document.getElementById("watchlist-search-results");
     chartRoot = document.getElementById("watchlist-chart");
     chartNote = document.getElementById("watchlist-chart-note");
@@ -669,6 +740,8 @@
     timeframe = document.getElementById("watchlist-timeframe");
     countNode = document.getElementById("watchlist-count");
     state.items = readSaved();
+    setupSearchControls();
+    setupMinuteModeControl();
     renderList();
     decorateTables();
     var main = document.querySelector("main") || document.body;
@@ -676,6 +749,10 @@
     observer.observe(main, { childList: true, subtree: true });
     var nav = document.querySelector('.nav button[data-tab="watchlist"]');
     if (nav) nav.addEventListener("click", function () {
+      if (isNseCashSessionWindow() && !state.timeframeManuallySelected && timeframe.value === "1D") {
+        timeframe.value = "1m";
+        updateMinuteModeControl();
+      }
       renderList();
       if (state.selectedKey) {
         var selected = state.items.find(function (item) { return keyOf(item) === state.selectedKey; });
@@ -695,7 +772,8 @@
       }
       var searchAdd = event.target.closest("[data-watchlist-search-add]");
       if (searchAdd) {
-        addItem(searchAdd.getAttribute("data-symbol"), searchAdd.getAttribute("data-series"), searchAdd.getAttribute("data-name"));
+        var addedFromSearch = addItem(searchAdd.getAttribute("data-symbol"), searchAdd.getAttribute("data-series"), searchAdd.getAttribute("data-name"));
+        if (addedFromSearch) setSearchCollapsed(true);
         updateBookmarks();
         return;
       }
@@ -710,6 +788,8 @@
       searchInstruments(query);
     });
     timeframe.addEventListener("change", function () {
+      state.timeframeManuallySelected = true;
+      updateMinuteModeControl();
       var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
       if (item) loadChart(item, true);
     });
@@ -733,6 +813,10 @@
     window.setInterval(function () {
       if (document.visibilityState !== "visible" || !section.classList.contains("active")) return;
       if (isNseCashSessionWindow()) {
+        if (!state.timeframeManuallySelected && timeframe.value === "1D") {
+          timeframe.value = "1m";
+          updateMinuteModeControl();
+        }
         if (timeframe.value !== "1D") {
           var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
           if (item) loadChart(item, true);
@@ -748,15 +832,18 @@
     }, 60_000);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && section.classList.contains("active")) {
-        if (timeframe.value !== "1D" && isNseCashSessionWindow()) {
-          var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-          if (item) loadChart(item, true);
-        }
         var clock = indiaClock();
         var localDate = clock.year + "-" + clock.month + "-" + clock.day;
         var lastReviewed = ""; try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
-        if (isNseCashSessionWindow()) refreshPerformance({manual:false});
-        else if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
+        if (isNseCashSessionWindow()) {
+          if (!state.timeframeManuallySelected && timeframe.value === "1D") {
+            timeframe.value = "1m";
+            updateMinuteModeControl();
+          }
+          var selected = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
+          if (selected && timeframe.value !== "1D") loadChart(selected, true);
+          refreshPerformance({manual:false});
+        } else if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
       }
     });
     updateBookmarks();
