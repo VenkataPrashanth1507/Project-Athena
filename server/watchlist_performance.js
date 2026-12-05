@@ -140,6 +140,13 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
   const volumeSource = liveQuoteUsable && finite(quote.volume) !== null
     ? "Upstox live quote · session-to-date"
     : "Upstox completed daily candle";
+  const averageVolume20 = finite(technical?.indicators?.averageVolume20);
+  const volumeRatio20 = liveQuoteUsable && volume !== null && averageVolume20 > 0
+    ? volume / averageVolume20
+    : finite(technical?.indicators?.volumeRatio20);
+  const volumeRatioBasis = liveQuoteUsable
+    ? "Current session-to-date volume / prior 20-session full-day average; provisional until close"
+    : "Latest completed daily volume / prior 20-session average";
   const quoteStatus = liveQuoteUsable ? "fresh" : quote ? (quote.marketDataStatus || "stale_or_incomplete") : "not_returned";
 
   let technical = null;
@@ -180,7 +187,8 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     changeBasis: liveQuoteUsable ? "current live quote versus previous close / session open" : "latest completed daily candle",
     volume: volume === null ? null : Math.round(volume),
     volumeSource,
-    volumeRatio20: technical ? finite(technical.indicators.volumeRatio20) : null,
+    volumeRatio20,
+    volumeRatioBasis,
     dailyOpen: finite(latest.open),
     dailyHigh: finite(latest.high),
     dailyLow: finite(latest.low),
