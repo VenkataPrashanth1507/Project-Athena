@@ -32,8 +32,15 @@ jobs:
       - name: Compile all Python modules
         run: python -m compileall -q scripts tests
       - name: Validate authenticated market-feed server syntax
-        run: node --check server/index.js
-      - name: Validate JavaScript market-feed normalizers
+        run: |
+          node --check server/index.js
+          node --check server/technical_analysis.js
+      - name: Validate dashboard client and theme scripts
+        run: |
+          node --check dashboard/live_platform.js
+          node --check dashboard/theme.js
+          node --check dashboard/dashboard_app.js
+      - name: Validate JavaScript market-feed normalizers and analysis tests
         run: npm test
       - name: Run full Python regression suite
         run: python -m unittest discover -s tests -v
