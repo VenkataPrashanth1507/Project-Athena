@@ -12,7 +12,8 @@ function indiaSessionStart(sessionDate) {
   return Date.parse(sessionDate + "T00:00:00+05:30");
 }
 function indiaSessionEnd(sessionDate) {
-  return Date.parse(sessionDate + "T23:59:59+05:30");
+  // Exclude post-close headlines from possible explanations of that session's price move.
+  return Date.parse(sessionDate + "T15:45:00+05:30");
 }
 export function parseGoogleNewsRss(xml, { sessionDate, limit = 5 } = {}) {
   const raw = String(xml || "");
