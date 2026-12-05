@@ -121,6 +121,7 @@
     });
     persist();
     showMessage(symbol + " · " + series + " added to your watchlist.");
+    if (section && section.classList.contains("active")) refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
     return true;
   }
   function removeItem(itemKey) {
@@ -134,6 +135,7 @@
     }
     persist();
     showMessage("Stock removed from your watchlist.");
+    if (section && section.classList.contains("active") && state.items.length) refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
   }
   function makeButton(text, className, title) {
     var button = document.createElement("button");
@@ -565,7 +567,8 @@
         var volume = performanceCell(row, formatQuantity(item.volume));
         volume.title = item.volumeSource || "";
         var multiple = item.volumeRatio20 == null ? "—" : Number(item.volumeRatio20).toFixed(2) + "×";
-        performanceCell(row, multiple);
+        var ratioCell = performanceCell(row, multiple);
+        ratioCell.title = item.volumeRatioBasis || "Volume ratio relative to the prior 20-session average";
         performanceCell(row, item.supportDistancePct == null ? "—" : formatPercent(item.supportDistancePct));
         performanceCell(row, item.resistanceDistancePct == null ? "—" : formatPercent(item.resistanceDistancePct));
         performanceCell(row, item.technical?.bias || "—");
@@ -650,7 +653,7 @@
         var selected = state.items.find(function (item) { return keyOf(item) === state.selectedKey; });
         if (selected) loadChart(selected, false);
       }
-      refreshPerformance({manual:true});
+      refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
     });
     // Capture phase prevents a bookmark click inside a stock row from triggering the row's chart-selection handler.
     document.addEventListener("click", function (event) {
@@ -731,7 +734,7 @@
     updateBookmarks();
     if (state.items.length) {
       selectItem(state.items[0]);
-      refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
+      if (section.classList.contains("active")) refreshPerformance({manual:false,refreshDaily:afterNseClose(),includeNews:afterNseClose()});
     } else {
       renderPerformance({rows:[],requestedCount:0,capturedAt:new Date().toISOString(),afterClose:afterNseClose()});
     }
