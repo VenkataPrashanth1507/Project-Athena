@@ -85,10 +85,10 @@ WATCHLIST_SECTION = """
       <div id="watchlist-items" class="watchlist-items"><div class="watchlist-empty">Loading saved stocks…</div></div>
     </div>
     <div class="panel watchlist-chart-panel">
-      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">Upstox OHLCV candles · Daily or intraday</div></div>
+      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">Daily candles or one-minute intraday OHLCV</div></div>
         <div class="watchlist-chart-controls">
           <select id="watchlist-timeframe" aria-label="Watchlist chart timeframe">
-            <option value="1D">1D · Daily</option><option value="1m">1m · Minute</option>
+            <option value="1D">1D · Daily</option><option value="1m">1m · 1-minute candles</option>
             <option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option>
             <option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option>
           </select>
@@ -96,7 +96,7 @@ WATCHLIST_SECTION = """
         </div>
       </div>
       <div id="watchlist-chart" class="watchlist-chart"><div class="watchlist-empty">Choose a saved stock to display its candlestick chart.</div></div>
-      <div id="watchlist-chart-note" class="fine">The chart will show the verified data source, latest candle timestamp and any provider limitations.</div>
+      <div id="watchlist-chart-note" class="fine">Intraday 1-minute candles come from Upstox V3 for the current trading session and refresh once per minute while this tab is visible. This is OHLCV candle data, not a tick-by-tick stream.</div>
     </div>
   </div>
 </section>
