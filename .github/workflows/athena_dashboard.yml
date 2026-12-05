@@ -169,6 +169,7 @@ jobs:
       - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
       - name: Upload dashboard bundle
+        continue-on-error: true # GitHub artifact quota must not block dashboard persistence or Render deployment.
         uses: actions/upload-artifact@v7
         with:
           name: athena-market-radar-dashboard-${{ github.run_number }}
@@ -191,6 +192,7 @@ jobs:
           compression-level: 6
       - name: Upload audited price panel and model-readiness reports
         if: always()
+        continue-on-error: true # The audit reports remain in workflow summary/logs if artifact storage is full.
         uses: actions/upload-artifact@v7
         with:
           name: athena-audited-training-research-${{ github.run_number }}
