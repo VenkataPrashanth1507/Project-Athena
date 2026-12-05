@@ -75,6 +75,19 @@ function technicalDrivers(report, latest, previous, dailyChangePct, openingGapPc
     else if (rsi14 >= 55) drivers.push({ type: "momentum", direction: "positive", text: "RSI(14) was " + round(rsi14) + ", consistent with positive momentum." });
     else if (rsi14 <= 45) drivers.push({ type: "momentum", direction: "negative", text: "RSI(14) was " + round(rsi14) + ", showing weak momentum." });
   }
+  if (dailyChangePct !== null && dailyChangePct >= 2) {
+    drivers.push({
+      type: "daily_performance",
+      direction: "positive",
+      text: "The stock is up " + round(dailyChangePct) + "% versus the previous close. This confirms the size of the move, not its cause.",
+    });
+  } else if (dailyChangePct !== null && dailyChangePct <= -2) {
+    drivers.push({
+      type: "daily_performance",
+      direction: "negative",
+      text: "The stock is down " + round(Math.abs(dailyChangePct)) + "% versus the previous close. The move's cause still requires independent evidence.",
+    });
+  }
   if (openingGapPct !== null && Math.abs(openingGapPct) >= 1.5) {
     drivers.push({
       type: "gap",
@@ -166,9 +179,9 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     ? ((referencePrice - support) / referencePrice) * 100 : null;
   const resistanceDistancePct = resistance !== null && referencePrice > 0
     ? ((resistance - referencePrice) / referencePrice) * 100 : null;
-  const drivers = technicalDrivers(technical, latest, previous, historicalDailyPct, openingGapPct);
-  const strongMover = historicalDailyPct !== null && historicalDailyPct >= 2;
-  const weakMover = historicalDailyPct !== null && historicalDailyPct <= -2;
+  const drivers = technicalDrivers(technical, latest, previous, dailyChangePct, openingGapPct);
+  const strongMover = dailyChangePct !== null && dailyChangePct >= 2;
+  const weakMover = dailyChangePct !== null && dailyChangePct <= -2;
 
   return {
     symbol, series,
