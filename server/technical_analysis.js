@@ -137,6 +137,17 @@ function validateCandles(input) {
   return rows;
 }
 
+export function candlesThroughDate(inputCandles, asOf) {
+  const cutoff = String(asOf || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(cutoff)) {
+    throw new TypeError("A valid YYYY-MM-DD analysis session is required.");
+  }
+  if (!Array.isArray(inputCandles) || !inputCandles.some((item) => item?.date === cutoff)) {
+    throw new RangeError("The selected analysis session is not present in the verified candle history.");
+  }
+  return inputCandles.filter((item) => String(item?.date || "") <= cutoff);
+}
+
 /**
  * Explainable technical-analysis rules applied to verified NSE daily OHLCV bars.
  * Scores are evidence points, not probabilities. This module does not place orders.
