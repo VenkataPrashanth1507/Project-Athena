@@ -78,6 +78,56 @@ main{min-width:0}
 .live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .live-actions button{background:#15313b;border:1px solid #355567;border-radius:8px;color:var(--t);padding:8px 12px;cursor:pointer}
 @media(max-width:700px){.suggestion-grid{grid-template-columns:1fr}}
+
+/* Athena Light Neumorphic UI — visual layer only; application logic untouched */
+:root{color-scheme:light;--bg:#eef1f5;--p:#f4f6f9;--p2:#e8edf2;--line:#d8dee7;--t:#263445;--m:#687789;--c:#397f91;--g:#21845f;--r:#c34d58;--a:#a46b20}
+body{background:#eef1f5;color:#263445}
+header{background:rgba(244,246,249,.94);border-bottom:1px solid #d8dee7;box-shadow:0 4px 14px rgba(42,58,78,.06)}
+.logo{background:linear-gradient(145deg,#dce9ed,#f7fafb);color:#356d7c;box-shadow:5px 5px 10px #d5dbe3,-5px -5px 10px #fff}
+.tag,.pill{background:#f0f3f7;border-color:#d8dee7;color:#667588}
+.shell{background:#eef1f5}
+aside{background:#eef1f5;border-right-color:#d8dee7}
+.nav-label{color:#8290a0}
+.nav button{color:#687789}
+.nav button.active,.nav button:hover{background:#e9eef4;color:#263445;box-shadow:inset 3px 3px 7px #d8dee6,inset -3px -3px 7px #fff}
+.nav b,.eyebrow{color:#397f91}
+main{color:#263445}
+.card,.panel,.suggestion-card,.consensus-model,.bt,.detail-item{background:#eef1f5;border:1px solid #e0e5ec;border-radius:14px;box-shadow:7px 7px 16px rgba(48,63,82,.09),-7px -7px 16px rgba(255,255,255,.92)}
+.card{border-color:#e2e7ee}
+.label,.desc,.hint,.fine,.sub,.head p,.si-workspace-head p{color:#687789}
+.value,.panel h3,.head h2,.si-workspace-head h2,.brand strong,.symbol,.detail-item strong{color:#263445}
+.si-tab{background:#eef1f5;border-color:#dce2e9;color:#687789;box-shadow:4px 4px 9px rgba(48,63,82,.07),-4px -4px 9px rgba(255,255,255,.9)}
+.si-tab:hover,.si-tab.active{background:#e9eef4;color:#263445;border-color:#cbd5df;box-shadow:inset 3px 3px 7px #d8dee6,inset -3px -3px 7px #fff}
+.si-tab-index{background:#e4edf0;color:#397f91}
+.si-tab-copy small{color:#748397}
+.consensus-model span{color:#687789}
+.barbg{background:#dce3eb}
+.barfill{background:linear-gradient(90deg,#7daab5,#397f91)}
+.tablewrap{border-color:#d8dee7;background:#f4f6f9}
+table{color:#344356}
+th{background:#e5eaf0;color:#536477}
+td{color:#344356;border-top-color:#e0e5ec}
+tr:hover td{background:#eaf0f4}
+.series{color:#587687;border-color:#cbd8e1;background:#edf3f6}
+.score{background:#dceee7;color:#246b51}
+.notice{background:#fbf3e4;border-color:#ead7b4;color:#795a28}
+.filters input,.filters select,.controls select{background:#f4f6f9;color:#263445;border-color:#d3dbe5;box-shadow:inset 2px 2px 5px rgba(48,63,82,.06),inset -2px -2px 5px #fff}
+.stat{border-bottom-color:#dce2e9;color:#687789}
+.stat strong{color:#263445}
+.bt{background:#eef1f5}
+.pager{color:#687789}
+.pager button{background:#eef1f5;border-color:#d5dde6;color:#344356;box-shadow:3px 3px 7px rgba(48,63,82,.08),-3px -3px 7px #fff}
+.detail-dialog{background:#eef1f5;color:#263445;border-color:#d3dbe5;box-shadow:0 24px 90px rgba(34,48,66,.25)}
+.detail-dialog::backdrop{background:rgba(39,53,70,.42)}
+.detail-dialog .dialog-head button{background:#e8edf2;color:#344356;border-color:#d3dbe5}
+.detail-item{background:#eef1f5;border-color:#dfe5ec}
+.detail-item span,.dialog-note{color:#687789}
+.live-status{background:#eef1f5;border-color:#d8dee7;color:#687789}
+.suggestion-meta .suggestion-chip,.suggestion-risk{color:#687789}
+footer{color:#7a8796}
+.side{border-color:#d8dee7;color:#687789;background:#eef1f5}
+#tf-table table{background:#f4f6f9}
+#consensus-table table{background:#f4f6f9}
 </style></head><body>
 <header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><span class="tag" id="datetag">Loading dataset…</span></header>
 <div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button><button data-tab="performance"><b>07</b> Model Performance</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
