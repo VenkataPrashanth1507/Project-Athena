@@ -393,7 +393,7 @@
         : null;
       var changeText = change === null ? "—" : (change >= 0 ? "+" : "") + change.toFixed(2) + "%";
       var items = [
-        ["Date", shortDate(candle)],
+        [isIntraday ? "Time" : "Date", shortDate(candle)],
         ["Open", "₹" + formatPrice(candle.open)],
         ["High", "₹" + formatPrice(candle.high)],
         ["Low", "₹" + formatPrice(candle.low)],
@@ -473,7 +473,8 @@
         ? "Single-session view for " + shortDate(candles[view.selected]) + ". " +
           visiblePatterns.length + " pattern(s) detected on this candle; context from surrounding sessions still matters."
         : patterns.length + " pattern occurrence(s) detected across " +
-          candles.length + " daily sessions. Shapes are descriptive only; trend, volume, corporate actions and context still matter.";
+          candles.length + (isIntraday ? " intraday candles. " : " daily sessions. ") +
+          "Shapes are descriptive only; trend, volume, corporate actions and context still matter.";
     }
 
     function coordinates(event) {
