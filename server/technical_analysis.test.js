@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeCandlesticks } from "./technical_analysis.js";
+import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
 
 function makeCandles(count, direction = "flat") {
   const rows = [];
@@ -46,6 +46,15 @@ test("flat price action returns no-trade rather than forcing a signal", () => {
   const report = analyzeCandlesticks("TEST", makeCandles(80, "flat"));
   assert.equal(report.bias, "Neutral");
   assert.equal(report.recommendation.action, "NO_TRADE");
+});
+
+test("historical chart analysis excludes all candles after the selected session", () => {
+  const rows = makeCandles(80, "up");
+  const cutoff = rows[49].date;
+  const selected = candlesThroughDate(rows, cutoff);
+  assert.equal(selected.length, 50);
+  assert.equal(selected.at(-1).date, cutoff);
+  assert.throws(() => candlesThroughDate(rows, "2025-01-01"), /not present/);
 });
 
 test("rejects insufficient, unordered and malformed OHLCV data", () => {
