@@ -186,6 +186,11 @@ function normalizeCandles(rows, timeframe) {
     seen.add(candle.timestamp);
     unique.push(candle);
   }
+  if (timeframe !== "1D" && unique.length) {
+    // The latest V3 interval can still be forming during the session.
+    unique[unique.length - 1].complete = null;
+    unique[unique.length - 1].barStatus = "potentially_in_progress";
+  }
   return unique;
 }
 
