@@ -608,9 +608,11 @@
         var item = visible[local];
         var globalIndex = visibleStart + local;
         var stamp = Date.parse(item.timestamp);
-        var label = Number.isFinite(stamp)
-          ? new Date(stamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short" })
-          : String(item.date || "");
+        var label = isIntraday
+          ? String(item.date || (Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false }) : ""))
+          : Number.isFinite(stamp)
+            ? new Date(stamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short" })
+            : String(item.date || "");
         ctx.fillText(label, left + slot * (globalIndex - view.start + 0.5), height - 10);
       }
 
@@ -1163,8 +1165,8 @@
       : "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Raw daily prices are not automatically adjusted for corporate actions.";
     try {
       var url = intraday
-        ? "/api/upstox/candles?symbol=" + encodeURIComponent(symbol) + "&series=" + encodeURIComponent(state.chartSeries || "EQ") + "&timeframe=" + encodeURIComponent(interval) + "&_=" + Date.now()
-        : "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=0&_=" + Date.now();
+        ? "/api/upstox/candles?symbol=" + encodeURIComponent(symbol) + "&series=" + encodeURIComponent(state.chartSeries || "EQ") + "&timeframe=" + encodeURIComponent(interval) + (force ? "&refresh=1" : "") + "&_=" + Date.now()
+        : "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now();
       var response = await fetch(url, {
         cache: "no-store",
         credentials: "same-origin",
