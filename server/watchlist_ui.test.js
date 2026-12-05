@@ -93,6 +93,10 @@ test("Watchlist shows no routine yellow notices and reserves the top alert band 
   assert.doesNotMatch(watchlistHtml, /watchlist-message/);
   assert.match(script, /getElementById\("watchlist-alert"\)/);
   assert.match(sync, /getElementById\("watchlist-alert"\)/);
+  assert.doesNotMatch(script, /watchlist-message/);
+  assert.doesNotMatch(sync, /watchlist-message/);
+  assert.match(script, /node\.hidden = false/);
+  assert.match(sync, /node\.hidden = false/);
   const templateStart = installer.indexOf('WATCHLIST_SECTION =');
   const templateEnd = installer.indexOf('def install_view');
   const watchlistTemplate = installer.slice(templateStart, templateEnd);
