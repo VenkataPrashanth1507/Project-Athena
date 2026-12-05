@@ -42,6 +42,10 @@ test("watchlist client refreshes selected intraday chart once per minute while v
   assert.match(script, /}, 60_000\)/);
   assert.match(script, /document\.visibilityState !== "visible"/);
   assert.match(script, /section\.classList\.contains\("active"\)/);
+  assert.match(script, /isNseCashSessionWindow\(\)/);
+  const livePlatform = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
+  assert.match(livePlatform, /isNseCashSessionWindow\(\)/);
+  assert.match(livePlatform, /state\.chartInterval !== "1D"/);
 });
 
 test("bookmark controls are decorated on dynamic Radar tables and stock suggestion cards", async () => {
