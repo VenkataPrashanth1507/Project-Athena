@@ -883,7 +883,7 @@ function renderLive(payload){
   card("Quotes received",f(quotes.length,0),coverage+" coverage"),
   card("Fresh + two-sided",f(freshCount,0),"Market-data quality only"),
   card("Newest quote time",liveTime(sourceAsOf),"Provider timestamp; may be absent"),
-  card("Refresh cycle","30 sec","Upstox REST quote snapshots")
+  card("Refresh cycle","1 min","Upstox REST quote snapshots")
  ].join("");
  if(!quotes.length){
   document.getElementById("liveTable").innerHTML='<div class="fine">'+h(payload.error||"No current Upstox quote rows were returned. No fallback prices are used.")+'</div>';
