@@ -52,6 +52,7 @@ WATCHLIST_SECTION = """
     <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Live session changes, volume and distance to verified daily support/resistance.</div></div>
       <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
     </div>
+    <div class="notice">During market hours, daily change uses the fresh Upstox last price versus the previous close, and “From open” uses the current price versus today's open. Session volume and its multiple versus the prior 20-session full-day average are provisional until close. If the quote or last-trade timestamp is stale, Athena falls back only to the latest completed daily candle and labels that basis. Support/resistance are historical technical references, not guaranteed floors or ceilings.</div>
     <div class="cards" id="watchlist-performance-kpis">
       <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
       <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
