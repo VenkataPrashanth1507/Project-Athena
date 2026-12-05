@@ -48,6 +48,26 @@ test("watchlist client refreshes selected intraday chart once per minute while v
   assert.match(livePlatform, /state\.chartInterval !== "1D"/);
 });
 
+test("Watchlist search collapses after a stock is added and can be reopened", async () => {
+  const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
+  assert.match(script, /watchlist-search-toggle/);
+  assert.match(script, /function setSearchCollapsed\(collapsed\)/);
+  assert.match(script, /if \(addedFromSearch\) setSearchCollapsed\(true\)/);
+  assert.match(script, /searchToggle\.addEventListener\("click"/);
+  assert.match(script, /searchForm\.hidden = Boolean\(collapsed\)/);
+});
+
+test("Watchlist exposes an explicit 1-minute mode and defaults to it during NSE cash hours", async () => {
+  const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
+  assert.match(script, /watchlist-minute-mode/);
+  assert.match(script, /timeframe\.value = "1m"/);
+  assert.match(script, /state\.timeframeManuallySelected/);
+  assert.match(script, /updateMinuteModeControl\(\)/);
+  const chart = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
+  assert.match(chart, /"Single day"/);
+  assert.doesNotMatch(chart, /addAction\("Per day"/);
+});
+
 test("bookmark controls are decorated on dynamic Radar tables and stock suggestion cards", async () => {
   const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
   assert.match(script, /table tbody tr/);
