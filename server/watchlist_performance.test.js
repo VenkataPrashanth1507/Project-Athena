@@ -32,6 +32,8 @@ test("performance uses fresh Upstox quote for live day move and intraday-from-op
   assert.equal(result.price,120);
   assert.equal(result.dailyChangePct,4.35);
   assert.equal(result.intradayChangePct,2.56);
+  assert.equal(result.strongMover,true);
+  assert.ok(result.possibleTechnicalDrivers.some((item)=>item.type==="daily_performance"));
   assert.equal(result.volume,2500);
   assert.equal(result.volumeSource,"Upstox live quote · session-to-date");
   assert.equal(result.volumeRatio20, 2.5);
