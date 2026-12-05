@@ -1,0 +1,157 @@
+#!/usr/bin/env python3
+"""Compare frozen prior-session Athena rankings with the next NSE session's actual movers.
+
+This is a diagnostic research report. It does not retrain or modify any ranker.
+Returns are raw close-to-close and must not be interpreted as executable P&L.
+"""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from daily_model_performance import _json, _rank_rows, load_verified_prices
+
+ROOT = Path(__file__).resolve().parents[1]
+MODELS = ("V2", "V3", "Precision-first", "Mean-rank consensus", "RRF Top-5")
+
+
+def analyze_session(
+    forecast_date: str,
+    target_date: str,
+    rows: list[dict[str, Any]],
+    shadow: dict[str, Any],
+    top_n: int = 20,
+) -> dict[str, Any]:
+    """Analyze next-session winners/losers against a frozen prior-session rank file."""
+    eligible = {
+        (r["symbol"], r["series"], r["isin"]): r
+        for r in rows
+        if r.get("pitEligible") and r.get("marketCapClass") in {"Small Cap", "Mid Cap"}
+        and r.get("series") == "EQ" and r.get("close") is not None and r["close"] > 0
+    }
+    prior = {
+        (r["symbol"], r["series"], r["isin"]): r
+        for r in rows if r.get("date") == forecast_date and r.get("pitEligible")
+        and r.get("marketCapClass") in {"Small Cap", "Mid Cap"}
+        and r.get("series") == "EQ" and r.get("close") is not None and r["close"] > 0
+    }
+    target = {
+        (r["symbol"], r["series"], r["isin"]): r
+        for r in rows if r.get("date") == target_date and r.get("pitEligible")
+        and r.get("marketCapClass") in {"Small Cap", "Mid Cap"}
+        and r.get("series") == "EQ" and r.get("close") is not None and r["close"] > 0
+    }
+    returns = []
+    for key, start in prior.items():
+        end = target.get(key)
+        if end:
+            returns.append({
+                "symbol": key[0], "series": key[1], "isin": key[2],
+                "marketCapClass": start["marketCapClass"],
+                "forecastClose": start["close"], "actualClose": end["close"],
+                "returnPct": (end["close"] / start["close"] - 1.0) * 100.0,
+            })
+    gainers = sorted(returns, key=lambda x: x["returnPct"], reverse=True)[:top_n]
+    losers = sorted(returns, key=lambda x: x["returnPct"])[:top_n]
+    ranked = _rank_rows(shadow)
+    rank_maps = {
+        model: {(x["symbol"], x["series"], x["isin"]): x["rank"] for x in ranked.get(model, [])}
+        for model in MODELS
+    }
+    def annotate(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        result = []
+        for item in items:
+            key = (item["symbol"], item["series"], item["isin"])
+            ranks = {model: rank_maps.get(model, {}).get(key) for model in MODELS}
+            item = dict(item)
+            item["modelRanks"] = ranks
+            item["missedByAllPublishedLists"] = all(value is None for value in ranks.values())
+            item["diagnosisStatus"] = (
+                "ranked_by_at_least_one_model" if not item["missedByAllPublishedLists"]
+                else "missed_rank_root_cause_pending_feature_archive"
+            )
+            result.append(item)
+        return result
+    annotated_gainers = annotate(gainers)
+    annotated_losers = annotate(losers)
+    return {
+        "schemaVersion": 1,
+        "forecastDate": forecast_date,
+        "actualSession": target_date,
+        "generatedAt": datetime.now(timezone.utc).isoformat(),
+        "status": "available" if returns else "no_matched_pit_outcomes",
+        "universe": {
+            "eligibleForecastSessionRows": len(prior),
+            "matchedTargetSessionRows": len(returns),
+            "coveragePct": round(100 * len(returns) / max(1, len(prior)), 2),
+            "eligibility": "Small/Mid Cap main-board EQ with conservative PIT AMFI mapping and exact ISIN",
+        },
+        "actualTopGainers": annotated_gainers,
+        "actualTopLosers": annotated_losers,
+        "missedTopGainersCount": sum(x["missedByAllPublishedLists"] for x in annotated_gainers),
+        "modelsCompared": list(MODELS),
+        "limitations": [
+            "Actual movers are measured from prior verified session close to actual session close.",
+            "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
+            "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
+            "Current shadow archives store ranked candidates, not full-universe pre-session feature vectors. Therefore a missed stock's causal ranking explanation cannot yet be asserted; diagnosis is explicitly pending feature-archive coverage.",
+            "No retraining, weight change, or model promotion is performed by this report.",
+        ],
+    }
+
+
+def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
+    root = Path(root).resolve()
+    prices, sessions, source_meta = load_verified_prices(root)
+    rows = []
+    for row in prices.itertuples(index=False):
+        rows.append({
+            "date": str(row.DATE), "symbol": str(row.SYMBOL).upper(),
+            "series": str(row.SERIES).upper(),
+            "isin": "" if row.ISIN is None else str(row.ISIN).upper(),
+            "marketCapClass": str(row.MARKET_CAP_CLASS),
+            "pitEligible": bool(row.PIT_ELIGIBLE),
+            "close": None if row.CLOSE_PRICE is None else float(row.CLOSE_PRICE),
+        })
+    output = root / "data" / "opportunity_intelligence" / "daily"
+    output.mkdir(parents=True, exist_ok=True)
+    shadow_dir = root / "data" / "shadow" / "daily"
+    reports = []
+    for index in range(1, len(sessions)):
+        forecast_date, target_date = sessions[index - 1], sessions[index]
+        path = shadow_dir / f"{forecast_date}.json"
+        if not path.exists():
+            continue
+        shadow = _json(path)
+        report = analyze_session(forecast_date, target_date, rows, shadow, top_n)
+        destination = output / f"{target_date}.json"
+        destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        reports.append(report)
+    latest = max(reports, key=lambda x: x["actualSession"]) if reports else None
+    result = {
+        "schemaVersion": 1,
+        "status": "available" if latest else "no_frozen_prior_session_forecast",
+        "latest": latest,
+        "sessionsAnalyzed": len(reports),
+        "source": "verified NSE EQ Bhavcopy + conservative point-in-time AMFI reconstruction",
+        "sourceData": {
+            "firstVerifiedSession": source_meta["first_session"],
+            "latestVerifiedSession": source_meta["latest_session"],
+        },
+    }
+    (root / "data" / "opportunity_intelligence" / "current.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8"
+    )
+    return result
+
+
+if __name__ == "__main__":
+    report = build()
+    print(json.dumps({
+        "status": report["status"],
+        "sessionsAnalyzed": report["sessionsAnalyzed"],
+        "latestActualSession": (report.get("latest") or {}).get("actualSession"),
+        "missedTopGainers": (report.get("latest") or {}).get("missedTopGainersCount"),
+    }, indent=2))
