@@ -11,6 +11,12 @@ import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
 import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
+import {
+  fetchUpstoxDailyCandles,
+  fetchUpstoxIntradayCandles,
+  resolveUpstoxNseEquity,
+  searchUpstoxNseEquities,
+} from "./upstox_intraday.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -48,6 +54,9 @@ const nseDailyHistoryInFlight = new Map();
 let upstoxLiveCache = null;
 let upstoxLiveCacheAt = 0;
 let upstoxLiveInFlight = null;
+const UPSTOX_CANDLE_CACHE_TTL_MS = 45_000;
+const upstoxCandleCache = new Map();
+const upstoxCandleInFlight = new Map();
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -573,6 +582,49 @@ async function getNseDailyHistory(symbol, { forceRefresh = false } = {}) {
   }
 }
 
+async function getUpstoxChartCandles(symbol, series, timeframe, { forceRefresh = false } = {}) {
+  const token = process.env.UPSTOX_ANALYTICS_TOKEN;
+  if (!token) throw new Error("UPSTOX_ANALYTICS_TOKEN is not configured on Render.");
+  const selectedTimeframe = String(timeframe || "1D").trim();
+  const interval = selectedTimeframe === "1D" ? null : Number(selectedTimeframe.replace(/m$/i, ""));
+  if (selectedTimeframe !== "1D" && ![1, 2, 3, 5, 10, 15, 30].includes(interval)) {
+    throw new TypeError("Unsupported chart timeframe. Choose 1D, 1m, 2m, 3m, 5m, 10m, 15m or 30m.");
+  }
+  const ticker = String(symbol || "").trim().toUpperCase();
+  const selectedSeries = String(series || "EQ").trim().toUpperCase();
+  const cacheKey = ticker + "|" + selectedSeries + "|" + selectedTimeframe;
+  const now = Date.now();
+  const cached = upstoxCandleCache.get(cacheKey);
+  if (!forceRefresh && cached && now - cached.at < UPSTOX_CANDLE_CACHE_TTL_MS) {
+    return { ...cached.value, cached: true, cacheAgeSeconds: Math.floor((now - cached.at) / 1000) };
+  }
+  const pending = upstoxCandleInFlight.get(cacheKey);
+  if (pending) return pending;
+
+  const request = (async () => {
+    const instrument = await resolveUpstoxNseEquity(ticker, { series: selectedSeries });
+    const value = selectedTimeframe === "1D"
+      ? await fetchUpstoxDailyCandles({ token, instrumentKey: instrument.instrumentKey })
+      : await fetchUpstoxIntradayCandles({ token, instrumentKey: instrument.instrumentKey, interval });
+    const payload = {
+      ...value,
+      symbol: instrument.symbol,
+      series: instrument.series,
+      instrumentKey: instrument.instrumentKey,
+      instrumentName: instrument.name,
+      marketDataStatus: "provider_response_received",
+    };
+    upstoxCandleCache.set(cacheKey, { at: Date.now(), value: payload });
+    return { ...payload, cached: false, cacheAgeSeconds: 0 };
+  })();
+  upstoxCandleInFlight.set(cacheKey, request);
+  try {
+    return await request;
+  } finally {
+    if (upstoxCandleInFlight.get(cacheKey) === request) upstoxCandleInFlight.delete(cacheKey);
+  }
+}
+
 async function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
@@ -677,6 +729,76 @@ const server = http.createServer(async (req, res) => {
         rows: [],
         signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
         error: error instanceof Error ? error.message : "Free market snapshot unavailable",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/upstox/instruments") {
+    try {
+      const query = String(url.searchParams.get("query") || "");
+      const series = url.searchParams.get("series");
+      const results = await searchUpstoxNseEquities(query, { series, limit: 15 });
+      json(res, 200, {
+        status: "connected",
+        source: "Upstox NSE BOD instrument master",
+        capturedAt: new Date().toISOString(),
+        count: results.length,
+        instruments: results,
+      });
+    } catch (error) {
+      json(res, error instanceof TypeError ? 400 : 503, {
+        status: "instrument_search_unavailable",
+        source: "Upstox NSE BOD instrument master",
+        error: error instanceof Error ? error.message : "Upstox instrument search failed.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/upstox/candles") {
+    const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
+    const series = String(url.searchParams.get("series") || "EQ").trim().toUpperCase();
+    const timeframe = String(url.searchParams.get("timeframe") || "1D").trim();
+    try {
+      const result = await getUpstoxChartCandles(symbol, series, timeframe, {
+        forceRefresh: url.searchParams.get("refresh") === "1",
+      });
+      json(res, 200, result);
+    } catch (error) {
+      const badRequest = error instanceof TypeError;
+      json(res, badRequest ? 400 : 503, {
+        status: "candles_unavailable",
+        source: timeframe === "1D" ? "Upstox Historical Candle Data V3" : "Upstox Intraday Candle Data V3",
+        symbol, series, timeframe, candles: [],
+        error: error instanceof Error ? error.message : "Upstox candle request failed.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/upstox/analysis/candlestick") {
+    try {
+      const body = await readJsonBody(req);
+      const symbol = String(body?.symbol || "").trim().toUpperCase();
+      const series = String(body?.series || "EQ").trim().toUpperCase();
+      const history = await getUpstoxChartCandles(symbol, series, "1D");
+      const analysisCandles = body?.asOf
+        ? candlesThroughDate(history.candles, String(body.asOf))
+        : history.candles;
+      const report = analyzeCandlesticks(symbol, analysisCandles);
+      report.source = history.source;
+      report.dataMode = history.dataMode;
+      report.sourceTimestamp = history.sourceTimestamp;
+      report.instrumentKey = history.instrumentKey;
+      report.warnings = (report.warnings || []).concat(history.limitations || []);
+      json(res, 200, report);
+    } catch (error) {
+      const statusCode = error?.statusCode ||
+        (error instanceof TypeError || error instanceof RangeError ? 422 : 503);
+      json(res, statusCode, {
+        status: "analysis_unavailable",
+        error: error instanceof Error ? error.message : "Upstox candlestick analysis failed.",
       });
     }
     return;
