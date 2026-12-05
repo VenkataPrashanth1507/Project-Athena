@@ -968,7 +968,7 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "POST" && url.pathname === "/api/upstox/watchlist-performance") {
     try {
-      const body = await readJsonBody(req, 16_384);
+      const body = await readJsonBody(req, 65_536);
       if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 100) {
         json(res, 400, { status: "invalid_request", error: "Provide between 1 and 100 saved NSE stock entries." });
         return;
