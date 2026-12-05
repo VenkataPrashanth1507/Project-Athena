@@ -66,7 +66,8 @@ WATCHLIST_SECTION = """
         <div class="watchlist-chart-controls">
           <select id="watchlist-timeframe" aria-label="Watchlist chart timeframe">
             <option value="1D">1D · Daily</option><option value="1m">1m · Minute</option>
-            <option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option>
+            <option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option>
+            <option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option>
           </select>
           <button type="button" id="watchlist-chart-refresh" aria-label="Refresh watchlist chart" title="Refresh chart">↻</button>
         </div>
