@@ -161,6 +161,14 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 - The Watchlist and Upstox market data are for the account holder's private use only. The token stays server-side; do not share the Upstox-connected dashboard or market data with other users.
 
 
+### Private Watchlist monitoring and end-of-day review
+
+- The Watchlist performance service combines fresh Upstox Full Market Quote v2 observations with verified Upstox daily candles for each saved NSE instrument. It reports daily change, change from open, volume, volume versus the prior 20-session average, daily support/resistance and distance to those references.
+- A stale or missing quote is not presented as live: Athena falls back only to the latest completed daily candle and labels the data basis. During the session, volume and the volume multiple are provisional because session-to-date volume is being compared with a full-session historical average.
+- Per-stock analysis exposes EMA20/EMA50, RSI(14), MACD, ATR, breakout/breakdown references, candle patterns and technical evidence. These are descriptive observations, not calibrated forecasts or causal proof.
+- After the NSE cash close, the Watchlist can produce a retrospective for its top positive performers and largest declines. It compares gap, open-to-close move, volume, technical levels, trend/pattern evidence and time-stamped company headlines. Headline search matches are possible context to verify, not proof that news caused the price move.
+- The EOD review refreshes while the authenticated Watchlist is open or on the next visit after close. It is not a background scheduled job when the browser is closed. Use **Refresh performance** to request a fresh report manually.
+
 ### Data-use restrictions
 
 NSE states that MCP data is for informational/educational purposes. Its MCP disclaimer does not grant permission to commercially exploit the data or train/fine-tune AI models, algorithms or third-party applications using it. Athena therefore keeps MCP data in the dashboard display path only; it is not used as a model-training dataset or redistributed as a data product.
