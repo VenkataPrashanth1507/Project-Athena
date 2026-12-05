@@ -283,6 +283,21 @@
       showMessage(error.message || "Search unavailable.", true);
     }
   }
+  function isNseCashSessionWindow() {
+    var parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Asia/Kolkata",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).formatToParts(new Date());
+    var values = {};
+    parts.forEach(function (part) { values[part.type] = part.value; });
+    if (values.weekday === "Sat" || values.weekday === "Sun") return false;
+    var minutes = Number(values.hour) * 60 + Number(values.minute);
+    return minutes >= 555 && minutes <= 930;
+  }
+
   function selectItem(item) {
     state.selectedKey = keyOf(item);
     renderList();
@@ -303,7 +318,8 @@
     chartNote.textContent = "Source: " + payload.source + " · Latest candle: " + payload.sourceTimestamp +
       " · Received: " + (payload.capturedAt || "timestamp unavailable") +
       (payload.cached ? " · Cache age " + (payload.cacheAgeSeconds ?? "—") + " seconds." : ". ") +
-      (payload.limitations || []).join(" ");
+      (payload.limitations || []).join(" ") +
+      (tf === "1D" ? "" : " AI technical analysis is currently available on daily candles only; intraday signal rules require separate validation.");
   }
   async function loadChart(item, force) {
     if (!item || !section.classList.contains("active")) return;
@@ -404,12 +420,14 @@
       if (section.classList.contains("active") && item) loadChart(item, true);
     });
     window.setInterval(function () {
-      if (document.visibilityState !== "visible" || !section.classList.contains("active") || timeframe.value === "1D") return;
+      if (document.visibilityState !== "visible" || !section.classList.contains("active") ||
+          timeframe.value === "1D" || !isNseCashSessionWindow()) return;
       var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
       if (item) loadChart(item, true);
     }, 60_000);
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && section.classList.contains("active") && timeframe.value !== "1D") {
+      if (document.visibilityState === "visible" && section.classList.contains("active") &&
+          timeframe.value !== "1D" && isNseCashSessionWindow()) {
         var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
         if (item) loadChart(item, true);
       }
