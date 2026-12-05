@@ -324,3 +324,92 @@ export async function fetchUpstoxLiveSnapshot({
     ],
   };
 }
+
+
+/**
+ * Fetch the current Upstox quote snapshot for explicitly selected private
+ * Watchlist instruments. Unlike the Radar snapshot, this path deliberately
+ * does not impose the AMFI Small/Mid-cap discovery-universe filter.
+ */
+export async function fetchUpstoxWatchlistSnapshot({
+  token,
+  instruments,
+  fetchImpl = globalThis.fetch,
+  now = new Date(),
+} = {}) {
+  const accessToken = String(token || "").trim();
+  if (!accessToken) throw new Error("UPSTOX_ANALYTICS_TOKEN is not configured");
+  if (typeof fetchImpl !== "function") throw new TypeError("A fetch implementation is required");
+  if (!Array.isArray(instruments)) throw new TypeError("A Watchlist instrument array is required");
+
+  const capturedAtMs = now instanceof Date ? now.getTime() : new Date(now).getTime();
+  if (!Number.isFinite(capturedAtMs)) throw new TypeError("A valid snapshot timestamp is required");
+  const unique = [...new Map(instruments.filter((row) => {
+    const key = String(row?.instrumentKey || "");
+    const isin = String(row?.isin || "");
+    return row && row.series && key === "NSE_EQ|" + isin && ISIN_RE.test(isin) &&
+      SYMBOL_RE.test(String(row.symbol || ""));
+  }).map((row) => [row.instrumentKey, row])).values()];
+
+  if (!unique.length) {
+    return {
+      status: "data_unavailable",
+      source: "Upstox Full Market Quote API v2",
+      capturedAt: new Date(capturedAtMs).toISOString(),
+      quoteCount: 0,
+      quotes: [],
+      failures: [],
+      error: "No verified NSE equity instrument keys were supplied.",
+    };
+  }
+
+  const byKey = new Map(unique.map((row) => [row.instrumentKey, row]));
+  const batches = chunks(unique.map((row) => row.instrumentKey), UPSTOX_QUOTE_BATCH_SIZE);
+  const results = await Promise.all(batches.map(async (batch, index) => {
+    try {
+      const data = await fetchBatch(batch, accessToken, fetchImpl);
+      return { index, data, error: null };
+    } catch (error) {
+      return { index, data: null, error: error instanceof Error ? error.message : String(error) };
+    }
+  }));
+
+  const quoteByKey = new Map();
+  const failures = [];
+  for (const result of results) {
+    if (result.error) {
+      failures.push({ batch: result.index + 1, error: result.error });
+      continue;
+    }
+    for (const quote of Object.values(result.data || {})) {
+      const instrumentKey = String(quote?.instrument_token || "").trim();
+      const instrument = byKey.get(instrumentKey);
+      if (!instrument) continue;
+      const normalized = normalizeQuote(instrumentKey, {
+        ...instrument,
+        marketCapClass: "Private Watchlist",
+        radarScore: null,
+      }, quote, capturedAtMs);
+      if (normalized) quoteByKey.set(instrumentKey, normalized);
+    }
+  }
+
+  const quotes = [...quoteByKey.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+  return {
+    status: failures.length ? (quotes.length ? "partial" : "data_unavailable")
+      : quotes.length ? "connected" : "data_unavailable",
+    source: "Upstox Full Market Quote API v2",
+    feedMode: "request_time_quote_snapshot",
+    capturedAt: new Date(capturedAtMs).toISOString(),
+    requestedCount: unique.length,
+    quoteCount: quotes.length,
+    quoteCoveragePct: Number((quotes.length / unique.length * 100).toFixed(2)),
+    quotes,
+    failures,
+    limitations: [
+      "A request-time REST quote snapshot, not a tick-by-tick stream.",
+      "Freshness is determined from Upstox source and last-trade timestamps.",
+      "Market data is for the account holder's own private use only.",
+    ],
+  };
+}
