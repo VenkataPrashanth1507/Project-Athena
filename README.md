@@ -152,11 +152,14 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 - Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
 - This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data. Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
 
-### What about five-minute candles?
+### Intraday candles and Watchlist — Upstox
 
-NSE's public CM Market MCP returns quote snapshots, not OHLCV candles. NSE Bhavcopy MCP returns daily OHLCV. NSE separately lists official 1-minute and 5-minute Snapshot Data as a paid product delivered in binary files over SFTP. Athena does not subscribe to that feed, so the no-cost version does not claim five-minute candles.
+- The protected `GET /api/upstox/candles?symbol=SYMBOL&series=EQ&timeframe=1m` route uses Upstox Intraday Candle Data V3 with the server-only `UPSTOX_ANALYTICS_TOKEN`.
+- The NSE Market Monitor supports 1-, 2-, 3-, 5-, 10-, 15- and 30-minute OHLCV intervals. The selected intraday chart refreshes once per minute while the monitor is visible during NSE cash-market hours. This is minute-candle polling, not a tick-by-tick WebSocket stream.
+- Upstox's current-session candle response is validated, sorted and deduplicated. The newest candle is labelled potentially in progress. No NSE quote, stale price or synthetic OHLCV fallback is used.
+- The dedicated Watchlist tab supports browser-local saved stocks, bookmark buttons on recommendation cards and stock tables, and manual NSE instrument-master search. It shows the saved list alongside an interactive Upstox daily/intraday chart.
+- The Watchlist and Upstox market data are for the account holder's private use only. The token stays server-side; do not share the Upstox-connected dashboard or market data with other users.
 
-We will not fabricate OHLCV from occasional quote samples, use an unrelated chart provider or silently fall back to a broker account.
 
 ### Data-use restrictions
 
