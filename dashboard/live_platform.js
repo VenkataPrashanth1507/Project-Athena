@@ -111,8 +111,10 @@
     html[data-theme="light"] :is(#live-platform,#watchlist) .lp-chart-module.lp-chart-fullscreen,
     html[data-theme="light"] :is(#live-platform,#watchlist) .lp-chart-panel:fullscreen,
     html[data-theme="light"] :is(#live-platform,#watchlist) .lp-chart-panel.lp-chart-fullscreen{background:#f3f6f8;border-color:var(--line)}
-    #live-platform .lp-chart-actions button, #watchlist .lp-chart-actions button[data-ai-analysis="true"]{border-color:var(--c);color:var(--c);font-weight:750}
-    #live-platform .lp-chart-actions button, #watchlist .lp-chart-actions button:disabled{opacity:.55;cursor:wait}
+    #live-platform .lp-chart-actions button[data-ai-analysis="true"],
+    #watchlist .lp-chart-actions button[data-ai-analysis="true"]{border-color:var(--c);color:var(--c);font-weight:750}
+    #live-platform .lp-chart-actions button:disabled,
+    #watchlist .lp-chart-actions button:disabled{opacity:.55;cursor:wait}
     @media(max-width:760px){.lp-ai-levels,.lp-ai-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
   `;
