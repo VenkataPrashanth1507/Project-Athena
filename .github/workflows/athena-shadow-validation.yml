@@ -35,11 +35,13 @@ jobs:
         run: |
           node --check server/index.js
           node --check server/technical_analysis.js
+          node --check server/upstox_intraday.js
       - name: Validate dashboard client and theme scripts
         run: |
           node --check dashboard/live_platform.js
           node --check dashboard/theme.js
           node --check dashboard/dashboard_app.js
+          node --check dashboard/watchlist.js
       - name: Validate JavaScript market-feed normalizers and analysis tests
         run: npm test
       - name: Run full Python regression suite
