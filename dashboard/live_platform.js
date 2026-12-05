@@ -150,9 +150,9 @@
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge">NSE Bhavcopy · 1D</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="3m">3m</option><option value="5m">5m</option><option value="15m">15m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Interactive daily candles from NSE Bhavcopy MCP. Use wheel/pinch to zoom, drag to pan, and select a pattern to inspect the candles.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Choose Daily or an Upstox minute interval. Minute candles refresh once per minute during the session.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
@@ -162,7 +162,7 @@
     '<div class="fine">The dashboard checks NSE CM delayed quote snapshots every 10 seconds while this monitor is selected and visible; the server reuses a 45-second cache and NSE’s upstream snapshot may be older still. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and an expanded fullscreen workspace. The chart is daily (1D), not intraday 1-minute/5-minute data. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
-  var state = { selected: "", refreshing: false, chartSymbol: "", chartRequestId: 0, lastResearchData: null };
+  var state = { selected: "", selectedSeries: "EQ", refreshing: false, chartSymbol: "", chartInterval: "1D", chartRequestId: 0, lastResearchData: null };
   function esc(value) {
     return String(value === null || value === undefined ? "—" : value)
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
@@ -261,6 +261,11 @@
   function createInteractiveCandlestickChart(root, symbol, candles, options) {
     options = options || {};
     var standalone = Boolean(options.standalone);
+    var timeframe = String(options.timeframe || "1D");
+    var isIntraday = timeframe !== "1D";
+    var disableAI = Boolean(options.disableAI);
+    var analysisEndpoint = options.analysisEndpoint || "/api/analysis/candlestick";
+    var series = String(options.series || "EQ");
     if (!Array.isArray(candles) || !candles.length) {
       root.textContent = "No verified NSE daily candles are available.";
       return;
@@ -275,7 +280,7 @@
     var canvas = document.createElement("canvas");
     canvas.className = "lp-chart-canvas";
     canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", symbol + " interactive NSE daily OHLCV candlestick chart. Use left and right arrow keys to inspect candles, plus and minus to zoom, and Home to reset.");
+    canvas.setAttribute("aria-label", symbol + " interactive " + timeframe + " OHLCV candlestick chart. Use left and right arrow keys to inspect candles, plus and minus to zoom, and Home to reset.");
     canvas.tabIndex = 0;
     stage.appendChild(canvas);
     var readout = document.createElement("div");
@@ -838,15 +843,16 @@
     async function runAiAnalysis() {
       analysisPanel.hidden = false;
       analysisPanel.innerHTML = "";
-      addAnalysisText(analysisPanel, "p", "lp-ai-loading", "Reading the selected NSE session and its prior daily context; checking trend, momentum, volume, support/resistance and candle structures…");
+      addAnalysisText(analysisPanel, "p", "lp-ai-loading", "Reading the selected " + timeframe + " session and its prior context; checking trend, momentum, volume, support/resistance and candle structures…");
       aiAnalysisButton.disabled = true;
       try {
-        var response = await fetch("/api/analysis/candlestick", {
+        var selectedCandle = candles[view.selected] || candles[candles.length - 1];
+        var response = await fetch(analysisEndpoint, {
           method: "POST",
           credentials: "same-origin",
           cache: "no-store",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ symbol: symbol, asOf: (candles[view.selected] || candles[candles.length - 1]).date })
+          body: JSON.stringify({ symbol: symbol, series: series, asOf: selectedCandle.sessionDate || selectedCandle.date })
         });
         var report = await response.json();
         if (!response.ok) throw new Error(report.error || "Analysis service returned HTTP " + response.status);
@@ -860,12 +866,15 @@
     }
 
     var rangeButtons = [];
-    [[ "1W", 5 ], [ "1M", 21 ], [ "3M", 63 ], [ "6M", 126 ], [ "All", candles.length ]].forEach(function (preset) {
-      var rangeButton = addAction(preset[0], "Show the last " + (preset[0] === "All" ? "available" : preset[0]) + " of daily candles", function () {
+    var presets = isIntraday
+      ? [["30m", 30], ["1h", 60], ["3h", 180], ["All", candles.length]]
+      : [["1W", 5], ["1M", 21], ["3M", 63], ["6M", 126], ["All", candles.length]];
+    presets.forEach(function (preset) {
+      var rangeButton = addAction(preset[0], "Show the last " + (preset[0] === "All" ? "available" : preset[0]) + " candles", function () {
         setRange(preset[1]);
       });
       rangeButton.setAttribute("data-range", String(preset[1]));
-      if (preset[0] === "3M") rangeButton.setAttribute("aria-pressed", "true");
+      if (preset[0] === (isIntraday ? "1h" : "3M")) rangeButton.setAttribute("aria-pressed", "true");
       rangeButtons.push(rangeButton);
     });
     var panButton = addAction("Pan: On", "Toggle drag-to-pan mode. Zoom remains anchored to the pointer.", function () {
@@ -877,15 +886,18 @@
     }, true);
     panButton.setAttribute("data-pan", "true");
     canvas.classList.add("pan-enabled");
-    var dayButton = addAction("Per day", "Inspect one selected NSE trading session and its detected candle patterns", function () {
-      setSingleDay(view.selected);
-    }, false);
-    var previousDayButton = addAction("← Day", "Move to the previous NSE trading session", function () {
-      setSingleDay(view.selected - 1);
-    }, false);
-    var nextDayButton = addAction("Day →", "Move to the next NSE trading session", function () {
-      setSingleDay(view.selected + 1);
-    }, false);
+    var dayButton, previousDayButton, nextDayButton;
+    if (!isIntraday) {
+      dayButton = addAction("Per day", "Inspect one selected NSE trading session and its detected candle patterns", function () {
+        setSingleDay(view.selected);
+      }, false);
+      previousDayButton = addAction("← Day", "Move to the previous NSE trading session", function () {
+        setSingleDay(view.selected - 1);
+      }, false);
+      nextDayButton = addAction("Day →", "Move to the next NSE trading session", function () {
+        setSingleDay(view.selected + 1);
+      }, false);
+    }
     function setSingleDay(index) {
       var selected = Math.max(0, Math.min(candles.length - 1, Math.round(index)));
       view.dayOnly = true;
@@ -894,17 +906,17 @@
       view.hover = -1;
       view.hoverY = null;
       setSelected(selected);
-      dayButton.setAttribute("aria-pressed", "true");
+      if (dayButton) dayButton.setAttribute("aria-pressed", "true");
       rangeButtons.forEach(function (button) { button.setAttribute("aria-pressed", "false"); });
-      previousDayButton.disabled = selected <= 0;
-      nextDayButton.disabled = selected >= candles.length - 1;
+      if (previousDayButton) previousDayButton.disabled = selected <= 0;
+      if (nextDayButton) nextDayButton.disabled = selected >= candles.length - 1;
       renderPatterns();
       draw();
     }
     var resetButton = addAction("Latest", "Return to the latest available candles", function () {
       view.dayOnly = false;
-      dayButton.setAttribute("aria-pressed", "false");
-      setRange(Math.min(candles.length, 45));
+      if (dayButton) dayButton.setAttribute("aria-pressed", "false");
+      setRange(isIntraday ? Math.min(candles.length, 60) : Math.min(candles.length, 45));
     });
     patternButton = addAction("Patterns: On", "Show or hide candlestick pattern markers and analysis", function () {
       view.patternsVisible = !view.patternsVisible;
@@ -913,8 +925,10 @@
       renderPatterns();
       draw();
     }, true);
-    aiAnalysisButton = addAction("AI Analysis", "Analyze this symbol's official daily candles using Athena's technical analysis engine", runAiAnalysis);
-    aiAnalysisButton.setAttribute("data-ai-analysis", "true");
+    if (!disableAI) {
+      aiAnalysisButton = addAction("AI Analysis", "Analyze this symbol's verified candles using Athena's technical analysis engine", runAiAnalysis);
+      aiAnalysisButton.setAttribute("data-ai-analysis", "true");
+    }
     fullscreenButton = addAction("Fullscreen", "Expand the candlestick panel to fullscreen", fullscreen);
     if (!standalone) addAction("Pop out ↗", "Open an interactive candlestick analysis in a separate window", popout);
 
@@ -1107,28 +1121,51 @@
     }
   }
 
-  function drawCandles(symbol, candles) {
+  window.AthenaCandlestickChart = createInteractiveCandlestickChart;
+  document.dispatchEvent(new Event("athena-chart-ready"));
+
+  function drawCandles(symbol, candles, interval) {
+    var intraday = interval !== "1D";
     createInteractiveCandlestickChart(
       document.getElementById("lp-chart-container"),
       symbol,
-      candles
+      candles,
+      {
+        timeframe: interval,
+        series: state.chartSeries || "EQ",
+        disableAI: intraday,
+        analysisEndpoint: "/api/analysis/candlestick"
+      }
     );
   }
 
   async function loadChart(symbol, force) {
-    if (!symbol || (!force && state.chartSymbol === symbol)) return;
-    state.chartSymbol = symbol;
+    if (!symbol) return;
+    var intervalSelect = document.getElementById("lp-timeframe-select");
+    var interval = intervalSelect ? intervalSelect.value : "1D";
+    var chartKey = symbol + "|" + interval;
+    if (!force && state.chartSymbol === chartKey) return;
+    state.chartSymbol = chartKey;
+    state.chartInterval = interval;
     var requestId = ++state.chartRequestId;
     var title = document.getElementById("lp-chart-title");
     var subtitle = document.getElementById("lp-chart-subtitle");
     var root = document.getElementById("lp-chart-container");
     var note = document.getElementById("lp-chart-note");
-    title.textContent = symbol + " · NSE daily candles";
-    subtitle.textContent = "Fetching official NSE Bhavcopy daily OHLCV history…";
-    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting daily history from NSE Bhavcopy MCP…</div>';
-    note.textContent = "End-of-day daily bars only. No external chart widget or broker market-data API is used.";
+    var intraday = interval !== "1D";
+    title.textContent = symbol + " · " + (intraday ? interval + " Upstox intraday candles" : "NSE daily candles");
+    subtitle.textContent = intraday
+      ? "Fetching current-session " + interval + " OHLCV from Upstox…"
+      : "Fetching official NSE Bhavcopy daily OHLCV history…";
+    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting ' + interval + ' candles…</div>';
+    note.textContent = intraday
+      ? "Source: Upstox Intraday Candle Data V3. This is a one-minute refresh of time-bucketed OHLCV, not a tick stream. No NSE/quote fallback is substituted."
+      : "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Raw daily prices are not automatically adjusted for corporate actions.";
     try {
-      var response = await fetch("/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now(), {
+      var url = intraday
+        ? "/api/upstox/candles?symbol=" + encodeURIComponent(symbol) + "&series=" + encodeURIComponent(state.chartSeries || "EQ") + "&timeframe=" + encodeURIComponent(interval) + "&_=" + Date.now()
+        : "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=0&_=" + Date.now();
+      var response = await fetch(url, {
         cache: "no-store",
         credentials: "same-origin",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" }
@@ -1136,122 +1173,52 @@
       var data = await response.json();
       if (requestId !== state.chartRequestId) return;
       var candles = Array.isArray(data.candles) ? data.candles.filter(function (c) {
-        return c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date || "")) &&
+        return c && c.timestamp &&
           [c.open, c.high, c.low, c.close, c.volume].every(function (v) {
             return v !== null && v !== undefined && Number.isFinite(Number(v));
           });
       }) : [];
       if (response.ok && candles.length) {
-        drawCandles(symbol, candles);
-        subtitle.textContent = "NSE Bhavcopy · Daily OHLCV · " + candles.length + " sessions · wheel to zoom at cursor · drag to pan";
-        updateChartQuote(state.lastResearchData);
+        drawCandles(symbol, candles, interval);
+        subtitle.textContent = (data.source || (intraday ? "Upstox Intraday Candle Data V3" : "NSE Bhavcopy")) +
+          " · " + interval + " · " + candles.length + " candles · source time " + formatSourceTime(data.sourceTimestamp);
+        if (!intraday) updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
-        var corporateNote = data.corporateActionsStatus === "unavailable"
-          ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
-          : data.corporateActionsStatus === "incomplete"
-            ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "NSE warning returned") + "."
-            : (data.corporateActions || []).length + " NSE corporate-action event(s) checked.";
-        var matchedMoves = (data.corporateActionDiscontinuities || []).map(function (event) {
-          return event.date + " " + event.actionType + " (" + number(event.changePct, 2) + "%)";
-        });
-        var unexplainedMoves = (data.unexplainedPriceDiscontinuities || []).map(function (event) {
-          return event.date + " " + number(event.changePct, 2) + "%";
-        });
-        note.textContent = "Source: NSE Bhavcopy MCP · Latest published session: " + last.date +
-          " · Retrieved: " + formatSourceTime(data.receivedAt) + " · " + corporateNote +
-          (matchedMoves.length ? " Matched corporate-action price moves: " + matchedMoves.join(", ") + "." : "") +
-          (unexplainedMoves.length ? " Unmatched moves over 20%: " + unexplainedMoves.join(", ") + "." : "") +
-          " Raw daily prices are not adjusted; review corporate actions before comparing long-range returns.";
+        note.textContent = "Source: " + (data.source || (intraday ? "Upstox" : "NSE Bhavcopy MCP")) +
+          " · Latest candle: " + (last.date || last.timestamp) +
+          " · Data received: " + formatSourceTime(data.capturedAt || data.receivedAt) +
+          (data.cached ? " · Server cache age " + (data.cacheAgeSeconds ?? "—") + "s." : ". ") +
+          (data.limitations || []).join(" ");
+        if (!intraday) {
+          var corporateNote = data.corporateActionsStatus === "unavailable"
+            ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
+            : data.corporateActionsStatus === "incomplete"
+              ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "NSE warning returned") + "."
+              : (data.corporateActions || []).length + " NSE corporate-action event(s) checked.";
+          var matchedMoves = (data.corporateActionDiscontinuities || []).map(function (event) {
+            return event.date + " " + event.actionType + " (" + number(event.changePct, 2) + "%)";
+          });
+          var unexplainedMoves = (data.unexplainedPriceDiscontinuities || []).map(function (event) {
+            return event.date + " " + number(event.changePct, 2) + "%";
+          });
+          note.textContent += " " + corporateNote +
+            (matchedMoves.length ? " Matched corporate-action price moves: " + matchedMoves.join(", ") + "." : "") +
+            (unexplainedMoves.length ? " Unmatched moves over 20%: " + unexplainedMoves.join(", ") + "." : "") +
+            " Raw daily prices are not adjusted; review corporate actions before comparing long-range returns.";
+        }
         return;
       }
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
-      var reason = data.error || "NSE Bhavcopy returned no valid daily OHLCV rows.";
+      var reason = data.error || "The provider returned no valid " + interval + " OHLCV candles.";
       root.firstChild.textContent = reason;
-      subtitle.textContent = "NSE daily history unavailable";
-      note.textContent = "Status: " + (data.status || "history_unavailable") + " · " + reason;
+      subtitle.textContent = intraday ? "Upstox intraday data unavailable" : "NSE daily history unavailable";
+      note.textContent = "Status: " + (data.status || "candles_unavailable") + ". No synthetic bars, stale prices or alternative feeds were substituted.";
     } catch (error) {
       if (requestId !== state.chartRequestId) return;
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
-      root.firstChild.textContent = "Unable to load NSE Bhavcopy history: " + error.message;
-      subtitle.textContent = "NSE daily history request failed";
-      note.textContent = "No external chart provider, broker API or synthetic candle data is substituted.";
-    }
-  }
-
-  function updateChartQuote(data) {
-    var badge = document.getElementById("lp-chart-quote");
-    if (!badge) return;
-    if (!state.chartSymbol) {
-      badge.textContent = "CM snapshot · select a symbol";
-      badge.title = "Delayed NSE CM quote snapshots are separate from the daily Bhavcopy candles.";
-      return;
-    }
-    var rows = Array.isArray(data && data.rows) ? data.rows : [];
-    var quote = rows.find(function (row) { return row && row.symbol === state.chartSymbol; });
-    if (!quote || !quote.quoteAvailable || !Number.isFinite(Number(quote.ltp))) {
-      badge.textContent = state.chartSymbol + " · quote unavailable";
-      badge.title = "No verified NSE CM quote was returned for this symbol. No price has been inferred.";
-      return;
-    }
-    var changeText = quote.changePct === null || quote.changePct === undefined
-      ? "change unavailable"
-      : (quote.changePct >= 0 ? "+" : "") + number(quote.changePct, 2) + "%";
-    var sourceTime = quote.sourceTimestamp
-      ? "NSE source " + formatSourceTime(quote.sourceTimestamp)
-      : quote.receivedAt
-        ? "Snapshot received " + formatSourceTime(quote.receivedAt)
-        : "Timestamp unavailable";
-    var cacheText = data && data.cached
-      ? " · dashboard cache " + (data.cacheAgeSeconds ?? "—") + "s"
-      : "";
-    badge.textContent = state.chartSymbol + " · " + price(quote.ltp) + " · " + changeText;
-    badge.title = "Delayed display-only quote. " + sourceTime + cacheText +
-      ". This value is not appended to the daily OHLCV candles.";
-  }
-
-  async function refresh() {
-    if (state.refreshing) return;
-    state.refreshing = true;
-    var buttonRefresh = document.getElementById("lp-refresh");
-    buttonRefresh.disabled = true;
-    buttonRefresh.textContent = "Refreshing…";
-    try {
-      var response = await fetch("/api/live/free-research?limit=10&_=" + Date.now(), {
-        cache: "no-store",
-        credentials: "same-origin",
-        headers: { Accept: "application/json", "Cache-Control": "no-cache" }
-      });
-      var data = await response.json();
-      state.lastResearchData = data;
-      var receivedLabel = data.capturedAt
-        ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" })
-        : "time not supplied";
-      document.getElementById("lp-updated").textContent = data.cached
-        ? "NSE cache · " + receivedLabel + " · age " + (data.cacheAgeSeconds ?? "—") + "s"
-        : "NSE snapshot · " + receivedLabel;
-      renderKpis(data);
-      renderRows(data);
-      renderFreshness(data);
-      updateChartQuote(data);
-      var notice = document.getElementById("lp-notice");
-      if (data.status === "connected") {
-        notice.textContent = data.quotesReceived + " of " + data.candidateCount + " EOD Radar candidates matched a verified EQ quote from " + (data.source || "the configured provider") + ". " + (data.expectedDelay || "Provider timestamps are shown where available.") + " The dashboard checks every 10 seconds; server-side cache is " + (data.cacheTtlSeconds ?? 45) + " seconds, and NSE may return older delayed values. Quotes are displayed for research only; no live prediction or trade signal is derived from them.";
-      } else {
-        notice.textContent = (data.error || "The configured quote provider returned no verified quote values.") + " The monitor is polling, but it will not carry forward stale prices or substitute an unverified source.";
-      }
-    } catch (error) {
-      var status = document.getElementById("lp-status");
-      status.classList.remove("ok");
-      status.classList.add("down");
-      document.getElementById("lp-status-text").textContent = "REQUEST FAILED";
-      document.getElementById("lp-updated").textContent = "Refresh failed at " +
-        new Date().toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
-      document.getElementById("lp-notice").textContent =
-        "Unable to retrieve the NSE snapshot. Previous rows, if any, may be stale. " + error.message;
-    } finally {
-      state.refreshing = false;
-      buttonRefresh.disabled = false;
-      buttonRefresh.textContent = "Refresh ↻";
+      root.firstChild.textContent = "Chart request failed: " + (error && error.message ? error.message : "unknown error");
+      subtitle.textContent = "Candle data unavailable";
+      note.textContent = "The selected provider request failed. Athena will not construct candles from quote snapshots.";
     }
   }
 
@@ -1265,6 +1232,11 @@
   });
   document.getElementById("lp-symbol-select").addEventListener("change", function (event) {
     state.selected = event.target.value;
+    state.selectedSeries = "EQ";
+    state.chartSeries = state.selectedSeries;
+    loadChart(state.selected, true);
+  });
+  document.getElementById("lp-timeframe-select").addEventListener("change", function () {
     loadChart(state.selected, true);
   });
   document.getElementById("lp-chart-refresh").addEventListener("click", function () {
@@ -1274,6 +1246,10 @@
   window.setInterval(function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   }, 10_000);
+  window.setInterval(function () {
+    if (document.visibilityState === "visible" && section.classList.contains("active") &&
+        state.selected && state.chartInterval !== "1D") loadChart(state.selected, true);
+  }, 60_000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   });
