@@ -11,6 +11,7 @@
     .lp-panel{background:linear-gradient(155deg,#142532,#101b25);border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}
     .lp-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
     .lp-toolbar button,.lp-toolbar select{background:#15313b;border:1px solid #355567;border-radius:8px;color:var(--t);padding:8px 11px;font:inherit;font-size:11px;cursor:pointer}
+    .lp-toolbar #lp-chart-refresh{width:32px;height:32px;min-width:32px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;font-size:17px;line-height:1}
     .lp-muted{font-size:10px;color:var(--m);line-height:1.6}
     .lp-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:10px}
     .lp-table th{background:#1a2b38;color:#a9bdc9;padding:9px 8px;text-align:right;position:sticky;top:0}
@@ -101,7 +102,7 @@
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge">NSE Bhavcopy · 1D</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button">Refresh history ↻</button></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
         '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Interactive daily candles from NSE Bhavcopy MCP. Use wheel/pinch to zoom, drag to pan, and select a pattern to inspect the candles.</div>' +
       '</div>' +
