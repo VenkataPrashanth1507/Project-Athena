@@ -49,6 +49,28 @@ WATCHLIST_SECTION = """
   </div>
   <div class="notice">Watchlist entries are saved locally in this browser. Intraday candles and daily history are requested from Upstox using the server-side Analytics Token. Minute bars refresh once per minute while this tab is open; this is not a tick-by-tick stream.</div>
   <div class="panel" style="margin-bottom:13px">
+    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Live session changes, volume and distance to verified daily support/resistance.</div></div>
+      <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
+    </div>
+    <div class="cards" id="watchlist-performance-kpis">
+      <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
+      <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
+      <div class="card"><div class="label">Strong movers</div><div class="value">—</div><div class="hint">Daily gain ≥ 2%</div></div>
+      <div class="card"><div class="label">Live quote coverage</div><div class="value">—</div><div class="hint">Fresh Upstox observations</div></div>
+    </div>
+    <div class="tablewrap" style="margin-top:10px">
+      <table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>
+        <tbody id="watchlist-performance-rows"><tr><td colspan="9" class="watchlist-empty">Save a stock to begin monitoring its performance.</td></tr></tbody>
+      </table>
+    </div>
+    <div id="watchlist-performance-detail" class="watchlist-performance-detail fine" aria-live="polite">Select Analyse on a stock to inspect its technical evidence, levels, indicators and available news context.</div>
+  </div>
+  <div class="panel" id="watchlist-eod-review" style="margin-bottom:13px">
+    <div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed NSE session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>
+    <div class="notice">Athena compares the completed session's return, opening gap, intraday close, volume, breakout/trend evidence and relevant headlines. These are possible contributors—not proof of causation.</div>
+    <div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div>
+  </div>
+  <div class="panel" style="margin-bottom:13px">
     <form id="watchlist-search-form" class="watchlist-search-form">
       <div><label for="watchlist-search-input">Add an NSE stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. RELIANCE" required></div>
       <button type="submit">Search NSE stocks</button>
