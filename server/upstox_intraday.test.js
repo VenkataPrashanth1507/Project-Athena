@@ -73,6 +73,9 @@ test("intraday V3 requests the selected interval with the Analytics Token and no
   assert.equal(result.candles[1].close,102);
   assert.equal(result.candles[0].date,"09:16");
   assert.equal(result.timeframe,"1m");
+  assert.equal(result.candles[0].complete,true);
+  assert.equal(result.candles[1].complete,null);
+  assert.equal(result.candles[1].barStatus,"potentially_in_progress");
 });
 
 test("intraday request fails closed for missing token, unverified instrument key and unsupported interval", async () => {
