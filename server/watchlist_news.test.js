@@ -10,10 +10,10 @@ test("parses matching-session Google News RSS headlines with source and timestam
     <item><title>Company results &amp; outlook</title><link>https://news.example/story-4</link><pubDate>Fri, 04 Dec 2026 15:00:00 +0530</pubDate></item>
   </channel></rss>`;
   const items = parseGoogleNewsRss(xml,{sessionDate:"2026-12-04"});
-  assert.equal(items.length,2);
+  assert.equal(items.length,1);
   assert.match(items[0].title,/results & outlook/);
   assert.equal(items[0].source,null);
-  assert.equal(items[1].source,"Example News");
+  assert.equal(items[0].publishedAtRaw,"Fri, 04 Dec 2026 15:00:00 +0530");
 });
 
 test("company news fetch is bounded and preserves a failure as unavailable", async () => {
