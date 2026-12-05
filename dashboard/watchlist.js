@@ -6,6 +6,52 @@
   var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0 };
   var section, listRoot, searchInput, searchResults, chartRoot, chartNote, chartTitle, timeframe, countNode;
 
+
+  function ensureStyles() {
+    if (document.getElementById("watchlist-style")) return;
+    var style = document.createElement("style");
+    style.id = "watchlist-style";
+    style.textContent = \`
+      .watchlist-search-form{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap}
+      .watchlist-search-form>div{display:flex;flex:1 1 280px;flex-direction:column;gap:6px;min-width:0}
+      .watchlist-search-form label{font-size:10px;color:var(--m)}
+      .watchlist-search-form input,.watchlist-chart-controls select{width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;font-size:12px;min-height:36px}
+      .watchlist-search-form button,.watchlist-chart-controls button,.watchlist-search-add{background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;cursor:pointer;min-height:36px}
+      .watchlist-search-results{display:grid;gap:6px;margin-top:10px}
+      .watchlist-search-result{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel-gradient);min-width:0}
+      .watchlist-search-result>div{display:flex;flex-direction:column;min-width:0}
+      .watchlist-search-result strong{font-size:11px}
+      .watchlist-search-result span{font-size:9px;color:var(--m);overflow-wrap:anywhere}
+      .watchlist-layout{display:grid;grid-template-columns:minmax(235px,.7fr) minmax(0,1.45fr);gap:13px;align-items:start}
+      .watchlist-list-panel,.watchlist-chart-panel{min-width:0}
+      .watchlist-items{display:grid;gap:7px;max-height:640px;overflow:auto}
+      .watchlist-stock{display:flex;align-items:stretch;gap:5px;border:1px solid var(--line);border-radius:9px;background:var(--panel-gradient);padding:5px;min-width:0}
+      .watchlist-stock.active{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+      .watchlist-stock-select{display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;padding:7px 8px;border:0;background:transparent;color:var(--t);cursor:pointer}
+      .watchlist-stock-select strong{font-size:12px}
+      .watchlist-stock-select span{font-size:9px;color:var(--m);overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+      .watchlist-remove{border:0;border-radius:7px;background:transparent;color:var(--m);font-size:18px;padding:0 9px;cursor:pointer}
+      .watchlist-remove:hover{color:var(--r);background:rgba(200,80,80,.08)}
+      .watchlist-empty{padding:18px 12px;text-align:center;color:var(--m);font-size:10px;border:1px dashed var(--line);border-radius:9px}
+      .watchlist-empty.error{color:var(--r)}
+      .watchlist-chart-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+      .watchlist-chart-controls select{width:auto;min-width:104px}
+      #watchlist-chart{width:100%;height:560px;min-height:420px;min-width:0}
+      #watchlist-chart .lp-chart-module{height:100%;min-height:0}
+      #watchlist-chart-note{margin-top:9px}
+      #watchlist-message{margin-top:8px}
+      #watchlist-message.error{color:var(--r)}
+      .watchlist-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;margin-left:6px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--control-bg);color:var(--m);font-size:17px;line-height:1;cursor:pointer;vertical-align:middle}
+      .watchlist-bookmark:hover,.watchlist-bookmark.saved{color:var(--a);border-color:var(--a);background:rgba(180,140,40,.08)}
+      .watchlist-bookmark-card{margin-left:auto;align-self:flex-start}
+      html[data-theme="light"] .watchlist-search-form input,
+      html[data-theme="light"] .watchlist-chart-controls select{background:#fff;border-color:var(--line);color:var(--t)}
+      @media(max-width:980px){.watchlist-layout{grid-template-columns:1fr}#watchlist-chart{height:520px;min-height:380px}}
+      @media(max-width:520px){.watchlist-search-form{align-items:stretch}.watchlist-search-form button{width:100%}#watchlist-chart{height:440px;min-height:340px}.watchlist-chart-controls{width:100%}.watchlist-chart-controls select{flex:1}}
+    \`;
+    document.head.appendChild(style);
+  }
+
   function validSymbol(value) {
     var symbol = String(value || "").trim().toUpperCase();
     return /^[A-Z0-9&.-]{1,30}$/.test(symbol) ? symbol : "";
@@ -293,6 +339,7 @@
   function init() {
     section = document.getElementById(SECTION_ID);
     if (!section) return;
+    ensureStyles();
     listRoot = document.getElementById("watchlist-items");
     searchInput = document.getElementById("watchlist-search-input");
     searchResults = document.getElementById("watchlist-search-results");
