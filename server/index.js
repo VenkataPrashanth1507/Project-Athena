@@ -10,7 +10,7 @@ import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
-import { analyzeCandlesticks } from "./technical_analysis.js";
+import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -712,11 +712,15 @@ const server = http.createServer(async (req, res) => {
         json(res, 400, { status: "invalid_request", error: "A valid NSE symbol is required." });
         return;
       }
+      const requestedAsOf = body?.asOf === undefined ? null : String(body.asOf);
       const history = await getNseDailyHistory(symbol, { forceRefresh: false });
-      const report = analyzeCandlesticks(symbol, history.candles);
+      const analysisCandles = requestedAsOf
+        ? candlesThroughDate(history.candles, requestedAsOf)
+        : history.candles;
+      const report = analyzeCandlesticks(symbol, analysisCandles);
       report.source = history.source;
       report.dataMode = history.dataMode;
-      report.sourceTimestamp = history.sourceTimestamp;
+      report.latestAvailableSession = history.sourceTimestamp;
       report.corporateActionsStatus = history.corporateActionsStatus;
       report.corporateActionsWarning = history.corporateActionsWarning;
       report.priceIntegrityWarnings = [
