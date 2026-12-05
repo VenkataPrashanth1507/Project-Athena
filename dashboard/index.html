@@ -249,13 +249,12 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
     </div>
     <span class="pill"><strong id="watchlist-count">0</strong>&nbsp; saved stocks</span>
   </div>
-  <div class="notice">Watchlist entries are saved locally in this browser. Intraday candles and daily history are requested from Upstox using the server-side Analytics Token. Minute bars refresh once per minute while this tab is open; this is not a tick-by-tick stream.</div>
-  <div class="panel" style="margin-bottom:13px">
+  <div id="watchlist-alert" class="watchlist-alert" role="alert" aria-live="assertive" hidden></div>
+    <div class="panel" style="margin-bottom:13px">
     <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Live session changes, volume and distance to verified daily support/resistance.</div></div>
       <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
     </div>
-    <div class="notice">During market hours, daily change uses the fresh Upstox last price versus the previous close, and “From open” uses the current price versus today's open. Session volume and its multiple versus the prior 20-session full-day average are provisional until close. If the quote or last-trade timestamp is stale, Athena falls back only to the latest completed daily candle and labels that basis. Support/resistance are historical technical references, not guaranteed floors or ceilings.</div>
-    <div class="cards" id="watchlist-performance-kpis">
+        <div class="cards" id="watchlist-performance-kpis">
       <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
       <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
       <div class="card"><div class="label">Strong movers</div><div class="value">—</div><div class="hint">Daily gain ≥ 2%</div></div>
@@ -270,8 +269,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
   </div>
   <div class="panel" id="watchlist-eod-review" style="margin-bottom:13px">
     <div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed NSE session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>
-    <div class="notice">Athena compares the completed session's return, opening gap, intraday close, volume, breakout/trend evidence and relevant headlines. These are possible contributors—not proof of causation.</div>
-    <div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div>
+        <div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div>
   </div>
   <div class="panel" style="margin-bottom:13px">
     <form id="watchlist-search-form" class="watchlist-search-form">
@@ -279,7 +277,6 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
       <button type="submit">Search NSE stocks</button>
     </form>
     <div id="watchlist-search-results" class="watchlist-search-results"></div>
-    <div id="watchlist-message" class="fine" aria-live="polite">Bookmark a stock from Radar or search for an NSE instrument above.</div>
   </div>
   <div class="watchlist-layout">
     <div class="panel watchlist-list-panel">

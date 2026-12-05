@@ -75,3 +75,31 @@ test("bookmark controls are decorated on dynamic Radar tables and stock suggesti
   assert.match(script, /MutationObserver/);
   assert.match(script, /aria-pressed/);
 });
+
+ 
+test("Watchlist shows no routine yellow notices and reserves the top alert band for errors", async () => {
+  const [script, sync, html, installer] = await Promise.all([
+    readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8"),
+    readFile(new URL("../dashboard/watchlist_sync.js", import.meta.url), "utf8"),
+    readFile(new URL("../dashboard/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../scripts/build_model_performance_view.py", import.meta.url), "utf8"),
+  ]);
+  const start = html.indexOf('<section class="section" id="watchlist">');
+  const end = html.indexOf("</section>", start);
+  const watchlistHtml = html.slice(start, end);
+  assert.match(watchlistHtml, /id="watchlist-alert".*hidden/);
+  assert.doesNotMatch(watchlistHtml, /class="notice"/);
+  assert.doesNotMatch(watchlistHtml, /saved locally in this browser/i);
+  assert.doesNotMatch(watchlistHtml, /watchlist-message/);
+  assert.match(script, /getElementById\("watchlist-alert"\)/);
+  assert.match(sync, /getElementById\("watchlist-alert"\)/);
+  assert.doesNotMatch(script, /watchlist-message/);
+  assert.doesNotMatch(sync, /watchlist-message/);
+  assert.match(script, /node\.hidden = false/);
+  assert.match(sync, /node\.hidden = false/);
+  const templateStart = installer.indexOf('WATCHLIST_SECTION =');
+  const templateEnd = installer.indexOf('def install_view');
+  const watchlistTemplate = installer.slice(templateStart, templateEnd);
+  assert.match(watchlistTemplate, /id="watchlist-alert"/);
+  assert.doesNotMatch(watchlistTemplate, /class="notice"/);
+});

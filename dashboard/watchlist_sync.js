@@ -36,10 +36,15 @@
   }
 
   function showDatabaseMessage(message, isError) {
-    var node = document.getElementById("watchlist-message");
+    var node = document.getElementById("watchlist-alert");
     if (!node) return;
-    node.textContent = message;
-    node.classList.toggle("error", Boolean(isError));
+    if (!isError) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.textContent = String(message || "Watchlist database connection needs attention.");
+    node.hidden = false;
   }
 
   function installWriteThrough() {

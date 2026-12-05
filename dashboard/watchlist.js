@@ -18,6 +18,8 @@
       .watchlist-search-form label{font-size:10px;color:var(--m)}
       .watchlist-search-form input,.watchlist-chart-controls select{width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;font-size:12px;min-height:36px}
       .watchlist-search-form button,.watchlist-chart-controls button,.watchlist-search-add{background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;cursor:pointer;min-height:36px}
+      .watchlist-alert{margin:0 0 13px;padding:10px 13px;border:1px solid var(--r);border-radius:9px;background:rgba(236,128,132,.10);color:var(--r);font-size:11px;line-height:1.55}
+      .watchlist-alert[hidden]{display:none!important}
       .watchlist-search-toggle{display:flex;align-items:center;justify-content:center;width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;min-height:36px;margin-bottom:8px}
       .watchlist-search-toggle:hover,.watchlist-intraday-shortcut:hover{border-color:var(--c);color:var(--c)}
       .watchlist-search-form[hidden],.watchlist-search-results[hidden]{display:none!important}
@@ -44,8 +46,6 @@
       #watchlist-chart{width:100%;height:560px;min-height:420px;min-width:0}
       #watchlist-chart .lp-chart-module{height:100%;min-height:0}
       #watchlist-chart-note{margin-top:9px}
-      #watchlist-message{margin-top:8px}
-      #watchlist-message.error{color:var(--r)}
       .watchlist-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;margin-left:6px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--control-bg);color:var(--m);font-size:17px;line-height:1;cursor:pointer;vertical-align:middle}
       .watchlist-bookmark:hover,.watchlist-bookmark.saved{color:var(--a);border-color:var(--a);background:rgba(180,140,40,.08)}
       .watchlist-bookmark-card{margin-left:auto;align-self:flex-start}
@@ -95,10 +95,15 @@
     updateBookmarks();
   }
   function showMessage(message, isError) {
-    var node = document.getElementById("watchlist-message");
+    var node = document.getElementById("watchlist-alert");
     if (!node) return;
-    node.textContent = String(message || "");
-    node.classList.toggle("error", Boolean(isError));
+    if (!isError) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    node.textContent = String(message || "Watchlist encountered an issue.");
+    node.hidden = false;
   }
   function isSaved(symbol, series) {
     var key = String(symbol || "").toUpperCase() + "|" + validSeries(series);
@@ -596,8 +601,7 @@
       });
     }
     renderEodReview(payload);
-    var message = document.getElementById("watchlist-message");
-    if (message) message.textContent = "Performance is based on Upstox data. Live quote fields are shown only when source and last-trade timestamps are fresh.";
+
   }
   async function refreshPerformance(options) {
     options = options || {};
@@ -632,8 +636,7 @@
         cell.className = "watchlist-empty error"; cell.textContent = "Performance request failed: " + (error.message || "unknown error");
         row.appendChild(cell); target.appendChild(row);
       }
-      var message = document.getElementById("watchlist-message");
-      if (message) message.textContent = "Watchlist performance unavailable: " + (error.message || "unknown error");
+      showMessage("Watchlist performance unavailable: " + (error.message || "unknown error"), true);
     }
   }
 
