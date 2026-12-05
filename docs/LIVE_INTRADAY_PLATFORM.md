@@ -1,17 +1,11 @@
 # Athena Market Data Platform
 
-> **Provider migration — 4 December 2026:** The primary Athena Live Monitor now uses the Upstox Full Market Quote API v2 through the protected server route `GET /api/live/snapshot`. The NSE CM Market MCP and Bhavcopy material below describes legacy/reference-only components; it is not the primary live quote source and NSE MCP data is not admitted to the Upstox ML training corpus. See [UPSTOX_PRIVATE_DATA.md](UPSTOX_PRIVATE_DATA.md) for token setup, private-use restrictions and calibration gates. Historical Upstox ingestion is not yet active, so no fitted model is claimed.
+> **Current provider architecture — 6 December 2026:** Athena's private Live Monitor uses Upstox Full Market Quote API v2. The candlestick workspace keeps NSE Bhavcopy daily history for the NSE monitor's 1D view and uses Upstox Intraday Candle Data V3 for minute-based views. The dedicated Watchlist uses Upstox daily and intraday candle endpoints. The Analytics Token remains server-side as `UPSTOX_ANALYTICS_TOKEN`. See [UPSTOX_PRIVATE_DATA.md](UPSTOX_PRIVATE_DATA.md) for setup, private-use restrictions and data-quality gates.
 
 ## Operating principle
 
-Project Athena uses NSE's own public MCP servers only. The dashboard does not require a broker account, broker API key, paid broker market-data product, TradingView embed or third-party quote provider.
+Athena separates end-of-day discovery/ranking from current market observations. Upstox is the authorised private market-data source for live quotes and intraday OHLCV. NSE Bhavcopy remains a separate daily-history source for the NSE monitor's 1D chart. Quote snapshots are never converted into synthetic candles, and intraday candles do not change the daily prediction ranking or training gate.
 
-Two separate NSE MCP servers are used because they provide different data products:
-
-- **CM Market Live:** delayed quote snapshots and market data.
-- **NSE Bhavcopy:** daily end-of-day OHLCV history.
-
-They are not interchangeable. The quote feed is not a candle feed.
 
 ## Live quote snapshots — NSE CM Market MCP
 
@@ -85,13 +79,28 @@ Pattern matches are descriptive technical heuristics, not predictive probabiliti
 
 The chart always uses verified NSE Bhavcopy daily OHLCV rows. Its interval stays **1D**; interactions do not change the source granularity or convert quote snapshots into intraday candles. Corporate-action warnings and raw-price limitations remain visible below the chart.
 
-## What NSE provides for intraday candles
+## Upstox intraday candles
 
-NSE's own real-time data page lists a separate **1-minute and 5-minute Snapshot Data** product. The snapshots are generated in binary files at regular intervals and delivered over SFTP. NSE lists this under its paid real-time data products; it is not part of the free CM Market or Bhavcopy MCP endpoints.
+The NSE Market Monitor timeframe selector uses the protected `GET /api/upstox/candles?symbol=SYMBOL&series=EQ&timeframe=1m` route for intraday views. The server resolves the symbol against Upstox's current NSE instrument master and sends the read-only Analytics Token only in the server-side Authorization header. The token is never returned to browser JavaScript.
 
-Athena therefore does not claim a free official NSE 5-minute OHLCV feed. Until an authorised NSE intraday snapshot subscription is in place, the product shows daily candles plus delayed live quote snapshots.
+The backend calls Upstox Intraday Candle Data V3:
 
-No third-party broker provider is substituted.
+`GET https://api.upstox.com/v3/historical-candle/intraday/{instrument_key}/minutes/{interval}`
+
+Supported intervals in Athena are 1, 2, 3, 5, 10, 15 and 30 minutes. Upstox returns current-session OHLCV bars. The response is validated for timestamps, positive OHLC prices, non-negative volume and OHLC consistency, then sorted chronologically and deduplicated. The latest candle is marked potentially in progress rather than treated as a completed bar.
+
+While the NSE Market Monitor is visible during the cash-market session, the selected intraday chart refreshes once per minute. The Watchlist chart follows the same one-minute refresh cadence when an intraday timeframe is selected and the Watchlist is open. This is a one-minute candle refresh, not a tick-by-tick WebSocket stream or guaranteed exchange execution feed. The API documentation explicitly recommends the Market Data Feed for tracking live prices rather than polling the candle endpoint.
+
+The chart does not synthesize OHLCV from LTP snapshots. If Upstox authentication, instrument resolution, API availability or candle validation fails, Athena displays the error and leaves the chart unavailable; it does not fall back to NSE delayed quotes or stale candles. The selected chart timeframe is independent of Athena's daily ranking and does not refit or rerun prediction models.
+
+The dedicated Watchlist tab supports:
+- Bookmark controls on Athena's stock tables and recommendation cards.
+- Manual search against the Upstox NSE instrument master.
+- Up to 100 saved symbol/series pairs in browser-local storage.
+- A stock list on the left and the selected stock's interactive OHLCV chart on the right.
+- Daily and intraday Upstox candles with the same zoom, pan, crosshair, pattern display and fullscreen chart component used elsewhere in Athena.
+
+Watchlist entries are browser-local; they do not modify prediction rankings, candidate eligibility, the model training corpus or paper-trade records. Upstox market data is for the account holder's private use only and must not be displayed or redistributed to other users.
 
 ## Data-use boundaries
 
