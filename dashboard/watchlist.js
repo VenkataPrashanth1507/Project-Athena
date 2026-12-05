@@ -46,8 +46,6 @@
       #watchlist-chart{width:100%;height:560px;min-height:420px;min-width:0}
       #watchlist-chart .lp-chart-module{height:100%;min-height:0}
       #watchlist-chart-note{margin-top:9px}
-      #watchlist-message{margin-top:8px}
-      #watchlist-message.error{color:var(--r)}
       .watchlist-bookmark{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;width:28px;height:28px;margin-left:6px;padding:0;border:1px solid var(--line);border-radius:7px;background:var(--control-bg);color:var(--m);font-size:17px;line-height:1;cursor:pointer;vertical-align:middle}
       .watchlist-bookmark:hover,.watchlist-bookmark.saved{color:var(--a);border-color:var(--a);background:rgba(180,140,40,.08)}
       .watchlist-bookmark-card{margin-left:auto;align-self:flex-start}
