@@ -749,6 +749,10 @@
     observer.observe(main, { childList: true, subtree: true });
     var nav = document.querySelector('.nav button[data-tab="watchlist"]');
     if (nav) nav.addEventListener("click", function () {
+      if (isNseCashSessionWindow() && !state.timeframeManuallySelected && timeframe.value === "1D") {
+        timeframe.value = "1m";
+        updateMinuteModeControl();
+      }
       renderList();
       if (state.selectedKey) {
         var selected = state.items.find(function (item) { return keyOf(item) === state.selectedKey; });
@@ -828,10 +832,6 @@
     }, 60_000);
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "visible" && section.classList.contains("active")) {
-        if (timeframe.value !== "1D" && isNseCashSessionWindow()) {
-          var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-          if (item) loadChart(item, true);
-        }
         var clock = indiaClock();
         var localDate = clock.year + "-" + clock.month + "-" + clock.day;
         var lastReviewed = ""; try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
