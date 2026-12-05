@@ -34,6 +34,8 @@ test("performance uses fresh Upstox quote for live day move and intraday-from-op
   assert.equal(result.intradayChangePct,2.56);
   assert.equal(result.volume,2500);
   assert.equal(result.volumeSource,"Upstox live quote · session-to-date");
+  assert.equal(result.volumeRatio20, 2.5);
+  assert.match(result.volumeRatioBasis,/provisional until close/i);
   assert.ok(result.technical);
   assert.ok(result.support !== null);
   assert.ok(result.resistance !== null);
