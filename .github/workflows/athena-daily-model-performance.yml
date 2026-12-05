@@ -39,6 +39,10 @@ jobs:
           python -m unittest discover -s tests -p "test_daily_model_performance.py" -v
       - name: Build daily model performance scorecard
         run: python scripts/daily_model_performance.py
+      - name: Test independent missed-opportunity intelligence
+        run: python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
+      - name: Build NSE actual-movers and missed-opportunity report
+        run: python scripts/opportunity_intelligence.py
       - name: Validate scorecard output and fail closed on invalid reports
         run: |
           python - <<'PY'
@@ -71,6 +75,8 @@ jobs:
           name: athena-daily-model-performance-${{ github.run_number }}
           path: |
             data/performance/current.json
+            data/opportunity_intelligence/current.json
+            data/opportunity_intelligence/daily/*.json
             data/performance/scorecard.csv
             data/performance/daily/*.json
             dashboard/model_performance.json
@@ -80,13 +86,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- data/performance/ dashboard/model_performance.json)" ]; then
+          if [ -z "$(git status --porcelain -- data/performance/ data/opportunity_intelligence/ dashboard/model_performance.json)" ]; then
             echo "No scorecard changes to persist."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/performance/ dashboard/model_performance.json
+          git add data/performance/ data/opportunity_intelligence/ dashboard/model_performance.json
           git commit -m "Record daily Athena model outcomes and scorecard [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
