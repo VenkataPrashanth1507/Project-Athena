@@ -195,13 +195,16 @@
     var strong = node.querySelector("strong");
     return strong ? strong.textContent.trim().split(/\s+/)[0] : node.textContent.trim().split(/\s+/)[0];
   }
-  function addBookmark(cell, symbol, series) {
-    if (!cell || !validSymbol(symbol) || cell.querySelector("[data-watchlist-add]")) return;
+  function addBookmark(row, symbol, series) {
+    if (!row || !validSymbol(symbol) || row.querySelector("[data-watchlist-add]")) return;
     var button = makeButton("☆", "watchlist-bookmark", "Add " + symbol + " to watchlist");
     button.setAttribute("data-watchlist-add", "");
     button.setAttribute("data-symbol", validSymbol(symbol));
     button.setAttribute("data-series", validSeries(series));
+    var cell = document.createElement("td");
+    cell.className = "watchlist-action-cell";
     cell.appendChild(button);
+    row.appendChild(cell);
   }
   function decorateTables() {
     document.querySelectorAll(".section:not(#watchlist) table tbody tr, .si-pane table tbody tr").forEach(function (row) {
@@ -215,7 +218,15 @@
         validSymbol(textBeforeSeries(cell));
       if (!symbol) return;
       var series = seriesNode ? seriesNode.textContent.trim().split(/\s+/)[0] : (row.getAttribute("data-series") || "EQ");
-      addBookmark(cell, symbol, series);
+      var table = row.closest("table");
+      var heading = table && table.querySelector("thead tr");
+      if (heading && !heading.querySelector("[data-watchlist-heading]")) {
+        var th = document.createElement("th");
+        th.textContent = "Save";
+        th.setAttribute("data-watchlist-heading", "");
+        heading.appendChild(th);
+      }
+      addBookmark(row, symbol, series);
     });
     document.querySelectorAll(".suggestion-card").forEach(function (card) {
       var top = card.querySelector(".suggestion-top");
