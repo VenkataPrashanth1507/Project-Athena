@@ -3,7 +3,7 @@
   "status": "available",
   "maturedForecastDateCount": 4,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-05T07:06:44.788402+00:00",
+  "updatedAt": "2026-12-05T07:12:25.713056+00:00",
   "marketData": {
     "verified_sessions": 508,
     "first_session": "2024-11-12",
@@ -43,7 +43,7 @@
   "latestForecast": {
     "schemaVersion": 1,
     "forecastDate": "2026-12-04",
-    "generatedAt": "2026-12-05T07:06:44.781789+00:00",
+    "generatedAt": "2026-12-05T07:12:25.706629+00:00",
     "dataAsOf": "2026-12-04",
     "models": [
       {
