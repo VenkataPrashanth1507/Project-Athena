@@ -175,10 +175,13 @@
       var symbol = button.getAttribute("data-symbol");
       var series = button.getAttribute("data-series") || "EQ";
       var saved = isSaved(symbol, series);
-      button.textContent = saved ? "★" : "☆";
+      var label = saved ? "★" : "☆";
+      if (button.textContent !== label) button.textContent = label;
       button.setAttribute("aria-pressed", saved ? "true" : "false");
-      button.title = saved ? "Remove from watchlist" : "Add to watchlist";
-      button.setAttribute("aria-label", (saved ? "Remove " : "Add ") + symbol + (saved ? " from" : " to") + " watchlist");
+      var title = saved ? "Remove from watchlist" : "Add to watchlist";
+      if (button.title !== title) button.title = title;
+      var ariaLabel = (saved ? "Remove " : "Add ") + symbol + (saved ? " from" : " to") + " watchlist";
+      if (button.getAttribute("aria-label") !== ariaLabel) button.setAttribute("aria-label", ariaLabel);
       button.classList.toggle("saved", saved);
     });
   }
