@@ -11,7 +11,7 @@ document.getElementById("radardate").textContent=S.latest;
 document.getElementById("built").textContent=S.buildUtc;
 
 var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=30000;
+var LIVE_REFRESH_MS=60000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
