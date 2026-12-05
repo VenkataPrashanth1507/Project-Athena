@@ -15,7 +15,7 @@ Upstox's current API Usage Policy permits private-use retrieval, storage, backte
 - Eligible universe: main-board common equity, series EQ, AMFI Small Cap or Mid Cap only. Large Cap, SME, BZ, BE and unclassified rows are excluded.
 - Request batch: up to 500 instruments per quote request; the current eligible universe is fetched in sequentially indexed 500-key partitions with bounded parallelism.
 - The dashboard's existing `GET /api/live/snapshot` route returns normalized quotes. The Analytics Token remains on the server and the browser receives only the quote fields permitted for private use.
-- Server snapshot cache: 15 seconds. Dashboard polling: 30 seconds. The endpoint reports provider timestamp, request receipt time, batch coverage, stale/missing timestamps, top-five bid/ask depth and spread.
+- Server snapshot cache: 60 seconds. Dashboard polling: 60 seconds. The endpoint reports provider timestamp, request receipt time, batch coverage, stale/missing timestamps, top-five bid/ask depth and spread.
 - A quote is marked market-data-usable only if last price is positive, its last-trade timestamp is no older than 120 seconds (and not materially in the future), and a valid two-sided top-of-book is present. This is a data-quality observation only; it is not an executable-trade approval.
 - Failed batches are returned as partial/unavailable. No NSE, stale or historical price is substituted as a fallback. Missing quote rows stay missing.
 
