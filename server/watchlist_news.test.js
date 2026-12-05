@@ -20,7 +20,7 @@ test("company news fetch is bounded and preserves a failure as unavailable", asy
   const result = await fetchCompanyNewsForSession({
     symbol:"TEST",companyName:"Test Limited",sessionDate:"2026-12-04",
     fetchImpl:async(url,options)=>{
-      assert.match(String(url),/news.google.com/rss/search/);
+      assert.ok(String(url).includes("news.google.com/rss/search"));
       assert.equal(options.method,"GET");
       return {ok:false,status:503};
     }
