@@ -838,7 +838,7 @@
     async function runAiAnalysis() {
       analysisPanel.hidden = false;
       analysisPanel.innerHTML = "";
-      addAnalysisText(analysisPanel, "p", "lp-ai-loading", "Reading the latest verified NSE daily candles and evaluating trend, momentum, volume, support/resistance and candle structures…");
+      addAnalysisText(analysisPanel, "p", "lp-ai-loading", "Reading the selected NSE session and its prior daily context; checking trend, momentum, volume, support/resistance and candle structures…");
       aiAnalysisButton.disabled = true;
       try {
         var response = await fetch("/api/analysis/candlestick", {
@@ -846,7 +846,7 @@
           credentials: "same-origin",
           cache: "no-store",
           headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({ symbol: symbol })
+          body: JSON.stringify({ symbol: symbol, asOf: (candles[view.selected] || candles[candles.length - 1]).date })
         });
         var report = await response.json();
         if (!response.ok) throw new Error(report.error || "Analysis service returned HTTP " + response.status);
