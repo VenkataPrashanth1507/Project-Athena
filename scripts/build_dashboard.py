@@ -608,7 +608,7 @@ def main():
       "backtest":backtest},indent=2))
 
 HTML = r'''<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project Athena · Market Radar</title><style>
-:root{color-scheme:dark;--bg:#09121a;--p:#111e29;--p2:#152735;--line:#263b49;--t:#eaf2f6;--m:#90a5b4;--c:#62d8d0;--g:#61c99d;--r:#ec8084;--a:#e9bd72}*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 65% -20%,#1c3b4c 0,transparent 70%),var(--bg);color:var(--t);font:14px/1.5 Inter,system-ui,Arial}header{position:sticky;top:0;z-index:5;background:#09121aeb;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:17px 25px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c),#4f87ad);display:grid;place-items:center;color:#07131c;font-weight:900;font-size:18px}.brand strong{letter-spacing:.14em;font-size:14px}.sub{display:block;color:var(--m);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.tag{border:1px solid var(--line);border-radius:20px;color:var(--m);font-size:11px;padding:6px 10px}.shell{display:grid;grid-template-columns:205px minmax(0,1fr);min-height:calc(100vh - 73px)}aside{padding:22px 12px;border-right:1px solid var(--line)}.nav-label{font-size:10px;letter-spacing:.16em;color:#6d8493;padding:0 10px 10px}.nav button{width:100%;border:0;text-align:left;padding:11px 10px;border-radius:9px;color:var(--m);background:transparent;font:inherit;cursor:pointer;margin:2px 0}.nav button.active,.nav button:hover{background:#1b303e;color:var(--t)}.nav b{color:var(--c);margin-right:10px}
+:root{color-scheme:dark;--bg:#09121a;--p:#111e29;--p2:#152735;--line:#263b49;--t:#eaf2f6;--m:#90a5b4;--c:#62d8d0;--g:#61c99d;--r:#ec8084;--a:#e9bd72;--panel-gradient:linear-gradient(155deg,#142532,#101b25);--control-bg:#15313b;--chart-bg:#0b1218;--chart-grid:#263945;--chart-grid-strong:#304654;--chart-text:#9ab0bd;--chart-muted:#7f96a4;--chart-up:#61c99d;--chart-down:#ec8084;--chart-marker:#e8c77a;--chart-highlight:#eacb82;--chart-guide:#16b99a;--chart-guide-fill:#0e9f86;--chart-guide-text:#fff;--chart-crosshair:#b7c8d1;--chart-crosshair-fill:#526b79}*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 65% -20%,#1c3b4c 0,transparent 70%),var(--bg);color:var(--t);font:14px/1.5 Inter,system-ui,Arial}header{position:sticky;top:0;z-index:5;background:#09121aeb;backdrop-filter:blur(12px);border-bottom:1px solid var(--line);padding:17px 25px;display:flex;justify-content:space-between;align-items:center}.brand{display:flex;gap:12px;align-items:center}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--c),#4f87ad);display:grid;place-items:center;color:#07131c;font-weight:900;font-size:18px}.brand strong{letter-spacing:.14em;font-size:14px}.sub{display:block;color:var(--m);font-size:10px;text-transform:uppercase;letter-spacing:.12em}.tag{border:1px solid var(--line);border-radius:20px;color:var(--m);font-size:11px;padding:6px 10px}.shell{display:grid;grid-template-columns:205px minmax(0,1fr);min-height:calc(100vh - 73px)}aside{padding:22px 12px;border-right:1px solid var(--line)}.nav-label{font-size:10px;letter-spacing:.16em;color:#6d8493;padding:0 10px 10px}.nav button{width:100%;border:0;text-align:left;padding:11px 10px;border-radius:9px;color:var(--m);background:transparent;font:inherit;cursor:pointer;margin:2px 0}.nav button.active,.nav button:hover{background:#1b303e;color:var(--t)}.nav b{color:var(--c);margin-right:10px}
 .si-workspace-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;padding:2px 0 4px}
 .si-workspace-head h2{font-size:25px;letter-spacing:-.04em;margin:4px 0}
 .si-workspace-head p{color:var(--m);font-size:11px;margin:0;max-width:760px}
@@ -687,8 +687,71 @@ main{min-width:0}
 .live-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .live-actions button{background:#15313b;border:1px solid #355567;border-radius:8px;color:var(--t);padding:8px 12px;cursor:pointer}
 @media(max-width:700px){.suggestion-grid{grid-template-columns:1fr}}
+
+:root{
+ --panel-gradient:linear-gradient(155deg,#142532,#101b25);
+ --control-bg:#15313b;--chart-bg:#0b1218;--chart-grid:#263945;
+ --chart-grid-strong:#304654;--chart-text:#9ab0bd;--chart-muted:#7f96a4;
+ --chart-up:#61c99d;--chart-down:#ec8084;--chart-marker:#e8c77a;
+ --chart-highlight:#eacb82;--chart-guide:#16b99a;--chart-guide-fill:#0e9f86;
+ --chart-guide-text:#ffffff;--chart-crosshair:#b7c8d1;--chart-crosshair-fill:#526b79;
+}
+html[data-theme="light"]{
+ color-scheme:light;
+ --bg:#f3f6f8;--p:#ffffff;--p2:#eef2f5;--line:#d8e1e7;--t:#1c2a34;
+ --m:#61727e;--c:#087e8b;--g:#16845b;--r:#c44953;--a:#93651d;
+ --panel-gradient:linear-gradient(155deg,#ffffff,#f7f9fb);
+ --control-bg:#f3f6f8;--chart-bg:#fbfcfd;--chart-grid:#e1e7eb;
+ --chart-grid-strong:#cbd5dc;--chart-text:#536571;--chart-muted:#6d7d88;
+ --chart-up:#16845b;--chart-down:#c44953;--chart-marker:#9a6a12;
+ --chart-highlight:#a16d13;--chart-guide:#087e8b;--chart-guide-fill:#087e8b;
+ --chart-guide-text:#ffffff;--chart-crosshair:#82929c;--chart-crosshair-fill:#536571;
+}
+html[data-theme="light"] body{background:linear-gradient(180deg,#ffffff 0,#f3f6f8 520px);color:var(--t)}
+html[data-theme="light"] header{background:rgba(255,255,255,.94);border-bottom-color:var(--line);box-shadow:0 2px 12px rgba(31,48,61,.05)}
+html[data-theme="light"] aside{background:#f8fafb;border-right-color:var(--line)}
+html[data-theme="light"] .card,
+html[data-theme="light"] .panel,
+html[data-theme="light"] .suggestion-card,
+html[data-theme="light"] .consensus-model,
+html[data-theme="light"] .bt,
+html[data-theme="light"] .detail-item{background:var(--panel-gradient);border-color:var(--line);box-shadow:0 7px 22px rgba(33,53,67,.055)}
+html[data-theme="light"] .nav button.active,
+html[data-theme="light"] .nav button:hover{background:#e8eff3;color:var(--t)}
+html[data-theme="light"] .si-tab{background:#ffffff;color:var(--m);border-color:var(--line)}
+html[data-theme="light"] .si-tab:hover{background:#f1f6f8;color:var(--t);border-color:#b7cbd4}
+html[data-theme="light"] .si-tab.active{background:#eaf3f5;color:#173b44;border-color:#a9c7ce;box-shadow:inset 0 0 0 1px #c6dce1}
+html[data-theme="light"] .si-tab-index{background:#e2f0f1;color:#087e8b}
+html[data-theme="light"] .si-tab-copy small{color:#687984}
+html[data-theme="light"] .side{background:#ffffff;border-color:var(--line)}
+html[data-theme="light"] .filters input,
+html[data-theme="light"] .filters select,
+html[data-theme="light"] .controls select{background:#ffffff;color:var(--t);border-color:var(--line)}
+html[data-theme="light"] th{background:#eaf0f3;color:#42535e}
+html[data-theme="light"] td{color:#273640;border-top-color:#e1e7eb}
+html[data-theme="light"] tr:hover td{background:#f0f5f7}
+html[data-theme="light"] .tablewrap{border-color:var(--line)}
+html[data-theme="light"] .pill,
+html[data-theme="light"] .tag,
+html[data-theme="light"] .live-status{color:#536571;border-color:var(--line);background:#ffffff}
+html[data-theme="light"] .notice{background:#fff8e8;border-color:#e7d7ad;color:#72541a}
+html[data-theme="light"] .detail-dialog{background:#ffffff;color:var(--t);border-color:var(--line);box-shadow:0 24px 90px rgba(24,43,56,.22)}
+html[data-theme="light"] .detail-dialog::backdrop{background:rgba(29,46,58,.35)}
+html[data-theme="light"] .detail-item{background:#f5f8fa}
+html[data-theme="light"] .dialog-note,
+html[data-theme="light"] .fine,
+html[data-theme="light"] footer{color:#61727e}
+html[data-theme="light"] .pager button,
+html[data-theme="light"] .live-actions button{background:#ffffff;color:var(--t);border-color:var(--line)}
+html[data-theme="light"] .series{color:#526976;border-color:#c9d7de}
+html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
+.header-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
+#themeToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--control-bg);color:var(--t);font:inherit;font-size:11px;font-weight:650;cursor:pointer;white-space:nowrap}
+#themeToggle:hover{filter:brightness(1.08)}
+#themeToggle:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+@media(max-width:520px){header{gap:10px;padding:11px}.header-actions{gap:6px;flex-wrap:wrap}.tag{font-size:9px;padding:5px 7px}#themeToggle{font-size:10px;padding:6px 8px;min-height:31px}.brand strong{font-size:12px}.brand .sub{font-size:8px}}
 </style></head><body>
-<header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><span class="tag" id="datetag">Loading dataset…</span></header>
+<header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><div class="header-actions"><button id="themeToggle" type="button" aria-label="Switch to light mode" aria-pressed="false">☀ Light mode</button><span class="tag" id="datetag">Loading dataset…</span></div></header>
 <div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
 <main>
 <section class="section active" id="overview"><div class="head"><div><div class="eyebrow">01 / MARKET PULSE</div><h2>Market overview</h2><p id="daterange"></p></div></div><div class="cards" id="kpis"></div>
@@ -763,7 +826,7 @@ main{min-width:0}
 <section class="section" id="quality"><div class="head"><div><div class="eyebrow">06 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div class="desc">Unique symbols per reported NSE series</div><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div class="desc">Equity universe · trailing median turnover</div><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="grid2"><div class="panel"><h3>Instrument classification</h3><div class="desc">Historical symbol membership by classified instrument type</div><div id="assetbars" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Unclassified NSE series</h3><div class="desc">These remain stored but are excluded from the stock Radar</div><div id="unknownbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
 <footer>Project Athena · Built <span id="built"></span> · Official NSE Full Bhavcopy · Live market quotes are separately sourced and must show feed freshness · Historical research only, not financial advice.</footer>
 </main></div>
-<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">__DATA__</script><script src="dashboard_app.js" defer></script><script src="consensus_rankings.js" defer></script></body></html>'''
+<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">__DATA__</script><script src="dashboard_app.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script></body></html>'''
 
 APP_JS = r"""var D=JSON.parse(document.getElementById("payload").textContent),S=D.summary;
 function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
