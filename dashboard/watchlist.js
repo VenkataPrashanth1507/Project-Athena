@@ -127,6 +127,7 @@
     state.items = state.items.filter(function (item) { return keyOf(item) !== itemKey; });
     if (state.selectedKey === itemKey) {
       state.selectedKey = "";
+      state.chartRequest += 1;
       chartTitle.textContent = "Select a stock";
       chartRoot.textContent = "Choose a saved stock to open its chart.";
       chartNote.textContent = "Watchlist charts use the Upstox Analytics Token on the server.";
