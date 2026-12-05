@@ -102,6 +102,26 @@ The dedicated Watchlist tab supports:
 
 Watchlist entries are browser-local; they do not modify prediction rankings, candidate eligibility, the model training corpus or paper-trade records. Upstox market data is for the account holder's private use only and must not be displayed or redistributed to other users.
 
+## Private Watchlist performance and end-of-day review
+
+The Watchlist includes a separate performance table backed by the authenticated `POST /api/upstox/watchlist-performance` route. The request accepts the saved NSE instrument list from the authenticated browser session; the server resolves each symbol/series against the Upstox NSE instrument master and uses the server-only Analytics Token. Watchlist stocks are not required to belong to Athena's AMFI Small/Mid-cap Radar universe, but their exchange symbol, series and ISIN-backed instrument key must resolve uniquely.
+
+For each saved instrument, Athena combines the Upstox Full Market Quote API v2 snapshot with Upstox daily Candle Data V3 history. It reports:
+
+- Daily percentage change from previous close and session percentage change from today's open when the quote and last-trade timestamps pass the freshness check.
+- Current session volume and its multiple versus the prior 20-session average. During the session this is a partial-to-date volume compared with full-session historical averages, so it is explicitly provisional until market close.
+- When a live quote or last-trade timestamp is stale/missing, the table falls back only to the latest completed daily candle and labels that reference basis. It never reuses an old live price as current.
+- Daily support and resistance from recent local swing points, with prior 20-session low/high fallbacks when no nearer swing is available. The table shows the percentage distance from the selected reference price; a negative resistance distance means the reference level is already below the current price.
+- Explainable technical context: EMA20/EMA50 trend, RSI(14), MACD, ATR, volume ratio, 20-session breakout/breakdown, opening gap and daily candle patterns. Evidence points are not probabilities.
+
+The **Analyse** drilldown exposes the technical evidence, indicator values, support/resistance calculation method, pattern rationale, and available company headlines. Technical/volume evidence describes co-movement and context; it does not establish why a stock moved or prove causation.
+
+### End-of-day retrospective
+
+After 15:45 India time (or when the user next opens the Watchlist), the browser refreshes daily candles and requests timestamp-matched company headlines for the top five positive performers from the saved list. The retrospective ranks positive movers and largest declines and lists the observed technical contributors plus headline links and publication times. The report uses the latest completed provider session, not the current date by assumption. If no relevant headline matches the session date, it says so instead of inventing a catalyst.
+
+This retrospective runs while the authenticated Watchlist page is open, or on the next visit after close; it is not a server-side scheduled job and does not run in the background while every browser is closed. A manual **Refresh performance** action is available. News search results are leads to review, not official filings by default and not proof of the cause of a price move.
+
 ## Data-use boundaries
 
 NSE's MCP terms describe the data as informational/educational and do not grant permission to commercially exploit, train or fine-tune AI models, algorithms or third-party applications with the data. Athena keeps MCP quote and Bhavcopy values in the display path only; they must not be fed into model training or redistributed as a market-data product.
