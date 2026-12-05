@@ -20,6 +20,23 @@ test("watchlist UI includes persistent storage, bookmark actions, search and a s
   assert.match(html, /src="watchlist\.js"/);
 });
 
+test("main market chart offers Upstox intraday intervals and refreshes while visible", async () => {
+  const [chart, server] = await Promise.all([
+    readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8"),
+    readFile(new URL("./index.js", import.meta.url), "utf8"),
+  ]);
+  for (const interval of ["1m", "2m", "3m", "5m", "10m", "15m", "30m"]) {
+    assert.match(chart, new RegExp('value="' + interval + '"'));
+  }
+  assert.match(chart, /api\/upstox\/candles/);
+  assert.match(chart, /state\.chartInterval !== "1D"/);
+  assert.match(chart, /isIntraday\s*\?/);
+  assert.match(chart, /toLocaleTimeString\("en-IN"/);
+  assert.match(server, /process\.env\.UPSTOX_ANALYTICS_TOKEN/);
+  assert.match(server, /url\.pathname === "\/api\/upstox\/candles"/);
+  assert.match(server, /url\.pathname === "\/api\/upstox\/instruments"/);
+});
+
 test("watchlist client refreshes selected intraday chart once per minute while visible", async () => {
   const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
   assert.match(script, /}, 60_000\)/);
