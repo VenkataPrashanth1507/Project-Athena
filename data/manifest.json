@@ -134,7 +134,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-05T20:05:30.623490+00:00",
+    "updated_utc": "2026-12-05T20:53:38.040553+00:00",
     "verified_sessions_total": 508
   },
   "project": "Project Athena",
