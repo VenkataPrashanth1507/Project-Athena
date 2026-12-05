@@ -127,6 +127,16 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
   const historicalDailyPct = pct(finite(latest.close), finite(previous.close));
   const historicalIntradayPct = pct(finite(latest.close), finite(latest.open));
   const openingGapPct = pct(finite(latest.open), finite(previous.close));
+  let technical = null;
+  let technicalStatus = "insufficient_history";
+  if (completed.length >= 30) {
+    try {
+      technical = analyzeCandlesticks(symbol, completed);
+      technicalStatus = "available";
+    } catch (error) {
+      technicalStatus = "analysis_unavailable";
+    }
+  }
   const liveQuoteUsable = quote?.quoteFresh === true && quote?.lastTradeFresh === true &&
     finite(quote?.last) !== null && finite(quote?.last) > 0;
   const livePrice = liveQuoteUsable ? finite(quote.last) : null;
@@ -149,16 +159,6 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     : "Latest completed daily volume / prior 20-session average";
   const quoteStatus = liveQuoteUsable ? "fresh" : quote ? (quote.marketDataStatus || "stale_or_incomplete") : "not_returned";
 
-  let technical = null;
-  let technicalStatus = "insufficient_history";
-  if (completed.length >= 30) {
-    try {
-      technical = analyzeCandlesticks(symbol, completed);
-      technicalStatus = "available";
-    } catch (error) {
-      technicalStatus = "analysis_unavailable";
-    }
-  }
   const levels = technical?.levels || { support: null, resistance: null };
   const support = finite(levels.support);
   const resistance = finite(levels.resistance);
