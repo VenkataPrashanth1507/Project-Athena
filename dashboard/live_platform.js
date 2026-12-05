@@ -1207,6 +1207,9 @@
           " · Data received: " + formatSourceTime(data.capturedAt || data.receivedAt) +
           (data.cached ? " · Server cache age " + (data.cacheAgeSeconds ?? "—") + "s." : ". ") +
           (data.limitations || []).join(" ");
+        if (intraday) {
+          note.textContent += " AI technical analysis is currently available on daily candles only; intraday signal rules require separate validation.";
+        }
         if (!intraday) {
           var corporateNote = data.corporateActionsStatus === "unavailable"
             ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
@@ -1269,6 +1272,11 @@
         isNseCashSessionWindow() && state.selected && state.chartInterval !== "1D") loadChart(state.selected, true);
   }, 60_000);
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
+    if (document.visibilityState === "visible" && section.classList.contains("active")) {
+      refresh();
+      if (state.selected && state.chartInterval !== "1D" && isNseCashSessionWindow()) {
+        loadChart(state.selected, true);
+      }
+    }
   });
 })();
