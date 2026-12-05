@@ -66,6 +66,50 @@
     .lp-up{color:#61c99d}.lp-down{color:#ec8084}
     @media(max-width:980px){.lp-layout{grid-template-columns:1fr}}
     @media(max-width:620px){.lp-chart-wrap{height:620px}.lp-pattern-panel{grid-template-columns:1fr}.lp-table{font-size:9px}}
+
+    html[data-theme="light"] #live-platform .lp-panel,
+    html[data-theme="light"] #live-platform .lp-ai-recommendation{background:var(--panel-gradient);border-color:var(--line);color:var(--t)}
+    html[data-theme="light"] #live-platform .lp-toolbar button,
+    html[data-theme="light"] #live-platform .lp-toolbar select,
+    html[data-theme="light"] #live-platform .lp-chart-actions button{background:#fff;border-color:var(--line);color:var(--t)}
+    html[data-theme="light"] #live-platform .lp-chart-stage,
+    html[data-theme="light"] #live-platform .lp-chart-canvas{background:var(--chart-bg);border-color:var(--line)}
+    html[data-theme="light"] #live-platform .lp-chart-module{color:var(--t)}
+    html[data-theme="light"] #live-platform .lp-chart-readout{background:#f3f6f8;border-color:var(--line);color:var(--m)}
+    html[data-theme="light"] #live-platform .lp-chart-readout strong{color:var(--t)}
+    html[data-theme="light"] #live-platform .lp-pattern-chip{background:#f1f5f7;border-color:#cbd8df;color:#263742}
+    html[data-theme="light"] #live-platform .lp-pattern-chip span,
+    html[data-theme="light"] #live-platform .lp-muted{color:#657680}
+    html[data-theme="light"] #live-platform .lp-table th{background:#eaf0f3;color:#43545f}
+    html[data-theme="light"] #live-platform .lp-table td{border-top-color:#e1e7eb;color:#263742}
+    html[data-theme="light"] #live-platform .lp-table tr:hover td{background:#eef4f6}
+    .lp-ai-analysis{border:1px solid var(--line);border-radius:11px;padding:14px;background:var(--panel-gradient);color:var(--t);display:grid;gap:12px}
+    .lp-ai-analysis[hidden]{display:none}
+    .lp-ai-heading{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+    .lp-ai-heading strong{font-size:13px}
+    .lp-ai-asof{font-size:10px;color:var(--m)}
+    .lp-ai-bias{border-radius:16px;padding:3px 8px;font-size:9px;font-weight:800;letter-spacing:.06em;border:1px solid var(--line)}
+    .lp-ai-bias.bullish{color:var(--g);background:rgba(35,150,100,.09)}
+    .lp-ai-bias.bearish{color:var(--r);background:rgba(210,70,80,.09)}
+    .lp-ai-bias.neutral{color:var(--a);background:rgba(210,160,50,.09)}
+    .lp-ai-summary{margin:0;font-size:11px;color:var(--m)}
+    .lp-ai-recommendation{border:1px solid var(--line);border-radius:9px;padding:11px;background:rgba(110,140,160,.06)}
+    .lp-ai-recommendation-title{font-size:12px}
+    .lp-ai-recommendation p{font-size:10px;line-height:1.6;color:var(--m);margin:6px 0 10px}
+    .lp-ai-levels,.lp-ai-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .lp-ai-levels>div,.lp-ai-metrics>div{min-width:0;border:1px solid var(--line);border-radius:7px;padding:8px}
+    .lp-ai-levels span,.lp-ai-metrics span{display:block;color:var(--m);font-size:9px}
+    .lp-ai-levels strong,.lp-ai-metrics strong{display:block;margin-top:3px;font-size:11px;overflow-wrap:anywhere}
+    .lp-ai-section,.lp-ai-warnings{font-size:10px;line-height:1.6}
+    .lp-ai-section ul,.lp-ai-warnings ul{margin:5px 0 0;padding-left:18px;color:var(--m)}
+    .lp-ai-section li,.lp-ai-warnings li{margin:3px 0}
+    .lp-ai-warnings{border-top:1px solid var(--line);padding-top:9px;color:var(--a)}
+    .lp-ai-loading,.lp-ai-error{font-size:10px;color:var(--m);margin:0}
+    .lp-ai-error{color:var(--r)}
+    #live-platform .lp-chart-actions button[data-ai-analysis="true"]{border-color:var(--c);color:var(--c);font-weight:750}
+    #live-platform .lp-chart-actions button:disabled{opacity:.55;cursor:wait}
+    @media(max-width:760px){.lp-ai-levels,.lp-ai-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
   `;
   document.head.appendChild(style);
 
@@ -244,6 +288,10 @@
     var patternRight = document.createElement("div");
     patternRight.className = "lp-muted";
     patternRight.textContent = "Pattern scans are heuristic OHLC-shape observations. They are not calibrated probabilities or standalone buy/sell signals.";
+    var analysisPanel = document.createElement("section");
+    analysisPanel.className = "lp-ai-analysis";
+    analysisPanel.hidden = true;
+    analysisPanel.setAttribute("aria-live", "polite");
     patternLeft.appendChild(patternHeading);
     patternLeft.appendChild(patternList);
     patternPanel.appendChild(patternLeft);
@@ -252,6 +300,7 @@
     module.appendChild(stage);
     module.appendChild(readout);
     module.appendChild(patternPanel);
+    module.appendChild(analysisPanel);
     root.innerHTML = "";
     root.appendChild(module);
 
@@ -286,6 +335,7 @@
     var patterns = detectPatterns(candles);
     var patternButton;
     var fullscreenButton;
+    var aiAnalysisButton;
 
     function formatPrice(value) {
       return Number(value).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -300,6 +350,10 @@
     }
     function shortDate(candle) {
       return candle.date || new Date(candle.timestamp).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" });
+    }
+    function chartToken(name, fallback) {
+      var value = window.getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      return value || fallback;
     }
     function clampView() {
       view.count = Math.max(1, Math.min(candles.length, Math.round(view.count)));
@@ -433,7 +487,7 @@
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       ctx.clearRect(0, 0, width, height);
-      ctx.fillStyle = "#0b1218";
+      ctx.fillStyle = chartToken("--chart-bg", "#0b1218");
       ctx.fillRect(0, 0, width, height);
 
       var left = 18, right = 78, top = 22, priceBottom = height - 88;
@@ -462,21 +516,21 @@
       for (var grid = 0; grid <= 6; grid++) {
         var y = top + plotHeight * grid / 6;
         var value = maxPrice - range * grid / 6;
-        ctx.strokeStyle = "#263945";
+        ctx.strokeStyle = chartToken("--chart-grid", "#263945");
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(left, y);
         ctx.lineTo(width - right, y);
         ctx.stroke();
-        ctx.fillStyle = "#9ab0bd";
+        ctx.fillStyle = chartToken("--chart-text", "#9ab0bd");
         ctx.fillText(formatPrice(value), width - right + 8, y);
       }
-      ctx.strokeStyle = "#304654";
+      ctx.strokeStyle = chartToken("--chart-grid-strong", "#304654");
       ctx.beginPath();
       ctx.moveTo(left, volumeTop - 7);
       ctx.lineTo(width - right, volumeTop - 7);
       ctx.stroke();
-      ctx.fillStyle = "#7f96a4";
+      ctx.fillStyle = chartToken("--chart-muted", "#7f96a4");
       ctx.textAlign = "left";
       ctx.fillText("VOLUME", 8, volumeTop + 8);
 
@@ -492,7 +546,7 @@
         var open = Number(candle.open), high = Number(candle.high);
         var low = Number(candle.low), close = Number(candle.close);
         var rising = close >= open;
-        var colour = rising ? "#61c99d" : "#ec8084";
+        var colour = rising ? chartToken("--chart-up", "#61c99d") : chartToken("--chart-down", "#ec8084");
         var yHigh = top + (maxPrice - high) / range * plotHeight;
         var yLow = top + (maxPrice - low) / range * plotHeight;
         var yOpen = top + (maxPrice - open) / range * plotHeight;
@@ -519,7 +573,7 @@
           var patternListForCandle = patternByIndex.get(globalIndex);
           var bullish = patternListForCandle.some(function (item) { return item.bias === "Bullish"; });
           var bearish = patternListForCandle.some(function (item) { return item.bias === "Bearish"; });
-          var markerColour = bullish && !bearish ? "#61c99d" : bearish && !bullish ? "#ec8084" : "#e8c77a";
+          var markerColour = bullish && !bearish ? chartToken("--chart-up", "#61c99d") : bearish && !bullish ? chartToken("--chart-down", "#ec8084") : chartToken("--chart-marker", "#e8c77a");
           ctx.fillStyle = markerColour;
           ctx.beginPath();
           ctx.arc(x, bullish && !bearish ? yLow + 11 : yHigh - 11, 3.5, 0, Math.PI * 2);
@@ -527,7 +581,7 @@
         }
 
         if (globalIndex === view.selected) {
-          ctx.strokeStyle = "#eacb82";
+          ctx.strokeStyle = chartToken("--chart-highlight", "#eacb82");
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
           ctx.strokeRect(x - slot / 2, top, slot, volumeBottom - top);
@@ -535,7 +589,7 @@
         }
       });
 
-      ctx.fillStyle = "#9ab0bd";
+      ctx.fillStyle = chartToken("--chart-text", "#9ab0bd");
       ctx.textAlign = "center";
       ctx.font = "10px system-ui";
       var ticks = Math.min(7, visible.length);
@@ -555,7 +609,7 @@
       if (latestIndex >= visibleStart && latestIndex < visibleEnd) {
         var latestClose = Number(candles[latestIndex].close);
         var latestY = top + (maxPrice - latestClose) / range * plotHeight;
-        ctx.strokeStyle = "#16b99a";
+        ctx.strokeStyle = chartToken("--chart-guide", "#16b99a");
         ctx.lineWidth = 1;
         ctx.setLineDash([2, 4]);
         ctx.beginPath();
@@ -563,16 +617,16 @@
         ctx.lineTo(width - right, latestY);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = "#0e9f86";
+        ctx.fillStyle = chartToken("--chart-guide-fill", "#0e9f86");
         ctx.fillRect(width - right + 2, latestY - 9, right - 4, 18);
-        ctx.fillStyle = "#ffffff";
+        ctx.fillStyle = chartToken("--chart-guide-text", "#ffffff");
         ctx.textAlign = "center";
         ctx.fillText(formatPrice(latestClose), width - right / 2, latestY);
       }
 
       if (view.hover >= visibleStart && view.hover < visibleEnd) {
         var crossX = left + slot * (view.hover - view.start + 0.5);
-        ctx.strokeStyle = "#b7c8d1";
+        ctx.strokeStyle = chartToken("--chart-crosshair", "#b7c8d1");
         ctx.lineWidth = 1;
         ctx.setLineDash([4, 4]);
         ctx.beginPath();
@@ -586,9 +640,9 @@
         ctx.setLineDash([]);
         if (Number.isFinite(view.hoverY) && view.hoverY >= top && view.hoverY <= priceBottom) {
           var hoverPrice = maxPrice - ((view.hoverY - top) / plotHeight) * range;
-          ctx.fillStyle = "#526b79";
+          ctx.fillStyle = chartToken("--chart-crosshair-fill", "#526b79");
           ctx.fillRect(width - right + 2, view.hoverY - 9, right - 4, 18);
-          ctx.fillStyle = "#ffffff";
+          ctx.fillStyle = chartToken("--chart-guide-text", "#ffffff");
           ctx.textAlign = "center";
           ctx.fillText(formatPrice(hoverPrice), width - right / 2, view.hoverY);
         }
@@ -684,6 +738,121 @@
       renderPatterns();
       draw();
     }
+
+    function addAnalysisText(parent, tag, className, value) {
+      var element = document.createElement(tag);
+      if (className) element.className = className;
+      element.textContent = value === null || value === undefined || value === "" ? "—" : String(value);
+      parent.appendChild(element);
+      return element;
+    }
+
+    function renderAiAnalysis(report) {
+      analysisPanel.innerHTML = "";
+      analysisPanel.hidden = false;
+      var heading = document.createElement("div");
+      heading.className = "lp-ai-heading";
+      addAnalysisText(heading, "strong", "", "Athena Technical Analysis Engine");
+      var badge = addAnalysisText(heading, "span", "lp-ai-bias " + String(report.bias || "Neutral").toLowerCase(), String(report.bias || "Neutral").toUpperCase());
+      badge.setAttribute("aria-label", "Technical bias: " + String(report.bias || "Neutral"));
+      addAnalysisText(heading, "span", "lp-ai-asof", String(report.symbol || "") + " · " + String(report.timeframe || "1D") + " · " + String(report.asOf || "latest session"));
+      analysisPanel.appendChild(heading);
+      addAnalysisText(analysisPanel, "p", "lp-ai-summary", report.summary);
+      if (report.recommendation) {
+        var recommendation = document.createElement("div");
+        recommendation.className = "lp-ai-recommendation";
+        addAnalysisText(recommendation, "strong", "lp-ai-recommendation-title", report.recommendation.headline);
+        addAnalysisText(recommendation, "p", "", report.recommendation.detail);
+        var levels = document.createElement("div");
+        levels.className = "lp-ai-levels";
+        [
+          ["Action", report.recommendation.action],
+          ["Conditional trigger", report.recommendation.entryTrigger === null ? "Not provided" : "₹" + Number(report.recommendation.entryTrigger).toLocaleString("en-IN")],
+          ["Invalidation", report.recommendation.invalidation === null ? "Not provided" : "₹" + Number(report.recommendation.invalidation).toLocaleString("en-IN")],
+          ["Illustrative target", report.recommendation.illustrativeTarget === null ? "Not provided" : "₹" + Number(report.recommendation.illustrativeTarget).toLocaleString("en-IN")]
+        ].forEach(function (item) {
+          var cell = document.createElement("div");
+          addAnalysisText(cell, "span", "", item[0]);
+          addAnalysisText(cell, "strong", "", item[1]);
+          levels.appendChild(cell);
+        });
+        recommendation.appendChild(levels);
+        analysisPanel.appendChild(recommendation);
+      }
+      var indicators = report.indicators || {};
+      var metricGrid = document.createElement("div");
+      metricGrid.className = "lp-ai-metrics";
+      [
+        ["Evidence score", String(report.evidenceScore) + " pts · not probability"],
+        ["Close", indicators.close === null ? "—" : "₹" + indicators.close],
+        ["EMA20 / EMA50", (indicators.ema20 ?? "—") + " / " + (indicators.ema50 ?? "—")],
+        ["RSI(14)", indicators.rsi14 ?? "—"],
+        ["ATR(14)", indicators.atr14 ?? "—"],
+        ["Volume vs 20D avg", indicators.volumeRatio20 === null ? "—" : Number(indicators.volumeRatio20).toFixed(2) + "x"],
+        ["Support", (report.levels || {}).support ?? "—"],
+        ["Resistance", (report.levels || {}).resistance ?? "—"]
+      ].forEach(function (item) {
+        var cell = document.createElement("div");
+        addAnalysisText(cell, "span", "", item[0]);
+        addAnalysisText(cell, "strong", "", item[1]);
+        metricGrid.appendChild(cell);
+      });
+      analysisPanel.appendChild(metricGrid);
+
+      var evidence = document.createElement("div");
+      evidence.className = "lp-ai-section";
+      addAnalysisText(evidence, "strong", "", "Why the engine reached this view");
+      var evidenceList = document.createElement("ul");
+      (report.evidence || []).forEach(function (item) { addAnalysisText(evidenceList, "li", "", item); });
+      evidence.appendChild(evidenceList);
+      analysisPanel.appendChild(evidence);
+
+      var patterns = document.createElement("div");
+      patterns.className = "lp-ai-section";
+      addAnalysisText(patterns, "strong", "", "Latest candle patterns");
+      var patternList = document.createElement("ul");
+      if (!(report.latestPatterns || []).length) addAnalysisText(patternList, "li", "", "No supported named pattern on the latest candle.");
+      (report.latestPatterns || []).forEach(function (item) {
+        addAnalysisText(patternList, "li", "", item.name + " · " + item.bias + ": " + item.reason);
+      });
+      patterns.appendChild(patternList);
+      analysisPanel.appendChild(patterns);
+
+      var limits = document.createElement("div");
+      limits.className = "lp-ai-warnings";
+      addAnalysisText(limits, "strong", "", "Risk checks and limitations");
+      var warningList = document.createElement("ul");
+      (report.priceIntegrityWarnings || []).concat(report.conditionsToReassess || [], report.warnings || []).forEach(function (item) {
+        addAnalysisText(warningList, "li", "", item);
+      });
+      limits.appendChild(warningList);
+      analysisPanel.appendChild(limits);
+    }
+
+    async function runAiAnalysis() {
+      analysisPanel.hidden = false;
+      analysisPanel.innerHTML = "";
+      addAnalysisText(analysisPanel, "p", "lp-ai-loading", "Reading the latest verified NSE daily candles and evaluating trend, momentum, volume, support/resistance and candle structures…");
+      aiAnalysisButton.disabled = true;
+      try {
+        var response = await fetch("/api/analysis/candlestick", {
+          method: "POST",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({ symbol: symbol })
+        });
+        var report = await response.json();
+        if (!response.ok) throw new Error(report.error || "Analysis service returned HTTP " + response.status);
+        renderAiAnalysis(report);
+      } catch (error) {
+        analysisPanel.innerHTML = "";
+        addAnalysisText(analysisPanel, "p", "lp-ai-error", "Analysis unavailable: " + (error && error.message ? error.message : "unknown error") + ". Check the NSE history feed and try again.");
+      } finally {
+        aiAnalysisButton.disabled = false;
+      }
+    }
+
     var rangeButtons = [];
     [[ "1W", 5 ], [ "1M", 21 ], [ "3M", 63 ], [ "6M", 126 ], [ "All", candles.length ]].forEach(function (preset) {
       var rangeButton = addAction(preset[0], "Show the last " + (preset[0] === "All" ? "available" : preset[0]) + " of daily candles", function () {
@@ -738,6 +907,8 @@
       renderPatterns();
       draw();
     }, true);
+    aiAnalysisButton = addAction("AI Analysis", "Analyze this symbol's official daily candles using Athena's technical analysis engine", runAiAnalysis);
+    aiAnalysisButton.setAttribute("data-ai-analysis", "true");
     fullscreenButton = addAction("Fullscreen", "Expand the candlestick panel to fullscreen", fullscreen);
     if (!standalone) addAction("Pop out ↗", "Open an interactive candlestick analysis in a separate window", popout);
 
@@ -840,6 +1011,8 @@
     renderPatterns();
     updateReadout(view.selected);
     draw();
+
+    document.addEventListener("athena-theme-change", draw);
 
     function detectPatterns(data) {
       var hits = [];
