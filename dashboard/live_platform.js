@@ -62,6 +62,7 @@
     .lp-chart-empty{min-height:240px;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}
     .lp-status{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:18px;padding:6px 9px;color:var(--m);font-size:10px}
     .lp-dot{width:7px;height:7px;border-radius:50%;background:#e9bd72}
+    #lp-notice[hidden]{display:none!important}
     .lp-status.ok .lp-dot{background:#61c99d;box-shadow:0 0 8px #61c99d88}
     .lp-status.down .lp-dot{background:#ec8084}
     .lp-up{color:#61c99d}.lp-down{color:#ec8084}
@@ -145,7 +146,7 @@
       '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
-    '<div class="notice" id="lp-notice">Free research mode. NSE MCP quotes are delayed and intended for informational/educational use. No live prediction, AI training or trading signal is generated from this feed.</div>' +
+    '<div class="notice" id="lp-notice" role="alert" aria-live="polite" hidden></div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Radar candidates · observed NSE quotes</h3><div class="desc">EOD research rank is shown separately from the current delayed quote.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
@@ -222,14 +223,17 @@
     var connected = data.status === "connected";
     status.classList.toggle("ok", connected);
     status.classList.toggle("down", !connected);
-    document.getElementById("lp-status-text").textContent = connected ? "MARKET DATA AVAILABLE" : "MARKET DATA UNAVAILABLE";
+    document.getElementById("lp-status-text").textContent = connected ? "NSE SNAPSHOT AVAILABLE" :
+      data.providerStatus === "upstream_cache_unavailable" ? "NSE UPSTREAM CACHE UNAVAILABLE" : "NSE DATA UNAVAILABLE";
   }
 
   function renderRows(data) {
     var body = document.getElementById("lp-market-rows");
     var rows = Array.isArray(data.rows) ? data.rows : [];
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="7" class="lp-muted">No eligible Radar candidates were returned.</td></tr>';
+      var emptyReason = data.error || data.unavailableReason ||
+        (Number(data.candidateCount || 0) === 0 ? "No eligible EOD Radar candidates were found in the latest verified snapshot." : "The NSE provider returned no candidate rows.");
+      body.innerHTML = '<tr><td colspan="7" class="lp-muted">' + esc(emptyReason) + '</td></tr>';
     } else {
       body.innerHTML = rows.map(function (row) {
         var changeClass = row.quoteAvailable && row.changePct > 0 ? "lp-up" : row.quoteAvailable && row.changePct < 0 ? "lp-down" : "";
@@ -273,6 +277,109 @@
     document.getElementById("lp-freshness").innerHTML = items.map(function (item) {
       return '<div class="stat"><span>' + esc(item[0]) + '</span><strong>' + esc(item[1]) + '</strong></div>';
     }).join("");
+  }
+
+  
+  function updateMonitorNotice(data, httpStatus) {
+    var notice = document.getElementById("lp-notice");
+    if (!notice) return;
+    var message = "";
+    if (data && data.status !== "connected") {
+      message = data.error || data.unavailableReason ||
+        (data.providerStatus === "upstream_cache_unavailable"
+          ? "NSE CM Market's upstream all-stocks cache is unavailable. Athena cannot force the provider's crawler to refresh."
+          : "The NSE CM Market provider returned no verified quote data.");
+    }
+    if (!message && httpStatus && httpStatus >= 400) {
+      message = "The NSE market snapshot endpoint returned HTTP " + httpStatus + ".";
+    }
+    if (!message && !data) {
+      message = "The NSE market snapshot has not returned a usable response.";
+    }
+    notice.textContent = message;
+    notice.hidden = !message;
+  }
+
+  function updateChartQuote(data) {
+    var badge = document.getElementById("lp-chart-quote");
+    if (!badge) return;
+    var rows = Array.isArray(data && data.rows) ? data.rows : [];
+    var row = rows.find(function (item) { return item.symbol === state.selected; });
+    if (row && row.quoteAvailable) {
+      badge.textContent = "CM quote · " + formatSourceTime(row.sourceTimestamp);
+      badge.title = "Delayed NSE CM Market quote for " + row.symbol +
+        ". Source timestamp: " + (row.sourceTimestamp || "not supplied") +
+        ". Received: " + (row.receivedAt || data.capturedAt || "not supplied");
+    } else {
+      badge.textContent = "CM quote · unavailable";
+      badge.title = state.selected
+        ? "No verified NSE CM Market quote is available for " + state.selected + "."
+        : "Select a Radar candidate to inspect its separate delayed NSE CM Market quote.";
+    }
+  }
+
+  async function refresh() {
+    if (state.refreshing) return;
+    state.refreshing = true;
+    var refreshButton = document.getElementById("lp-refresh");
+    var updated = document.getElementById("lp-updated");
+    var status = document.getElementById("lp-status");
+    var statusText = document.getElementById("lp-status-text");
+    if (refreshButton) {
+      refreshButton.disabled = true;
+      refreshButton.textContent = "Checking…";
+    }
+    if (!state.lastResearchData && statusText) statusText.textContent = "CONNECTING";
+
+    try {
+      var response = await fetch("/api/live/free-research?limit=10&_=" + Date.now(), {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { Accept: "application/json", "Cache-Control": "no-cache" }
+      });
+      var data = await response.json().catch(function () { return null; });
+      if (!data || typeof data !== "object") {
+        throw new Error("NSE market endpoint returned an invalid JSON response (HTTP " + response.status + ").");
+      }
+
+      // A 503 can still contain a useful, structured status payload and EOD
+      // candidate rows. Render it rather than leaving the panel at CONNECTING.
+      state.lastResearchData = data;
+      renderKpis(data);
+      renderRows(data);
+      renderFreshness(data);
+      updateChartQuote(data);
+      updateMonitorNotice(data, response.status);
+
+      if (updated) {
+        updated.textContent = data.capturedAt
+          ? "Checked " + formatSourceTime(data.capturedAt)
+          : "Checked · time unavailable";
+      }
+      if (!response.ok && data.status === "connected") {
+        updateMonitorNotice(data, response.status);
+      }
+    } catch (error) {
+      var message = error instanceof Error ? error.message : String(error);
+      if (status) {
+        status.classList.remove("ok");
+        status.classList.add("down");
+      }
+      if (statusText) statusText.textContent = "CONNECTION FAILED";
+      updateMonitorNotice({ status: "data_unavailable", error: message }, 0);
+      if (updated) updated.textContent = "Refresh failed · " + formatSourceTime(new Date().toISOString());
+      var body = document.getElementById("lp-market-rows");
+      if (body && !state.lastResearchData) {
+        body.innerHTML = '<tr><td colspan="7" class="lp-muted">' + esc(message) + '</td></tr>';
+      }
+    } finally {
+      state.refreshing = false;
+      if (refreshButton) {
+        refreshButton.disabled = false;
+        refreshButton.textContent = "Refresh ↻";
+      }
+    }
   }
 
   function createInteractiveCandlestickChart(root, symbol, candles, options) {
@@ -1281,4 +1388,8 @@
       }
     }
   });
+
+  // The monitor may already be the active tab when the script is injected.
+  // Do not rely only on the navigation click to trigger the first snapshot.
+  if (section.classList.contains("active")) refresh();
 })();
