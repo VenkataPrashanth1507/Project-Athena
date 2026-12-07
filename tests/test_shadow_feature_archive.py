@@ -6,7 +6,7 @@ import pandas as pd
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_parallel_shadow import build_feature_universe
-from backfill_shadow_feature_archives import build_session_feature_rows, write_sidecar
+from backfill_shadow_feature_archives import build_session_feature_rows, ensure_turnover_cr, write_sidecar
 
 
 class FeatureUniverseArchiveTests(unittest.TestCase):
@@ -74,6 +74,13 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         self.assertEqual({row["SYMBOL"] for row in result}, {"AAA", "BBB"})
         self.assertEqual(len(result), 2)
         self.assertTrue(all(row["V3_RANK"] is not None for row in result))
+
+    def test_turnover_lakh_values_are_converted_to_crore_once(self):
+        normalized = ensure_turnover_cr(pd.DataFrame({"TURNOVER_LACS": [1250.0, None]}))
+        self.assertEqual(normalized.loc[0, "TURNOVER_CR"], 12.5)
+        self.assertTrue(pd.isna(normalized.loc[1, "TURNOVER_CR"]))
+        already_crore = ensure_turnover_cr(pd.DataFrame({"TURNOVER_CR": [12.5]}))
+        self.assertEqual(already_crore.loc[0, "TURNOVER_CR"], 12.5)
 
     def test_sidecar_writer_is_immutable_and_date_scoped(self):
         import json
