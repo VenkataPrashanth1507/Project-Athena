@@ -36,6 +36,36 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         self.assertEqual(report["actualTopLosers"][0]["symbol"], "BETA")
         self.assertEqual(report["missedTopGainersCount"], 2)
 
+    def test_full_universe_archive_explains_missed_winner_rank_and_features(self):
+        rows = []
+        for date, close in [("2026-12-01", 100.0), ("2026-12-02", 120.0)]:
+            rows.append({
+                "date": date, "symbol": "ALPHA", "series": "EQ",
+                "isin": "INE000A01011", "marketCapClass": "Small Cap",
+                "pitEligible": True, "close": close,
+            })
+        shadow = {
+            "status": "shadow_rankings_only", "asOf": "2026-12-01",
+            "predictedReturns": False, "probabilities": False,
+            "v2Top50": [], "v3Top50": [], "precisionFirstTop50": [],
+            "featureUniverse": [{
+                "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
+                "V3_RANK": 83, "PRECISION_RANK": 71,
+                "RET1": 0.02, "RET5": 0.04, "RET20": 0.08,
+                "REL_VOL20": 1.7, "REL_TURN20": 1.5, "BREAK20": 1.0,
+                "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 2.0,
+                "VOLATILITY20": 0.02, "V3_FEATURE_COVERAGE": 1.0,
+                "V3_MISSING_FEATURES": [], "PRECISION_FEATURE_COVERAGE": 1.0,
+                "PRECISION_MISSING_FEATURES": [],
+            }],
+        }
+        report = analyze_session("2026-12-01", "2026-12-02", rows, shadow, top_n=1)
+        winner = report["actualTopGainers"][0]
+        self.assertEqual(winner["diagnosisStatus"], "full_universe_ranked_but_outside_top50")
+        self.assertEqual(winner["fullUniverseRanks"]["V3"], 83)
+        self.assertEqual(winner["fullUniverseRanks"]["Precision-first"], 71)
+        self.assertEqual(winner["featureSnapshot"]["RET20"], 0.08)
+
     def test_unverified_and_non_small_mid_rows_are_excluded(self):
         rows = [{
             "date": "2026-12-01", "symbol": "X", "series": "EQ", "isin": "INE000X01011",
