@@ -153,7 +153,7 @@ def analyze_session(
             "Actual movers are measured from prior verified session close to actual session close.",
             "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
             "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
-            "Full-universe feature diagnostics are available only for shadow archives created after the feature-archive upgrade; older frozen archives remain explicitly pending.",
+            "Full-universe diagnostics require a date-matched immutable feature sidecar; legacy sessions remain pending until their own point-in-time sidecar is reconstructed.",
             "No retraining, weight change, or model promotion is performed by this report.",
         ],
     }
