@@ -101,6 +101,17 @@ const forecastResearch = (overrides = {}) => ({
   ...overrides,
 });
 
+test("native focus forecast requires schema-v2 focus data", () => {
+  const result = buildNativeFocusForecast({
+    focus: { asOf: "2026-12-07", candidates: [] },
+    shadow: { status: "shadow_rankings_only", asOf: "2026-12-07" },
+    assistantForecast: { targetSession: "2026-12-08" },
+    today: "2026-12-07",
+  });
+  assert.equal(result.status, "data_blocked");
+  assert.match(result.reason, /obsolete schema/);
+});
+
 test("native focus forecast requires matching shadow date and a valid target session", () => {
   const focus = {
     schemaVersion: 2, focusContractVersion: 2, status: "shortlist_ready",
