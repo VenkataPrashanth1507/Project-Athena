@@ -99,13 +99,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -z "$(git status --porcelain -- data/shadow/ data/focus/ dashboard/consensus_rankings.json)" ]; then
+          if [ -z "$(git status --porcelain -- data/shadow/ data/focus/ data/consensus/ dashboard/consensus_rankings.json)" ]; then
             echo "No new trading-session shadow or focus-list output."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/shadow/ data/focus/ dashboard/consensus_rankings.json
+          git add data/shadow/ data/focus/ data/consensus/ dashboard/consensus_rankings.json
           git commit -m "Record Athena shadow rankings, Top-5 focus list and mean-rank consensus [skip ci]"
           for attempt in 1 2 3; do
             git fetch origin main
