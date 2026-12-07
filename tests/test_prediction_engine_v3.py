@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, evaluate_rankings
-from run_parallel_shadow import parse_binary_feature
+from run_parallel_shadow import parse_binary_feature, json_safe_rows
 
 
 def sample():
@@ -23,6 +23,16 @@ def sample():
 
 
 class PredictionEngineV3Tests(unittest.TestCase):
+    def test_shadow_serializer_preserves_lists_and_converts_nan_to_null(self):
+        payload = json_safe_rows(pd.DataFrame({
+            "missing": [np.nan, 1.5],
+            "reasons": [["CLOSE_LOCATION", "VOL_NORM_MOM"], []],
+        }))
+        self.assertIsNone(payload[0]["missing"])
+        self.assertEqual(payload[0]["reasons"], ["CLOSE_LOCATION", "VOL_NORM_MOM"])
+        self.assertEqual(payload[1]["missing"], 1.5)
+        self.assertEqual(payload[1]["reasons"], [])
+
     def test_breakout_parser_preserves_unknown_values_as_missing(self):
         self.assertEqual(parse_binary_feature(True), 1.0)
         self.assertEqual(parse_binary_feature(False), 0.0)
