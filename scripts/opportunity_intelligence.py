@@ -35,6 +35,53 @@ def attach_feature_sidecar(
     return result
 
 
+def summarize_feature_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Summarize frozen point-in-time features without imputing missing values."""
+    feature_rows = [item for item in items if isinstance(item.get("featureSnapshot"), dict)]
+    feature_names = (
+        "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+        "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20",
+        "V3_FEATURE_COVERAGE", "PRECISION_FEATURE_COVERAGE",
+    )
+    medians = {}
+    for name in feature_names:
+        values = [
+            item["featureSnapshot"].get(name) for item in feature_rows
+            if isinstance(item["featureSnapshot"].get(name), (int, float))
+            and not isinstance(item["featureSnapshot"].get(name), bool)
+        ]
+        if values:
+            medians[name] = sorted(values)[len(values) // 2] if len(values) % 2 else (
+                sorted(values)[len(values) // 2 - 1] + sorted(values)[len(values) // 2]
+            ) / 2
+        else:
+            medians[name] = None
+    rank_medians = {}
+    for model in ("V3", "Precision-first"):
+        values = [
+            item.get("fullUniverseRanks", {}).get(model)
+            for item in feature_rows
+            if isinstance(item.get("fullUniverseRanks"), dict)
+            and isinstance(item.get("fullUniverseRanks", {}).get(model), (int, float))
+        ]
+        rank_medians[model] = (
+            sorted(values)[len(values) // 2] if len(values) % 2 else
+            (sorted(values)[len(values) // 2 - 1] + sorted(values)[len(values) // 2]) / 2
+        ) if values else None
+    status_counts: dict[str, int] = {}
+    for item in items:
+        status = str(item.get("diagnosisStatus") or "not_diagnosed")
+        status_counts[status] = status_counts.get(status, 0) + 1
+    return {
+        "candidateCount": len(items),
+        "featureDiagnosedCount": len(feature_rows),
+        "diagnosticCoveragePct": round(100 * len(feature_rows) / max(1, len(items)), 2),
+        "medianFeatureValues": medians,
+        "medianFullUniverseRanks": rank_medians,
+        "diagnosisStatusCounts": status_counts,
+    }
+
+
 def analyze_session(
     forecast_date: str,
     target_date: str,
@@ -151,6 +198,8 @@ def analyze_session(
         },
         "actualTopGainers": annotated_gainers,
         "actualTopLosers": annotated_losers,
+        "gainerFeatureDiagnostics": summarize_feature_diagnostics(annotated_gainers),
+        "loserFeatureDiagnostics": summarize_feature_diagnostics(annotated_losers),
         "missedTopGainersCount": sum(x["missedByAllPublishedLists"] for x in annotated_gainers),
         "modelsCompared": list(MODELS),
         "limitations": [
