@@ -11,6 +11,18 @@ Athena maintains two separate lanes:
 
 The scheduled Daily Equity Setups assistant workflow is separate from the fitted Athena ML model. Its qualitative daily shortlist must not be represented as a statistically calibrated forecast or an instruction to trade.
 
+## Research quality and entry-risk controls (7 December 2026)
+
+The focus pipeline now publishes two different orderings for audit: the raw RRF consensus rank (`consensusRank`) and a visible research-priority rank that applies transparent, rule-based overextension penalties. The visible score is `riskAdjustedResearchScore`. It remains a heuristic transformation of the uncalibrated RRF score; it is not a fitted model output, expected return, win probability or proof of improved predictive accuracy. Penalty thresholds must be evaluated against chronological historical outcomes before they can be described as calibrated or optimal.
+
+Each focus candidate now reports ranker agreement (not predictive confidence), feature completeness, explicit risk flags, an entry status and an always-false `entryConfirmed` / `paperTradeEligible` field. Missing daily context blocks entry confirmation rather than being silently inferred. Excessive recent returns and anomalous relative-volume/turnover combinations trigger review flags; they do not by themselves delete a discovery. Daily features alone never confirm an intraday entry. Upstox live quote/depth, catalyst/event checks, spread, liquidity, gap risk, stop feasibility and the independent Trade Filter remain separate requirements.
+
+The native NSE Monitor candidate list is sourced from `data/focus/current.json`, cross-checked against `data/shadow/current.json` for an identical session date and validated against the current target session and AMFI symbol/ISIN universe. It no longer consumes the assistant shortlist as its candidate-name source, nor silently falls back to historical Radar rows. A mismatched or stale focus/shadow pair is shown as unavailable instead of being presented as a fresh forecast.
+
+The current-pointer builder regenerates the mutable `data/focus/current.json` from the latest validated shadow snapshot while preserving any existing `data/focus/daily/YYYY-MM-DD.json` archive byte-for-byte. This allows a new schema to be used without mutating historical daily evidence.
+
+These controls improve transparency and prevent several known classes of silent failure. They do not make the current heuristic rankers predictive. The fitted ML model remains blocked until the documented authorised Upstox training corpus, point-in-time identity, corporate-action-adjusted labels, chronological validation and economic release gates have all passed.
+
 ## Daily Top-5 focus list
 
 The feature branch adds:
