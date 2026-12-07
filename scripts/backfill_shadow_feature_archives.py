@@ -83,15 +83,28 @@ def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
     return "created"
 
 
+def ensure_turnover_cr(frame: pd.DataFrame) -> pd.DataFrame:
+    """Normalize NSE turnover from lakh rupees to crore rupees exactly once."""
+    result = frame.copy()
+    if "TURNOVER_CR" in result:
+        result["TURNOVER_CR"] = pd.to_numeric(result["TURNOVER_CR"], errors="coerce")
+    elif "TURNOVER_LACS" in result:
+        result["TURNOVER_CR"] = pd.to_numeric(result["TURNOVER_LACS"], errors="coerce") / 100.0
+    else:
+        raise ValueError("Verified NSE history has neither TURNOVER_CR nor TURNOVER_LACS")
+    return result
+
+
 def build(root: Path = ROOT) -> dict:
     root = Path(root).resolve()
     prices, sessions, source_meta = load_verified_prices(root)
     required = {"DATE", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                 "PIT_ELIGIBLE", "PREV_CLOSE", "HIGH_PRICE", "LOW_PRICE",
-                "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_CR"}
+                "CLOSE_PRICE", "TTL_TRD_QNTY"}
     missing = required - set(prices.columns)
     if missing:
         raise ValueError("Verified NSE history missing feature inputs: " + ", ".join(sorted(missing)))
+    prices = ensure_turnover_cr(prices)
     featured = add_market_session_features(prices)
     written = []
     skipped = []
