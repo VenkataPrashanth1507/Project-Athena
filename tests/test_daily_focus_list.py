@@ -255,8 +255,10 @@ class DailyFocusListTests(unittest.TestCase):
         })
         result = build_focus_list(data)
         rows = {x["symbol"]: x for x in result["candidates"]}
-        self.assertLess(rows["BBB"]["riskAdjustedResearchScore"], rows["BBB"]["consensusScore"])
-        self.assertGreater(rows["AAA"]["riskAdjustedResearchScore"], rows["BBB"]["riskAdjustedResearchScore"])
+        blocked = {x["symbol"]: x for x in result["riskBlockedCandidates"]}
+        self.assertIn("AAA", rows)
+        self.assertIn("BBB", blocked)
+        self.assertLess(blocked["BBB"]["riskAdjustedResearchScore"], blocked["BBB"]["consensusScore"])
         self.assertEqual(rows["AAA"]["entryStatus"], "awaiting_intraday_confirmation")
         self.assertFalse(rows["AAA"]["entryConfirmed"])
 
