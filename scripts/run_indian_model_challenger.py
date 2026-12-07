@@ -120,6 +120,9 @@ def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
                     corporate_actions_adjusted=True,
                     out_of_sample_sessions=test_sessions,
                     beats_best_baseline=bool(method.get("beats_best_baseline_gross", False)),
+                    beats_best_baseline_top5pct_recall=bool(
+                        method.get("beats_best_baseline_top5pct_recall", False)
+                    ),
                     locked_holdout_passed=False,
                 )
                 result = {
