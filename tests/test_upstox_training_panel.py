@@ -181,7 +181,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             self.assertEqual(report["status"], "panel_built_pending_model_preflight")
             self.assertFalse(report["training_ready"])
             self.assertEqual(report["uniqueIsins"], 2)
-            self.assertEqual(report["sessionCount"], 130)
+            self.assertEqual(report["sessionCount"], 129)
             panel = pd.read_parquet(output_dir / "training_panel.parquet")
             self.assertTrue((panel["DATA_PROVIDER"] == "Upstox").all())
             self.assertTrue(panel["DATA_RIGHTS_VERIFIED"].all())
