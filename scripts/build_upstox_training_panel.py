@@ -137,7 +137,21 @@ def adjust_instrument_prices(
     first_date, last_date = unique_dates[0], unique_dates[-1]
 
     dated_events: dict[pd.Timestamp, list[dict[str, Any]]] = {}
+    non_price_event_tokens = (
+        "buyback", "board meeting", "agm", "egm", "annual general",
+        "extraordinary general", "financial results", "interest payment",
+        "coupon payment", "debenture redemption",
+    )
     for event in events:
+        event_name = str(event.get("name") or "").strip().lower()
+        if any(token in event_name for token in non_price_event_tokens):
+            audit.append({
+                "isin": str(event.get("isin") or ""),
+                "name": event.get("name"),
+                "exDate": None,
+                "status": "no_mechanical_price_adjustment",
+            })
+            continue
         ex_date = parse_event_date(event)
         if ex_date is None:
             # Events with no recognizable ex-date cannot safely be aligned.
