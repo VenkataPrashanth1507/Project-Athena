@@ -70,6 +70,20 @@ The daily 08:00 ChatGPT automation may publish `data/suggestions/current.json`. 
 
 The builder checks every candidate against AMFI's current classification. It excludes Large-cap, unclassified, or mismatched names. Null probabilities remain null; no probability is inferred from a heuristic score.
 
+### Version 2: discovery and paper-trade admission are separate
+
+The current schema uses two independent arrays:
+
+- `researchCandidates`: up to five corroborated Small-/Mid-cap EQ discoveries from Athena's saved cross-engine focus list. These remain visible when the prediction model is untrained, live quotes are missing, or Trade Filter admission fails. Each row must carry its discovery date, ranking score type, engine support, evidence families, risks and an explicit research-only status. Heuristic scores are not probabilities or expected returns.
+- `candidates`: only candidates that independently pass the paper-trade admission gate. An empty array means no paper-trade admission, **not** no discovery.
+
+The feed must also publish `discoveryStatus` (`available`, `no_discoveries`, `data_blocked`, `classification_unverified`, or `unavailable`), `noResearchDiscoveries`, and `noExecutableCandidates`. The legacy `noQualifyingCandidates` flag is deprecated and, when present, means only that no research discovery passed. It must never be derived from the paper-trade list.
+
+A genuine `no_discoveries` result is permitted only when at least two ranker outputs were successfully loaded and contained rows, the verified universe and session freshness checks passed, and the discovery process completed. Missing/empty ranker files, stale inputs, or a failed classification source are data-blocked/unverified states, never zero-discovery claims.
+
+The dashboard renders the research-discovery list and paper-trade admissions in separate sections. It must never hide research discoveries because a model, quote, depth, spread, circuit, liquidity, stop-feasibility or other execution gate fails. Preserve the original immutable daily forecast archive; publish corrections to the current feed and a separately named correction record.
+
+
 
 ## Current NSE implementation
 
