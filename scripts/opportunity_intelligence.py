@@ -17,6 +17,24 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ("V2", "V3", "Precision-first", "Mean-rank consensus", "RRF Top-5")
 
 
+def attach_feature_sidecar(
+    shadow: dict[str, Any],
+    feature_payload: dict[str, Any] | None,
+    expected_date: str,
+) -> dict[str, Any]:
+    """Attach only a date-matched, internally consistent immutable feature archive."""
+    result = dict(shadow)
+    if not isinstance(feature_payload, dict):
+        return result
+    feature_rows = feature_payload.get("rows")
+    if feature_payload.get("asOf") != expected_date or not isinstance(feature_rows, list):
+        return result
+    if len(feature_rows) != int(feature_payload.get("rowCount", -1)):
+        raise ValueError(f"Feature sidecar row-count mismatch for {expected_date}")
+    result["featureUniverse"] = feature_rows
+    return result
+
+
 def analyze_session(
     forecast_date: str,
     target_date: str,
@@ -169,12 +187,7 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
         # before attaching the sidecar; never join a neighbouring session.
         feature_path = root / "data" / "shadow" / "features" / "daily" / f"{forecast_date}.json"
         if feature_path.is_file():
-            feature_payload = _json(feature_path)
-            feature_rows = feature_payload.get("rows")
-            if feature_payload.get("asOf") == forecast_date and isinstance(feature_rows, list):
-                if len(feature_rows) != int(feature_payload.get("rowCount", -1)):
-                    raise ValueError(f"Feature sidecar row-count mismatch for {forecast_date}")
-                shadow["featureUniverse"] = feature_rows
+            shadow = attach_feature_sidecar(shadow, _json(feature_path), forecast_date)
         report = analyze_session(forecast_date, target_date, rows, shadow, top_n)
         destination = output / f"{target_date}.json"
         destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
