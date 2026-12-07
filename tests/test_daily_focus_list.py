@@ -188,8 +188,10 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(result["discoveryStatus"], "available")
         self.assertFalse(result["noResearchDiscoveries"])
         self.assertFalse(result["noQualifyingCandidates"])
-        self.assertTrue(all(row["tradeabilityStatus"] == "not_evaluated_by_consensus_ranker"
+        self.assertTrue(all(row["tradeabilityStatus"] == "Research only · entry confirmation and Trade Filter not passed"
                             for row in result["candidates"]))
+        self.assertTrue(all(row["confidence"] == "Not predictive" for row in result["candidates"]))
+        self.assertTrue(all(row["entryConfirmed"] is False for row in result["candidates"]))
 
     def test_entry_gate_penalizes_late_moves_without_deleting_discoveries(self):
         result = build_focus_list(snapshot())
