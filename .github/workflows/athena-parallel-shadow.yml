@@ -35,6 +35,8 @@ jobs:
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
           python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
           python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
+          python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
+          python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
       - name: Generate independent V2 and V3 shadow rankings
         run: python scripts/run_parallel_shadow.py
       - name: Build up to five corroborated EQ focus candidates
