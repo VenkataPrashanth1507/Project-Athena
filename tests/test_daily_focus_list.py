@@ -215,6 +215,9 @@ class DailyFocusListTests(unittest.TestCase):
 
     def test_risk_adjusted_sort_is_separate_from_raw_consensus_rank(self):
         data = snapshot()
+        data["v2Top50"][0]["rank"], data["v2Top50"][1]["rank"] = 2, 1
+        data["v3Top50"][0]["V3_RANK"], data["v3Top50"][1]["V3_RANK"] = 2, 1
+        data["precisionFirstTop50"][0]["PRECISION_RANK"], data["precisionFirstTop50"][1]["PRECISION_RANK"] = 2, 1
         data["precisionFirstTop50"][0].update({
             "RET1": 0.02, "RET5": 0.05, "RET20": 0.10,
             "REL_VOL20": 1.5, "REL_TURN20": 1.3, "BREAK20": 1.0,
