@@ -89,7 +89,8 @@ def build_feature_universe(ranked: pd.DataFrame, precision_ranked: pd.DataFrame)
         "PRECISION_SCORE", "PRECISION_RANK", "PRECISION_EVIDENCE_FAMILIES",
         "PRECISION_FEATURE_COVERAGE", "PRECISION_MISSING_FEATURES",
     ]
-    missing = [column for column in FEATURE_UNIVERSE_COLUMNS if column not in ranked]
+    ranked_fields = [column for column in FEATURE_UNIVERSE_COLUMNS if column not in precision_fields]
+    missing = [column for column in ranked_fields if column not in ranked]
     missing_precision = [column for column in precision_fields if column not in precision_ranked]
     if missing or missing_precision:
         raise RuntimeError(
