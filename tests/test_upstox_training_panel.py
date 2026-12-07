@@ -23,6 +23,7 @@ from build_upstox_training_panel import (
 
 class UpstoxTrainingPanelTests(unittest.TestCase):
     # Regression coverage for the fail-closed private-data training gate.
+    # This commit ensures the current full model suite is exercised on main.
     def test_split_bonus_dividend_and_rights_factors_are_explicit(self):
         split = corporate_action_factor({"name": "Split", "ratio": "5:1"}, 100.0)
         self.assertEqual(split, (0.2, 5.0, "split"))
