@@ -57,7 +57,7 @@ NSE documents the Bhavcopy service as:
 
 The current dashboard requests one history window per symbol; longer history pagination can be added separately. Daily Bhavcopy prices are raw exchange-published values and must not be treated as split/bonus adjusted. Review NSE corporate actions before long-horizon return comparisons.
 
-This is a **daily (1D) chart**, not an intraday 5-minute chart. The chart updates when NSE publishes the new Bhavcopy after market close. It does not redraw from quote snapshots or fabricate intraday candles.
+The chart's default mode is **Auto · Session**. Before/after the regular NSE cash session it displays the latest completed NSE Bhavcopy daily candle. During the regular session it automatically switches to Upstox 1-minute OHLCV and refreshes every 60 seconds while the monitor is visible. Selecting 1D or another minute interval manually overrides Auto until Auto is selected again. It never redraws candles from quote snapshots or fabricates intraday OHLCV. The browser session guard includes the official 2026 NSE cash-equity holidays; update that list when the next annual NSE holiday circular is published.
 
 ## Interactive candlestick analysis window
 
@@ -130,8 +130,10 @@ This is not a trading or execution platform. No quote snapshot or daily candle i
 
 ## Hosting and refresh behaviour
 
-- Live quote snapshots: browser polling every 60 seconds when the monitor is active and visible.
-- Daily chart: fetched on symbol selection and manual **Refresh history**; server-side history cache is six hours.
+- Radar quote table: browser polling every 10 seconds while the monitor is active and visible; the endpoint uses a 45-second in-memory response cache. NSE's upstream CM Market feed is delayed/cached and may not publish a new source timestamp on every poll.
+- Auto chart: latest completed NSE Bhavcopy daily candle outside regular cash hours; Upstox 1-minute candles during the regular cash session.
+- Upstox intraday chart: refreshes every 60 seconds while the monitor is active and visible. The browser forces a fresh request, bypassing the server's 45-second candle cache; the newest interval may still be forming.
+- Manual 1D chart: daily end-of-day data, fetched on symbol selection or manual chart refresh, with a six-hour server cache unless the user forces a refresh.
 - Render Free service: may sleep after 15 minutes without inbound activity and may take time to wake.
 - Render filesystem: ephemeral. Quote/history caches are in-memory only.
 
