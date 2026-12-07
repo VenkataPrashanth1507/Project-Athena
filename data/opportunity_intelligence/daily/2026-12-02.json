@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "forecastDate": "2026-12-01",
   "actualSession": "2026-12-02",
-  "generatedAt": "2026-12-07T14:49:00.277162+00:00",
+  "generatedAt": "2026-12-07T18:34:23.068311+00:00",
   "status": "available",
   "universe": {
     "eligibleForecastSessionRows": 1986,
@@ -27,7 +27,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 315,
+        "Precision-first": 103
+      },
+      "featureSnapshot": {
+        "RET1": 0.029018192752969352,
+        "RET5": 0.26999443310447213,
+        "RET20": 0.2004911419049289,
+        "REL_VOL20": 2.2114608327452365,
+        "REL_TURN20": 2.5558114982243976,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6687697160883274,
+        "VOL_NORM_MOM": 7.164626963678229,
+        "VOLATILITY20": 0.03768436716569266,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "DREAMFOLKS",
@@ -45,7 +64,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1486,
+        "Precision-first": 1586
+      },
+      "featureSnapshot": {
+        "RET1": 0.007379440535438375,
+        "RET5": -0.012449528936742893,
+        "RET20": 0.008937779305603355,
+        "REL_VOL20": 0.5901382335649789,
+        "REL_TURN20": 0.5815889029003782,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.39041095890410954,
+        "VOL_NORM_MOM": -0.7480625714599632,
+        "VOLATILITY20": 0.016642363101318725,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "SUKHJITS",
@@ -63,7 +101,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 919,
+        "Precision-first": 737
+      },
+      "featureSnapshot": {
+        "RET1": -0.011572024788162327,
+        "RET5": 0.015527546777546863,
+        "RET20": 0.12485607369027063,
+        "REL_VOL20": 1.1495374836842405,
+        "REL_TURN20": 1.2126645050543583,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.27600849256900406,
+        "VOL_NORM_MOM": 0.5892840338184401,
+        "VOLATILITY20": 0.026349851491701777,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "INDNIPPON",
@@ -81,7 +138,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 629,
+        "Precision-first": 727
+      },
+      "featureSnapshot": {
+        "RET1": 0.013780391468445563,
+        "RET5": 0.010587102983637964,
+        "RET20": 0.029503520812906636,
+        "REL_VOL20": 1.0053415482011134,
+        "REL_TURN20": 1.0172248096399792,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.3768844221105532,
+        "VOL_NORM_MOM": 0.3585563180163918,
+        "VOLATILITY20": 0.02952702951159255,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "MACPOWER",
@@ -99,7 +175,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 404,
+        "Precision-first": 236
+      },
+      "featureSnapshot": {
+        "RET1": 0.022610163468372413,
+        "RET5": 0.13270025585514644,
+        "RET20": 0.18238315356959411,
+        "REL_VOL20": 1.0034891314488292,
+        "REL_TURN20": 1.0675486857043053,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.8280828082808288,
+        "VOL_NORM_MOM": 3.9360122609122463,
+        "VOLATILITY20": 0.03371439087549758,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "HALEOSLABS",
@@ -117,7 +212,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 163,
+        "Precision-first": 23
+      },
+      "featureSnapshot": {
+        "RET1": 0.023902961113093202,
+        "RET5": 0.2958782171192673,
+        "RET20": 0.44076305220883527,
+        "REL_VOL20": 7.632213608957795,
+        "REL_TURN20": 9.856542448865229,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.6173469387755102,
+        "VOL_NORM_MOM": 5.600157654659889,
+        "VOLATILITY20": 0.052833908501319984,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_rank_archive_inconsistent"
     },
     {
       "symbol": "ANDHRSUGAR",
@@ -135,7 +249,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 583,
+        "Precision-first": 627
+      },
+      "featureSnapshot": {
+        "RET1": 0.009632674030310762,
+        "RET5": 0.030410276576222195,
+        "RET20": 0.0005091001654575766,
+        "REL_VOL20": 1.0498594662412672,
+        "REL_TURN20": 1.0434621099554235,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5668789808917174,
+        "VOL_NORM_MOM": 1.2384709315734068,
+        "VOLATILITY20": 0.02455469547241425,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "TOKYOPLAST",
@@ -153,7 +286,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 37,
+        "Precision-first": 53
+      },
+      "featureSnapshot": {
+        "RET1": 0.09672557884641741,
+        "RET5": 0.08175675675675675,
+        "RET20": 0.09883321894303365,
+        "REL_VOL20": 6.291110087517273,
+        "REL_TURN20": 6.7,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.9736540664375711,
+        "VOL_NORM_MOM": 3.05978887520385,
+        "VOLATILITY20": 0.026719737894108767,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_rank_archive_inconsistent"
     },
     {
       "symbol": "MOSCHIP",
@@ -171,7 +323,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1131,
+        "Precision-first": 1158
+      },
+      "featureSnapshot": {
+        "RET1": 0.006530256856769778,
+        "RET5": 0.0046557824818425075,
+        "RET20": 0.06368715083798882,
+        "REL_VOL20": 0.7182920957372252,
+        "REL_TURN20": 0.702261073000875,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.33333333333333626,
+        "VOL_NORM_MOM": 0.21156557015541033,
+        "VOLATILITY20": 0.022006333442735962,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "HUBTOWN",
@@ -189,7 +360,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 266,
+        "Precision-first": 77
+      },
+      "featureSnapshot": {
+        "RET1": 0.02813648788764267,
+        "RET5": 0.2519368723098996,
+        "RET20": 0.18650059828130083,
+        "REL_VOL20": 9.648993186090225,
+        "REL_TURN20": 11.696485860891242,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.4959677419354841,
+        "VOL_NORM_MOM": 6.083458947657445,
+        "VOLATILITY20": 0.04141342523679112,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "TECHNOE",
@@ -207,7 +397,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1006,
+        "Precision-first": 1011
+      },
+      "featureSnapshot": {
+        "RET1": 0.008993910954695261,
+        "RET5": -0.008072930968202607,
+        "RET20": 0.08899071506089484,
+        "REL_VOL20": 0.66197545100273,
+        "REL_TURN20": 0.6854261742960202,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.7760617760617786,
+        "VOL_NORM_MOM": -0.3041507307242101,
+        "VOLATILITY20": 0.026542533529280814,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "HILTON",
@@ -225,7 +434,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1298,
+        "Precision-first": 1409
+      },
+      "featureSnapshot": {
+        "RET1": -0.0013342228152101177,
+        "RET5": 0.007402422611036519,
+        "RET20": -0.05313092979127132,
+        "REL_VOL20": 0.9400046676001867,
+        "REL_TURN20": 0.9216539717083787,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.056000000000000306,
+        "VOL_NORM_MOM": 0.46394929891702497,
+        "VOLATILITY20": 0.01595524042889093,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "MAXIND",
@@ -243,7 +471,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 531,
+        "Precision-first": 486
+      },
+      "featureSnapshot": {
+        "RET1": -0.01863642392890308,
+        "RET5": 0.02664261430652881,
+        "RET20": 0.0050944165194946045,
+        "REL_VOL20": 4.18377328721403,
+        "REL_TURN20": 4.242188147534189,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.3909324208725401,
+        "VOL_NORM_MOM": 1.2394408255480336,
+        "VOLATILITY20": 0.02149567269155303,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "DPWIRES",
@@ -261,7 +508,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1706,
+        "Precision-first": 1806
+      },
+      "featureSnapshot": {
+        "RET1": 0.006746079980551878,
+        "RET5": 0.016444744431490577,
+        "RET20": -0.07370128054576974,
+        "REL_VOL20": 0.3921761421498051,
+        "REL_TURN20": 0.3734138972809668,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.3095238095238131,
+        "VOL_NORM_MOM": 0.7211578140268684,
+        "VOLATILITY20": 0.022803253478825773,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "NARMADA",
@@ -279,7 +545,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 275,
+        "Precision-first": 159
+      },
+      "featureSnapshot": {
+        "RET1": 0.004878048780487809,
+        "RET5": 0.10554561717352406,
+        "RET20": 0.03865546218487381,
+        "REL_VOL20": 4.07861724285725,
+        "REL_TURN20": 4.302583025830258,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.9083969465648848,
+        "VOL_NORM_MOM": 3.084661484530227,
+        "VOLATILITY20": 0.03421627225640221,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "REDTAPE",
@@ -297,7 +582,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1388,
+        "Precision-first": 1431
+      },
+      "featureSnapshot": {
+        "RET1": 0.003845784059224977,
+        "RET5": 0.029785974948219662,
+        "RET20": 0.008402549739231047,
+        "REL_VOL20": 0.491146680845221,
+        "REL_TURN20": 0.4898244828261904,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6148648648648609,
+        "VOL_NORM_MOM": 2.1784182334990865,
+        "VOLATILITY20": 0.013673212283196836,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "MARINE",
@@ -315,7 +619,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 870,
+        "Precision-first": 844
+      },
+      "featureSnapshot": {
+        "RET1": 0.013148458044465627,
+        "RET5": 0.04140557808084533,
+        "RET20": 0.06042787439009145,
+        "REL_VOL20": 0.6656137687791593,
+        "REL_TURN20": 0.6900057189732054,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5479452054794534,
+        "VOL_NORM_MOM": 0.9072890956913302,
+        "VOLATILITY20": 0.04563658736501774,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "FOCUS",
@@ -333,7 +656,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 137,
+        "Precision-first": 161
+      },
+      "featureSnapshot": {
+        "RET1": 0.027142303218301578,
+        "RET5": 0.027142303218301578,
+        "RET20": 0.03963893249607531,
+        "REL_VOL20": 3.3512060282479457,
+        "REL_TURN20": 3.1551606288448393,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.9081632653061213,
+        "VOL_NORM_MOM": 0.9159542909469338,
+        "VOLATILITY20": 0.02963281408970885,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "JAYKAY",
@@ -351,7 +693,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1568,
+        "Precision-first": 1623
+      },
+      "featureSnapshot": {
+        "RET1": 0.0018944519621109102,
+        "RET5": 0.02531435218523237,
+        "RET20": -0.052372907387498224,
+        "REL_VOL20": 0.6587078781386501,
+        "REL_TURN20": 0.6449337063617565,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.03496503496503281,
+        "VOL_NORM_MOM": 0.7469500436805151,
+        "VOLATILITY20": 0.03389028811150295,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "TPHQ",
@@ -369,7 +730,38 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1985,
+        "Precision-first": 1984
+      },
+      "featureSnapshot": {
+        "RET1": -0.021739130434782594,
+        "RET5": -0.04255319148936165,
+        "RET20": null,
+        "REL_VOL20": null,
+        "REL_TURN20": null,
+        "BREAK20": null,
+        "CLOSE_LOCATION": 0.0,
+        "VOL_NORM_MOM": null,
+        "VOLATILITY20": null,
+        "V3_FEATURE_COVERAGE": 0.4,
+        "V3_MISSING_FEATURES": [
+          "REL_VOL20",
+          "REL_TURN20",
+          "RET20",
+          "BREAK20",
+          "VOL_NORM_MOM"
+        ],
+        "PRECISION_FEATURE_COVERAGE": 0.375,
+        "PRECISION_MISSING_FEATURES": [
+          "RET20",
+          "REL_VOL20",
+          "REL_TURN20",
+          "BREAK20",
+          "VOL_NORM_MOM"
+        ]
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     }
   ],
   "actualTopLosers": [
@@ -389,7 +781,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 923,
+        "Precision-first": 1084
+      },
+      "featureSnapshot": {
+        "RET1": -0.012499999999999956,
+        "RET5": -0.07195301027900136,
+        "RET20": -0.013270882123341154,
+        "REL_VOL20": 1.9844125514263602,
+        "REL_TURN20": 1.9052523171987643,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.2222222222222224,
+        "VOL_NORM_MOM": -2.769896079011084,
+        "VOLATILITY20": 0.025976790546124107,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "SUVIDHAA",
@@ -407,7 +818,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1296,
+        "Precision-first": 1129
+      },
+      "featureSnapshot": {
+        "RET1": -0.19186046511627908,
+        "RET5": -0.27979274611398963,
+        "RET20": -0.31862745098039225,
+        "REL_VOL20": 35.79213514613572,
+        "REL_TURN20": 25.42173112338858,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.05263157894736842,
+        "VOL_NORM_MOM": -12.318315845078892,
+        "VOLATILITY20": 0.022713555134711495,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "SGMART",
@@ -425,7 +855,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 499,
+        "Precision-first": 801
+      },
+      "featureSnapshot": {
+        "RET1": -0.015756957433542995,
+        "RET5": -0.16256751543209869,
+        "RET20": 0.013896187306591923,
+        "REL_VOL20": 2.5667046615223272,
+        "REL_TURN20": 2.3798667786963428,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5404699738903392,
+        "VOL_NORM_MOM": -2.8526093678745585,
+        "VOLATILITY20": 0.05698905614729352,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "MGEL",
@@ -443,7 +892,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 50,
+        "Precision-first": 66
+      },
+      "featureSnapshot": {
+        "RET1": 0.03099946552645627,
+        "RET5": 0.06869806094182818,
+        "RET20": 0.13470588235294123,
+        "REL_VOL20": 4.178138855082305,
+        "REL_TURN20": 4.6191088260497,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.49264705882352827,
+        "VOL_NORM_MOM": 3.337533050580869,
+        "VOLATILITY20": 0.020583484837662317,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_rank_archive_inconsistent"
     },
     {
       "symbol": "RESPONIND",
@@ -461,7 +929,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 64,
+        "Precision-first": 131
+      },
+      "featureSnapshot": {
+        "RET1": 0.09875065459714238,
+        "RET5": 0.041483477520918965,
+        "RET20": 0.013245946878233994,
+        "REL_VOL20": 16.67105759769967,
+        "REL_TURN20": 16.88262810647732,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.8280597014925376,
+        "VOL_NORM_MOM": 2.0727130236866698,
+        "VOLATILITY20": 0.020014096040721355,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "DENTA",
@@ -479,7 +966,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 34,
+        "Precision-first": 46
+      },
+      "featureSnapshot": {
+        "RET1": 0.12223719676549871,
+        "RET5": 0.12082735104091902,
+        "RET20": 0.1257773771969355,
+        "REL_VOL20": 54.948713188528366,
+        "REL_TURN20": 60.04911315167649,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6963129048330842,
+        "VOL_NORM_MOM": 4.551533139492683,
+        "VOLATILITY20": 0.026546516819250604,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_rank_archive_inconsistent"
     },
     {
       "symbol": "CHEMBONDCH",
@@ -497,7 +1003,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1334,
+        "Precision-first": 1181
+      },
+      "featureSnapshot": {
+        "RET1": -0.016183697678359588,
+        "RET5": -0.05022494887525564,
+        "RET20": 0.13710704142591323,
+        "REL_VOL20": 1.0706771524869778,
+        "REL_TURN20": 1.1200913242009134,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.16245006657789618,
+        "VOL_NORM_MOM": -1.0804956949058413,
+        "VOLATILITY20": 0.046483247561326414,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "INTENTECH",
@@ -515,7 +1040,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1226,
+        "Precision-first": 1133
+      },
+      "featureSnapshot": {
+        "RET1": -0.07956081081081079,
+        "RET5": -0.2786603124172624,
+        "RET20": -0.32057356608478804,
+        "REL_VOL20": 19.18118140201864,
+        "REL_TURN20": 13.282777216043144,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.07259259259259289,
+        "VOL_NORM_MOM": -7.640951212350284,
+        "VOLATILITY20": 0.03646932229679152,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "EMCURE",
@@ -533,7 +1077,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 376,
+        "Precision-first": 347
+      },
+      "featureSnapshot": {
+        "RET1": 0.012569411562136867,
+        "RET5": 0.01835577297718527,
+        "RET20": 0.2567047761512984,
+        "REL_VOL20": 1.3171829985294925,
+        "REL_TURN20": 1.3759880032298997,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.38544152744630206,
+        "VOL_NORM_MOM": 0.6945495949729182,
+        "VOLATILITY20": 0.02642831139783617,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "GLOBUSSPR",
@@ -551,7 +1114,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 227,
+        "Precision-first": 219
+      },
+      "featureSnapshot": {
+        "RET1": 0.03520173300839424,
+        "RET5": 0.001440733464309174,
+        "RET20": 0.12623361319782012,
+        "REL_VOL20": 1.8075320132155737,
+        "REL_TURN20": 2.0009155268620313,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.764705882352942,
+        "VOL_NORM_MOM": 0.03510035661790047,
+        "VOLATILITY20": 0.04104612041389998,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "DELTACORP",
@@ -569,7 +1151,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 416,
+        "Precision-first": 337
+      },
+      "featureSnapshot": {
+        "RET1": -0.06401869158878493,
+        "RET5": 0.08490182802979018,
+        "RET20": 0.08007549204637354,
+        "REL_VOL20": 11.11473641205787,
+        "REL_TURN20": 11.182193378442234,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.26249999999999996,
+        "VOL_NORM_MOM": 1.668871564116648,
+        "VOLATILITY20": 0.05087379391878467,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "RAMANEWS",
@@ -587,7 +1188,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1872,
+        "Precision-first": 1856
+      },
+      "featureSnapshot": {
+        "RET1": -0.019482952416635446,
+        "RET5": 0.01355538342370255,
+        "RET20": -0.040689149560117266,
+        "REL_VOL20": 0.5437415881561238,
+        "REL_TURN20": 0.5333333333333333,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.23157894736842377,
+        "VOL_NORM_MOM": 0.8344276916942065,
+        "VOLATILITY20": 0.0162451265204058,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "ARVSMART",
@@ -605,7 +1225,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
-      "diagnosisStatus": "ranked_by_at_least_one_model"
+      "fullUniverseRanks": {
+        "V3": 6,
+        "Precision-first": 9
+      },
+      "featureSnapshot": {
+        "RET1": 0.10296123906588561,
+        "RET5": 0.0979389678862439,
+        "RET20": 0.21876385563536416,
+        "REL_VOL20": 21.456911173586747,
+        "REL_TURN20": 23.76038812785388,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8071593533487307,
+        "VOL_NORM_MOM": 5.288024865037213,
+        "VOLATILITY20": 0.01852089776161722,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_rank_archive_inconsistent"
     },
     {
       "symbol": "NAVKARURB",
@@ -623,7 +1262,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 767,
+        "Precision-first": 590
+      },
+      "featureSnapshot": {
+        "RET1": -0.010101010101010055,
+        "RET5": 0.03157894736842115,
+        "RET20": 0.15294117647058814,
+        "REL_VOL20": 1.4473138078349916,
+        "REL_TURN20": 1.4833641404805915,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.0,
+        "VOL_NORM_MOM": 0.8890875224791871,
+        "VOLATILITY20": 0.03551837875349374,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "GANGAFORGE",
@@ -641,7 +1299,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1774,
+        "Precision-first": 1832
+      },
+      "featureSnapshot": {
+        "RET1": -0.032258064516129115,
+        "RET5": 0.10091743119266039,
+        "RET20": -0.1428571428571428,
+        "REL_VOL20": 0.538895479622413,
+        "REL_TURN20": 0.5491704736715557,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.125,
+        "VOL_NORM_MOM": 3.5069047286541295,
+        "VOLATILITY20": 0.02877678152134752,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "UTLSOLAR",
@@ -659,7 +1336,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 398,
+        "Precision-first": 610
+      },
+      "featureSnapshot": {
+        "RET1": 0.049856830048846,
+        "RET5": 0.05572493224932251,
+        "RET20": -0.14663198247535603,
+        "REL_VOL20": 0.8783950738336634,
+        "REL_TURN20": 0.8017170441263568,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 1.0,
+        "VOL_NORM_MOM": 1.4420357572332014,
+        "VOLATILITY20": 0.03864323888628155,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "PASHUPATI",
@@ -677,7 +1373,30 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1937,
+        "Precision-first": 1905
+      },
+      "featureSnapshot": {
+        "RET1": -0.050000000000000155,
+        "RET5": 0.15292879691336347,
+        "RET20": -0.7557949479940564,
+        "REL_VOL20": 0.05894566586974185,
+        "REL_TURN20": 0.06775303466946118,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": null,
+        "VOL_NORM_MOM": 1.1262007429911625,
+        "VOLATILITY20": 0.13579177412650983,
+        "V3_FEATURE_COVERAGE": 0.9199999999999999,
+        "V3_MISSING_FEATURES": [
+          "CLOSE_LOCATION"
+        ],
+        "PRECISION_FEATURE_COVERAGE": 0.875,
+        "PRECISION_MISSING_FEATURES": [
+          "CLOSE_LOCATION"
+        ]
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "SHIVAMAUTO",
@@ -695,7 +1414,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 1756,
+        "Precision-first": 1758
+      },
+      "featureSnapshot": {
+        "RET1": -0.012317167051578148,
+        "RET5": -0.026555386949924098,
+        "RET20": -0.03533834586466167,
+        "REL_VOL20": 0.770576999191203,
+        "REL_TURN20": 0.7422680412371133,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.2857142857142839,
+        "VOL_NORM_MOM": -1.0329557057022873,
+        "VOLATILITY20": 0.025708156509837547,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "ACMESOLAR",
@@ -713,7 +1451,26 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 445,
+        "Precision-first": 362
+      },
+      "featureSnapshot": {
+        "RET1": -0.0009220839096358846,
+        "RET5": 0.052964042759960916,
+        "RET20": 0.07065217391304346,
+        "REL_VOL20": 1.4496081432650962,
+        "REL_TURN20": 1.506044045345577,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.7638376383763806,
+        "VOL_NORM_MOM": 2.6529265272733165,
+        "VOLATILITY20": 0.019964383564891816,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     },
     {
       "symbol": "GODFRYPHLP",
@@ -731,9 +1488,78 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
-      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+      "fullUniverseRanks": {
+        "V3": 650,
+        "Precision-first": 559
+      },
+      "featureSnapshot": {
+        "RET1": -0.029533678756476722,
+        "RET5": 0.07218501345240136,
+        "RET20": 0.10815288131582057,
+        "REL_VOL20": 1.6049651069671662,
+        "REL_TURN20": 1.7163193028918378,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.09496124031007903,
+        "VOL_NORM_MOM": 3.3020102791404504,
+        "VOLATILITY20": 0.02186092935821869,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
     }
   ],
+  "gainerFeatureDiagnostics": {
+    "candidateCount": 20,
+    "featureDiagnosedCount": 20,
+    "diagnosticCoveragePct": 100.0,
+    "medianFeatureValues": {
+      "RET1": 0.008186675745066818,
+      "RET5": 0.026892458762415195,
+      "RET20": 0.03963893249607531,
+      "REL_VOL20": 1.0053415482011134,
+      "REL_TURN20": 1.0434621099554235,
+      "CLOSE_LOCATION": 0.5219564737074687,
+      "VOL_NORM_MOM": 0.9159542909469338,
+      "VOLATILITY20": 0.026719737894108767,
+      "V3_FEATURE_COVERAGE": 1.0,
+      "PRECISION_FEATURE_COVERAGE": 1.0
+    },
+    "medianFullUniverseRanks": {
+      "V3": 749.5,
+      "Precision-first": 732.0
+    },
+    "diagnosisStatusCounts": {
+      "full_universe_ranked_but_outside_top50": 18,
+      "full_universe_rank_archive_inconsistent": 2
+    }
+  },
+  "loserFeatureDiagnostics": {
+    "candidateCount": 20,
+    "featureDiagnosedCount": 20,
+    "diagnosticCoveragePct": 100.0,
+    "medianFeatureValues": {
+      "RET1": -0.012408583525789052,
+      "RET5": 0.03653121244467006,
+      "RET20": 0.04227418060981769,
+      "REL_VOL20": 1.70624856009137,
+      "REL_TURN20": 1.8107858100453011,
+      "CLOSE_LOCATION": 0.2857142857142839,
+      "VOL_NORM_MOM": 1.0076441327351748,
+      "VOLATILITY20": 0.026487414108543387,
+      "V3_FEATURE_COVERAGE": 1.0,
+      "PRECISION_FEATURE_COVERAGE": 1.0
+    },
+    "medianFullUniverseRanks": {
+      "V3": 574.5,
+      "Precision-first": 600.0
+    },
+    "diagnosisStatusCounts": {
+      "full_universe_ranked_but_outside_top50": 17,
+      "full_universe_rank_archive_inconsistent": 3
+    }
+  },
   "missedTopGainersCount": 17,
   "modelsCompared": [
     "V2",
@@ -746,7 +1572,7 @@
     "Actual movers are measured from prior verified session close to actual session close.",
     "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
     "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
-    "Current shadow archives store ranked candidates, not full-universe pre-session feature vectors. Therefore a missed stock's causal ranking explanation cannot yet be asserted; diagnosis is explicitly pending feature-archive coverage.",
+    "Full-universe diagnostics require a date-matched immutable feature sidecar; legacy sessions remain pending until their own point-in-time sidecar is reconstructed.",
     "No retraining, weight change, or model promotion is performed by this report."
   ]
 }
