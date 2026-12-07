@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Keep this builder wired into the historical research CI path.
 """Build an audited Upstox-only, point-in-time, corporate-action-adjusted training panel.
 
 This script never substitutes NSE prices and never marks unresolved corporate
