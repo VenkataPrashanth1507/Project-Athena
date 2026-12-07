@@ -76,6 +76,10 @@ on:
         type: string
         required: true
         default: "500"
+  workflow_run:
+    workflows: ["Upstox private historical bootstrap"]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: write
@@ -86,6 +90,7 @@ concurrency:
 
 jobs:
   pipeline:
+    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && contains(github.event.workflow_run.head_commit.message, '[ATHENA_UPSTOX_FULL]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
