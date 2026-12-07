@@ -221,11 +221,12 @@ def _row_lookup(prices: pd.DataFrame) -> tuple[dict[tuple[str, str, str, str], d
         symbol = "" if pd.isna(row.SYMBOL) else str(row.SYMBOL).upper()
         series = "" if pd.isna(row.SERIES) else str(row.SERIES).upper()
         isin = "" if pd.isna(row.ISIN) else str(row.ISIN).upper()
+        open_price = None if pd.isna(row.OPEN_PRICE) else float(row.OPEN_PRICE)
         close = None if pd.isna(row.CLOSE_PRICE) else float(row.CLOSE_PRICE)
         item = {
             "date": date, "symbol": symbol, "series": series, "isin": isin,
             "marketCapClass": "" if pd.isna(row.MARKET_CAP_CLASS) else str(row.MARKET_CAP_CLASS),
-            "pitEligible": bool(row.PIT_ELIGIBLE), "close": close,
+            "pitEligible": bool(row.PIT_ELIGIBLE), "open": open_price, "close": close,
             "mappingStatus": str(row.PIT_MAPPING_STATUS),
         }
         if isin:
@@ -238,25 +239,43 @@ def _row_lookup(prices: pd.DataFrame) -> tuple[dict[tuple[str, str, str, str], d
 def _candidate_outcome(
     candidate: dict[str, Any],
     forecast_date: str,
+    entry_date: str,
     target_date: str,
     lookup: dict[tuple[str, str, str, str], dict[str, Any]],
 ) -> dict[str, Any]:
     key = (forecast_date, candidate["symbol"], candidate["series"], candidate["isin"])
-    start = lookup.get(key)
-    if start is None:
+    forecast = lookup.get(key)
+    if forecast is None:
         return {"status": "identity_or_pit_unverified", "returnPct": None}
-    if not start["pitEligible"] or start["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
+    if not forecast["pitEligible"] or forecast["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
         return {"status": "not_pit_eligible_at_forecast", "returnPct": None}
+    entry = lookup.get((entry_date, candidate["symbol"], candidate["series"], candidate["isin"]))
     target = lookup.get((target_date, candidate["symbol"], candidate["series"], candidate["isin"]))
-    if target is None:
+    if entry is None or target is None:
         return {"status": "target_identity_unverified", "returnPct": None}
-    if start["close"] is None or target["close"] is None or start["close"] <= 0:
-        return {"status": "missing_or_invalid_close", "returnPct": None}
+    if entry.get("open") is None or target.get("close") is None:
+        return {"status": "missing_or_invalid_entry_open_or_exit_close", "returnPct": None}
+    if entry["open"] <= 0 or target["close"] <= 0:
+        return {"status": "missing_or_invalid_entry_open_or_exit_close", "returnPct": None}
+    forecast_close = forecast.get("close")
+    overnight_gap = (
+        (entry["open"] / forecast_close - 1.0) * 100.0
+        if forecast_close is not None and forecast_close > 0 else None
+    )
+    close_to_close = (
+        (target["close"] / forecast_close - 1.0) * 100.0
+        if forecast_close is not None and forecast_close > 0 else None
+    )
     return {
-        "status": "scored_raw_unadjusted",
-        "forecastClose": start["close"],
+        "status": "scored_raw_open_to_close",
+        "forecastClose": forecast_close,
+        "entryDate": entry_date,
+        "entryOpen": entry["open"],
+        "targetDate": target_date,
         "targetClose": target["close"],
-        "returnPct": (target["close"] / start["close"] - 1.0) * 100.0,
+        "overnightGapPct": overnight_gap,
+        "closeToCloseReturnPct": close_to_close,
+        "returnPct": (target["close"] / entry["open"] - 1.0) * 100.0,
     }
 
 
@@ -291,7 +310,7 @@ def _metrics(
         "excessVsUniverseMeanPct": (
             (sum(returns) / len(returns)) - benchmark if returns and benchmark is not None else None
         ),
-        "returnBasis": "raw close-to-close; corporate actions not adjusted",
+        "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
         "status": "scored" if returns else "pending_or_unscored",
     }
 
@@ -312,6 +331,7 @@ def evaluate_forecast(
     index = sessions.index(forecast_date)
     ranked_models = _rank_rows(shadow)
     daily_models = []
+    entry_date = sessions[index + 1] if index + 1 < len(sessions) else None
     horizon_sessions: dict[int, str | None] = {}
     for horizon in HORIZONS:
         target_index = index + horizon
@@ -341,28 +361,33 @@ def evaluate_forecast(
             per_horizon = []
             for horizon in HORIZONS:
                 target_date = horizon_sessions[horizon]
-                if target_date is None:
+                if target_date is None or entry_date is None:
                     per_horizon.append({
-                        "horizonSessions": horizon, "targetDate": None,
+                        "horizonSessions": horizon, "entryDate": entry_date, "targetDate": target_date,
                         "status": "pending_target_session", "scoredCandidates": 0,
                         "requestedTopK": k, "outcomeCoveragePct": 0,
                         "meanReturnPct": None, "medianReturnPct": None,
                         "positiveHitRatePct": None, "negativeRatePct": None,
                         "bestReturnPct": None, "worstReturnPct": None,
                         "universeMeanReturnPct": None, "excessVsUniverseMeanPct": None,
-                        "returnBasis": "raw close-to-close; corporate actions not adjusted",
+                        "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
                     })
                     continue
-                outcomes = [_candidate_outcome(row, forecast_date, target_date, lookup) for row in candidates]
+                outcomes = [
+                    _candidate_outcome(row, forecast_date, entry_date, target_date, lookup)
+                    for row in candidates
+                ]
                 benchmark_rows = eligible_by_date.get(forecast_date, [])
                 benchmark_returns = []
                 benchmark_by_isin: dict[str, float] = {}
                 for item in benchmark_rows:
-                    if item["close"] is None or item["close"] <= 0:
-                        continue
+                    entry = lookup.get((entry_date, item["symbol"], item["series"], item["isin"]))
                     target = lookup.get((target_date, item["symbol"], item["series"], item["isin"]))
-                    if target and target.get("close") and target["close"] > 0:
-                        value = (target["close"] / item["close"] - 1.0) * 100.0
+                    if (
+                        entry and entry.get("open") is not None and entry["open"] > 0
+                        and target and target.get("close") is not None and target["close"] > 0
+                    ):
+                        value = (target["close"] / entry["open"] - 1.0) * 100.0
                         benchmark_returns.append(value)
                         benchmark_by_isin[item["isin"]] = value
                 scored = [x for x in outcomes if x.get("returnPct") is not None]
@@ -376,6 +401,7 @@ def evaluate_forecast(
                 }
                 overlap = len(selected_isins & actual_top_isins)
                 metrics.update({
+                    "entryDate": entry_date,
                     "targetDate": target_date,
                     "status": "scored" if scored else "no_candidates_scored",
                     "actualTopKUniverseCount": len(actual_top_isins),
@@ -394,9 +420,10 @@ def evaluate_forecast(
                      "isin": row["isin"], "outcomes": [
                         {
                             "horizonSessions": horizon,
+                            "entryDate": entry_date,
                             "targetDate": horizon_sessions[horizon],
-                            **(_candidate_outcome(row, forecast_date, horizon_sessions[horizon], lookup)
-                               if horizon_sessions[horizon] else {"status": "pending_target_session", "returnPct": None}),
+                            **(_candidate_outcome(row, forecast_date, entry_date, horizon_sessions[horizon], lookup)
+                               if entry_date and horizon_sessions[horizon] else {"status": "pending_target_session", "returnPct": None}),
                         } for horizon in HORIZONS
                      ]}
                     for row in candidates
@@ -413,9 +440,10 @@ def evaluate_forecast(
                 target_date = horizon_sessions[horizon]
                 case_outcomes.append({
                     "horizonSessions": horizon,
+                    "entryDate": entry_date,
                     "targetDate": target_date,
-                    **(_candidate_outcome(row, forecast_date, target_date, lookup)
-                       if target_date else {"status": "pending_target_session", "returnPct": None}),
+                    **(_candidate_outcome(row, forecast_date, entry_date, target_date, lookup)
+                       if entry_date and target_date else {"status": "pending_target_session", "returnPct": None}),
                 })
             cases.append({
                 "model": model, **row, "status": "ranked",
@@ -440,7 +468,7 @@ def evaluate_forecast(
         },
         "caseStudies": cases,
         "dataQuality": {
-            "returnBasis": "Raw NSE EQ close-to-close. Not adjusted for splits, bonuses, rights or cash dividends.",
+            "returnBasis": "Raw NSE EQ entry-open to horizon-close return. Gross of brokerage, slippage and taxes; overnight gap is reported separately.",
             "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
             "sourcePolicy": "NSE full Bhavcopy used for outcomes. These public NSE prices are research-only and are not the private Upstox training corpus.",
             "maxForecastDate": forecast_date,
