@@ -125,6 +125,37 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
         self.assertTrue(bbb["MARKET_CAP_CLASS"].eq("Large Cap").all())
         self.assertFalse(bbb["PIT_ELIGIBLE"].any())
 
+    def test_missing_global_session_does_not_create_a_false_one_day_return(self):
+        candles = pd.DataFrame([
+            {"ISIN": "INE123A01010", "DATE": "2026-06-30", "OPEN_PRICE": 10.0,
+             "HIGH_PRICE": 11.0, "LOW_PRICE": 9.0, "CLOSE_PRICE": 10.0,
+             "TTL_TRD_QNTY": 1000.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123A01010", "DATE": "2026-07-06", "OPEN_PRICE": 12.0,
+             "HIGH_PRICE": 13.0, "LOW_PRICE": 11.0, "CLOSE_PRICE": 12.0,
+             "TTL_TRD_QNTY": 1200.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-06-30", "OPEN_PRICE": 20.0,
+             "HIGH_PRICE": 21.0, "LOW_PRICE": 19.0, "CLOSE_PRICE": 20.0,
+             "TTL_TRD_QNTY": 2000.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-07-03", "OPEN_PRICE": 21.0,
+             "HIGH_PRICE": 22.0, "LOW_PRICE": 20.0, "CLOSE_PRICE": 21.0,
+             "TTL_TRD_QNTY": 2100.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-07-06", "OPEN_PRICE": 22.0,
+             "HIGH_PRICE": 23.0, "LOW_PRICE": 21.0, "CLOSE_PRICE": 22.0,
+             "TTL_TRD_QNTY": 2200.0, "CORPORATE_ACTION_ADJUSTED": True},
+        ])
+        members = pd.DataFrame([
+            {"isin": "INE123A01010", "nse_symbol": "AAA", "category": "Small Cap",
+             "valid_from": "2026-01-01", "valid_to": "2026-12-31"},
+            {"isin": "INE123B01010", "nse_symbol": "BBB", "category": "Large Cap",
+             "valid_from": "2026-01-01", "valid_to": "2026-12-31"},
+        ])
+        aligned = join_pit_membership(candles, members)
+        featured = add_model_features(aligned)
+        aaa = featured.loc[featured["ISIN"].eq("INE123A01010")].sort_values("DATE")
+        self.assertEqual(len(aaa), 3)
+        self.assertTrue(pd.isna(aaa.iloc[0]["FWD1_ADJ"]))
+        self.assertTrue(pd.isna(aaa.iloc[2]["RET1"]))
+
     def test_features_and_forward_target_use_adjusted_close_without_lookahead(self):
         dates = pd.bdate_range("2026-01-01", periods=70)
         close = np.linspace(100.0, 140.0, len(dates))
