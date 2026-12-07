@@ -8,7 +8,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_focus_archive, evaluate_forecast
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary
 
 
 def shadow_snapshot():
@@ -53,6 +53,45 @@ def price_panel():
 
 
 class DailyModelPerformanceTests(unittest.TestCase):
+    def test_model_challenger_is_reported_separately_and_stays_research_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "data" / "model_challenger" / "current.json"
+            path.parent.mkdir(parents=True)
+            path.write_text(json.dumps({
+                "asOf": "2026-12-07",
+                "probabilitiesAllowed": False,
+                "predictedReturnsAllowed": False,
+                "trainingReadiness": {"status": "panel_built_pending_model_preflight"},
+                "report": {
+                    "status": "evaluated_not_promoted",
+                    "training_started": True,
+                    "walk_forward": {
+                        "target": "next-session open-to-close return",
+                        "methods": {"ensemble": {
+                            "test_sessions": 120,
+                            "top_5pct_recall_at_k": 0.12,
+                            "beats_best_baseline_top5pct_recall": True,
+                        }},
+                    },
+                    "latest_fit": {"candidates": [{"symbol": "AAA", "rank": 1}]},
+                    "release_gate": {"ready": False, "reasons": ["Holdout not passed"]},
+                },
+            }), encoding="utf-8")
+            result = load_model_challenger_summary(root)
+            self.assertEqual(result["status"], "evaluated_not_promoted")
+            self.assertTrue(result["trainingStarted"])
+            self.assertFalse(result["releaseReady"])
+            self.assertFalse(result["probabilitiesAllowed"])
+            self.assertEqual(result["outOfSampleMetrics"]["test_sessions"], 120)
+            self.assertEqual(result["topCandidates"][0]["symbol"], "AAA")
+
+    def test_model_challenger_missing_report_is_explicit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            result = load_model_challenger_summary(Path(tmp))
+            self.assertEqual(result["status"], "not_available")
+            self.assertFalse(result["trainingStarted"])
+
     def test_mean_rank_consensus_uses_frozen_published_archive(self):
         shadow = shadow_snapshot()
         consensus = {
