@@ -76,7 +76,7 @@ def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
     }
     temporary = destination.with_suffix(".json.tmp")
     temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     temporary.replace(destination)
