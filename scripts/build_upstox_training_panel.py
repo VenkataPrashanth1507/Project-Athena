@@ -341,11 +341,22 @@ def load_candle_files(input_dir: Path, manifest: dict[str, Any]) -> pd.DataFrame
 
 
 def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.DataFrame:
+    """Create a complete per-ISIN exchange-session grid, then attach PIT membership.
+
+    Missing instrument candles remain explicit NaNs. This prevents shift-based
+    features and forward labels from silently jumping over a suspended/missing
+    session. All AMFI categories are retained for feature history; PIT Small/Mid
+    filtering happens only after features have been calculated.
+    """
     required = {"isin", "nse_symbol", "category", "valid_from", "valid_to"}
     missing = required - set(membership.columns)
     if missing:
         raise ValueError("AMFI membership missing fields: " + ", ".join(sorted(missing)))
+    if not {"ISIN", "DATE", "CLOSE_PRICE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "TTL_TRD_QNTY"}.issubset(candles.columns):
+        raise ValueError("Adjusted candles missing required identity, date or OHLCV fields")
+
     members = membership.copy()
+    members["isin"] = members["isin"].astype(str).str.upper()
     members["valid_from"] = pd.to_datetime(members["valid_from"], errors="coerce").dt.normalize()
     members["valid_to"] = pd.to_datetime(members["valid_to"], errors="coerce").dt.normalize()
     if members[["valid_from", "valid_to"]].isna().any().any():
@@ -358,14 +369,25 @@ def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.D
             if any(next_start <= previous_end for next_start, previous_end in zip(next_starts, previous_ends)):
                 raise ValueError(f"Overlapping AMFI point-in-time windows for {isin}")
 
-    left = candles.copy()
-    left["date"] = pd.to_datetime(left["date"], errors="coerce").dt.normalize()
-    if left["date"].isna().any():
-        raise ValueError("Candle dataset contains invalid dates")
-    left = left.sort_values(["date", "isin"])
+    prices = candles.copy()
+    prices["ISIN"] = prices["ISIN"].astype(str).str.upper()
+    prices["DATE"] = pd.to_datetime(prices["DATE"], errors="coerce").dt.normalize()
+    if prices["DATE"].isna().any():
+        raise ValueError("Adjusted candle dataset contains invalid dates")
+    if prices.duplicated(["ISIN", "DATE"]).any():
+        raise ValueError("Duplicate adjusted ISIN/date candles detected")
+
+    # Use every verified market date, not just dates on which each stock traded.
+    sessions = sorted(prices["DATE"].unique())
+    isins = sorted(prices["ISIN"].unique())
+    grid = pd.MultiIndex.from_product(
+        [isins, sessions], names=["ISIN", "DATE"]
+    ).to_frame(index=False)
+    grid = grid.rename(columns={"ISIN": "isin", "DATE": "date"})
+    grid = grid.sort_values(["date", "isin"])
     right = members.sort_values(["valid_from", "isin"])
     joined = pd.merge_asof(
-        left,
+        grid,
         right,
         left_on="date",
         right_on="valid_from",
@@ -373,18 +395,34 @@ def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.D
         direction="backward",
         allow_exact_matches=True,
     )
-    joined = joined.loc[
-        joined["valid_to"].notna()
-        & joined["date"].le(joined["valid_to"])
-        & joined["nse_symbol"].notna()
-        & joined["category"].isin(["Small Cap", "Mid Cap"])
-    ].copy()
+    membership_valid = joined["valid_to"].notna() & joined["date"].le(joined["valid_to"])
+    joined.loc[~membership_valid, ["nse_symbol", "category", "snapshot_id"]] = np.nan
+
+    prices = prices.rename(columns={"ISIN": "isin", "DATE": "date"})
+    price_columns = [
+        "isin", "date", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE",
+        "TTL_TRD_QNTY", "ADJ_PRICE_FACTOR", "ADJ_SHARE_FACTOR",
+        "CORPORATE_ACTION_ADJUSTED", "instrument_key", "instrument_key_source",
+        "amfi_symbol_latest", "source_timestamp",
+    ]
+    price_columns = [column for column in price_columns if column in prices.columns]
+    joined = joined.merge(
+        prices[price_columns],
+        on=["isin", "date"],
+        how="left",
+        validate="one_to_one",
+    )
     joined["DATE"] = joined["date"]
-    joined["SYMBOL"] = joined["nse_symbol"].astype(str).str.upper()
-    joined["ISIN"] = joined["isin"].astype(str).str.upper()
-    joined["MARKET_CAP_CLASS"] = joined["category"]
-    joined["PIT_ELIGIBLE"] = True
+    joined["ISIN"] = joined["isin"]
+    joined["SYMBOL"] = (
+        joined["nse_symbol"].fillna(joined.get("amfi_symbol_latest"))
+        .fillna("").astype(str).str.upper()
+    )
+    joined["MARKET_CAP_CLASS"] = joined["category"].fillna("Unclassified")
+    joined["PIT_ELIGIBLE"] = joined["category"].isin(["Small Cap", "Mid Cap"])
     joined["ASSET_CLASS"] = "Equity"
+    joined["SERIES"] = "EQ"
+    joined["CORPORATE_ACTION_ADJUSTED"] = joined["CORPORATE_ACTION_ADJUSTED"].fillna(True)
     return joined
 
 
@@ -474,10 +512,9 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         if not valid_ohlc.all():
             raise ValueError(f"Invalid OHLCV rows: {int((~valid_ohlc).sum())}")
 
-        joined = join_pit_membership(candles, membership)
-        eq = joined.loc[joined["series"].eq("EQ")].copy()
-        if eq.empty:
-            raise ValueError("No point-in-time Small/Mid-cap EQ rows after membership and series filters")
+        eq_candles = candles.loc[candles["series"].eq("EQ")].copy()
+        if eq_candles.empty:
+            raise ValueError("No NSE series EQ candles available for model training")
 
         events_by_isin: dict[str, list[dict[str, Any]]] = {}
         for event in events:
@@ -487,24 +524,33 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         adjusted_frames = []
         adjustment_audit = []
         unresolved_isins = []
-        for isin, group in eq.groupby("ISIN", sort=False):
-            adjusted, audit = adjust_instrument_prices(
-                group.rename(columns={
-                    "open": "OPEN_PRICE", "high": "HIGH_PRICE", "low": "LOW_PRICE",
-                    "close": "CLOSE_PRICE", "volume": "TTL_TRD_QNTY",
-                }),
-                events_by_isin.get(isin, []),
-            )
+        for isin, group in eq_candles.groupby("isin", sort=False):
+            raw = group.copy()
+            raw["DATE"] = pd.to_datetime(raw["date"], errors="raise").dt.normalize()
+            raw["ISIN"] = str(isin).upper()
+            raw["SERIES"] = "EQ"
+            raw["OPEN_PRICE"] = raw["open"]
+            raw["HIGH_PRICE"] = raw["high"]
+            raw["LOW_PRICE"] = raw["low"]
+            raw["CLOSE_PRICE"] = raw["close"]
+            raw["TTL_TRD_QNTY"] = raw["volume"]
+            adjusted, audit = adjust_instrument_prices(raw, events_by_isin.get(str(isin).upper(), []))
             adjustment_audit.extend(audit)
             if adjusted is None:
-                unresolved_isins.append(isin)
+                unresolved_isins.append(str(isin).upper())
                 continue
             adjusted_frames.append(adjusted)
 
         if not adjusted_frames:
             raise ValueError("No instruments remained after corporate-action adjustment audit")
-        panel = pd.concat(adjusted_frames, ignore_index=True)
-        panel = add_model_features(panel)
+        adjusted_prices = pd.concat(adjusted_frames, ignore_index=True)
+        aligned = join_pit_membership(adjusted_prices, membership)
+        panel = add_model_features(aligned)
+        panel = panel.loc[
+            panel["PIT_ELIGIBLE"]
+            & panel["CLOSE_PRICE"].notna()
+            & panel["FWD1_ADJ"].notna()
+        ].copy()
         panel["SERIES"] = "EQ"
         panel["DATA_PROVIDER"] = "Upstox"
         panel["DATA_RIGHTS_VERIFIED"] = True
