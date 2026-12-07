@@ -327,8 +327,13 @@ def evaluate_forecast(
                 })
                 continue
             if not ranked:
+                missing_archive = (
+                    (model == "RRF Top-5" and not isinstance(shadow.get("_frozenFocusList"), dict))
+                    or (model == "Mean-rank consensus" and not isinstance(shadow.get("_frozenMeanRankConsensus"), dict))
+                )
                 daily_models.append({
-                    "model": model, "topK": k, "status": "no_candidates",
+                    "model": model, "topK": k,
+                    "status": "missing_frozen_archive" if missing_archive else "no_candidates",
                     "candidateCount": 0, "scoredCandidateCount": 0, "horizons": [],
                 })
                 continue
@@ -429,6 +434,10 @@ def evaluate_forecast(
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "dataAsOf": sessions[-1],
         "models": daily_models,
+        "archiveAvailability": {
+            "RRF Top-5": isinstance(shadow.get("_frozenFocusList"), dict),
+            "Mean-rank consensus": isinstance(shadow.get("_frozenMeanRankConsensus"), dict),
+        },
         "caseStudies": cases,
         "dataQuality": {
             "returnBasis": "Raw NSE EQ close-to-close. Not adjusted for splits, bonuses, rights or cash dividends.",
