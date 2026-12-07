@@ -22,6 +22,8 @@ on:
       - "scripts/daily_model_performance.py"
       - "scripts/build_model_performance_view.py"
       - "scripts/run_indian_model_challenger.py"
+      - "scripts/persist_model_challenger_report.py"
+      - "tests/test_persist_model_challenger_report.py"
       - "scripts/indian_prediction_model.py"
       - "tests/test_indian_prediction_model.py"
       - "scripts/upstox_historical_collector.py"
@@ -176,6 +178,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
       - name: Run strict Indian model preflight and walk-forward only on verified Upstox panel
         run: python scripts/run_indian_model_challenger.py --panel build/upstox-training/training_panel.parquet --output build/upstox-training/model_training_report.json
+      - name: Test immutable research-only challenger report persistence
+        run: python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
+      - name: Persist immutable research-only challenger report
+        run: python scripts/persist_model_challenger_report.py --report build/upstox-training/model_training_report.json --readiness build/upstox-training/training_readiness.json --output-dir data/model_challenger --source-commit "$(git rev-parse HEAD)"
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
       - name: Install daily model performance workspace
