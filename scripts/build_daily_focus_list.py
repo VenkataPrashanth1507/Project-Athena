@@ -52,8 +52,13 @@ def main() -> int:
             or len(feature_payload["rows"]) != int(feature_payload.get("rowCount", -1))
         ):
             raise SystemExit("Feature sidecar date or row-count integrity check failed.")
-        shadow["featureUniverse"] = feature_payload["rows"]
-        shadow["featureUniverseRows"] = len(feature_payload["rows"])
+        # Historical backfills use today's ranker code and are useful for
+        # diagnostics, but cannot be treated as the exact published ranking.
+        # Only same-run frozen ranks may influence the live focus shortlist.
+        if feature_payload.get("rankComparableToPublished") is True:
+            shadow["featureUniverse"] = feature_payload["rows"]
+            shadow["featureUniverseRows"] = len(feature_payload["rows"])
+            shadow["featureUniverseRankComparable"] = True
 
     result = build_focus_list(shadow, generated_at=datetime.now(timezone.utc).isoformat())
     if result["status"].startswith("blocked_"):
