@@ -168,6 +168,8 @@ def build_focus_list(
     # point-in-time cross-section. These rows carry full-universe V3 and
     # Precision-first ranks; they are not promoted as three independent votes.
     full_universe = shadow.get("featureUniverse")
+    full_universe_valid_rows = 0
+    full_universe_added_symbols = set()
     if isinstance(full_universe, list):
         for row in full_universe:
             if not isinstance(row, dict):
@@ -185,7 +187,10 @@ def build_focus_list(
                 or v3_rank is None or precision_rank is None
             ):
                 continue
+            full_universe_valid_rows += 1
             key = (symbol, series)
+            if key not in records:
+                full_universe_added_symbols.add(key)
             item = records.setdefault(
                 key,
                 {
@@ -219,7 +224,7 @@ def build_focus_list(
                     item["features"].setdefault(feature, value)
                     item["featureCoverageSources"].setdefault(feature, "Full-universe snapshot")
 
-    if source_rows == 0 and not isinstance(full_universe, list):
+    if source_rows == 0 and full_universe_valid_rows == 0:
         return {
             "schemaVersion": 1,
             "status": "blocked_incomplete_shadow_data",
@@ -343,6 +348,8 @@ def build_focus_list(
         "noResearchDiscoveries": not has_discoveries,
         "noQualifyingCandidates": not has_discoveries,  # Deprecated alias; refers to discovery only.
         "sourceRowCount": source_rows,
+        "fullUniverseRowCount": full_universe_valid_rows,
+        "fullUniverseCandidatesAdded": len(full_universe_added_symbols),
         "eligibleConsensusCount": len(ranked),
         "entryQualifiedCandidateCount": len(entry_qualified),
         "riskBlockedCandidateCount": len(risk_blocked),
