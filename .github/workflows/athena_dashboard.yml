@@ -217,7 +217,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: athena-audited-training-research-${{ github.run_number }}
-          path: build/athena-audit/
+          path: |
+            build/athena-audit/
+            build/upstox-training/
           if-no-files-found: warn
           retention-days: 90
           compression-level: 6
