@@ -278,7 +278,6 @@ def build_focus_list(
         "rejectedInsufficientEvidence": rejected_evidence,
         "identityConflictsExcluded": len(conflicts),
         "candidates": candidates,
-        "noQualifyingCandidates": not bool(candidates),
         "limitations": [
             "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
             "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
