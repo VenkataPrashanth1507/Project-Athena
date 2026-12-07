@@ -2,7 +2,7 @@
 """Evaluate frozen Athena daily rankings against later NSE exchange sessions.
 
 This is a research scorecard, not a trading P&L statement. Outcomes use raw,
-unadjusted NSE close-to-close prices and are explicitly labelled as such until
+unadjusted NSE open-to-close prices, with the overnight gap reported separately, until
 corporate-action adjustment is independently verified.
 """
 from __future__ import annotations
@@ -505,7 +505,7 @@ def aggregate_scorecard(daily_reports: list[dict[str, Any]]) -> list[dict[str, A
             "meanExcessVsUniversePct": mean("excessVsUniverseMeanPct"),
             "meanPrecisionAtKActualTopPerformersPct": mean("precisionAtKActualTopPerformersPct"),
             "meanRecallAtKActualTopPerformersPct": mean("recallAtKActualTopPerformersPct"),
-            "returnBasis": "raw unadjusted",
+            "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
         })
     return result
 
