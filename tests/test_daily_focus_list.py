@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from daily_focus_list import build_focus_list
+from entry_confirmation import assess_entry_confirmation
 
 
 def snapshot():
@@ -52,6 +53,36 @@ def snapshot():
 
 
 class DailyFocusListTests(unittest.TestCase):
+    def test_late_extension_cluster_is_flagged(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.0655, "RET5": 0.1153, "RET20": 0.2235,
+            "REL_VOL20": 5.74, "REL_TURN20": 6.99, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.816, "VOL_NORM_MOM": 4.64,
+        }, consensus_score=80.0)
+        self.assertEqual(result["entryStatus"], "blocked_risk_review")
+        self.assertGreaterEqual(result["riskPenaltyPoints"], 12)
+        self.assertTrue(any("Late-extension cluster" in flag for flag in result["riskFlags"]))
+        self.assertFalse(result["entryConfirmed"])
+        self.assertFalse(result["paperTradeEligible"])
+
+    def test_abnormal_volume_is_flagged_before_twenty_x_when_price_jumps(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.05, "RET5": 0.08, "RET20": 0.12,
+            "REL_VOL20": 12.0, "REL_TURN20": 13.0, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 1.0,
+        }, consensus_score=75.0)
+        self.assertEqual(result["entryStatus"], "blocked_risk_review")
+        self.assertTrue(any("Relative volume >=10x" in flag for flag in result["riskFlags"]))
+
+    def test_normal_continuation_is_not_penalized_by_new_exhaustion_gate(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.02, "RET5": 0.06, "RET20": 0.12,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.7,
+        }, consensus_score=75.0)
+        self.assertEqual(result["entryStatus"], "awaiting_intraday_confirmation")
+        self.assertEqual(result["riskPenaltyPoints"], 0)
+
     def test_reciprocal_rank_fusion_and_top_five_cap(self):
         result = build_focus_list(snapshot(), generated_at="2026-12-01T03:00:00+00:00")
         self.assertEqual(result["status"], "shortlist_ready")
