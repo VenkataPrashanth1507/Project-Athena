@@ -39,6 +39,12 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
         volume = pd.to_numeric(x["TTL_TRD_QNTY"], errors="coerce")
         turnover = pd.to_numeric(x["TURNOVER_CR"], errors="coerce")
         x["RET1"] = close.div(prev.where(prev > 0)).sub(1)
+        # Lagged realised volatility: current-session return is excluded so
+        # every feature is knowable before the session being ranked.
+        x["VOLATILITY20"] = (
+            pd.to_numeric(x["RET1"], errors="coerce")
+            .shift(1).rolling(20, min_periods=10).std(ddof=0)
+        )
         for h in HISTORICAL_WINDOWS:
             base = close.shift(h)
             x[f"RET{h}"] = close.div(base.where(base > 0)).sub(1)
