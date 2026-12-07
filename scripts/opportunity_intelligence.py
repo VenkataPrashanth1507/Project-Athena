@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from daily_model_performance import _json, _rank_rows, attach_frozen_focus_archive, load_verified_prices
+from daily_model_performance import _json, _rank_rows, attach_frozen_consensus_archive, attach_frozen_focus_archive, load_verified_prices
 
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ("V2", "V3", "Precision-first", "Mean-rank consensus", "RRF Top-5")
@@ -238,6 +238,9 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
         focus_path = root / "data" / "focus" / "daily" / f"{forecast_date}.json"
         if focus_path.is_file():
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
+        consensus_path = root / "data" / "consensus" / "daily" / f"{forecast_date}.json"
+        if consensus_path.is_file():
+            shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
         # Feature diagnostics are stored separately so legacy frozen ranking
         # archives remain byte-for-byte immutable. Validate the session key
         # before attaching the sidecar; never join a neighbouring session.
