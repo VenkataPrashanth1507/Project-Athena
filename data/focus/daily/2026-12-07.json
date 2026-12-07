@@ -1,0 +1,359 @@
+{
+  "schemaVersion": 2,
+  "focusContractVersion": 2,
+  "status": "shortlist_ready",
+  "asOf": "2026-12-07",
+  "generatedAt": "2026-12-07T14:41:20.130806+00:00",
+  "method": "equal-weight Reciprocal Rank Fusion (RRF)",
+  "rankConstant": 60,
+  "maximumCandidates": 5,
+  "minimumRankerSupport": 2,
+  "minimumEvidenceFamilies": 2,
+  "availableRankers": [
+    "V2",
+    "V3",
+    "Precision-first"
+  ],
+  "discoveryStatus": "available",
+  "noResearchDiscoveries": false,
+  "noQualifyingCandidates": false,
+  "sourceRowCount": 150,
+  "eligibleConsensusCount": 43,
+  "rejectedSingleRankerOrLess": 34,
+  "rejectedInsufficientEvidence": 0,
+  "identityConflictsExcluded": 0,
+  "candidates": [
+    {
+      "symbol": "COHANCE",
+      "series": "EQ",
+      "isin": "INE03QK01018",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 79.9853,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 11,
+        "V2": 28,
+        "V3": 12
+      },
+      "meanEngineRank": 17.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0655,
+        "RET5": 0.1153,
+        "RET20": 0.2235,
+        "REL_VOL20": 5.74,
+        "REL_TURN20": 6.99,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8159588159588167,
+        "VOL_NORM_MOM": 4.6396523278741295,
+        "VOLATILITY20": 0.024851
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 79.9853,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 13,
+      "rank": 1
+    },
+    {
+      "symbol": "DODLA",
+      "series": "EQ",
+      "isin": "INE021O01019",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 76.7687,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 18,
+        "V2": 29,
+        "V3": 13
+      },
+      "meanEngineRank": 20.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0664,
+        "RET5": 0.0583,
+        "RET20": 0.1351,
+        "REL_VOL20": 11.5,
+        "REL_TURN20": 12.89,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8140703517587939,
+        "VOL_NORM_MOM": 3.2096454525434925,
+        "VOLATILITY20": 0.018164
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 76.7687,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 14,
+      "rank": 2
+    },
+    {
+      "symbol": "SHIVAMILLS",
+      "series": "EQ",
+      "isin": "INE644Y01017",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 76.3517,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 19,
+        "V2": 24,
+        "V3": 17
+      },
+      "meanEngineRank": 20.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.0739,
+        "RET5": 0.0446,
+        "RET20": 0.2379,
+        "REL_VOL20": 23.23,
+        "REL_TURN20": 24.49,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.683381088825214,
+        "VOL_NORM_MOM": 1.5210422208580587,
+        "VOLATILITY20": 0.029322
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 76.3517,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 15,
+      "rank": 3
+    },
+    {
+      "symbol": "BBOX",
+      "series": "EQ",
+      "isin": "INE676A01027",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 95.4191,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 3,
+        "V2": 7,
+        "V3": 2
+      },
+      "meanEngineRank": 4.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.1502,
+        "RET5": 0.191,
+        "RET20": 0.22149999999999997,
+        "REL_VOL20": 16.13,
+        "REL_TURN20": 18.25,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8808441558441564,
+        "VOL_NORM_MOM": 5.675402626730849,
+        "VOLATILITY20": 0.033654
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=15%: high late-entry and exhaustion risk."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=15%: high late-entry and exhaustion risk."
+      ],
+      "riskPenaltyPoints": 25,
+      "riskAdjustedResearchScore": 70.4191,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 3,
+      "rank": 4
+    },
+    {
+      "symbol": "PARAGMILK",
+      "series": "EQ",
+      "isin": "INE883N01014",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 70.0508,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 29,
+        "V2": 21,
+        "V3": 32
+      },
+      "meanEngineRank": 27.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0533,
+        "RET5": 0.1764,
+        "RET20": 0.1625,
+        "REL_VOL20": 9.07,
+        "REL_TURN20": 10.32,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.4956896551724144,
+        "VOL_NORM_MOM": 4.784247782810339,
+        "VOLATILITY20": 0.036871
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 70.0508,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 19,
+      "rank": 5
+    }
+  ],
+  "limitations": [
+    "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
+    "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
+    "The visible focus ordering uses a separate heuristic risk adjustment; it is not a trained prediction or an expected-return estimate.",
+    "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
+    "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
+    "No more than five names are returned, and the list is not padded when fewer qualify."
+  ]
+}
