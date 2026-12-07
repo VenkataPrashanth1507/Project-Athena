@@ -57,13 +57,14 @@ def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str,
     if not partitions:
         raise FileNotFoundError("No normalized NSE Parquet partitions found")
     frame = pd.concat([pd.read_parquet(path) for path in partitions], ignore_index=True, sort=False)
-    required = {"EXCHANGE_DATE", "SYMBOL", "SERIES", "CLOSE_PRICE"}
+    required = {"EXCHANGE_DATE", "SYMBOL", "SERIES", "OPEN_PRICE", "CLOSE_PRICE"}
     missing = required - set(frame.columns)
     if missing:
         raise ValueError("NSE history is missing: " + ", ".join(sorted(missing)))
     frame["DATE"] = pd.to_datetime(frame["EXCHANGE_DATE"], errors="coerce").dt.strftime("%Y-%m-%d")
     frame["SYMBOL"] = frame["SYMBOL"].astype("string").str.strip().str.upper()
     frame["SERIES"] = frame["SERIES"].astype("string").str.strip().str.upper()
+    frame["OPEN_PRICE"] = pd.to_numeric(frame["OPEN_PRICE"], errors="coerce")
     frame["CLOSE_PRICE"] = pd.to_numeric(frame["CLOSE_PRICE"], errors="coerce")
     frame = frame.loc[frame["SERIES"].eq("EQ")].copy()
     if frame["DATE"].isna().any():
