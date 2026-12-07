@@ -157,7 +157,7 @@ def build_focus_list(
             # inferred from other fields or filled with zero.
             for feature in (
                 "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
-                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20",
             ):
                 value = row.get(feature)
                 if value is not None:
