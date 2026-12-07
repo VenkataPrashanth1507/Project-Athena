@@ -5,7 +5,7 @@
     "schemaVersion": 1,
     "forecastDate": "2026-12-04",
     "actualSession": "2026-12-07",
-    "generatedAt": "2026-12-07T18:40:54.160473+00:00",
+    "generatedAt": "2026-12-07T18:48:21.432194+00:00",
     "status": "available",
     "universe": {
       "eligibleForecastSessionRows": 1984,
@@ -49,6 +49,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -85,6 +89,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -123,6 +131,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -160,7 +172,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "rank_mismatch",
+          "Precision-first": "rank_mismatch"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "VASCONEQ",
@@ -196,6 +212,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -234,6 +254,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -270,6 +294,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -308,6 +336,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -344,6 +376,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -382,6 +418,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -418,6 +458,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -456,6 +500,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -492,6 +540,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -530,7 +582,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "rank_mismatch",
+          "Precision-first": "rank_mismatch"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "SOMATEX",
@@ -567,7 +623,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "rank_mismatch",
+          "Precision-first": "rank_mismatch"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "TRU",
@@ -604,7 +664,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "rank_match",
+          "Precision-first": "rank_match"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "CHEMPLASTS",
@@ -640,6 +704,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -678,6 +746,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -714,6 +786,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -752,7 +828,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "rank_mismatch",
+          "Precision-first": "rank_mismatch"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       }
     ],
     "actualTopLosers": [
@@ -791,6 +871,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -827,6 +911,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -865,6 +953,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -901,6 +993,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -939,6 +1035,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -976,7 +1076,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "rank_mismatch"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "SEPC",
@@ -1012,6 +1116,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1050,6 +1158,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1086,6 +1198,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1124,6 +1240,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1160,6 +1280,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1198,7 +1322,11 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
-        "diagnosisStatus": "full_universe_rank_archive_inconsistent"
+        "fullUniverseRankConsistency": {
+          "V3": "published_rank_missing_despite_full_rank_top50",
+          "Precision-first": "not_comparable"
+        },
+        "diagnosisStatus": "ranked_by_at_least_one_model"
       },
       {
         "symbol": "DBREALTY",
@@ -1234,6 +1362,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1272,6 +1404,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1309,6 +1445,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1345,6 +1485,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1387,6 +1531,10 @@
             "CLOSE_LOCATION"
           ]
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1423,6 +1571,10 @@
           "V3_MISSING_FEATURES": [],
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
+        },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
         },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
@@ -1461,6 +1613,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       },
       {
@@ -1498,6 +1654,10 @@
           "PRECISION_FEATURE_COVERAGE": 1.0,
           "PRECISION_MISSING_FEATURES": []
         },
+        "fullUniverseRankConsistency": {
+          "V3": "not_comparable",
+          "Precision-first": "not_comparable"
+        },
         "diagnosisStatus": "full_universe_ranked_but_outside_top50"
       }
     ],
@@ -1523,7 +1683,7 @@
       },
       "diagnosisStatusCounts": {
         "full_universe_ranked_but_outside_top50": 15,
-        "full_universe_rank_archive_inconsistent": 5
+        "ranked_by_at_least_one_model": 5
       }
     },
     "loserFeatureDiagnostics": {
@@ -1548,7 +1708,7 @@
       },
       "diagnosisStatusCounts": {
         "full_universe_ranked_but_outside_top50": 18,
-        "full_universe_rank_archive_inconsistent": 2
+        "ranked_by_at_least_one_model": 2
       }
     },
     "missedTopGainersCount": 15,
