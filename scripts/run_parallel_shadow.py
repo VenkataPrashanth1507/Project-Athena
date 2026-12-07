@@ -249,7 +249,7 @@ def main() -> int:
     else:
         feature_tmp = feature_path.with_suffix(".json.tmp")
         feature_tmp.write_text(
-            json.dumps(feature_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+            json.dumps(feature_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
         feature_tmp.replace(feature_path)
