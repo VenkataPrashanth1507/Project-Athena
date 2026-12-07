@@ -1,6 +1,10 @@
 name: Athena Daily Model Performance Scorecard
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/athena-daily-model-performance.yml"
   workflow_run:
     workflows: ["Athena Parallel Shadow Rankings"]
     types: [completed]
