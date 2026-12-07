@@ -55,7 +55,7 @@ Before a row is admitted to training:
 - retain source timestamps and publication / availability dates to prevent look-ahead leakage;
 - keep the current NSE archive as an exchange-record reference only unless a separate licence permits another use. Do not mix NSE MCP display-only fields into an Upstox ML dataset.
 
-Historical ingestion and model training remain disabled until instrument identity, point-in-time universe membership, adjustment factors, target construction and coverage checks pass. The prior Athena preflight blockers (valid ISINs and verified `FWD1_ADJ`) must be resolved from the new source. A successful download is not proof of model readiness.
+Historical ingestion and model training remain disabled until instrument identity, point-in-time universe membership, adjustment factors, target construction and coverage checks pass. The prior Athena preflight blockers (valid ISINs and verified `FWD1_OPEN_TO_CLOSE` (with `FWD1_ADJ` retained as a close-to-close diagnostic)) must be resolved from the new source. A successful download is not proof of model readiness.
 
 ## Calibration and executable-trade release gates
 
