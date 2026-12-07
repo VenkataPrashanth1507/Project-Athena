@@ -40,7 +40,7 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
 export function buildNativeFocusForecast({
   focus, shadow, assistantForecast = {}, today,
 }) {
-  const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   if (!focus || typeof focus !== "object" || !datePattern.test(String(focus.asOf || "")) ||
       !Array.isArray(focus.candidates)) {
     return { status: "data_blocked", reason: "The native daily focus snapshot is missing or malformed." };
@@ -185,7 +185,8 @@ export function buildFreeResearchSnapshot({
       marketCapClass: candidate.marketCapClass,
       consensusScore: candidate.consensusScore ?? null,
       scoreType: candidate.scoreType || null,
-      confidence: candidate.confidence || "Not supplied",
+      confidence: "Not predictive",
+      rankerAgreement: candidate.rankerAgreement || null,
       rankerSupport: candidate.rankerSupport ?? null,
       meanEngineRank: candidate.meanEngineRank ?? null,
       engineRanks: candidate.engineRanks || {},
