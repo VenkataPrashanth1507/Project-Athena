@@ -396,7 +396,10 @@ def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.D
         allow_exact_matches=True,
     )
     membership_valid = joined["valid_to"].notna() & joined["date"].le(joined["valid_to"])
-    joined.loc[~membership_valid, ["nse_symbol", "category", "snapshot_id"]] = np.nan
+    invalid_membership_columns = ["nse_symbol", "category"]
+    if "snapshot_id" in joined.columns:
+        invalid_membership_columns.append("snapshot_id")
+    joined.loc[~membership_valid, invalid_membership_columns] = np.nan
 
     prices = prices.rename(columns={"ISIN": "isin", "DATE": "date"})
     price_columns = [
