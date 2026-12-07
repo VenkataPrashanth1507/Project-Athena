@@ -37,12 +37,65 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     .slice(0, max);
 }
 
+export function selectForecastResearchCandidates(researchRows, symbolMap, isinMap, limit = 10) {
+  const max = Math.max(1, Math.min(20, Number.isInteger(limit) ? limit : 10));
+  if (!Array.isArray(researchRows) || !symbolMap || !isinMap) return [];
+
+  const unique = new Map();
+  for (let index = 0; index < researchRows.length; index += 1) {
+    const row = researchRows[index];
+    const symbol = String(row?.symbol || "").trim().toUpperCase();
+    const isin = String(row?.isin || "").trim().toUpperCase();
+    const series = String(row?.series || "EQ").trim().toUpperCase();
+    const marketCapClass = String(row?.marketCapClass || "").trim();
+    if (!SYMBOL_RE.test(symbol) || !ISIN_RE.test(isin) ||
+        series !== "EQ" ||
+        (row?.assetClass && row.assetClass !== "Equity") ||
+        !ELIGIBLE_CLASSES.has(marketCapClass) ||
+        symbolMap[symbol] !== marketCapClass ||
+        isinMap[isin] !== marketCapClass) continue;
+
+    const key = symbol + "|" + isin;
+    if (unique.has(key)) continue;
+
+    const rawRank = Number(row?.rank);
+    const rank = Number.isInteger(rawRank) && rawRank > 0 ? rawRank : index + 1;
+    unique.set(key, {
+      symbol,
+      isin,
+      series: "EQ",
+      assetClass: "Equity",
+      marketCapClass,
+      rank,
+      consensusScore: optionalNumber(row?.consensusScore),
+      scoreType: String(row?.scoreType || "Uncalibrated forecast consensus score; not a probability or expected return"),
+      confidence: String(row?.confidence || "Not supplied"),
+      rankerSupport: optionalNumber(row?.rankerSupport),
+      meanEngineRank: optionalNumber(row?.meanEngineRank),
+      engineRanks: row?.engineRanks && typeof row.engineRanks === "object" ? row.engineRanks : {},
+      evidenceFamilyCount: optionalNumber(row?.evidenceFamilyCount),
+      evidenceFamilies: Array.isArray(row?.evidenceFamilies) ? row.evidenceFamilies.map(String) : [],
+      candidateTier: String(row?.candidateTier || "Research only"),
+      rationale: Array.isArray(row?.rationale) ? row.rationale.map(String) :
+        row?.rationale ? [String(row.rationale)] : [],
+      riskFlags: Array.isArray(row?.riskFlags) ? row.riskFlags.map(String) :
+        row?.riskFlags ? [String(row.riskFlags)] : [],
+      tradeabilityStatus: String(row?.tradeabilityStatus || "Research only · paper-trade eligibility not certified"),
+      paperTradeEligible: false,
+    });
+  }
+
+  return [...unique.values()]
+    .sort((a, b) => a.rank - b.rank || a.symbol.localeCompare(b.symbol))
+    .slice(0, max);
+}
+
 export function buildFreeResearchSnapshot({
-  candidates, stocks, radarSessionDate = null, radarBuiltAt = null,
+  candidates, stocks, forecast = {},
   receivedAt = new Date().toISOString(), feedFreshness = null,
 }) {
   if (!Array.isArray(candidates) || !Array.isArray(stocks)) {
-    throw new TypeError("Candidate and NSE quote arrays are required");
+    throw new TypeError("Forecast candidate and NSE quote arrays are required");
   }
   const quoteBySymbol = new Map();
   for (const quote of stocks) {
@@ -55,12 +108,23 @@ export function buildFreeResearchSnapshot({
   const rows = candidates.map((candidate, index) => {
     const quote = quoteBySymbol.get(candidate.symbol) || null;
     return {
-      rank: index + 1,
+      rank: candidate.rank || index + 1,
       symbol: candidate.symbol,
       isin: candidate.isin,
       marketCapClass: candidate.marketCapClass,
-      radarScore: candidate.radarScore,
-      liquidity: candidate.liquidity,
+      consensusScore: candidate.consensusScore ?? null,
+      scoreType: candidate.scoreType || null,
+      confidence: candidate.confidence || "Not supplied",
+      rankerSupport: candidate.rankerSupport ?? null,
+      meanEngineRank: candidate.meanEngineRank ?? null,
+      engineRanks: candidate.engineRanks || {},
+      evidenceFamilyCount: candidate.evidenceFamilyCount ?? null,
+      evidenceFamilies: candidate.evidenceFamilies || [],
+      candidateTier: candidate.candidateTier || "Research only",
+      rationale: candidate.rationale || [],
+      riskFlags: candidate.riskFlags || [],
+      tradeabilityStatus: candidate.tradeabilityStatus || "Research only · paper-trade eligibility not certified",
+      paperTradeEligible: false,
       quoteAvailable: Boolean(quote && optionalNumber(quote.ltp) !== null && optionalNumber(quote.ltp) > 0),
       ltp: quote ? optionalNumber(quote.ltp) : null,
       open: quote ? optionalNumber(quote.open) : null,
@@ -76,26 +140,47 @@ export function buildFreeResearchSnapshot({
   });
 
   const quoted = rows.filter((row) => row.quoteAvailable).length;
+  const noResearchDiscoveries = forecast.noResearchDiscoveries === true;
+  const status = candidates.length === 0 && noResearchDiscoveries
+    ? "no_candidates"
+    : quoted > 0 ? "connected" : "data_unavailable";
+
   return {
-    engine: "athena_zero_budget_market_monitor_v1",
-    status: quoted > 0 ? "connected" : "data_unavailable",
+    engine: "athena_forecast_market_monitor_v2",
+    status,
     source: "NSE CM Market MCP",
+    candidateSource: "Daily Equity Setups assistant forecast · researchCandidates",
+    candidateListType: "forecast_research_discoveries",
     dataMode: "delayed_informational_snapshot",
     expectedDelay: "Approximately 1–3 minutes; upstream cache freshness can vary.",
     capturedAt: receivedAt,
-    radarSessionDate,
-    radarBuiltAt,
+    forecastDate: forecast.forecastDate || null,
+    targetSession: forecast.targetSession || null,
+    discoveryAsOf: forecast.discoveryAsOf || null,
+    forecastBatchId: forecast.batchId || null,
+    forecastPublishedAt: forecast.publishedAt || null,
+    forecastDataCutoff: forecast.dataCutoff || null,
+    discoveryStatus: forecast.discoveryStatus || "unavailable",
+    noResearchDiscoveries,
+    noExecutableCandidates: forecast.noExecutableCandidates === true,
+    paperTradeCandidateCount: Number.isInteger(forecast.paperTradeCandidateCount)
+      ? forecast.paperTradeCandidateCount
+      : 0,
+    modelStatus: forecast.modelStatus || "not_supplied",
+    tradeFilterStatus: forecast.tradeFilterStatus || "not_supplied",
     candidateCount: candidates.length,
     quotesReceived: quoted,
     rows,
     feedFreshness,
-    signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
+    signalPolicy: "Forecast research discoveries are sourced from the frozen assistant batch. The consensus score is uncalibrated, not a probability or expected return. NSE quotes are display-only and never feed into forecast scoring.",
     limitations: [
-      "NSE describes MCP data as informational and educational, not for real-time trading or commercial products.",
+      "The candidate list is sourced from the latest Daily Equity Setups researchCandidates feed, not the historical EOD Radar universe.",
+      "The consensus score is uncalibrated and must not be interpreted as a win probability, expected return or predicted price.",
+      "Research discoveries are not paper-trade approvals. Paper-trade admission remains a separate, stricter gate.",
+      "NSE MCP values are delayed/cached informational snapshots, not real-time trading data.",
       "NSE MCP terms do not grant permission to train or fine-tune AI systems, models or algorithms on this data; this endpoint is display-only.",
-      "This snapshot contains quotes, not a verified five-minute OHLCV history or order-book feed.",
+      "This snapshot contains quotes, not a verified minute OHLCV history or order-book feed.",
       "The native candlestick chart uses the separately configured authorised OHLCV provider; NSE quote snapshots are never converted into candles.",
-      "The Radar score is an independently generated historical EOD discovery heuristic, not a calibrated probability.",
       "A quote can be missing or have no source timestamp. Missing values remain null and are not inferred.",
     ],
   };
@@ -104,4 +189,3 @@ export function buildFreeResearchSnapshot({
 function optionalNumber(value) {
   return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
 }
-
