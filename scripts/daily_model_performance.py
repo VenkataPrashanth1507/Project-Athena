@@ -511,6 +511,57 @@ def aggregate_scorecard(daily_reports: list[dict[str, Any]]) -> list[dict[str, A
     return result
 
 
+def load_model_challenger_summary(root: Path) -> dict[str, Any]:
+    """Expose the private Upstox challenger as a separate, research-only scorecard."""
+    path = Path(root) / "data" / "model_challenger" / "current.json"
+    if not path.is_file():
+        return {
+            "status": "not_available",
+            "trainingStarted": False,
+            "releaseReady": False,
+            "probabilitiesAllowed": False,
+            "predictedReturnsAllowed": False,
+            "topCandidates": [],
+        }
+    try:
+        payload = _json(path)
+        report = payload.get("report", {})
+        walk_forward = report.get("walk_forward", {})
+        methods = walk_forward.get("methods", {})
+        ensemble = methods.get("ensemble", {})
+        fit = report.get("latest_fit", {})
+        gate = report.get("release_gate", {})
+        metric_fields = (
+            "test_sessions", "top_1pct_precision_at_k", "top_1pct_recall_at_k",
+            "top_5pct_precision_at_k", "top_5pct_recall_at_k",
+            "mean_forward_return_pct_gross", "beats_best_baseline_gross",
+            "beats_best_baseline_top5pct_recall",
+        )
+        readiness = payload.get("trainingReadiness", {})
+        return {
+            "status": report.get("status", "unknown"),
+            "asOf": payload.get("asOf"),
+            "trainingStarted": report.get("training_started") is True,
+            "releaseReady": gate.get("ready") is True,
+            "releaseBlockers": gate.get("reasons", []),
+            "target": walk_forward.get("target"),
+            "outOfSampleMetrics": {key: ensemble.get(key) for key in metric_fields},
+            "topCandidates": fit.get("candidates", []) if isinstance(fit.get("candidates"), list) else [],
+            "probabilitiesAllowed": payload.get("probabilitiesAllowed") is True,
+            "predictedReturnsAllowed": payload.get("predictedReturnsAllowed") is True,
+            "trainingReadiness": readiness.get("status") if isinstance(readiness, dict) else None,
+        }
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return {
+            "status": "blocked_invalid_challenger_report",
+            "trainingStarted": False,
+            "releaseReady": False,
+            "probabilitiesAllowed": False,
+            "predictedReturnsAllowed": False,
+            "topCandidates": [],
+        }
+
+
 def build(root: Path, output_dir: Path) -> dict[str, Any]:
     root = Path(root).resolve()
     output_dir = Path(output_dir)
@@ -564,10 +615,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "forecastDates": [report["forecastDate"] for report in reports],
         "forecastCount": len(reports),
         "scorecard": scorecard,
+        "modelChallenger": load_model_challenger_summary(root),
         "limitations": [
-            "All current shadow engines are ranking heuristics. A high rank is not a predicted return or probability.",
-            "Outcome evaluation begins at the close of the forecast session and uses later verified NSE exchange-session closes; same-session movement is never credited to an after-close forecast.",
-            "Returns are raw and unadjusted. Corporate actions can distort outcomes; these metrics are provisional until adjustment factors are audited.",
+            "All published shadow engines remain ranking heuristics. A high rank is not a predicted return or probability.",
+            "Executable outcome evaluation begins at the open of the first session after the forecast; the horizon-session close is the exit. The overnight gap is reported separately.",
+            "Returns are gross of execution costs. Multi-session raw outcomes are not yet corporate-action adjusted and may be distorted by actions during the holding period.",
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
             "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
