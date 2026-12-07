@@ -205,9 +205,10 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         rows = parse_daily_candles(
             payload, isin="INE123A01010", instrument_key="NSE_EQ|INE123A01010",
             amfi_symbol_latest="ABC", from_date="2026-12-01", to_date="2026-12-03",
-            instrument_key_source="instrument_search_api",
+            instrument_key_source="instrument_search_api", series="BE",
         )
         self.assertEqual(rows[0]["instrument_key_source"], "instrument_search_api")
+        self.assertEqual(rows[0]["series"], "BE")
 
 
     def test_instrument_search_requires_exact_nse_equity_identity(self):
