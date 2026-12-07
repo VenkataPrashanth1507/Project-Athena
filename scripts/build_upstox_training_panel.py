@@ -590,7 +590,7 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         panel["DATA_RIGHTS_VERIFIED"] = True
         panel["CORPORATE_ACTION_ADJUSTED"] = True
         panel["TARGET_HORIZON_SESSIONS"] = 1
-        panel = panel.loc[panel["FWD1_ADJ"].notna()].copy()
+        panel = panel.loc[panel["FWD1_OPEN_TO_CLOSE"].notna()].copy()
         panel = panel.replace([np.inf, -np.inf], np.nan)
         panel = panel.sort_values(["DATE", "ISIN"]).reset_index(drop=True)
         if panel.empty:
