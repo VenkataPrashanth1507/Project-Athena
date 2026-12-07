@@ -153,7 +153,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
         featured = add_model_features(aligned)
         aaa = featured.loc[featured["ISIN"].eq("INE123A01010")].sort_values("DATE")
         self.assertEqual(len(aaa), 3)
-        self.assertTrue(pd.isna(aaa.iloc[0]["FWD1_ADJ"]))
+        self.assertTrue(pd.isna(aaa.iloc[0]["FWD1_OPEN_TO_CLOSE"]))
         self.assertTrue(pd.isna(aaa.iloc[2]["RET1"]))
 
     def test_features_and_forward_target_use_adjusted_close_without_lookahead(self):
@@ -168,8 +168,8 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
         })
         result = add_model_features(frame)
         expected = close[1] / close[0] - 1.0
-        self.assertAlmostEqual(result.loc[0, "FWD1_ADJ"], expected)
-        self.assertTrue(pd.isna(result.iloc[-1]["FWD1_ADJ"]))
+        self.assertAlmostEqual(result.loc[0, "FWD1_OPEN_TO_CLOSE"], expected)
+        self.assertTrue(pd.isna(result.iloc[-1]["FWD1_OPEN_TO_CLOSE"]))
         self.assertGreater(result.iloc[-1]["RET60"], 0)
         self.assertTrue(pd.isna(result["NIFTY_RET5"]).all())
 
@@ -238,7 +238,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             self.assertTrue(panel["DATA_RIGHTS_VERIFIED"].all())
             self.assertTrue(panel["CORPORATE_ACTION_ADJUSTED"].all())
             self.assertTrue(panel["PIT_ELIGIBLE"].all())
-            self.assertTrue(panel["FWD1_ADJ"].notna().all())
+            self.assertTrue(panel["FWD1_OPEN_TO_CLOSE"].notna().all())
 
     def test_incomplete_source_manifest_fails_closed_without_panel(self):
         with tempfile.TemporaryDirectory() as tmp:
