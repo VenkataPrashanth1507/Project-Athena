@@ -580,6 +580,11 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         forward_label_coverage_pct = round(
             100.0 * forward_label_rows / max(1, pit_eligible_price_rows), 3
         )
+        if forward_label_coverage_pct < 90.0:
+            raise ValueError(
+                f"Next-session open-to-close label coverage is only {forward_label_coverage_pct:.3f}%; "
+                "at least 90% is required before model evaluation"
+            )
         panel["SERIES"] = "EQ"
         panel["DATA_PROVIDER"] = "Upstox"
         panel["DATA_RIGHTS_VERIFIED"] = True
