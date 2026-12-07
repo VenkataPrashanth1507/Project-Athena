@@ -290,6 +290,28 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def persist_consensus_archive(result: dict[str, Any], root: Path = ROOT) -> tuple[dict[str, Any], str]:
+    """Persist the first consensus output for a session and never rewrite it."""
+    as_of = _text(result.get("asOf"))
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
+        raise ValueError("Cannot archive consensus without a valid session date")
+    directory = Path(root) / "data" / "consensus" / "daily"
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / f"{as_of}.json"
+    if destination.exists():
+        frozen = json.loads(destination.read_text(encoding="utf-8"))
+        if frozen.get("asOf") != as_of or not isinstance(frozen.get("candidates"), list):
+            raise ValueError(f"Existing consensus archive is invalid for {as_of}")
+        return frozen, "preserved_existing_immutable_archive"
+    temporary = destination.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        encoding="utf-8",
+    )
+    temporary.replace(destination)
+    return result, "created_new_immutable_archive"
+
+
 def main() -> int:
     if not SHADOW_PATH.is_file():
         raise SystemExit(f"Shadow ranking input not found: {SHADOW_PATH}")
@@ -300,20 +322,22 @@ def main() -> int:
         raise SystemExit(f"Cannot build consensus ranking: {type(exc).__name__}: {exc}") from exc
     if result["status"] in {"blocked_invalid_shadow_input", "no_rankers_available"}:
         raise SystemExit("Cannot publish consensus ranking: " + result["status"])
+    frozen_result, archive_status = persist_consensus_archive(result)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     temporary = OUTPUT_PATH.with_suffix(".json.tmp")
     temporary.write_text(
-        json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        json.dumps(frozen_result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     temporary.replace(OUTPUT_PATH)
     print(json.dumps({
-        "status": result["status"],
-        "asOf": result["asOf"],
-        "availableRankers": [row["name"] for row in result["availableRankers"]],
-        "consensusCandidateCount": result["consensusCandidateCount"],
-        "singleRankerOnlyCount": result["singleRankerOnlyCount"],
-        "mlChallengersWithoutRanks": len(result["modelChallengers"]),
+        "status": frozen_result["status"],
+        "asOf": frozen_result["asOf"],
+        "archiveStatus": archive_status,
+        "availableRankers": [row["name"] for row in frozen_result["availableRankers"]],
+        "consensusCandidateCount": frozen_result["consensusCandidateCount"],
+        "singleRankerOnlyCount": frozen_result["singleRankerOnlyCount"],
+        "mlChallengersWithoutRanks": len(frozen_result["modelChallengers"]),
     }, ensure_ascii=False))
     return 0
 
