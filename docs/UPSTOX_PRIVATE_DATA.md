@@ -31,22 +31,23 @@ The REST quote endpoint is a request-time exchange snapshot, not a continuous We
 
 The GitHub workflow must not be given this token unless a separate private historical-data ingestion job needs it. Prefer a dedicated least-privilege secret and avoid sending it to logs or build artifacts.
 
-## Historical training-data migration — bootstrap prepared, awaiting private token
+## Historical training-data migration — sample validated, full bootstrap queued
 
 The manual workflow `.github/workflows/upstox-historical-bootstrap.yml` collects daily Upstox candles V3 and ISIN-keyed corporate actions from the AMFI point-in-time Small/Mid-cap ISIN union. It uses the current Upstox NSE BOD instrument file where available and falls back to the documented `NSE_EQ|<ISIN>` key for historical ISINs; unresolved instruments are reported, never silently omitted.
 
-1. Add a GitHub Actions repository secret named `UPSTOX_ANALYTICS_TOKEN` (Settings → Secrets and variables → Actions). Keep the same token server-side in Render under the same variable name for live quotes. Never commit or log it.
-2. Run **Upstox private historical bootstrap** in `sample` mode first, with 10 ISINs and corporate actions enabled. Inspect the artifact manifest, API authentication, response coverage and failures.
-3. Only after the sample passes, start `full` mode for the 2024-11-12 to latest verified completed session range. The collector is deliberately rate-limited to about one request per second to stay below the documented 2,000 requests / 30-minute allowance; a full universe of several thousand ISINs plus corporate actions can take hours.
-4. The workflow commits `data/upstox/` only when every requested Small/Mid-cap ISIN returned daily candles and every requested ISIN returned a corporate-actions response. Incomplete runs are retained as an audit artifact and are not committed as a complete corpus.
+1. The GitHub Actions secret `UPSTOX_ANALYTICS_TOKEN` is configured and the bounded 10-ISIN sample successfully retrieved 10/10 candle responses and 10/10 corporate-action responses.
+2. The sample's separate unmapped-ISIN diagnostic confirmed that some historical ISINs have no usable Upstox NSE instrument key. These are not silently replaced with NSE prices.
+3. The full run is rate-limited to about one request per second, below the documented 2,000 requests / 30-minute allowance. Several thousand ISINs plus corporate actions can take hours.
+4. Full-mode candles are stored as year-partitioned Parquet shards under `data/upstox/candles/year=YYYY/` to avoid oversized single files. The workflow accepts `complete` or `complete_with_exclusions` only when resolved candle coverage is at least 90%, there are no candle API errors, and every selected ISIN has a successful corporate-action response. Unresolved historical ISINs are explicitly listed and excluded.
+5. A successful corpus download still sets `training_ready=false`. The new `build_upstox_training_panel.py` verifies source hashes, joins point-in-time AMFI membership, filters NSE series EQ, adjusts supported split/bonus/dividend/rights events, excludes instruments with unresolved actions, and creates adjusted forward labels. The challenger then runs only against this Upstox-derived panel.
 
-A successful corpus download still sets `training_ready=false`. It is not adjusted and it has not passed PIT/security continuity or walk-forward checks. The existing NSE-derived panel is now explicitly disqualified from model fitting by the challenger source gate.
+The historical NSE archive remains a separate exchange-record diagnostic. It is not used as a price or feature substitute in the Upstox training panel.
 
 
 The live quote integration does not by itself build a training corpus. The next ingestion phase must use Upstox Historical Candle V3 plus instrument-master and corporate-action endpoints, with an auditable per-source manifest.
 
 Before a row is admitted to training:
-- retain the raw API response / retrieval metadata and a reproducible normalized representation under private storage;
+- retain the provider-normalized OHLCV / corporate-action records, retrieval timestamps, source manifest and per-file hashes under private storage;
 - use Upstox's stable instrument key and ISIN crosswalk, not ticker text alone;
 - audit exchange calendar, missing candles, duplicate sessions, symbol/ISIN changes, new listings and delistings;
 - construct and validate split / bonus / rights adjustments and corporate-action-adjusted forward labels; do not assume candle OHLC is already adjusted;
