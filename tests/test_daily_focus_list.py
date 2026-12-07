@@ -145,7 +145,8 @@ class DailyFocusListTests(unittest.TestCase):
             input_path.write_text(json.dumps(payload), encoding="utf-8")
             feature_path.write_text(json.dumps({
                 "asOf": payload["asOf"], "rowCount": len(sidecar_rows),
-                "rankComparableToPublished": True, "rows": sidecar_rows,
+                "source": "same verified point-in-time dashboard cross-section used by V3 and Precision-first",
+                "rows": sidecar_rows,
             }), encoding="utf-8")
             command = [
                 sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
