@@ -417,15 +417,22 @@ def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.D
     )
     joined["DATE"] = joined["date"]
     joined["ISIN"] = joined["isin"]
-    joined["SYMBOL"] = (
-        joined["nse_symbol"].fillna(joined.get("amfi_symbol_latest"))
-        .fillna("").astype(str).str.upper()
+    symbol_fallback = (
+        joined["amfi_symbol_latest"]
+        if "amfi_symbol_latest" in joined.columns
+        else pd.Series("", index=joined.index)
     )
+    joined["SYMBOL"] = joined["nse_symbol"].fillna(symbol_fallback).fillna("").astype(str).str.upper()
     joined["MARKET_CAP_CLASS"] = joined["category"].fillna("Unclassified")
     joined["PIT_ELIGIBLE"] = joined["category"].isin(["Small Cap", "Mid Cap"])
     joined["ASSET_CLASS"] = "Equity"
     joined["SERIES"] = "EQ"
-    joined["CORPORATE_ACTION_ADJUSTED"] = joined["CORPORATE_ACTION_ADJUSTED"].fillna(True)
+    adjusted_flag = (
+        joined["CORPORATE_ACTION_ADJUSTED"]
+        if "CORPORATE_ACTION_ADJUSTED" in joined.columns
+        else pd.Series(True, index=joined.index)
+    )
+    joined["CORPORATE_ACTION_ADJUSTED"] = adjusted_flag.fillna(True).astype(bool)
     return joined
 
 
