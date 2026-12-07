@@ -72,6 +72,9 @@ class ModelTests(unittest.TestCase):
         self.assertAlmostEqual(result["mean_forward_return_pct_gross"], 9.0)
         self.assertGreaterEqual(result["ndcg_at_k"], 0.0)
         self.assertLessEqual(result["ndcg_at_k"], 1.0)
+        self.assertAlmostEqual(result["top_5pct_precision_at_k"], 0.5)
+        self.assertAlmostEqual(result["top_5pct_recall_at_k"], 1.0)
+        self.assertAlmostEqual(result["top_1pct_recall_at_k"], 1.0)
         self.assertNotIn("precision_at_k", result)
 
     def test_walk_forward_is_chronological_and_benchmarked(self):
@@ -81,6 +84,14 @@ class ModelTests(unittest.TestCase):
         self.assertIn("beats_best_baseline_gross", result["methods"]["ensemble"])
         for split in result["splits"]:
             self.assertLess(split["train_end"], split["test_start"])
+
+    def test_walk_forward_caps_folds_and_rolling_training_window(self):
+        policy = ModelPolicy(80, 20, 5, 5, max_train_sessions=120, max_folds=6)
+        result = walk_forward_validate(make_panel(800, 10), policy)
+        self.assertEqual(result["status"], "evaluated")
+        self.assertLessEqual(len(result["splits"]), 6)
+        self.assertTrue(all(split["train_sessions"] <= 120 for split in result["splits"]))
+        self.assertTrue(all(split["test_sessions"] == 20 for split in result["splits"]))
 
     def test_prediction_has_no_unvalidated_probabilities(self):
         result = fit_latest_ensemble(make_panel(), ModelPolicy(80, 20, 5, 5))
@@ -94,6 +105,7 @@ class ModelTests(unittest.TestCase):
             corporate_actions_adjusted=True,
             out_of_sample_sessions=100,
             beats_best_baseline=True,
+            beats_best_baseline_top5pct_recall=True,
             locked_holdout_passed=True,
         )
         self.assertTrue(result["ready"])
