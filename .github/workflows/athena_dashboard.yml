@@ -22,6 +22,8 @@ on:
       - "scripts/daily_model_performance.py"
       - "scripts/build_model_performance_view.py"
       - "scripts/run_indian_model_challenger.py"
+      - "scripts/indian_prediction_model.py"
+      - "tests/test_indian_prediction_model.py"
       - "scripts/upstox_historical_collector.py"
       - "scripts/build_upstox_training_panel.py"
       - "tests/test_upstox_training_panel.py"
