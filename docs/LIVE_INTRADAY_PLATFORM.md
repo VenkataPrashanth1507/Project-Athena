@@ -11,11 +11,14 @@ Athena separates end-of-day discovery/ranking from current market observations. 
 
 The authenticated endpoint `GET /api/live/free-research?limit=10`:
 
-1. Reads Athena's latest end-of-day Radar candidates.
-2. Retains only verified NSE main-board EQ Small-/Mid-cap securities where AMFI category, symbol and ISIN mappings agree.
-3. Requests per-symbol quote snapshots from the official NSE CM Market MCP.
-4. Counts a quote only when the returned symbol/series matches the verified candidate and LTP is finite and positive.
-5. Preserves source timestamp and receipt time separately. Missing fields remain null.
+1. Reads the committed `data/suggestions/current.json` Daily Equity Setups feed and uses its `researchCandidates` list for the published `targetSession`.
+2. Does **not** substitute the historical `dashboard_data.radar` universe when the forecast is missing, malformed, empty or expired.
+3. Retains only verified NSE main-board EQ Small-/Mid-cap securities where the forecast symbol/ISIN pair agrees with both the AMFI symbol map and AMFI ISIN map.
+4. Requests per-symbol quote snapshots from the official NSE CM Market MCP for those exact forecast discoveries.
+5. Counts a quote only when the returned symbol/series matches the verified forecast candidate and LTP is finite and positive.
+6. Preserves forecast date, target session, discovery data-as-of date, batch ID, publication time and quote source/receipt timestamps separately. Missing fields remain null.
+
+The NSE Monitor table is a **forecast research-discovery list**, not a list of paper-trade approvals. It displays the uncalibrated cross-engine consensus score and candidate tier; those values are not probabilities or expected returns. The paper-trade admission count and model/trade-filter status remain separate. If the current forecast has no research discoveries or has expired, the table remains empty and explains why; it never falls back to an older Radar list.
 
 NSE describes CM Market MCP prices as approximately 1–3 minutes delayed. This is an informational snapshot, not a tick-by-tick stream, exchange order book, or execution feed.
 
