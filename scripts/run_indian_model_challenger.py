@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run the Indian cross-sectional model only after the audited-panel gate passes."""
+# Keep the challenger wired into the full historical regression workflow.
 from __future__ import annotations
 import argparse
 import json
