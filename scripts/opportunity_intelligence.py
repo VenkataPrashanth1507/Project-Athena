@@ -163,11 +163,23 @@ def analyze_session(
                         "PRECISION_MISSING_FEATURES",
                     )
                 }
+                consistency = {}
+                for model, full_rank in full_ranks.items():
+                    published_rank = ranks.get(model)
+                    if isinstance(published_rank, (int, float)) and isinstance(full_rank, (int, float)):
+                        consistency[model] = "rank_match" if published_rank == full_rank else "rank_mismatch"
+                    elif published_rank is None and isinstance(full_rank, (int, float)) and full_rank <= 50:
+                        consistency[model] = "published_rank_missing_despite_full_rank_top50"
+                    else:
+                        consistency[model] = "not_comparable"
+                item["fullUniverseRankConsistency"] = consistency
                 numeric_ranks = [
                     value for value in full_ranks.values()
                     if isinstance(value, (int, float)) and not isinstance(value, bool)
                 ]
-                if len(numeric_ranks) == len(full_ranks) and all(value > 50 for value in numeric_ranks):
+                if not item["missedByAllPublishedLists"]:
+                    item["diagnosisStatus"] = "ranked_by_at_least_one_model"
+                elif len(numeric_ranks) == len(full_ranks) and all(value > 50 for value in numeric_ranks):
                     item["diagnosisStatus"] = "full_universe_ranked_but_outside_top50"
                 elif any(value <= 50 for value in numeric_ranks):
                     item["diagnosisStatus"] = "full_universe_rank_archive_inconsistent"
