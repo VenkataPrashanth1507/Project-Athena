@@ -33,14 +33,20 @@ def price_panel():
         "BETA": [100.0, 90.0, 95.0],
         "GAMMA": [100.0, 105.0, 110.0],
     }
+    opens = {
+        "ALPHA": [99.0, 100.0, 110.0],
+        "BETA": [99.0, 100.0, 92.0],
+        "GAMMA": [99.0, 100.0, 105.0],
+    }
     dates = ["2026-12-01", "2026-12-02", "2026-12-03"]
     isins = {"ALPHA": "INE000A01011", "BETA": "INE000B01011", "GAMMA": "INE000C01011"}
     for symbol, values in closes.items():
-        for date, close in zip(dates, values):
+        for date, open_price, close in zip(dates, opens[symbol], values):
             rows.append({
                 "DATE": date, "SYMBOL": symbol, "SERIES": "EQ", "ISIN": isins[symbol],
                 "MARKET_CAP_CLASS": "Small Cap", "PIT_ELIGIBLE": True,
-                "CLOSE_PRICE": close, "PIT_MAPPING_STATUS": "verified_small_mid_eq",
+                "OPEN_PRICE": open_price, "CLOSE_PRICE": close,
+                "PIT_MAPPING_STATUS": "verified_small_mid_eq",
             })
     frame = pd.DataFrame(rows)
     return _row_lookup(frame)
@@ -88,7 +94,7 @@ class DailyModelPerformanceTests(unittest.TestCase):
         attached = attach_frozen_focus_archive(shadow, focus, "2026-12-01")
         self.assertNotIn("_frozenFocusList", attached)
 
-    def test_outcomes_start_after_forecast_close_and_use_exact_exchange_sessions(self):
+    def test_outcomes_use_next_session_open_to_horizon_close_and_exact_exchange_sessions(self):
         lookup, universe = price_panel()
         report = evaluate_forecast(
             shadow_snapshot(),
@@ -98,7 +104,9 @@ class DailyModelPerformanceTests(unittest.TestCase):
         )
         v2_top5 = next(x for x in report["models"] if x["model"] == "V2" and x["topK"] == 5)
         one = next(x for x in v2_top5["horizons"] if x["horizonSessions"] == 1)
+        self.assertEqual(one["entryDate"], "2026-12-02")
         self.assertEqual(one["targetDate"], "2026-12-02")
+        self.assertEqual(one["returnBasis"], "raw next-session open-to-horizon-close; gross of execution costs")
         self.assertEqual(one["scoredCandidates"], 2)
         self.assertAlmostEqual(one["meanReturnPct"], 0.0, places=10)
         self.assertAlmostEqual(one["positiveHitRatePct"], 50.0, places=10)
@@ -115,8 +123,13 @@ class DailyModelPerformanceTests(unittest.TestCase):
             universe,
         )
         row = report["models"][0]["rankedCandidates"][0]
+        self.assertEqual(row["outcomes"][0]["entryDate"], "2026-12-02")
         self.assertEqual(row["outcomes"][0]["targetDate"], "2026-12-02")
-        self.assertNotEqual(row["outcomes"][0]["targetClose"], row["outcomes"][0]["forecastClose"])
+        self.assertEqual(row["outcomes"][0]["entryOpen"], 100.0)
+        self.assertAlmostEqual(
+            row["outcomes"][0]["returnPct"],
+            (row["outcomes"][0]["targetClose"] / row["outcomes"][0]["entryOpen"] - 1.0) * 100.0,
+        )
 
     def test_unverified_identity_is_excluded_from_model_score(self):
         lookup, universe = price_panel()
