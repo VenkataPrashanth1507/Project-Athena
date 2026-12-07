@@ -199,6 +199,32 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertGreaterEqual(min(scores), 0)
         self.assertLessEqual(max(scores), 100)
 
+    def test_radar_record_preserves_ohlc_and_lagged_volatility(self):
+        import sys
+        from types import SimpleNamespace
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_dashboard import record
+
+        row = SimpleNamespace(
+            SYMBOL="TEST", SERIES="EQ", ISIN="INE000A01011",
+            SERIES_GROUP="Mainboard equity", ASSET_CLASS="Equity",
+            MARKET_CAP_CLASS="Small Cap", OPEN_PRICE=10.0, HIGH_PRICE=12.0,
+            LOW_PRICE=9.0, CLOSE_PRICE=11.0, VOLATILITY20=0.025,
+            RET1=0.01, RET5=0.03, RET20=0.08, RET60=0.12, RET120=None,
+            TTL_TRD_QNTY=10000, TURNOVER_CR=1.25, REL_VOL20=2.2,
+            REL_TURN20=1.8, DELIV_PER=35.0, DELIV_PREMIUM=1.1,
+            BREAK20=True, LIQUIDITY_BAND="Moderate", LIQUIDITY_MED20_CR=1.0,
+            RADAR_SCORE=85.0, EVIDENCE_LABEL="Broad evidence",
+            EVIDENCE_COMPONENTS=6, DISCOVERY_CLASS="Broader equity universe",
+            FWD1=None, FWD5=None, FWD10=None,
+        )
+        result = record(row)
+        self.assertEqual(result["open"], 10.0)
+        self.assertEqual(result["high"], 12.0)
+        self.assertEqual(result["low"], 9.0)
+        self.assertEqual(result["close"], 11.0)
+        self.assertEqual(result["volatility20"], 0.025)
+
     def test_json_is_a_real_data_export_not_application_source(self):
         self.assertEqual(set(self.payload.keys()), {
             "summary", "daily", "radar", "gainers", "volume",
@@ -207,8 +233,6 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
         self.assertIn("assetClass", self.payload["radar"][0])
-        for field in ("open", "high", "low", "close", "volatility20"):
-            self.assertIn(field, self.payload["radar"][0])
         self.assertGreater(self.data_path.stat().st_size, 1_000_000)
         self.assertNotIn("function renderRadar", self.data_path.read_text(encoding="utf-8"))
 
