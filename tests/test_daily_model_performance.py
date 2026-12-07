@@ -132,6 +132,23 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(one["scoredCandidates"], 1)
         self.assertEqual(one["outcomeCoveragePct"], 50.0)
 
+    def test_missing_frozen_aggregate_archives_are_explicitly_reported(self):
+        lookup, universe = price_panel()
+        report = evaluate_forecast(
+            shadow_snapshot(),
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        rrf = next(x for x in report["models"] if x["model"] == "RRF Top-5" and x["topK"] == 5)
+        consensus = next(
+            x for x in report["models"] if x["model"] == "Mean-rank consensus" and x["topK"] == 5
+        )
+        self.assertEqual(rrf["status"], "missing_frozen_archive")
+        self.assertEqual(consensus["status"], "missing_frozen_archive")
+        self.assertFalse(report["archiveAvailability"]["RRF Top-5"])
+        self.assertFalse(report["archiveAvailability"]["Mean-rank consensus"])
+
     def test_focus_top_five_is_not_padded_to_larger_requested_sizes(self):
         lookup, universe = price_panel()
         report = evaluate_forecast(
