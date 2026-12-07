@@ -207,6 +207,8 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertEqual(len(self.payload["daily"]), self.payload["summary"]["sessions"])
         self.assertTrue(self.payload["summary"]["radarUniverseRows"] > 1000)
         self.assertIn("assetClass", self.payload["radar"][0])
+        for field in ("open", "high", "low", "close", "volatility20"):
+            self.assertIn(field, self.payload["radar"][0])
         self.assertGreater(self.data_path.stat().st_size, 1_000_000)
         self.assertNotIn("function renderRadar", self.data_path.read_text(encoding="utf-8"))
 
