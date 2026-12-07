@@ -37,7 +37,7 @@ RRF_i = sum over rankers m of 1 / (60 + rank(i,m)).
 
 where rank(i,m) is security i's ordinal rank in ranker m. The displayed 0–100 consensus score is the RRF value normalised to the maximum possible score for three rankers. It is a ranking score—not a probability, expected return or accuracy estimate.
 
-The focus list fails closed unless the security has a valid NSE ISIN, is AMFI Small Cap or Mid Cap, and is main-board EQ. A candidate must appear in at least two rankers and have at least two evidence families. At most five names are returned; the list is not padded. Qualitative High/Medium labels describe ranker agreement and evidence breadth only. The three rankers share underlying features and are not statistically independent votes.
+The focus list fails closed unless the security has a valid NSE ISIN, is AMFI Small Cap or Mid Cap, and is main-board EQ. A candidate must appear in at least two rankers and have at least two evidence families. At most five names are returned; the list is not padded. High/Medium predictive-confidence labels are not used; the output says Not predictive and reports descriptive ranker agreement. The three rankers share underlying features and are not statistically independent votes.
 
 A focus-list candidate is not thereby tradeable. Trade Filter remains a separate fail-closed assessment. Missing spread, depth, price-band, surveillance, gap or stop data cannot be inferred from daily OHLCV. The consensus output includes no generated return, probability or execution permission.
 
