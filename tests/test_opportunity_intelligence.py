@@ -37,7 +37,8 @@ class OpportunityIntelligenceTests(unittest.TestCase):
             for date, close in [("2026-12-01", before), ("2026-12-02", after)]:
                 rows.append({
                     "date": date, "symbol": symbol, "series": "EQ", "isin": isin,
-                    "marketCapClass": "Small Cap", "pitEligible": True, "close": close,
+                    "marketCapClass": "Small Cap", "pitEligible": True,
+                    "open": before, "close": close,
                 })
         shadow = {
             "status": "shadow_rankings_only", "asOf": "2026-12-01",
@@ -171,10 +172,10 @@ class OpportunityIntelligenceTests(unittest.TestCase):
     def test_unverified_and_non_small_mid_rows_are_excluded(self):
         rows = [{
             "date": "2026-12-01", "symbol": "X", "series": "EQ", "isin": "INE000X01011",
-            "marketCapClass": "Large Cap", "pitEligible": True, "close": 100.0,
+            "marketCapClass": "Large Cap", "pitEligible": True, "open": 100.0, "close": 100.0,
         }, {
             "date": "2026-12-02", "symbol": "X", "series": "EQ", "isin": "INE000X01011",
-            "marketCapClass": "Large Cap", "pitEligible": True, "close": 150.0,
+            "marketCapClass": "Large Cap", "pitEligible": True, "open": 100.0, "close": 150.0,
         }]
         shadow = {"status": "shadow_rankings_only", "asOf": "2026-12-01",
                   "predictedReturns": False, "probabilities": False,
