@@ -309,7 +309,7 @@ def record(r):
         "high": nval(getattr(r, "HIGH_PRICE", None)),
         "low": nval(getattr(r, "LOW_PRICE", None)),
         "close": nval(r.CLOSE_PRICE),
-        "volatility20": nval(getattr(r, "VOLATILITY20", None)),
+        "volatility20": nval(getattr(r, "VOLATILITY20", None), 6),
         "ret1": pval(r.RET1), "ret5": pval(r.RET5),
         "ret20": pval(r.RET20), "ret60": pval(r.RET60), "ret120": pval(r.RET120),
         "volume": nval(r.TTL_TRD_QNTY, 0),
