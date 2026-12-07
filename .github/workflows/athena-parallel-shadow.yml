@@ -64,6 +64,12 @@ jobs:
               assert item["rankerSupport"] >= 2
               assert item["evidenceFamilyCount"] >= 2
               assert item["probability"] is None
+              assert item["confidence"] == "Not predictive"
+              assert item["entryConfirmed"] is False
+              assert item["paperTradeEligible"] is False
+              assert item["entryStatus"] in {"blocked_risk_review", "blocked_incomplete_features", "awaiting_intraday_confirmation"}
+              assert item["featureCompleteness"]["required"] == 8
+              assert item["riskAdjustedResearchScore"] is not None
           print(json.dumps({"asOf": current["asOf"], "candidateCount": len(current["candidates"]),
                             "status": current["status"]}, indent=2))
           PY
