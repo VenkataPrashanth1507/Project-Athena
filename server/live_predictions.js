@@ -69,7 +69,12 @@ export function selectForecastResearchCandidates(researchRows, symbolMap, isinMa
       rank,
       consensusScore: optionalNumber(row?.consensusScore),
       scoreType: String(row?.scoreType || "Uncalibrated forecast consensus score; not a probability or expected return"),
-      confidence: String(row?.confidence || "Not supplied"),
+      // Heuristic ranker agreement is not statistical prediction confidence.
+      confidence: "Not predictive",
+      rankerAgreement: String(row?.rankerAgreement ||
+        (optionalNumber(row?.rankerSupport) !== null
+          ? optionalNumber(row?.rankerSupport) + "/3 rankers"
+          : "Agreement not supplied")),
       rankerSupport: optionalNumber(row?.rankerSupport),
       meanEngineRank: optionalNumber(row?.meanEngineRank),
       engineRanks: row?.engineRanks && typeof row.engineRanks === "object" ? row.engineRanks : {},
@@ -80,6 +85,13 @@ export function selectForecastResearchCandidates(researchRows, symbolMap, isinMa
         row?.rationale ? [String(row.rationale)] : [],
       riskFlags: Array.isArray(row?.riskFlags) ? row.riskFlags.map(String) :
         row?.riskFlags ? [String(row.riskFlags)] : [],
+      featureCompleteness: row?.featureCompleteness && typeof row.featureCompleteness === "object"
+        ? row.featureCompleteness : null,
+      entryStatus: String(row?.entryStatus || "not_assessed"),
+      entryConfirmed: false,
+      entryReasons: Array.isArray(row?.entryReasons) ? row.entryReasons.map(String) : [],
+      riskPenaltyPoints: optionalNumber(row?.riskPenaltyPoints),
+      riskAdjustedResearchScore: optionalNumber(row?.riskAdjustedResearchScore),
       tradeabilityStatus: String(row?.tradeabilityStatus || "Research only · paper-trade eligibility not certified"),
       paperTradeEligible: false,
     });
@@ -123,6 +135,12 @@ export function buildFreeResearchSnapshot({
       candidateTier: candidate.candidateTier || "Research only",
       rationale: candidate.rationale || [],
       riskFlags: candidate.riskFlags || [],
+      featureCompleteness: candidate.featureCompleteness || null,
+      entryStatus: candidate.entryStatus || "not_assessed",
+      entryConfirmed: false,
+      entryReasons: candidate.entryReasons || [],
+      riskPenaltyPoints: candidate.riskPenaltyPoints ?? null,
+      riskAdjustedResearchScore: candidate.riskAdjustedResearchScore ?? null,
       tradeabilityStatus: candidate.tradeabilityStatus || "Research only · paper-trade eligibility not certified",
       paperTradeEligible: false,
       quoteAvailable: Boolean(quote && optionalNumber(quote.ltp) !== null && optionalNumber(quote.ltp) > 0),
