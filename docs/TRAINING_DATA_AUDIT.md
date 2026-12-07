@@ -14,7 +14,7 @@ These artifacts are uploaded by the nightly workflow and are not committed into 
 
 The manual `.github/workflows/upstox-historical-bootstrap.yml` workflow retrieves daily candles through Upstox Historical Candle V3 and corporate actions through the Upstox Fundamentals API. It uses the half-year AMFI ISIN/category snapshots as a point-in-time membership source and records raw provider timestamps, instrument-master provenance, missing ISINs and request failures.
 
-A source download is not training. The normalized corpus must still be reconciled for inactive/delisted securities and symbol/ISIN continuity, corporate-action factors must be implemented and audited, and adjusted targets such as `FWD1_ADJ` must be built. The challenger runner rejects any panel without an actual per-row Upstox source value and explicit private-use rights flag. It must never fit on the legacy NSE bhavcopy panel.
+A source download is not training. The normalized corpus must still be reconciled for inactive/delisted securities and symbol/ISIN continuity, corporate-action factors must be implemented and audited, and the Upstox-only panel must build `FWD1_OPEN_TO_CLOSE` for executable intraday evaluation and retain `FWD1_ADJ` only as a close-to-close diagnostic. The challenger runner rejects any panel without an actual per-row Upstox source value and explicit private-use rights flag. It must never fit on the legacy NSE bhavcopy panel.
 
 ## Non-negotiable training gates
 
