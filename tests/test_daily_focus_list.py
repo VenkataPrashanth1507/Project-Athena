@@ -145,7 +145,7 @@ class DailyFocusListTests(unittest.TestCase):
             input_path.write_text(json.dumps(payload), encoding="utf-8")
             feature_path.write_text(json.dumps({
                 "asOf": payload["asOf"], "rowCount": len(sidecar_rows),
-                "rows": sidecar_rows,
+                "rankComparableToPublished": True, "rows": sidecar_rows,
             }), encoding="utf-8")
             command = [
                 sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
@@ -158,6 +158,36 @@ class DailyFocusListTests(unittest.TestCase):
             found = next(x for x in current["candidates"] if x["symbol"] == "MISSEDWINNER")
             self.assertEqual(found["engineRanks"]["V3"], 75)
             self.assertEqual(found["engineRanks"]["Precision-first"], 82)
+
+    def test_historical_reconstructed_sidecar_is_not_used_for_live_focus(self):
+        payload = snapshot()
+        sidecar_rows = [{
+            "SYMBOL": "RECONSTRUCTED", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 1,
+            "PRECISION_RANK": 1, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.01, "RET5": 0.02, "RET20": 0.04,
+            "REL_VOL20": 1.0, "REL_TURN20": 1.0, "BREAK20": 0.0,
+            "CLOSE_LOCATION": 0.5, "VOL_NORM_MOM": 0.2,
+        }]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            feature_path = root / "features.json"
+            output_dir = root / "focus"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            feature_path.write_text(json.dumps({
+                "asOf": payload["asOf"], "rowCount": 1,
+                "rankComparableToPublished": False, "rows": sidecar_rows,
+            }), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--feature-input", str(feature_path),
+                "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
+            self.assertNotIn("RECONSTRUCTED", {x["symbol"] for x in current["candidates"]})
 
     def test_single_ranker_candidates_are_not_promoted(self):
         result = build_focus_list(snapshot())
