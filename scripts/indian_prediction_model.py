@@ -31,8 +31,10 @@ class ModelPolicy:
     min_train_sessions: int = 120
     min_test_sessions: int = 20
     embargo_sessions: int = 5
-    top_k: int = 10
+    top_k: int = 5
     random_state: int = 42
+    max_train_sessions: int = 500
+    max_folds: int = 6
 
     def __post_init__(self):
         if (
@@ -40,6 +42,8 @@ class ModelPolicy:
             or self.min_test_sessions < 1
             or self.embargo_sessions < 1
             or self.top_k < 1
+            or self.max_train_sessions < self.min_train_sessions
+            or self.max_folds < 1
         ):
             raise ValueError("Invalid chronological validation policy")
 
@@ -113,21 +117,21 @@ def _models(seed: int) -> dict[str, Any]:
         "extra_trees": make_pipeline(
             SimpleImputer(strategy="median"),
             ExtraTreesRegressor(
-                n_estimators=200, min_samples_leaf=3, max_features=0.8,
+                n_estimators=100, min_samples_leaf=5, max_features=0.8,
                 n_jobs=-1, random_state=seed,
             ),
         ),
         "random_forest": make_pipeline(
             SimpleImputer(strategy="median"),
             RandomForestRegressor(
-                n_estimators=200, min_samples_leaf=4, max_features=0.8,
+                n_estimators=100, min_samples_leaf=5, max_features=0.8,
                 n_jobs=-1, random_state=seed,
             ),
         ),
         "hist_gradient_boosting": make_pipeline(
             SimpleImputer(strategy="median"),
             HistGradientBoostingRegressor(
-                max_iter=120, learning_rate=0.05, max_leaf_nodes=15,
+                max_iter=80, learning_rate=0.05, max_leaf_nodes=15,
                 l2_regularization=2, random_state=seed,
             ),
         ),
@@ -162,10 +166,20 @@ def _metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
     overlap = len(actual_top_k.intersection(chosen.index)) / k
     returns = chosen[TARGET]
     rank_ic = sample["_score"].corr(sample[TARGET], method="spearman")
+    top_1pct_n = max(1, int(np.ceil(len(sample) * 0.01)))
+    top_5pct_n = max(1, int(np.ceil(len(sample) * 0.05)))
+    actual_top_1pct = set(sample.nlargest(top_1pct_n, TARGET).index)
+    actual_top_5pct = set(sample.nlargest(top_5pct_n, TARGET).index)
+    top_1pct_hits = len(actual_top_1pct.intersection(chosen.index))
+    top_5pct_hits = len(actual_top_5pct.intersection(chosen.index))
     return {
         "n": len(sample),
         "selected_count": k,
         "top_k_overlap_rate": float(overlap),
+        "top_1pct_precision_at_k": float(top_1pct_hits / k),
+        "top_1pct_recall_at_k": float(top_1pct_hits / len(actual_top_1pct)),
+        "top_5pct_precision_at_k": float(top_5pct_hits / k),
+        "top_5pct_recall_at_k": float(top_5pct_hits / len(actual_top_5pct)),
         "ndcg_at_k": _ndcg_at_k(sample, sample["_score"], k),
         "rank_ic_spearman": None if pd.isna(rank_ic) else float(rank_ic),
         "mean_forward_return_pct_gross": float(returns.mean() * 100),
@@ -200,12 +214,19 @@ def walk_forward_validate(
     ]
     rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
     splits = []
-    for start in range(
+    last_full_test_start = len(dates) - policy.min_test_sessions
+    candidate_starts = list(range(
         policy.min_train_sessions + policy.embargo_sessions,
-        len(dates),
+        last_full_test_start + 1,
         policy.min_test_sessions,
-    ):
-        train_dates = dates[: start - policy.embargo_sessions]
+    ))
+    if len(candidate_starts) > policy.max_folds:
+        selected = np.linspace(0, len(candidate_starts) - 1, policy.max_folds, dtype=int)
+        candidate_starts = [candidate_starts[index] for index in selected]
+    for start in candidate_starts:
+        train_end = start - policy.embargo_sessions
+        train_start = max(0, train_end - policy.max_train_sessions)
+        train_dates = dates[train_start:train_end]
         test_dates = dates[start : start + policy.min_test_sessions]
         train = data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET])
         test = data.loc[data.DATE.isin(test_dates)].copy()
@@ -236,13 +257,16 @@ def walk_forward_validate(
             "train_end": str(pd.Timestamp(max(train_dates)).date()),
             "test_start": str(pd.Timestamp(min(test_dates)).date()),
             "train_rows": len(train),
+            "train_sessions": train.DATE.nunique(),
             "test_rows": len(test),
+            "test_sessions": test.DATE.nunique(),
         })
 
     aggregate_metrics = [
-        "top_k_overlap_rate", "ndcg_at_k", "rank_ic_spearman",
-        "mean_forward_return_pct_gross", "positive_hit_rate",
-        "gt3_hit_rate", "gt5_hit_rate",
+        "top_k_overlap_rate", "top_1pct_precision_at_k", "top_1pct_recall_at_k",
+        "top_5pct_precision_at_k", "top_5pct_recall_at_k",
+        "ndcg_at_k", "rank_ic_spearman", "mean_forward_return_pct_gross",
+        "positive_hit_rate", "gt3_hit_rate", "gt5_hit_rate",
     ]
     summary = {}
     for name, values in rows.items():
@@ -264,11 +288,24 @@ def walk_forward_validate(
         ensemble_gross is not None and baselines and ensemble_gross > max(baselines)
     )
     summary["ensemble"]["beats_best_baseline_gross"] = beats_gross
+    top5_baselines = [
+        summary[name]["top_5pct_recall_at_k"]
+        for name in names[:4]
+        if summary[name]["top_5pct_recall_at_k"] is not None
+    ]
+    ensemble_top5_recall = summary["ensemble"]["top_5pct_recall_at_k"]
+    beats_top5_recall = bool(
+        ensemble_top5_recall is not None and top5_baselines
+        and ensemble_top5_recall > max(top5_baselines)
+    )
+    summary["ensemble"]["beats_best_baseline_top5pct_recall"] = beats_top5_recall
 
     return {
         "status": "evaluated" if splits else "blocked_no_valid_splits",
         "sessions": len(dates),
         "top_k": policy.top_k,
+        "max_train_sessions": policy.max_train_sessions,
+        "max_folds": policy.max_folds,
         "target": "next-session corporate-action-adjusted close-to-close return",
         "feature_columns": FEATURES,
         "methods": summary,
@@ -292,7 +329,11 @@ def fit_latest_ensemble(
         return {"status": "blocked_insufficient_history", "candidates": []}
 
     latest = dates[-1]
-    train = data.loc[data.DATE.isin(dates[:-policy.embargo_sessions])].dropna(subset=[TARGET])
+    train_dates = dates[
+        max(0, len(dates) - policy.embargo_sessions - policy.max_train_sessions)
+        : len(dates) - policy.embargo_sessions
+    ]
+    train = data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET])
     current = data.loc[data.DATE.eq(latest)].copy()
     if train.DATE.nunique() < policy.min_train_sessions or current.empty:
         return {
@@ -315,7 +356,8 @@ def fit_latest_ensemble(
         "forecast_date": str(pd.Timestamp(latest).date()),
         "probabilities": None,
         "predicted_returns": None,
-        "candidates": current[
+        "training_sessions": int(train.DATE.nunique()),
+        "candidates": current.head(policy.top_k)[
             ["SYMBOL", "ISIN", "MARKET_CAP_CLASS", "RANK", "RANK_SCORE"]
         ].to_dict("records"),
     }
@@ -327,6 +369,7 @@ def release_gate(
     corporate_actions_adjusted: bool,
     out_of_sample_sessions: int,
     beats_best_baseline: bool,
+    beats_best_baseline_top5pct_recall: bool = False,
     locked_holdout_passed: bool,
     calibrated_probabilities_passed: bool = False,
 ) -> dict[str, Any]:
@@ -339,6 +382,8 @@ def release_gate(
         reasons.append("Fewer than 60 out-of-sample sessions")
     if not beats_best_baseline:
         reasons.append("Ensemble has not beaten strongest simple baseline")
+    if not beats_best_baseline_top5pct_recall:
+        reasons.append("Ensemble has not improved top-5%-gainer recall over the strongest simple baseline")
     if not locked_holdout_passed:
         reasons.append("Locked chronological holdout has not passed")
     return {
