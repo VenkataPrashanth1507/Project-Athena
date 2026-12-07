@@ -533,6 +533,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
             "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
+            "RRF Top-5 and mean-rank consensus are evaluated only from matching immutable daily output archives; missing historical archives are not retroactively regenerated with current code.",
             "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
         ],
     }
