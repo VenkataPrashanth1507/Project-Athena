@@ -119,6 +119,7 @@ jobs:
             echo "include_unmapped_sample=$INCLUDE_UNMAPPED_SAMPLE"
           } >> "$GITHUB_OUTPUT"
       - name: Fetch private Upstox candles and corporate actions
+        id: collect
         env:
           UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
         run: |
@@ -336,32 +337,46 @@ jobs:
             build/nse-udiff-probe/
           if-no-files-found: warn
           retention-days: 90
-      - name: Persist complete full-universe corpus to private repository
-        if: success() && steps.limits.outputs.mode == 'full'
+      - name: Persist complete high-coverage Upstox corpus to private repository
+        if: always() && steps.limits.outputs.mode == 'full' && steps.collect.outcome == 'success'
         shell: bash
         run: |
           set -euo pipefail
           python - <<'PY'
+          import hashlib
           import json
           from pathlib import Path
-          manifest = json.loads(Path("build/upstox-bootstrap/manifest.json").read_text())
-          if manifest.get("status") != "complete":
-              raise SystemExit("Full corpus is incomplete; it will not be committed.")
+          base = Path("build/upstox-bootstrap")
+          manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
+          if manifest.get("status") not in {"complete", "complete_with_exclusions"}:
+              raise SystemExit("Upstox corpus is not complete enough to persist.")
+          if float(manifest.get("candle_coverage_pct", 0.0)) < 90.0:
+              raise SystemExit("Resolved Upstox candle coverage is below 90%.")
+          if int(manifest.get("candle_api_error_count", -1)) != 0:
+              raise SystemExit("Upstox candle API errors prevent corpus persistence.")
+          if int(manifest.get("corporate_action_request_success_isins", -1)) != int(manifest.get("selected_isins", -2)):
+              raise SystemExit("Corporate-action request coverage is incomplete.")
+          if int(manifest.get("corporate_action_error_count", -1)) != 0:
+              raise SystemExit("Corporate-action API errors prevent corpus persistence.")
           if manifest.get("training_started") is not False or manifest.get("training_ready") is not False:
               raise SystemExit("Unexpected training status in ingestion manifest.")
-          required = [
-              "candles.parquet", "amfi_membership.parquet",
-              "corporate_actions.json", "manifest.json",
-          ]
-          base = Path("build/upstox-bootstrap")
+          required = ["amfi_membership.parquet", "corporate_actions.json", "manifest.json"]
           if any(not (base / name).is_file() for name in required):
               raise SystemExit("A required Upstox corpus file is missing.")
+          shards = manifest.get("candles_files")
+          if not isinstance(shards, list) or not shards:
+              raise SystemExit("Full corpus has no verified candle shards.")
+          for entry in shards:
+              path = base / str(entry.get("path") or "")
+              if not path.is_file():
+                  raise SystemExit(f"Missing candle shard: {entry.get('path')}")
+              digest = hashlib.sha256(path.read_bytes()).hexdigest()
+              if digest != entry.get("sha256"):
+                  raise SystemExit(f"Candle shard hash mismatch: {entry.get('path')}")
           PY
+          rm -rf data/upstox
           mkdir -p data/upstox
-          cp build/upstox-bootstrap/candles.parquet data/upstox/candles.parquet
-          cp build/upstox-bootstrap/amfi_membership.parquet data/upstox/amfi_membership.parquet
-          cp build/upstox-bootstrap/corporate_actions.json data/upstox/corporate_actions.json
-          cp build/upstox-bootstrap/manifest.json data/upstox/manifest.json
+          cp -a build/upstox-bootstrap/. data/upstox/
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/upstox/
