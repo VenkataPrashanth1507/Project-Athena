@@ -252,11 +252,26 @@ def build_focus_list(
             row["symbol"],
         )
     )
-    candidates = ranked[: int(max_items)]
+    # A blocked late-extension or incomplete-context candidate remains a
+    # discovery, but it must not occupy one of the five primary focus slots.
+    # Keep it visible in a separate review queue rather than silently deleting it.
+    risk_blocked = [
+        row for row in ranked
+        if str(row.get("entryStatus", "")).startswith("blocked_")
+    ]
+    entry_qualified = [
+        row for row in ranked
+        if not str(row.get("entryStatus", "")).startswith("blocked_")
+    ]
+    candidates = entry_qualified[: int(max_items)]
+    risk_blocked_candidates = risk_blocked[:20]
     for index, candidate in enumerate(candidates, start=1):
         candidate["rank"] = index
+    for index, candidate in enumerate(risk_blocked_candidates, start=1):
+        candidate["riskReviewRank"] = index
 
     status = "shortlist_ready" if candidates else "no_qualifying_candidates"
+    has_discoveries = bool(ranked)
     return {
         "schemaVersion": 2,
         "focusContractVersion": 2,
@@ -269,15 +284,18 @@ def build_focus_list(
         "minimumRankerSupport": int(min_ranker_support),
         "minimumEvidenceFamilies": 2,
         "availableRankers": available_rankers,
-        "discoveryStatus": "available" if candidates else "no_discoveries",
-        "noResearchDiscoveries": not bool(candidates),
-        "noQualifyingCandidates": not bool(candidates),  # Deprecated alias; refers to discovery only.
+        "discoveryStatus": "available" if has_discoveries else "no_discoveries",
+        "noResearchDiscoveries": not has_discoveries,
+        "noQualifyingCandidates": not has_discoveries,  # Deprecated alias; refers to discovery only.
         "sourceRowCount": source_rows,
         "eligibleConsensusCount": len(ranked),
+        "entryQualifiedCandidateCount": len(entry_qualified),
+        "riskBlockedCandidateCount": len(risk_blocked),
         "rejectedSingleRankerOrLess": rejected_support,
         "rejectedInsufficientEvidence": rejected_evidence,
         "identityConflictsExcluded": len(conflicts),
         "candidates": candidates,
+        "riskBlockedCandidates": risk_blocked_candidates,
         "limitations": [
             "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
             "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
