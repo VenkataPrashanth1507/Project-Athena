@@ -59,7 +59,28 @@ def main() -> int:
         frame[target] = pd.to_numeric(frame[source], errors="coerce") / 100.0
     frame["REL_VOL20"] = pd.to_numeric(frame["relVol"], errors="coerce")
     frame["REL_TURN20"] = pd.to_numeric(frame["relTurn"], errors="coerce")
-    frame["BREAK20"] = frame["breakout"].astype(bool).astype(float)
+    def parse_binary(value):
+        if value is None or pd.isna(value):
+            return float("nan")
+        if isinstance(value, bool):
+            return float(value)
+        token = str(value).strip().lower()
+        if token in {"1", "true", "yes", "y"}:
+            return 1.0
+        if token in {"0", "false", "no", "n"}:
+            return 0.0
+        try:
+            numeric = float(token)
+        except (TypeError, ValueError, OverflowError):
+            return float("nan")
+        return numeric if numeric in (0.0, 1.0) else float("nan")
+
+    frame["BREAK20"] = frame["breakout"].map(parse_binary)
+    frame["OPEN_PRICE"] = pd.to_numeric(frame.get("open"), errors="coerce")
+    frame["HIGH_PRICE"] = pd.to_numeric(frame.get("high"), errors="coerce")
+    frame["LOW_PRICE"] = pd.to_numeric(frame.get("low"), errors="coerce")
+    frame["CLOSE_PRICE"] = pd.to_numeric(frame["close"], errors="coerce")
+    frame["VOLATILITY20"] = pd.to_numeric(frame.get("volatility20"), errors="coerce")
     frame["RADAR_SCORE"] = pd.to_numeric(frame["score"], errors="coerce")
     frame["DATE"] = pd.Timestamp(as_of)
     frame["SYMBOL"] = frame["symbol"].astype(str).str.upper()
@@ -73,14 +94,14 @@ def main() -> int:
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
                   "V3_FEATURE_COVERAGE", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
-                  "CLOSE_LOCATION", "VOL_NORM_MOM", "RADAR_SCORE"]
+                  "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "RADAR_SCORE"]
     v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
     precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                          "PRECISION_RANK", "PRECISION_SCORE",
                          "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
                          "PRECISION_MISSING_FEATURES", "RET1", "RET5", "RET20",
                          "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
-                         "VOL_NORM_MOM"]
+                         "VOL_NORM_MOM", "VOLATILITY20"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
     precision_rows = precision_candidates[precision_columns].astype(object).where(
         pd.notna(precision_candidates[precision_columns]), None
