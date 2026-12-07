@@ -389,8 +389,12 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     if manifest.get("provider") != "Upstox" or manifest.get("rights_mode") != "private_personal_use_only":
         blockers.append("provider_or_private_use_rights_gate_failed")
-    if manifest.get("status") != "complete":
-        blockers.append("upstox_corpus_manifest_not_complete")
+    if manifest.get("status") not in {"complete", "complete_with_exclusions"}:
+        blockers.append("upstox_corpus_manifest_not_complete_or_usable")
+    if float(manifest.get("candle_coverage_pct", 0.0)) < 90.0:
+        blockers.append("upstox_resolved_candle_coverage_below_90_percent")
+    if int(manifest.get("candle_api_error_count", -1)) != 0:
+        blockers.append("upstox_candle_api_errors_present")
     if manifest.get("training_started") is not False:
         blockers.append("source_manifest_training_state_not_pristine")
     if int(manifest.get("corporate_action_request_success_isins", -1)) != int(manifest.get("selected_isins", -2)):
@@ -533,6 +537,9 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "corporateActionAdjustmentAuditRows": len(adjustment_audit),
             "unresolvedActionInstrumentCount": len(unresolved_isins),
             "unresolvedActionInstruments": unresolved_isins,
+            "sourceUnresolvedHistoricalIsinCount": int(manifest.get("unresolved_selected_isin_count", 0)),
+            "sourceUnresolvedHistoricalIsins": manifest.get("unresolved_selected_isins", []),
+            "sourceCandleCoveragePct": float(manifest.get("candle_coverage_pct", 0.0)),
             "featureCoveragePct": feature_coverage,
             "missingSupplementarySources": [
                 "DELIVERY_PREMIUM: not supplied by Upstox daily candles",
