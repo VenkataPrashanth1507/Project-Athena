@@ -211,6 +211,19 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertIsNone(ccc["predictedReturnPct"])
         self.assertIsNone(ccc["probability"])
 
+    def test_all_blocked_discoveries_do_not_masquerade_as_no_discoveries(self):
+        data = snapshot()
+        for row in data["precisionFirstTop50"][:2]:
+            for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
+                        "CLOSE_LOCATION", "VOL_NORM_MOM"):
+                row.pop(key, None)
+        result = build_focus_list(data)
+        self.assertEqual(result["candidates"], [])
+        self.assertGreater(result["riskBlockedCandidateCount"], 0)
+        self.assertEqual(result["discoveryStatus"], "available")
+        self.assertFalse(result["noResearchDiscoveries"])
+        self.assertFalse(result["noQualifyingCandidates"])
+
     def test_missing_entry_features_are_explicit_and_fail_closed(self):
         data = snapshot()
         # Give all rankers enough metadata to discover AAA, but leave daily
