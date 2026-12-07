@@ -214,10 +214,11 @@ def walk_forward_validate(
     ]
     rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
     splits = []
-    last_full_test_start = len(dates) - policy.min_test_sessions
+    # Keep the final partial test window so the newest sessions are evaluated;
+    # test windows remain non-overlapping and are capped to a small fixed count.
     candidate_starts = list(range(
         policy.min_train_sessions + policy.embargo_sessions,
-        last_full_test_start + 1,
+        len(dates),
         policy.min_test_sessions,
     ))
     if len(candidate_starts) > policy.max_folds:
