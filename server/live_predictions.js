@@ -66,10 +66,16 @@ export function buildNativeFocusForecast({
     };
   }
   const targetSession = String(assistantForecast?.targetSession || "");
-  if (!datePattern.test(targetSession) || targetSession <= focus.asOf || targetSession < currentDate) {
+  if (!datePattern.test(targetSession) || targetSession <= focus.asOf) {
     return {
       status: "data_blocked",
       reason: "No valid future target NSE session is available for the latest focus snapshot."
+    };
+  }
+  if (targetSession < currentDate) {
+    return {
+      status: "stale_forecast",
+      reason: "The target NSE session is earlier than the current India-local date."
     };
   }
 
