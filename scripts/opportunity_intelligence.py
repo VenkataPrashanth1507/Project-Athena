@@ -32,6 +32,10 @@ def attach_feature_sidecar(
     if len(feature_rows) != int(feature_payload.get("rowCount", -1)):
         raise ValueError(f"Feature sidecar row-count mismatch for {expected_date}")
     result["featureUniverse"] = feature_rows
+    result["_featureUniverseMeta"] = {
+        "rankSource": feature_payload.get("rankSource", "legacy_unknown"),
+        "rankComparableToPublished": feature_payload.get("rankComparableToPublished") is True,
+    }
     return result
 
 
@@ -149,6 +153,15 @@ def analyze_session(
             item["modelRanks"] = ranks
             item["missedByAllPublishedLists"] = all(value is None for value in ranks.values())
             if feature_row is not None:
+                feature_meta = shadow.get("_featureUniverseMeta", {})
+                rank_comparable = (
+                    isinstance(feature_meta, dict)
+                    and feature_meta.get("rankComparableToPublished") is True
+                )
+                item["rankComparableToPublished"] = rank_comparable
+                item["rankSource"] = (
+                    feature_meta.get("rankSource") if isinstance(feature_meta, dict) else None
+                )
                 full_ranks = {
                     "V3": feature_row.get("V3_RANK"),
                     "Precision-first": feature_row.get("PRECISION_RANK"),
@@ -166,7 +179,9 @@ def analyze_session(
                 consistency = {}
                 for model, full_rank in full_ranks.items():
                     published_rank = ranks.get(model)
-                    if isinstance(published_rank, (int, float)) and isinstance(full_rank, (int, float)):
+                    if not rank_comparable:
+                        consistency[model] = "not_comparable_historical_reconstruction"
+                    elif isinstance(published_rank, (int, float)) and isinstance(full_rank, (int, float)):
                         consistency[model] = "rank_match" if published_rank == full_rank else "rank_mismatch"
                     elif published_rank is None and isinstance(full_rank, (int, float)) and full_rank <= 50:
                         consistency[model] = "published_rank_missing_despite_full_rank_top50"
@@ -180,9 +195,15 @@ def analyze_session(
                 if not item["missedByAllPublishedLists"]:
                     item["diagnosisStatus"] = "ranked_by_at_least_one_model"
                 elif len(numeric_ranks) == len(full_ranks) and all(value > 50 for value in numeric_ranks):
-                    item["diagnosisStatus"] = "full_universe_ranked_but_outside_top50"
+                    item["diagnosisStatus"] = (
+                        "full_universe_ranked_but_outside_top50"
+                        if rank_comparable else "reconstructed_ranked_outside_top50"
+                    )
                 elif any(value <= 50 for value in numeric_ranks):
-                    item["diagnosisStatus"] = "full_universe_rank_archive_inconsistent"
+                    item["diagnosisStatus"] = (
+                        "full_universe_rank_archive_inconsistent"
+                        if rank_comparable else "reconstructed_rank_top50_not_published"
+                    )
                 else:
                     item["diagnosisStatus"] = "full_universe_rank_incomplete"
             else:
