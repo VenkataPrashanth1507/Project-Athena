@@ -55,6 +55,8 @@ def persist(
         latest_fit.get("asOf")
         or walk_forward.get("latest_session")
         or readiness.get("latestVerifiedSession")
+        or readiness.get("lastSession")
+        or (readiness.get("manifest", {}).get("latest_verified_session") if isinstance(readiness.get("manifest"), dict) else None)
         or readiness.get("asOf")
     )
     if as_of is not None and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(as_of)):
