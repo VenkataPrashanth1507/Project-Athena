@@ -8,7 +8,7 @@ The model module is a research-only cross-sectional ensemble challenger for veri
 - Equal-weight percentile-rank ensemble to prevent raw score scales from dominating.
 - Baselines: previous-session momentum, five-session momentum, relative-volume surprise and 20-session breakout.
 - Expanding chronological walk-forward validation with a configurable embargo (default five sessions).
-- Target: next-session open-to-close return (FWD1_OPEN_TO_CLOSE), aligned to entry at the market open. FWD1_ADJ remains a open-to-close diagnostic only.
+- Target: next-session open-to-close return (FWD1_OPEN_TO_CLOSE), aligned to entry at the market open. FWD1_ADJ remains a close-to-close diagnostic only.
 
 ## Required input
 
