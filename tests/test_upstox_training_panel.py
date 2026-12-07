@@ -233,6 +233,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             self.assertFalse(report["training_ready"])
             self.assertEqual(report["uniqueIsins"], 2)
             self.assertEqual(report["sessionCount"], 129)
+            self.assertGreater(report["forwardLabelCoveragePct"], 90.0)
             panel = pd.read_parquet(output_dir / "training_panel.parquet")
             self.assertTrue((panel["DATA_PROVIDER"] == "Upstox").all())
             self.assertTrue(panel["DATA_RIGHTS_VERIFIED"].all())
