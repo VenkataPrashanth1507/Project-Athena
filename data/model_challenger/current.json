@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "asOf": null,
+  "generatedAt": "2026-12-07T22:17:28.750979+00:00",
+  "source": "Upstox private-use, point-in-time AMFI Small/Mid-cap EQ research challenger",
+  "sourceReportSha256": "781949077357811c4f2bc1f9636a65273530ad40736d460620610eee01b2bb58",
+  "sourceCommit": "2e36beaa716b28b89071109c05ebf5fa325f5e3d",
+  "report": {
+    "schema_version": 1,
+    "status": "blocked_missing_panel",
+    "training_started": false,
+    "rows_seen": 0,
+    "eligible_rows": 0,
+    "metrics": null,
+    "candidates": [],
+    "walk_forward": {},
+    "latest_fit": {},
+    "release_gate": {
+      "ready": false,
+      "reasons": [
+        "Audited price panel file is missing."
+      ]
+    },
+    "probabilities_allowed": false,
+    "predicted_returns_allowed": false,
+    "reasons": [
+      "Audited price panel file is missing."
+    ]
+  },
+  "trainingReadiness": {
+    "status": "blocked",
+    "training_ready": false,
+    "blockers": [
+      "missing_upstox_manifest"
+    ]
+  },
+  "researchOnly": true,
+  "probabilitiesAllowed": false,
+  "predictedReturnsAllowed": false,
+  "archiveStatus": "no_session_archive"
+}
