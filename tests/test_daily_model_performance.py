@@ -8,7 +8,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_focus_archive, evaluate_forecast
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_focus_archive, evaluate_forecast
 
 
 def shadow_snapshot():
@@ -47,6 +47,23 @@ def price_panel():
 
 
 class DailyModelPerformanceTests(unittest.TestCase):
+    def test_mean_rank_consensus_uses_frozen_published_archive(self):
+        shadow = shadow_snapshot()
+        consensus = {
+            "asOf": "2026-12-01",
+            "candidates": [{
+                "cumulativeRank": 1, "symbol": "ALPHA", "series": "EQ",
+                "isin": "INE000A01011", "marketCapClass": "Small Cap",
+            }],
+        }
+        attached = attach_frozen_consensus_archive(shadow, consensus, "2026-12-01")
+        ranked = _rank_rows(attached)
+        self.assertEqual([row["symbol"] for row in ranked["Mean-rank consensus"]], ["ALPHA"])
+
+    def test_mean_rank_consensus_is_not_recomputed_without_frozen_archive(self):
+        ranked = _rank_rows(shadow_snapshot())
+        self.assertEqual(ranked["Mean-rank consensus"], [])
+
     def test_rrf_evaluation_uses_frozen_published_focus_archive(self):
         shadow = shadow_snapshot()
         focus = {
