@@ -590,6 +590,7 @@ def write_candle_dataset(
 ) -> tuple[str | None, str | None, list[dict[str, Any]]]:
     """Write raw candles as bounded Parquet shards to stay below GitHub file limits."""
     output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
     files: list[dict[str, Any]] = []
     if partitioned:
         if candles_df.empty:
