@@ -140,13 +140,20 @@ def analyze_session(
     }
     returns = []
     for key, start in prior.items():
-        end = target.get(key)
-        if end:
+        end_row = target.get(key)
+        if (
+            end_row and start.get("close") is not None and start["close"] > 0
+            and end_row.get("open") is not None and end_row["open"] > 0
+            and end_row.get("close") is not None and end_row["close"] > 0
+        ):
             returns.append({
                 "symbol": key[0], "series": key[1], "isin": key[2],
                 "marketCapClass": start["marketCapClass"],
-                "forecastClose": start["close"], "actualClose": end["close"],
-                "returnPct": (end["close"] / start["close"] - 1.0) * 100.0,
+                "forecastClose": start["close"],
+                "actualOpen": end_row["open"], "actualClose": end_row["close"],
+                "overnightGapPct": (end_row["open"] / start["close"] - 1.0) * 100.0,
+                "closeToCloseReturnPct": (end_row["close"] / start["close"] - 1.0) * 100.0,
+                "returnPct": (end_row["close"] / end_row["open"] - 1.0) * 100.0,
             })
     gainers = sorted(returns, key=lambda x: x["returnPct"], reverse=True)[:top_n]
     losers = sorted(returns, key=lambda x: x["returnPct"])[:top_n]
@@ -267,8 +274,8 @@ def analyze_session(
         "missedTopGainersCount": sum(x["missedByAllPublishedLists"] for x in annotated_gainers),
         "modelsCompared": list(MODELS),
         "limitations": [
-            "Actual movers are measured from prior verified session close to actual session close.",
-            "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
+            "Primary actual-mover return is target-session open-to-close; the prior-close overnight gap is reported separately.",
+            "Open-to-close returns are gross of execution costs; overnight gap is excluded from the primary return.",
             "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
             "Historical full-universe ranks reconstructed from verified price history use the current ranker implementation and are not directly comparable to the original published rank snapshots; their feature values remain point-in-time and auditable.",
             "No retraining, weight change, or model promotion is performed by this report.",
