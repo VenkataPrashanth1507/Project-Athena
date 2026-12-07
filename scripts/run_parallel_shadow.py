@@ -71,13 +71,16 @@ def main() -> int:
     ranked = rank_v3(featured)
     precision_ranked = rank_precision_first(featured, min_families=2)
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
-                  "ACCELERATION", "REL_VOL20", "REL_TURN20", "RET5", "RET20",
+                  "V3_FEATURE_COVERAGE", "V3_MISSING_FEATURES", "ACCELERATION",
+                  "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "RADAR_SCORE"]
     v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
     precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                          "PRECISION_RANK", "PRECISION_SCORE",
-                         "PRECISION_EVIDENCE_FAMILIES", "RET1", "RET5", "RET20",
-                         "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION"]
+                         "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
+                         "PRECISION_MISSING_FEATURES", "RET1", "RET5", "RET20",
+                         "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
+                         "VOL_NORM_MOM"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
     precision_rows = precision_candidates[precision_columns].astype(object).where(
         pd.notna(precision_candidates[precision_columns]), None
