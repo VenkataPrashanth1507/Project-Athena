@@ -28,7 +28,7 @@ def make_panel(nd=155, ns=15):
                 "MARKET_CAP_CLASS": "Small Cap" if security % 2 else "Mid Cap",
                 "ASSET_CLASS": "Equity",
                 "CORPORATE_ACTION_ADJUSTED": True,
-                "FWD1_ADJ": (
+                "FWD1_OPEN_TO_CLOSE": (
                     0.002 * features["RET1"]
                     + 0.001 * features["REL_VOL20"]
                     + rng.normal(0, 0.02)
@@ -65,7 +65,7 @@ class ModelTests(unittest.TestCase):
             validate_panel(panel)
 
     def test_top_k_metrics_have_unambiguous_names(self):
-        day = pd.DataFrame({"FWD1_ADJ": [0.10, 0.08, 0.01, -0.01]}, index=[0, 1, 2, 3])
+        day = pd.DataFrame({"FWD1_OPEN_TO_CLOSE": [0.10, 0.08, 0.01, -0.01]}, index=[0, 1, 2, 3])
         score = pd.Series([4.0, 3.0, 2.0, 1.0], index=day.index)
         result = _metric(day, score, 2)
         self.assertEqual(result["top_k_overlap_rate"], 1.0)
