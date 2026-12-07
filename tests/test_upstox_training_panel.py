@@ -89,11 +89,23 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
         self.assertIsNone(adjusted)
         self.assertEqual(audit[0]["status"], "unsupported_corporate_action")
 
-    def test_pit_membership_join_uses_effective_category_and_excludes_large_caps(self):
+    def test_pit_membership_join_uses_calendar_and_preserves_large_cap_history(self):
         candles = pd.DataFrame([
-            {"isin": "INE123A01010", "date": "2026-06-30", "series": "EQ"},
-            {"isin": "INE123A01010", "date": "2026-07-06", "series": "EQ"},
-            {"isin": "INE123B01010", "date": "2026-06-30", "series": "EQ"},
+            {"ISIN": "INE123A01010", "DATE": "2026-06-30", "OPEN_PRICE": 10.0,
+             "HIGH_PRICE": 11.0, "LOW_PRICE": 9.0, "CLOSE_PRICE": 10.0,
+             "TTL_TRD_QNTY": 1000.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123A01010", "DATE": "2026-07-06", "OPEN_PRICE": 12.0,
+             "HIGH_PRICE": 13.0, "LOW_PRICE": 11.0, "CLOSE_PRICE": 12.0,
+             "TTL_TRD_QNTY": 1200.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-06-30", "OPEN_PRICE": 20.0,
+             "HIGH_PRICE": 21.0, "LOW_PRICE": 19.0, "CLOSE_PRICE": 20.0,
+             "TTL_TRD_QNTY": 2000.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-07-03", "OPEN_PRICE": 21.0,
+             "HIGH_PRICE": 22.0, "LOW_PRICE": 20.0, "CLOSE_PRICE": 21.0,
+             "TTL_TRD_QNTY": 2100.0, "CORPORATE_ACTION_ADJUSTED": True},
+            {"ISIN": "INE123B01010", "DATE": "2026-07-06", "OPEN_PRICE": 22.0,
+             "HIGH_PRICE": 23.0, "LOW_PRICE": 21.0, "CLOSE_PRICE": 22.0,
+             "TTL_TRD_QNTY": 2200.0, "CORPORATE_ACTION_ADJUSTED": True},
         ])
         members = pd.DataFrame([
             {"isin": "INE123A01010", "nse_symbol": "AAA", "category": "Small Cap",
@@ -104,9 +116,14 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
              "valid_from": "2026-01-01", "valid_to": "2026-12-31"},
         ])
         result = join_pit_membership(candles, members)
-        self.assertEqual(result["MARKET_CAP_CLASS"].tolist(), ["Small Cap", "Mid Cap"])
-        self.assertEqual(result["SYMBOL"].tolist(), ["AAA", "AAA"])
-        self.assertTrue(result["PIT_ELIGIBLE"].all())
+        self.assertEqual(len(result), 6)
+        aaa = result.loc[result["ISIN"].eq("INE123A01010")].sort_values("DATE")
+        self.assertEqual(aaa["MARKET_CAP_CLASS"].tolist(), ["Small Cap", "Small Cap", "Mid Cap"])
+        self.assertTrue(aaa["PIT_ELIGIBLE"].all())
+        self.assertTrue(pd.isna(aaa.iloc[1]["CLOSE_PRICE"]))
+        bbb = result.loc[result["ISIN"].eq("INE123B01010")]
+        self.assertTrue(bbb["MARKET_CAP_CLASS"].eq("Large Cap").all())
+        self.assertFalse(bbb["PIT_ELIGIBLE"].any())
 
     def test_features_and_forward_target_use_adjusted_close_without_lookahead(self):
         dates = pd.bdate_range("2026-01-01", periods=70)
