@@ -53,7 +53,7 @@ test("free NSE snapshot is display-only and never infers a signal", () => {
   assert.equal(result.rows[0].ltp, 123.4);
   assert.equal(result.rows[1].ltp, null);
   assert.equal(result.rows[0].displayOnly, true);
-  assert.equal(result.signalPolicy, "No live prediction or trade signal is generated from this NSE MCP data.");
+  assert.match(result.signalPolicy, /NSE quotes are display-only and never feed into forecast scoring/);
   assert.equal(Object.hasOwn(result.rows[0], "signal"), false);
 });
 
