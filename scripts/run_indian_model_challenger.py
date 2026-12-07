@@ -15,7 +15,7 @@ from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, 
 
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
-    "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_ADJ",
+    "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
     "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", *FEATURES,
 }
 
@@ -27,8 +27,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         reasons.append("Historical per-session ISIN mapping is missing.")
     if "PIT_ELIGIBLE" not in columns or "MARKET_CAP_CLASS" not in columns:
         reasons.append("Point-in-time AMFI category eligibility is missing.")
-    if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_ADJ" not in columns:
-        reasons.append("Verified corporate-action-adjusted target FWD1_ADJ is missing.")
+    if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_OPEN_TO_CLOSE" not in columns:
+        reasons.append("Verified corporate-action-open-to-close target FWD1_OPEN_TO_CLOSE is missing.")
     if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns:
         reasons.append("Provider provenance is missing; only verified private-use Upstox data may enter model training.")
     absent_features = sorted(set(FEATURES) - columns)
@@ -68,7 +68,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "pit_eligible_rows": int(pit_ok.sum()),
             "small_mid_cap_rows": int(small_mid_ok.sum()),
             "corporate_action_adjusted_rows": int(adjusted_ok.sum()),
-            "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_ADJ"], errors="coerce").notna().sum()) if "FWD1_ADJ" in panel else 0,
+            "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
             "upstox_provider_rows": int(provider_ok.sum()),
             "data_rights_verified_rows": int(rights_ok.sum()),
         }
@@ -84,8 +84,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             reasons.append("Every training row must carry an explicit verified private-use data-rights flag.")
         if not adjusted_ok.any():
             reasons.append("No rows are positively flagged as corporate-action-adjusted.")
-        if "FWD1_ADJ" in panel and not value_checks["non_null_adjusted_target_rows"]:
-            reasons.append("FWD1_ADJ exists but contains no usable adjusted forward-return labels.")
+        if "FWD1_OPEN_TO_CLOSE" in panel and not value_checks["non_null_adjusted_target_rows"]:
+            reasons.append("FWD1_OPEN_TO_CLOSE exists but contains no usable adjusted forward-return labels.")
 
     if panel is None:
         reasons.append("Provider identity and private-use rights must be verified on actual panel rows before model training.")
