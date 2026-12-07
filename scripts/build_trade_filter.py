@@ -11,6 +11,42 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from trade_filter import evaluate_universe
 
 
+def attach_identity_verification(candidates, radar_rows, market_cap_metadata):
+    """Attest suggestions against the complete Radar rows built from NSE's security master."""
+    metadata = market_cap_metadata if isinstance(market_cap_metadata, dict) else {}
+    mapping_available = (
+        metadata.get("status") == "available"
+        and metadata.get("isinMappingStatus") == "available"
+    )
+    verified_rows = {}
+    for row in radar_rows if isinstance(radar_rows, list) else []:
+        if not isinstance(row, dict):
+            continue
+        key = (str(row.get("symbol") or "").strip().upper(), str(row.get("series") or "").strip().upper())
+        if all(key):
+            verified_rows[key] = row
+    enriched = []
+    for candidate in candidates if isinstance(candidates, list) else []:
+        if not isinstance(candidate, dict):
+            continue
+        row = dict(candidate)
+        key = (str(row.get("symbol") or "").strip().upper(), str(row.get("series") or "").strip().upper())
+        master_row = verified_rows.get(key)
+        if not mapping_available:
+            row["identityVerified"] = None
+        else:
+            row["identityVerified"] = bool(
+                master_row
+                and str(master_row.get("isin") or "").strip().upper()
+                    == str(row.get("isin") or "").strip().upper()
+                and str(master_row.get("marketCapClass") or "")
+                    == str(row.get("marketCapClass") or "")
+                and str(master_row.get("assetClass") or "") == "Equity"
+            )
+        enriched.append(row)
+    return enriched
+
+
 def main():
     dashboard = ROOT / "dashboard"
     data_path = dashboard / "dashboard_data.json"
@@ -31,8 +67,13 @@ def main():
             observation_file_status = "invalid"
             observation_file_error = type(exc).__name__
             observations = {}
-    candidates = payload.get("suggestions", [])
+    candidates = attach_identity_verification(
+        payload.get("suggestions", []),
+        payload.get("radar", []),
+        payload.get("marketCap", {}),
+    )
     report = evaluate_universe(candidates, observations)
+    report["identityVerificationSource"] = "Exact symbol/series/ISIN and AMFI class match against the full NSE security-master-derived Radar universe."
     report["source"] = "Project Athena independent Trade Filter"
     report["observationFile"] = "data/tradeability/observations.json"
     report["observationFileStatus"] = observation_file_status

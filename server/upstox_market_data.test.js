@@ -105,6 +105,9 @@ test("quote request batches at 500 instruments and normalizes price, spread, dep
   assert.ok(snapshot.quotes[0].spreadPct > 0);
   assert.equal(snapshot.quotes[0].bidDepthQty5, 300);
   assert.equal(snapshot.quotes[0].askDepthQty5, 250);
+  assert.equal(snapshot.quotes[0].bidDepthValue5, 31450);
+  assert.equal(snapshot.quotes[0].askDepthValue5, 26285);
+  assert.equal(snapshot.quotes[0].bidLevels5.length, 2);
   assert.equal(snapshot.quotes[0].quoteFresh, true);
   assert.equal(snapshot.quotes[0].marketDataUsable, true);
 });

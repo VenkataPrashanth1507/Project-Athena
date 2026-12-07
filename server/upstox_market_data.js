@@ -60,6 +60,24 @@ function sumDepth(levels) {
   return values.length ? values.reduce((sum, value) => sum + value, 0) : null;
 }
 
+function normalizeDepthLevels(levels) {
+  if (!Array.isArray(levels) || !levels.length) return null;
+  const normalized = [];
+  for (const level of levels.slice(0, 5)) {
+    const price = finite(level?.price);
+    const quantity = finite(level?.quantity);
+    if (price === null || quantity === null || price <= 0 || quantity < 0) return null;
+    normalized.push({ price, quantity });
+  }
+  return normalized.length ? normalized : null;
+}
+
+function depthValue(levels) {
+  return Array.isArray(levels)
+    ? levels.reduce((sum, level) => sum + level.price * level.quantity, 0)
+    : null;
+}
+
 function normalizeQuote(instrumentKey, candidate, quote, capturedAtMs) {
   if (!quote || typeof quote !== "object" || Array.isArray(quote)) return null;
   const providerKey = String(quote.instrument_token || instrumentKey).trim();
@@ -93,6 +111,10 @@ function normalizeQuote(instrumentKey, candidate, quote, capturedAtMs) {
   const spreadPct = spread !== null && mid > 0 ? (spread / mid) * 100 : null;
   const bidDepthQty5 = sumDepth(bids);
   const askDepthQty5 = sumDepth(asks);
+  const bidLevels5 = normalizeDepthLevels(bids);
+  const askLevels5 = normalizeDepthLevels(asks);
+  const bidDepthValue5 = depthValue(bidLevels5);
+  const askDepthValue5 = depthValue(askLevels5);
   const depthTotal = bidDepthQty5 !== null && askDepthQty5 !== null
     ? bidDepthQty5 + askDepthQty5
     : null;
@@ -140,6 +162,10 @@ function normalizeQuote(instrumentKey, candidate, quote, capturedAtMs) {
     spreadPct,
     bidDepthQty5,
     askDepthQty5,
+    bidDepthValue5,
+    askDepthValue5,
+    bidLevels5,
+    askLevels5,
     depthImbalance,
     totalBuyQuantity: finite(quote.total_buy_quantity),
     totalSellQuantity: finite(quote.total_sell_quantity),

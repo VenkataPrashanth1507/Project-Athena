@@ -71,25 +71,35 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
     category = str(candidate.get("marketCapClass") or "").strip()
     flags = list(tier_flags)
     checks: list[dict] = []
-    has_observation = isinstance(observation, dict) and bool(observation)
-
     def check(name: str, passed: bool | None, detail: str):
-        # No observation payload means these controls are unknown, not proven
-        # violations. They still fail closed for eligibility, but are reported
-        # accurately as unverified rather than failed.
-        if not has_observation and passed is False:
-            passed = None
+        # Callers distinguish missing evidence (None) from a verified failure
+        # (False). Never globally downgrade deterministic failures to unknown.
         checks.append({"name": name, "status": "pass" if passed is True else "fail" if passed is False else "unverified", "detail": detail})
         if passed is not True:
             flags.append(detail)
 
     isin = str(candidate.get("isin") or "").strip().upper()
-    check("NSE instrument identity", bool(symbol and series and re.fullmatch(r"INE[A-Z0-9]{9}", isin)),
-          "NSE symbol/series/ISIN mapping is missing or invalid.")
-    check("AMFI category", category in ELIGIBLE_CLASSES,
-          "AMFI Small/Mid-cap category is not verified as eligible." if category not in ELIGIBLE_CLASSES else "AMFI category eligible.")
-    check("Main-board common equity", series in ELIGIBLE_SERIES,
-          "Only main-board EQ common equity is paper-trade eligible; BZ and other series remain research-only." if series not in ELIGIBLE_SERIES else "EQ series.")
+    identity_flag = candidate.get("identityVerified")
+    if identity_flag is True:
+        identity_ok = bool(symbol and series and re.fullmatch(r"INE[A-Z0-9]{9}", isin))
+    elif identity_flag is False:
+        identity_ok = False
+    else:
+        identity_ok = None
+    check("NSE instrument identity", identity_ok,
+          "Symbol/series/ISIN does not match the verified NSE security-master row." if identity_ok is False
+          else "Exact NSE symbol/series/ISIN match verified against the current security-master-derived Radar universe." if identity_ok is True
+          else "Exact NSE symbol/series/ISIN verification is unavailable.")
+    category_ok = True if category in ELIGIBLE_CLASSES else False if category else None
+    check("AMFI category", category_ok,
+          "AMFI Small/Mid-cap category is not verified as eligible." if category_ok is not True else "AMFI category eligible.")
+    asset_class = str(candidate.get("assetClass") or "").strip()
+    if not series or not asset_class:
+        equity_ok = None
+    else:
+        equity_ok = series in ELIGIBLE_SERIES and asset_class == "Equity"
+    check("Main-board common equity", equity_ok,
+          "Only main-board EQ common equity is paper-trade eligible; BZ and other series remain research-only." if equity_ok is not True else "Verified main-board EQ common equity.")
     check("Radar tier", tier in TIER_RULES,
           "Tier 3 is discovery-only." if tier not in TIER_RULES else "Tier 1/2 heuristic qualification.")
 
@@ -102,43 +112,80 @@ def evaluate_candidate(candidate: dict, observation: dict | None,
         raise ValueError("now must be timezone-aware; refusing ambiguous freshness validation")
     now_utc = reference_now.astimezone(timezone.utc)
     age_minutes = (now_utc - observed_at).total_seconds() / 60 if observed_at else None
-    source_authorised = observation.get("sourceAuthorised") is True and bool(str(observation.get("sourceLicenseReference") or "").strip())
-    fresh = bool(source and source_authorised and observed_at and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
+    auth_flag = observation.get("sourceAuthorised")
+    licence_ref = str(observation.get("sourceLicenseReference") or "").strip()
+    if auth_flag is False:
+        source_authorised: bool | None = False
+    elif auth_flag is True and licence_ref:
+        source_authorised = True
+    else:
+        source_authorised = None
+    if not source or observed_at is None or source_authorised is None:
+        fresh: bool | None = None
+    elif source_authorised is False:
+        fresh = False
+    else:
+        fresh = bool(age_minutes is not None and 0 <= age_minutes <= OBSERVATION_MAX_AGE_MINUTES)
     check("Timestamped licensed observations", fresh,
-          "No fresh (≤15-minute), timestamped execution observation from a named source." if not fresh else "Fresh source observation.")
+          "Source timestamp is stale, future-dated or not valid for the declared source." if fresh is False
+          else "Fresh timestamped source observation." if fresh is True
+          else "A named source, timestamp and verified source authorisation are required.")
     check("Source authorisation", source_authorised,
-          "Authorised source attestation and licence/permission reference are missing.")
-    check("Reference order-size basis", bool(str(observation.get("referenceOrderSize") or "").strip()),
+          "Source use is not authorised for this private research purpose." if source_authorised is False
+          else "Authorised private-use source attestation and permission reference verified." if source_authorised is True
+          else "Private-use source attestation and licence/permission reference are missing.")
+    order_basis = str(observation.get("referenceOrderSize") or "").strip()
+    check("Reference order-size basis", True if order_basis else None,
           "Depth and impact observations lack a declared reference paper-order size.")
-    check("Instrument status", observation.get("instrumentVerified") is True
-          and observation.get("halted") is False and observation.get("restricted") is False,
+    instrument_verified = observation.get("instrumentVerified")
+    halted = observation.get("halted")
+    restricted = observation.get("restricted")
+    if instrument_verified is False or halted is True or restricted is True:
+        instrument_status: bool | None = False
+    elif instrument_verified is True and halted is False and restricted is False:
+        instrument_status = True
+    else:
+        instrument_status = None
+    check("Instrument status", instrument_status,
           "Instrument identity, halt and restriction status are not all verified clear.")
+    quote_usable = observation.get("quoteUsable")
+    check("Quote integrity", quote_usable if isinstance(quote_usable, bool) else None,
+          "Quote snapshot or last-trade timestamp is missing/stale, or the two-sided book is unavailable.")
 
     spread = _number(observation.get("spreadPct"))
     depth = _number(observation.get("depthCoverageMultiple"))
     impact = _number(observation.get("marketImpactPct"))
     headroom = _number(observation.get("priceBandHeadroomPct"))
     gap = _number(observation.get("openingGapPct"))
-    check("Bid/ask spread", spread is not None and 0 <= spread <= LIMITS["max_spread_pct"],
+    check("Bid/ask spread", None if spread is None else 0 <= spread <= LIMITS["max_spread_pct"],
           "Spread unavailable or exceeds 0.50%.")
-    check("Order-book depth", depth is not None and depth >= LIMITS["min_depth_coverage_multiple"],
+    check("Order-book depth", None if depth is None else depth >= LIMITS["min_depth_coverage_multiple"],
           "Verified depth coverage unavailable or below 5× the declared reference paper order.")
-    check("Market impact", impact is not None and 0 <= impact <= LIMITS["max_market_impact_pct"],
+    check("Market impact", None if impact is None else 0 <= impact <= LIMITS["max_market_impact_pct"],
           "Reference-size market-impact estimate unavailable or exceeds 0.25%.")
-    check("Price-band headroom", headroom is not None and headroom >= LIMITS["min_price_band_headroom_pct"],
+    check("Price-band headroom", None if headroom is None else headroom >= LIMITS["min_price_band_headroom_pct"],
           "Official price-band headroom unavailable or below 2%.")
-    check("Opening gap", gap is not None and abs(gap) <= LIMITS["max_gap_pct"],
+    check("Opening gap", None if gap is None else abs(gap) <= LIMITS["max_gap_pct"],
           "Opening gap unavailable or exceeds ±3%; no gap confirmation may be inferred pre-open.")
-    check("Circuit and surveillance", observation.get("circuitLocked") is False
-          and observation.get("surveillanceClear") is True,
+    circuit_locked = observation.get("circuitLocked")
+    surveillance_clear = observation.get("surveillanceClear")
+    if circuit_locked is True or surveillance_clear is False:
+        circuit_status = False
+    elif circuit_locked is False and surveillance_clear is True:
+        circuit_status = True
+    else:
+        circuit_status = None
+    check("Circuit and surveillance", circuit_status,
           "Official circuit-lock and surveillance clearance are not both verified.")
-    check("Corporate actions", observation.get("corporateActionClear") is True,
+    corporate_action_clear = observation.get("corporateActionClear")
+    check("Corporate actions", corporate_action_clear if isinstance(corporate_action_clear, bool) else None,
           "Corporate-action and event-risk checks are not confirmed clear.")
     stop_distance = _number(observation.get("stopDistancePct"))
     vol20 = _number(observation.get("volatility20Pct"))
-    stop_ok = (stop_distance is not None and vol20 is not None
-               and stop_distance > 0 and stop_distance >= 1.5 * vol20
-               and (headroom is not None and stop_distance < headroom))
+    if stop_distance is None or vol20 is None or headroom is None:
+        stop_ok = None
+    else:
+        stop_ok = stop_distance > 0 and stop_distance >= 1.5 * vol20 and stop_distance < headroom
     check("Stop-loss feasibility", stop_ok,
           "A volatility-aware stop cannot be verified inside available price-band headroom.")
 
