@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-01",
-  "generatedAt": "2026-12-05T07:12:25.618821+00:00",
-  "dataAsOf": "2026-12-04",
+  "generatedAt": "2026-12-07T14:48:43.252049+00:00",
+  "dataAsOf": "2026-12-07",
   "models": [
     {
       "model": "V2",
@@ -8189,142 +8189,6 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "SYNCOMF",
-          "series": "EQ",
-          "isin": "INE312C01025",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "targetDate": "2026-12-02",
-              "status": "scored_raw_unadjusted",
-              "forecastClose": 27.63,
-              "targetClose": 28.58,
-              "returnPct": 3.4382917119073486
-            },
-            {
-              "horizonSessions": 5,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 2,
-          "symbol": "DWARKESH",
-          "series": "EQ",
-          "isin": "INE366A01041",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "targetDate": "2026-12-02",
-              "status": "scored_raw_unadjusted",
-              "forecastClose": 51.99,
-              "targetClose": 50.31,
-              "returnPct": -3.2313906520484714
-            },
-            {
-              "horizonSessions": 5,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 3,
-          "symbol": "AFCONS",
-          "series": "EQ",
-          "isin": "INE101I01011",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "targetDate": "2026-12-02",
-              "status": "scored_raw_unadjusted",
-              "forecastClose": 245.26,
-              "targetClose": 235.26,
-              "returnPct": -4.077305716382618
-            },
-            {
-              "horizonSessions": 5,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 4,
-          "symbol": "KITEX",
-          "series": "EQ",
-          "isin": "INE602G01020",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "targetDate": "2026-12-02",
-              "status": "scored_raw_unadjusted",
-              "forecastClose": 163.85,
-              "targetClose": 160.2,
-              "returnPct": -2.2276472383277457
-            },
-            {
-              "horizonSessions": 5,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 5,
           "symbol": "MAGADSUGAR",
           "series": "EQ",
           "isin": "INE347W01011",
@@ -8356,6 +8220,142 @@
               "returnPct": null
             }
           ]
+        },
+        {
+          "rank": 2,
+          "symbol": "SUVEN",
+          "series": "EQ",
+          "isin": "INE495B01038",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": "2026-12-02",
+              "status": "scored_raw_unadjusted",
+              "forecastClose": 303.05,
+              "targetClose": 292.1,
+              "returnPct": -3.613265137766042
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "symbol": "ZENTEC",
+          "series": "EQ",
+          "isin": "INE251B01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": "2026-12-02",
+              "status": "scored_raw_unadjusted",
+              "forecastClose": 1909.3,
+              "targetClose": 1935.3,
+              "returnPct": 1.361755617241922
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "WOCKPHARMA",
+          "series": "EQ",
+          "isin": "INE049B01025",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": "2026-12-02",
+              "status": "scored_raw_unadjusted",
+              "forecastClose": 2445.2,
+              "targetClose": 2385.0,
+              "returnPct": -2.461966301325036
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "DWARKESH",
+          "series": "EQ",
+          "isin": "INE366A01041",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": "2026-12-02",
+              "status": "scored_raw_unadjusted",
+              "forecastClose": 51.99,
+              "targetClose": 50.31,
+              "returnPct": -3.2313906520484714
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
         }
       ],
       "horizons": [
@@ -8365,14 +8365,14 @@
           "availableRankedCandidates": 5,
           "scoredCandidates": 5,
           "outcomeCoveragePct": 100.0,
-          "meanReturnPct": -1.2463639948886975,
-          "medianReturnPct": -2.2276472383277457,
+          "meanReturnPct": -1.6157269106979257,
+          "medianReturnPct": -2.461966301325036,
           "positiveHitRatePct": 20.0,
           "negativeRatePct": 80.0,
-          "bestReturnPct": 3.4382917119073486,
-          "worstReturnPct": -4.077305716382618,
+          "bestReturnPct": 1.361755617241922,
+          "worstReturnPct": -3.613265137766042,
           "universeMeanReturnPct": -0.3661532314790678,
-          "excessVsUniverseMeanPct": -0.8802107634096297,
+          "excessVsUniverseMeanPct": -1.2495736792188579,
           "returnBasis": "raw close-to-close; corporate actions not adjusted",
           "status": "scored",
           "targetDate": "2026-12-02",

@@ -1,0 +1,752 @@
+{
+  "schemaVersion": 1,
+  "forecastDate": "2026-12-02",
+  "actualSession": "2026-12-03",
+  "generatedAt": "2026-12-07T14:49:00.875037+00:00",
+  "status": "available",
+  "universe": {
+    "eligibleForecastSessionRows": 1985,
+    "matchedTargetSessionRows": 1983,
+    "coveragePct": 99.9,
+    "eligibility": "Small/Mid Cap main-board EQ with conservative PIT AMFI mapping and exact ISIN"
+  },
+  "actualTopGainers": [
+    {
+      "symbol": "NDLVENTURE",
+      "series": "EQ",
+      "isin": "INE353A01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 108.81,
+      "actualClose": 130.57,
+      "returnPct": 19.998161933645786,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SOLEX",
+      "series": "EQ",
+      "isin": "INE880Y01017",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 596.35,
+      "actualClose": 715.6,
+      "returnPct": 19.996646264777397,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "TRU",
+      "series": "EQ",
+      "isin": "INE615R01029",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 3.82,
+      "actualClose": 4.58,
+      "returnPct": 19.895287958115194,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "KITEX",
+      "series": "EQ",
+      "isin": "INE602G01020",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 160.2,
+      "actualClose": 183.9,
+      "returnPct": 14.794007490636707,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "MARSONS",
+      "series": "EQ",
+      "isin": "INE415B01044",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 151.59,
+      "actualClose": 173.36,
+      "returnPct": 14.361105613826775,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SKMEGGPROD",
+      "series": "EQ",
+      "isin": "INE411D01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 215.12,
+      "actualClose": 244.67,
+      "returnPct": 13.736519152101145,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "EXICOM",
+      "series": "EQ",
+      "isin": "INE777F01014",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 123.97,
+      "actualClose": 140.76,
+      "returnPct": 13.543599257884974,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "KECL",
+      "series": "EQ",
+      "isin": "INE134B01017",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 110.89,
+      "actualClose": 125.48,
+      "returnPct": 13.157182793759592,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SAHLIBHFI",
+      "series": "EQ",
+      "isin": "INE861D01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 73.92,
+      "actualClose": 81.98,
+      "returnPct": 10.903679653679665,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SOMATEX",
+      "series": "EQ",
+      "isin": "INE314C01013",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 64.3,
+      "actualClose": 70.73,
+      "returnPct": 10.000000000000009,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "HAPPSTMNDS",
+      "series": "EQ",
+      "isin": "INE419U01012",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 280.55,
+      "actualClose": 308.6,
+      "returnPct": 9.998217786490816,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "TOKYOPLAST",
+      "series": "EQ",
+      "isin": "INE932C01012",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 88.05,
+      "actualClose": 96.85,
+      "returnPct": 9.994321408290752,
+      "modelRanks": {
+        "V2": 6,
+        "V3": 5,
+        "Precision-first": 8,
+        "Mean-rank consensus": 6,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "HYBRIDFIN",
+      "series": "EQ",
+      "isin": "INE965B01022",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 14.76,
+      "actualClose": 16.23,
+      "returnPct": 9.959349593495936,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "OAL",
+      "series": "EQ",
+      "isin": "INE959C01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 459.7,
+      "actualClose": 502.2,
+      "returnPct": 9.245159886882748,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "FOODSIN",
+      "series": "EQ",
+      "isin": "INE976E01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 46.5,
+      "actualClose": 50.73,
+      "returnPct": 9.096774193548374,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SHAKTIPUMP",
+      "series": "EQ",
+      "isin": "INE908D01010",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 352.0,
+      "actualClose": 382.75,
+      "returnPct": 8.735795454545459,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "KAYNES",
+      "series": "EQ",
+      "isin": "INE918Z01012",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 2706.0,
+      "actualClose": 2940.0,
+      "returnPct": 8.64745011086474,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "HALEOSLABS",
+      "series": "EQ",
+      "isin": "INE320X01016",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 2221.0,
+      "actualClose": 2412.4,
+      "returnPct": 8.617739756866282,
+      "modelRanks": {
+        "V2": 2,
+        "V3": 8,
+        "Precision-first": 2,
+        "Mean-rank consensus": 4,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "FORTIS",
+      "series": "EQ",
+      "isin": "INE061F01013",
+      "marketCapClass": "Mid Cap",
+      "forecastClose": 806.0,
+      "actualClose": 872.75,
+      "returnPct": 8.281637717121582,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "EMUDHRA",
+      "series": "EQ",
+      "isin": "INE01QM01018",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 372.25,
+      "actualClose": 402.45,
+      "returnPct": 8.112827400940215,
+      "modelRanks": {
+        "V2": null,
+        "V3": 49,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    }
+  ],
+  "actualTopLosers": [
+    {
+      "symbol": "GOYALALUM",
+      "series": "EQ",
+      "isin": "INE705X01026",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 9.01,
+      "actualClose": 8.17,
+      "returnPct": -9.322974472807989,
+      "modelRanks": {
+        "V2": 48,
+        "V3": null,
+        "Precision-first": 49,
+        "Mean-rank consensus": 46,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "SECURKLOUD",
+      "series": "EQ",
+      "isin": "INE650K01021",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 11.31,
+      "actualClose": 10.28,
+      "returnPct": -9.106984969053944,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SURAKSHA",
+      "series": "EQ",
+      "isin": "INE877V01027",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 325.4,
+      "actualClose": 297.3,
+      "returnPct": -8.635525507068209,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "CROMPTON",
+      "series": "EQ",
+      "isin": "INE299U01018",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 211.8,
+      "actualClose": 193.57,
+      "returnPct": -8.607176581680843,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "DCBBANK",
+      "series": "EQ",
+      "isin": "INE503A01015",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 224.34,
+      "actualClose": 205.05,
+      "returnPct": -8.598555763573145,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "DREAMFOLKS",
+      "series": "EQ",
+      "isin": "INE0JS101016",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 67.8,
+      "actualClose": 62.38,
+      "returnPct": -7.99410029498524,
+      "modelRanks": {
+        "V2": 8,
+        "V3": 7,
+        "Precision-first": 10,
+        "Mean-rank consensus": 7,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "VADILALIND",
+      "series": "EQ",
+      "isin": "INE694D01016",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 7849.0,
+      "actualClose": 7241.0,
+      "returnPct": -7.74620970824309,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SHREEPUSHK",
+      "series": "EQ",
+      "isin": "INE712K01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 505.15,
+      "actualClose": 471.9,
+      "returnPct": -6.582203305948731,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "CCHHL",
+      "series": "EQ",
+      "isin": "INE652F01027",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 12.17,
+      "actualClose": 11.37,
+      "returnPct": -6.573541495480695,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SOUTHBANK",
+      "series": "EQ",
+      "isin": "INE683A01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 58.27,
+      "actualClose": 54.46,
+      "returnPct": -6.538527544190842,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SYNCOMF",
+      "series": "EQ",
+      "isin": "INE312C01025",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 28.58,
+      "actualClose": 26.77,
+      "returnPct": -6.333100069979003,
+      "modelRanks": {
+        "V2": 16,
+        "V3": 44,
+        "Precision-first": 6,
+        "Mean-rank consensus": 18,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "SGMART",
+      "series": "EQ",
+      "isin": "INE385F01024",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 812.5,
+      "actualClose": 761.6,
+      "returnPct": -6.26461538461538,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "KARURVYSYA",
+      "series": "EQ",
+      "isin": "INE036D01028",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 352.7,
+      "actualClose": 332.0,
+      "returnPct": -5.869010490501836,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "SWIGGY",
+      "series": "EQ",
+      "isin": "INE00H001014",
+      "marketCapClass": "Mid Cap",
+      "forecastClose": 193.02,
+      "actualClose": 181.76,
+      "returnPct": -5.833592373847274,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "DHANBANK",
+      "series": "EQ",
+      "isin": "INE680A01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 44.44,
+      "actualClose": 41.9,
+      "returnPct": -5.715571557155719,
+      "modelRanks": {
+        "V2": 14,
+        "V3": null,
+        "Precision-first": 42,
+        "Mean-rank consensus": 25,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "TIGERLOGS",
+      "series": "EQ",
+      "isin": "INE906O01029",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 31.78,
+      "actualClose": 29.99,
+      "returnPct": -5.632473253618642,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "THOMASCOTT",
+      "series": "EQ",
+      "isin": "INE480M01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 403.35,
+      "actualClose": 382.25,
+      "returnPct": -5.231188793851505,
+      "modelRanks": {
+        "V2": 1,
+        "V3": 1,
+        "Precision-first": 1,
+        "Mean-rank consensus": 1,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": false,
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "RAMANEWS",
+      "series": "EQ",
+      "isin": "INE278B01020",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 24.83,
+      "actualClose": 23.54,
+      "returnPct": -5.195328231977447,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "TRUALT",
+      "series": "EQ",
+      "isin": "INE0MWH01014",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 318.35,
+      "actualClose": 302.15,
+      "returnPct": -5.088738809486426,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    },
+    {
+      "symbol": "PAVNAIND",
+      "series": "EQ",
+      "isin": "INE07S101038",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 11.31,
+      "actualClose": 10.74,
+      "returnPct": -5.03978779840849,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null
+      },
+      "missedByAllPublishedLists": true,
+      "diagnosisStatus": "missed_rank_root_cause_pending_feature_archive"
+    }
+  ],
+  "missedTopGainersCount": 17,
+  "modelsCompared": [
+    "V2",
+    "V3",
+    "Precision-first",
+    "Mean-rank consensus",
+    "RRF Top-5"
+  ],
+  "limitations": [
+    "Actual movers are measured from prior verified session close to actual session close.",
+    "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
+    "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
+    "Current shadow archives store ranked candidates, not full-universe pre-session feature vectors. Therefore a missed stock's causal ranking explanation cannot yet be asserted; diagnosis is explicitly pending feature-archive coverage.",
+    "No retraining, weight change, or model promotion is performed by this report."
+  ]
+}

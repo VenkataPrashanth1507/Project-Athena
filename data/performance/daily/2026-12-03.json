@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-03",
-  "generatedAt": "2026-12-05T07:12:25.696617+00:00",
-  "dataAsOf": "2026-12-04",
+  "generatedAt": "2026-12-07T14:48:43.298209+00:00",
+  "dataAsOf": "2026-12-07",
   "models": [
     {
       "model": "V2",
@@ -8189,17 +8189,17 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "KITEX",
+          "symbol": "CYIENT",
           "series": "EQ",
-          "isin": "INE602G01020",
+          "isin": "INE136B01020",
           "outcomes": [
             {
               "horizonSessions": 1,
               "targetDate": "2026-12-04",
               "status": "scored_raw_unadjusted",
-              "forecastClose": 183.9,
-              "targetClose": 185.11,
-              "returnPct": 0.6579662860250135
+              "forecastClose": 1320.4,
+              "targetClose": 1332.1,
+              "returnPct": 0.8860951226900893
             },
             {
               "horizonSessions": 5,
@@ -8223,17 +8223,17 @@
         },
         {
           "rank": 2,
-          "symbol": "NDLVENTURE",
+          "symbol": "CMPDI",
           "series": "EQ",
-          "isin": "INE353A01023",
+          "isin": "INE05HV01027",
           "outcomes": [
             {
               "horizonSessions": 1,
               "targetDate": "2026-12-04",
               "status": "scored_raw_unadjusted",
-              "forecastClose": 130.57,
-              "targetClose": 133.67,
-              "returnPct": 2.374205407061347
+              "forecastClose": 206.98,
+              "targetClose": 207.1,
+              "returnPct": 0.0579766160981654
             },
             {
               "horizonSessions": 5,
@@ -8257,17 +8257,17 @@
         },
         {
           "rank": 3,
-          "symbol": "KECL",
+          "symbol": "SHALBY",
           "series": "EQ",
-          "isin": "INE134B01017",
+          "isin": "INE597J01018",
           "outcomes": [
             {
               "horizonSessions": 1,
               "targetDate": "2026-12-04",
               "status": "scored_raw_unadjusted",
-              "forecastClose": 125.48,
-              "targetClose": 119.73,
-              "returnPct": -4.582403570290083
+              "forecastClose": 141.34,
+              "targetClose": 136.2,
+              "returnPct": -3.6366209141078354
             },
             {
               "horizonSessions": 5,
@@ -8291,17 +8291,17 @@
         },
         {
           "rank": 4,
-          "symbol": "SOLEX",
+          "symbol": "SUKHJITS",
           "series": "EQ",
-          "isin": "INE880Y01017",
+          "isin": "INE450E01029",
           "outcomes": [
             {
               "horizonSessions": 1,
               "targetDate": "2026-12-04",
               "status": "scored_raw_unadjusted",
-              "forecastClose": 715.6,
-              "targetClose": 687.8,
-              "returnPct": -3.8848518725545067
+              "forecastClose": 188.65,
+              "targetClose": 188.55,
+              "returnPct": -0.05300821627352015
             },
             {
               "horizonSessions": 5,
@@ -8325,17 +8325,17 @@
         },
         {
           "rank": 5,
-          "symbol": "TOKYOPLAST",
+          "symbol": "URBANCO",
           "series": "EQ",
-          "isin": "INE932C01012",
+          "isin": "INE0CAZ01013",
           "outcomes": [
             {
               "horizonSessions": 1,
               "targetDate": "2026-12-04",
               "status": "scored_raw_unadjusted",
-              "forecastClose": 96.85,
-              "targetClose": 101.69,
-              "returnPct": 4.997418688693855
+              "forecastClose": 195.89,
+              "targetClose": 197.42,
+              "returnPct": 0.7810505896166164
             },
             {
               "horizonSessions": 5,
@@ -8365,14 +8365,14 @@
           "availableRankedCandidates": 5,
           "scoredCandidates": 5,
           "outcomeCoveragePct": 100.0,
-          "meanReturnPct": -0.08753301221287471,
-          "medianReturnPct": 0.6579662860250135,
+          "meanReturnPct": -0.3929013603952969,
+          "medianReturnPct": 0.0579766160981654,
           "positiveHitRatePct": 60.0,
           "negativeRatePct": 40.0,
-          "bestReturnPct": 4.997418688693855,
-          "worstReturnPct": -4.582403570290083,
+          "bestReturnPct": 0.8860951226900893,
+          "worstReturnPct": -3.6366209141078354,
           "universeMeanReturnPct": -0.10611976945613075,
-          "excessVsUniverseMeanPct": 0.018586757243256036,
+          "excessVsUniverseMeanPct": -0.2867815909391661,
           "returnBasis": "raw close-to-close; corporate actions not adjusted",
           "status": "scored",
           "targetDate": "2026-12-04",
