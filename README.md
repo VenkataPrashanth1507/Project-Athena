@@ -138,7 +138,8 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 
 ### Live quotes — NSE CM Market MCP
 
-- The authenticated `GET /api/live/free-research?limit=10` endpoint joins EOD Radar candidates to per-symbol NSE CM Market quotes for verified main-board EQ Small-/Mid-cap instruments.
+- The authenticated `GET /api/live/free-research?limit=10` endpoint reads the latest frozen `data/suggestions/current.json` `researchCandidates` list, validates each NSE EQ Small-/Mid-cap symbol/ISIN pair against the AMFI maps, and attaches per-symbol NSE CM Market quote snapshots. It does not fall back to the historical EOD Radar list when the forecast is missing, empty or expired.
+- The NSE Monitor shows the forecast date, target session, discovery data-as-of date and batch ID. The consensus score is uncalibrated research ranking, not a probability or expected return; research discoveries remain separate from paper-trade admissions.
 - NSE describes this quote feed as approximately 1–3 minutes delayed and informational/educational only.
 - The quote service depends on NSE's upstream all-stocks cache. When `cm_get_allstocks_status` returns `available:false` or `lastCrawled:"never"`, Athena fails fast and reports the exact cache status. It does not issue repeated calls against an empty cache or reuse an old price as fresh.
 - The browser checks the watchlist snapshot every 10 seconds while the monitor is selected and visible. The server retains a 45-second in-memory cache, so the 10-second browser check is not a promise of a new upstream NSE request or a new tick each time. A successful refresh timestamp proves only that the endpoint was checked; source timestamps and cache age remain visible.
