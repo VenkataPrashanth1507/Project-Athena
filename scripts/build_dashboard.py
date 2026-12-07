@@ -993,36 +993,67 @@ window.setInterval(refreshLive,LIVE_REFRESH_MS);
 
 function renderAssistantSuggestions(){
  var data=D.assistantSuggestions||{status:"not_available",candidates:[]};
- var rows=Array.isArray(data.candidates)?data.candidates:[];
+ var split=Array.isArray(data.researchCandidates);
+ var paperRows=Array.isArray(data.candidates)?data.candidates:[];
+ var researchRows=split?data.researchCandidates:paperRows;
  var status=data.status||"not_available";
- var statusLabel=status==="available"?"Published":status==="empty"?"No qualifying picks":status==="invalid"?"Invalid forecast":"Awaiting 08:00 forecast";
+ var statusLabel=status==="available"?(researchRows.length+" discoveries · "+paperRows.length+" paper candidates"):
+  status==="empty"?"No research discoveries":status==="data_blocked"?"Discovery data unavailable":
+  status==="invalid"?"Invalid forecast":"Awaiting 08:00 forecast";
  document.getElementById("assistantSuggestionStatus").textContent=statusLabel;
  document.getElementById("assistantSuggestionSummary").textContent=
   (data.forecastDate?"Forecast date "+data.forecastDate+". ":"")+
+  (data.targetSession?"Target session "+data.targetSession+". ":"")+
+  (data.discoveryAsOf?"Discovery data as of "+data.discoveryAsOf+". ":"")+
   (data.batchId?"Batch "+data.batchId+". ":"")+
   (data.dataCutoff?"Information cutoff "+data.dataCutoff+". ":"")+
   (data.message||"No assistant forecast has been published.");
- if(!rows.length){
-  document.getElementById("assistantSuggestionList").innerHTML='<div class="fine">'+(data.noQualifyingCandidates?"The 08:00 forecast found no qualifying Small-/Mid-cap unusual-gainer candidates.":"No validated assistant suggestions are available in the latest dashboard build.")+'</div>';
-  return;
+ var html="";
+ function renderCards(rows, mode){
+  return rows.map(function(r,i){
+   var probs=[];
+   if(r.probTop10Pct!==null&&r.probTop10Pct!==undefined)probs.push("Top-10 "+pc(r.probTop10Pct));
+   if(r.probTop20Pct!==null&&r.probTop20Pct!==undefined)probs.push("Top-20 "+pc(r.probTop20Pct));
+   var upside=r.predictedReturnPct===null||r.predictedReturnPct===undefined?"Not estimated":pc(r.predictedReturnPct);
+   var close=r.predictedClosePrice===null||r.predictedClosePrice===undefined?"—":"₹"+f(r.predictedClosePrice);
+   var reasons=(Array.isArray(r.rationale)?r.rationale:[String(r.rationale||"")]).filter(Boolean).map(h).join(" ");
+   var risks=(Array.isArray(r.riskFlags)?r.riskFlags:[String(r.riskFlags||"")]).filter(Boolean);
+   var score=r.consensusScore!==null&&r.consensusScore!==undefined?r.consensusScore:r.radarScore;
+   var scoreLabel=mode==="research"?"DISCOVERY RANK ":"PAPER CANDIDATE ";
+   var badges='<span class="suggestion-chip">Upside '+upside+'</span><span class="suggestion-chip">Forecast close '+close+'</span>'+
+    (probs.length?'<span class="suggestion-chip">'+probs.map(h).join(" · ")+'</span>':'<span class="suggestion-chip">Top-gainer probability not calibrated</span>');
+   if(mode==="research"){
+    badges='<span class="suggestion-chip">Cross-engine support '+h(r.rankerSupport||"—")+'/3</span>'+
+     '<span class="suggestion-chip">Evidence families '+h(r.evidenceFamilyCount||"—")+'</span>'+
+     '<span class="suggestion-chip">'+h(r.candidateTier||"Research priority")+'</span>';
+   }
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">'+scoreLabel+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"NSE")+'</span></h3></div><span class="score">'+(score!==null&&score!==undefined?f(score,1):"—")+'</span></div>'+
+    '<div class="suggestion-meta">'+badges+'</div>'+
+    '<p>'+reasons+'</p>'+(r.catalyst?'<p><strong>Catalyst:</strong> '+h(r.catalyst)+'</p>':'')+
+    '<div class="stat"><span>Tradeability</span><strong>'+h(r.tradeabilityStatus||r.tradeability||(mode==="research"?"Research only · not execution-approved":"Review required"))+'</strong></div>'+
+    (r.entryConditions?'<div class="stat"><span>Entry condition</span><strong>'+h(r.entryConditions)+'</strong></div>':'')+
+    (r.invalidation?'<div class="stat"><span>Invalidation</span><strong>'+h(r.invalidation)+'</strong></div>':'')+
+    '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional risk flags supplied; market risk remains.")+'</div></article>';
+  }).join("");
  }
- document.getElementById("assistantSuggestionList").innerHTML=rows.map(function(r,i){
-  var probs=[];
-  if(r.probTop10Pct!==null&&r.probTop10Pct!==undefined)probs.push("Top-10 "+pc(r.probTop10Pct));
-  if(r.probTop20Pct!==null&&r.probTop20Pct!==undefined)probs.push("Top-20 "+pc(r.probTop20Pct));
-  var upside=r.predictedReturnPct===null||r.predictedReturnPct===undefined?"Not estimated":pc(r.predictedReturnPct);
-  var close=r.predictedClosePrice===null||r.predictedClosePrice===undefined?"—":"₹"+f(r.predictedClosePrice);
-  var reasons=(Array.isArray(r.rationale)?r.rationale:[String(r.rationale||"")]).filter(Boolean).map(h).join(" ");
-  var risks=(Array.isArray(r.riskFlags)?r.riskFlags:[String(r.riskFlags||"")]).filter(Boolean);
-  return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">ASSISTANT RANK '+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"NSE")+'</span></h3></div><span class="score">'+(r.radarScore!==null&&r.radarScore!==undefined?f(r.radarScore,0):"—")+'</span></div>'+
-   '<div class="suggestion-meta"><span class="suggestion-chip">Forecast upside '+upside+'</span><span class="suggestion-chip">Forecast close '+close+'</span>'+(probs.length?'<span class="suggestion-chip">'+probs.map(h).join(" · ")+'</span>':'<span class="suggestion-chip">Top-gainer probability not calibrated</span>')+'</div>'+
-   '<p>'+reasons+'</p>'+(r.catalyst?'<p><strong>Catalyst:</strong> '+h(r.catalyst)+'</p>':'')+
-   '<div class="stat"><span>Tradeability</span><strong>'+h(r.tradeabilityStatus||r.tradeability||"Research only / review")+'</strong></div>'+
-   (r.entryConditions?'<div class="stat"><span>Entry condition</span><strong>'+h(r.entryConditions)+'</strong></div>':'')+
-   (r.invalidation?'<div class="stat"><span>Invalidation</span><strong>'+h(r.invalidation)+'</strong></div>':'')+
-   '<div class="suggestion-risk">'+(risks.length?"Risk flags: "+risks.map(h).join(" · "):"No additional risk flags supplied; market risk remains.")+'</div></article>';
- }).join("");
+ if(researchRows.length){
+  html+='<div class="eyebrow">RESEARCH DISCOVERIES · '+researchRows.length+' · NOT PAPER-TRADE APPROVALS</div>'+renderCards(researchRows,"research");
+ }else if(data.discoveryStatus==="no_discoveries"){
+  html+='<div class="fine">The discovery engines completed with valid inputs and found no qualifying research candidates for this session.</div>';
+ }else{
+  html+='<div class="fine">The research discovery list is unavailable or could not be verified. This is a data-readiness status, not evidence that the market had zero opportunities.</div>';
+ }
+ if(split){
+  html+='<div class="eyebrow" style="margin-top:18px">PAPER-TRADE ADMISSIONS · '+paperRows.length+'</div>';
+  if(paperRows.length){
+   html+=renderCards(paperRows,"paper");
+  }else{
+   html+='<div class="fine">No candidates passed the separate paper-trade admission gate. Research discoveries above remain visible and have not been deleted.</div>';
+  }
+ }
+ document.getElementById("assistantSuggestionList").innerHTML=html;
 }
+
 renderAssistantSuggestions();
 function renderSuggestions(){
  var rows=Array.isArray(D.suggestions)?D.suggestions:[];
