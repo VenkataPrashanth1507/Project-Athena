@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
-import { selectForecastResearchCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, fetchUpstoxWatchlistSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
 import { buildUpstoxObservation, evaluateTradeFilterUniverse } from "./trade_filter.js";
 import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
@@ -1022,20 +1022,46 @@ const server = http.createServer(async (req, res) => {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
     try {
-      // The NSE Monitor must follow the current frozen assistant forecast.
-      // It must never silently fall back to dashboard_data.radar when this feed
-      // is missing, empty, malformed or expired.
-      const [forecastRaw, symbolMapRaw, isinMapRaw] = await Promise.all([
+      // The NSE Monitor follows Athena's native, risk-adjusted daily focus list.
+      // The pointer is accepted only when it matches the same-day shadow snapshot.
+      // The assistant forecast supplies the next NSE target session and model status,
+      // never the candidate names. No historical Radar or stale assistant fallback.
+      const [focusRaw, shadowRaw, assistantRaw, symbolMapRaw, isinMapRaw] = await Promise.all([
+        fs.readFile(path.join(ROOT, "data", "focus", "current.json"), "utf8"),
+        fs.readFile(path.join(ROOT, "data", "shadow", "current.json"), "utf8"),
         fs.readFile(path.join(ROOT, "data", "suggestions", "current.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
       ]);
-      const forecast = JSON.parse(forecastRaw);
-      if (!forecast || typeof forecast !== "object" ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(String(forecast.forecastDate || "")) ||
-          !/^\d{4}-\d{2}-\d{2}$/.test(String(forecast.targetSession || "")) ||
-          !Array.isArray(forecast.researchCandidates)) {
-        throw new Error("The current assistant forecast is missing a valid target session or researchCandidates list.");
+      const focus = JSON.parse(focusRaw);
+      const shadow = JSON.parse(shadowRaw);
+      const assistantForecast = JSON.parse(assistantRaw);
+      const forecast = buildNativeFocusForecast({
+        focus,
+        shadow,
+        assistantForecast,
+        today: indiaCalendarDate(),
+      });
+      if (forecast.status !== "available") {
+        const blocked = buildFreeResearchSnapshot({
+          candidates: [],
+          stocks: [],
+          forecast: {
+            ...forecast,
+            forecastDate: indiaCalendarDate(),
+            targetSession: assistantForecast?.targetSession || null,
+            noResearchDiscoveries: false,
+            discoveryStatus: forecast.status,
+          },
+          receivedAt: new Date().toISOString(),
+        });
+        blocked.status = forecast.status === "stale_forecast" ? "stale_forecast" : "data_unavailable";
+        blocked.providerStatus = "not_queried_invalid_or_stale_native_focus";
+        blocked.error = null;
+        blocked.unavailableReason = forecast.reason;
+        blocked.limitations = [...blocked.limitations, forecast.reason];
+        json(res, forecast.status === "stale_forecast" ? 200 : 503, blocked);
+        return;
       }
 
       const candidates = selectForecastResearchCandidates(
@@ -1044,23 +1070,6 @@ const server = http.createServer(async (req, res) => {
         JSON.parse(isinMapRaw),
         limit,
       );
-      if (forecast.targetSession < indiaCalendarDate()) {
-        const stale = buildFreeResearchSnapshot({
-          candidates: [],
-          stocks: [],
-          forecast: { ...forecast, noResearchDiscoveries: false },
-          receivedAt: new Date().toISOString(),
-        });
-        stale.status = "stale_forecast";
-        stale.providerStatus = "not_queried_stale_forecast";
-        stale.error = null;
-        stale.staleReason = "The latest forecast targets " + forecast.targetSession +
-          ", which is before the current India-local date. No historical Radar fallback is used.";
-        stale.limitations = [...stale.limitations, stale.staleReason];
-        json(res, 200, stale);
-        return;
-      }
-
       if (!candidates.length) {
         const noDiscoveries = forecast.noResearchDiscoveries === true;
         const empty = buildFreeResearchSnapshot({
@@ -1071,12 +1080,12 @@ const server = http.createServer(async (req, res) => {
         });
         empty.providerStatus = noDiscoveries
           ? "not_queried_no_research_discoveries"
-          : "not_queried_no_valid_forecast_candidates";
+          : "not_queried_no_valid_native_focus_candidates";
         empty.sourceStatus = "not_queried";
         empty.identityValidationStatus = noDiscoveries ? "not_applicable_no_discoveries" : "no_candidates_passed";
         empty.error = noDiscoveries
           ? null
-          : "The forecast contains research candidates, but none passed the current AMFI symbol/ISIN identity checks. No historical Radar fallback was used.";
+          : "The native focus list contains candidates, but none passed current AMFI symbol/ISIN identity checks. No historical Radar fallback was used.";
         json(res, noDiscoveries ? 200 : 503, empty);
         return;
       }
@@ -1086,10 +1095,11 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       nseClientPromise = null;
       json(res, 503, {
-        engine: "athena_forecast_market_monitor_v2",
+        engine: "athena_native_focus_market_monitor_v3",
         status: "data_unavailable",
         source: "NSE CM Market MCP",
-        candidateSource: "Daily Equity Setups assistant forecast · researchCandidates",
+        candidateSource: "Athena native daily focus list · risk-adjusted research priority",
+        candidateListType: "native_daily_research_focus",
         dataMode: "delayed_informational_snapshot",
         capturedAt: new Date().toISOString(),
         forecastDate: null,
@@ -1099,8 +1109,8 @@ const server = http.createServer(async (req, res) => {
         candidateCount: 0,
         quotesReceived: 0,
         rows: [],
-        signalPolicy: "The NSE Monitor shows only the current forecast researchCandidates list; it does not fall back to historical Radar data.",
-        error: error instanceof Error ? error.message : "Current forecast market snapshot unavailable",
+        signalPolicy: "The NSE Monitor uses only the current validated native focus list; it does not fall back to historical Radar or a stale assistant list.",
+        error: error instanceof Error ? error.message : "Current native focus market snapshot unavailable",
       });
     }
     return;

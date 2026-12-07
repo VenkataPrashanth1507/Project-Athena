@@ -71,6 +71,22 @@ class SessionAlignmentTests(unittest.TestCase):
         self.assertAlmostEqual(row["VOL_MED20"], 6.0, places=10)
         self.assertAlmostEqual(row["REL_VOL20"], 2.0, places=10)
 
+    def test_volatility20_uses_only_prior_exchange_sessions(self):
+        source = make_rows(n=12)
+        baseline = add_market_session_features(source)
+        jan14 = baseline.loc[baseline["DATE"].eq(pd.Timestamp("2025-01-14"))].iloc[0]
+        jan15 = baseline.loc[baseline["DATE"].eq(pd.Timestamp("2025-01-15"))].iloc[0]
+        self.assertTrue(pd.isna(jan14["VOLATILITY20"]))
+        self.assertTrue(np.isfinite(jan15["VOLATILITY20"]))
+
+        changed = source.copy()
+        changed.loc[changed["DATE"].eq(pd.Timestamp("2025-01-15")), "CLOSE_PRICE"] += 50.0
+        rerun = add_market_session_features(changed)
+        changed_jan15 = rerun.loc[rerun["DATE"].eq(pd.Timestamp("2025-01-15"))].iloc[0]
+        self.assertAlmostEqual(
+            jan15["VOLATILITY20"], changed_jan15["VOLATILITY20"], places=12
+        )
+
     def test_missing_history_is_not_classified_using_current_turnover(self):
         df = add_market_session_features(make_rows(n=9))
         self.assertTrue(df["LIQUIDITY_MED20_CR"].isna().all())

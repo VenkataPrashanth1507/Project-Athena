@@ -11,6 +11,8 @@ from datetime import datetime, timezone
 import re
 from typing import Any
 
+from entry_confirmation import assess_entry_confirmation
+
 RANK_CONSTANT = 60
 MAX_FOCUS_ITEMS = 5
 MIN_RANKER_SUPPORT = 2
@@ -124,6 +126,7 @@ def build_focus_list(
                     "evidenceFamilyCount": 0,
                     "candidateTier": None,
                     "features": {},
+                "featureCoverageSources": {},
                 },
             )
             if item["isin"] != isin or item["marketCapClass"] != category:
@@ -142,15 +145,24 @@ def build_focus_list(
                 tier = _clean_text(row.get("candidateTier"))
                 if tier:
                     item["candidateTier"] = tier
-            elif source_name == "Precision-first":
+            if source_name == "Precision-first":
                 try:
                     count = int(row.get("PRECISION_EVIDENCE_FAMILIES") or 0)
                 except (TypeError, ValueError):
                     count = 0
                 item["evidenceFamilyCount"] = max(item["evidenceFamilyCount"], count)
-                for feature in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20"):
-                    if row.get(feature) is not None:
-                        item["features"][feature] = row.get(feature)
+
+            # Carry every feature actually emitted by the rankers into the
+            # entry-quality layer. Missing values stay missing; they are never
+            # inferred from other fields or filled with zero.
+            for feature in (
+                "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20",
+            ):
+                value = row.get(feature)
+                if value is not None:
+                    item["features"][feature] = value
+                    item["featureCoverageSources"][feature] = source_name
 
     if source_rows == 0:
         return {
@@ -186,46 +198,56 @@ def build_focus_list(
         ordered_ranks = sorted(ranks.values())
         mean_rank = sum(ordered_ranks) / len(ordered_ranks)
         top10_votes = sum(rank <= 10 for rank in ranks.values())
-        confidence = (
-            "High"
-            if support == 3 and family_count >= 3 and top10_votes >= 2
-            else "Medium"
-        )
-        risk_flags = []
-        ret1 = item["features"].get("RET1")
-        try:
-            if ret1 is not None and float(ret1) >= 0.15:
-                risk_flags.append(
-                    "Prior-session move was at least 15%; continuation and exhaustion are both possible."
-                )
-        except (TypeError, ValueError):
-            pass
+        score = round(consensus_score, 4)
+        entry = assess_entry_confirmation(item["features"], consensus_score=score)
+        agreement = f"{support}/{len(SOURCES)} rankers"
         ranked.append(
             {
                 "symbol": item["symbol"],
                 "series": item["series"],
                 "isin": item["isin"],
                 "marketCapClass": item["marketCapClass"],
-                "confidence": confidence,
-                "consensusScore": round(consensus_score, 4),
+                # Agreement is descriptive. It is deliberately not called
+                # confidence because the rankers share feature families.
+                "confidence": "Not predictive",
+                "rankerAgreement": agreement,
+                "consensusScore": score,
+                "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
                 "rankerSupport": support,
                 "engineRanks": dict(sorted(ranks.items())),
                 "meanEngineRank": round(mean_rank, 2),
                 "evidenceFamilyCount": family_count,
                 "evidenceFamilies": sorted(item["evidenceFamilies"]),
                 "candidateTier": item["candidateTier"],
-                "riskFlags": risk_flags,
-                "tradeabilityStatus": "not_evaluated_by_consensus_ranker",
+                "features": dict(item["features"]),
+                "featureCoverageSources": dict(item["featureCoverageSources"]),
+                **entry,
+                "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
                 "predictedReturnPct": None,
+                "predictedClosePrice": None,
                 "probability": None,
             }
         )
 
+    # Preserve the raw RRF order for audit, but order the visible five-name
+    # research focus by a separate, explicitly heuristic risk-adjusted score.
     ranked.sort(
         key=lambda row: (
             -row["consensusScore"],
             -row["rankerSupport"],
             -row["evidenceFamilyCount"],
+            row["meanEngineRank"],
+            row["symbol"],
+        )
+    )
+    for index, candidate in enumerate(ranked, start=1):
+        candidate["consensusRank"] = index
+
+    ranked.sort(
+        key=lambda row: (
+            -(row["riskAdjustedResearchScore"] if row["riskAdjustedResearchScore"] is not None else -1.0),
+            -row["consensusScore"],
+            -row["rankerSupport"],
             row["meanEngineRank"],
             row["symbol"],
         )
@@ -236,7 +258,8 @@ def build_focus_list(
 
     status = "shortlist_ready" if candidates else "no_qualifying_candidates"
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "focusContractVersion": 2,
         "status": status,
         "asOf": as_of,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(),
@@ -255,10 +278,11 @@ def build_focus_list(
         "rejectedInsufficientEvidence": rejected_evidence,
         "identityConflictsExcluded": len(conflicts),
         "candidates": candidates,
-        "noQualifyingCandidates": not bool(candidates),
         "limitations": [
             "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
             "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
+            "The visible focus ordering uses a separate heuristic risk adjustment; it is not a trained prediction or an expected-return estimate.",
+            "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
             "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
             "No more than five names are returned, and the list is not padded when fewer qualify.",
         ],

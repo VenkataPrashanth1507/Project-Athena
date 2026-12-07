@@ -50,31 +50,37 @@ def main() -> int:
             raise SystemExit("Existing immutable archive is unreadable; refusing to overwrite it.") from exc
         if frozen.get("asOf") != as_of:
             raise SystemExit("Existing focus-list archive has a mismatched session date.")
-        payload = frozen
         archive_status = "preserved_existing_immutable_archive"
     else:
-        payload = result
         archive_status = "created_new_immutable_archive"
         temporary = archive.with_suffix(".json.tmp")
         temporary.write_text(
-            json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+            json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
             encoding="utf-8",
         )
         temporary.replace(archive)
 
+    # The daily archive remains byte-for-byte immutable. The mutable current
+    # pointer is rebuilt from the latest validated shadow snapshot using the
+    # current schema/entry-risk logic, so an old archive schema cannot break CI
+    # or pin the live pointer to obsolete annotations.
+    current_payload = dict(result)
+    current_payload["archiveStatus"] = archive_status
+    current_payload["archiveAsOf"] = as_of
     current_tmp = current.with_suffix(".json.tmp")
     current_tmp.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+        json.dumps(current_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     current_tmp.replace(current)
     print(json.dumps({
-        "status": payload["status"],
+        "status": current_payload["status"],
         "asOf": as_of,
-        "candidateCount": len(payload["candidates"]),
+        "candidateCount": len(current_payload["candidates"]),
         "archive": _display_path(archive),
         "current": _display_path(current),
         "archiveStatus": archive_status,
+        "currentContractVersion": current_payload.get("focusContractVersion", 1),
     }, ensure_ascii=False))
     return 0
 

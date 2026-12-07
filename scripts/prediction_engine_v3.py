@@ -82,6 +82,16 @@ def rank_v3(cross_section: pd.DataFrame) -> pd.DataFrame:
         valid = values.notna()
         total.loc[valid] += ranked.loc[valid] * w
         weight.loc[valid] += w
+    total_feature_weight = sum(feature_weight for _, feature_weight in FEATURES.values())
+    data["V3_FEATURE_COVERAGE"] = (weight / total_feature_weight).clip(0.0, 1.0)
+    feature_names = [column for column, _ in FEATURES.values()]
+    data["V3_MISSING_FEATURES"] = data.apply(
+        lambda row: [column for column in feature_names
+                     if column not in data.columns or pd.isna(row.get(column))],
+        axis=1,
+    )
+    # The existing cross-sectional score remains a discovery heuristic. Coverage
+    # is published beside it so a renormalised score cannot masquerade as complete.
     data["V3_SCORE"] = (total / weight.replace(0, np.nan)) * 100.0
     data["V3_RANK"] = data["V3_SCORE"].rank(method="first", ascending=False).astype("Int64")
     return data.sort_values(["V3_RANK", "SYMBOL"], na_position="last")
@@ -134,6 +144,22 @@ def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> 
         available_weight.loc[valid] += weight
 
     data["PRECISION_EVIDENCE_FAMILIES"] = evidence_count.astype(int)
+    entry_features = [
+        "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+        "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
+    ]
+    available_entry_features = [column for column in entry_features if column in data.columns]
+    valid_entry_count = (
+        pd.concat([_num(data, column) for column in available_entry_features], axis=1)
+        .notna().sum(axis=1)
+        if available_entry_features else pd.Series(0, index=data.index)
+    )
+    data["PRECISION_FEATURE_COVERAGE"] = valid_entry_count / len(entry_features)
+    data["PRECISION_MISSING_FEATURES"] = data.apply(
+        lambda row: [column for column in entry_features
+                     if column not in data.columns or pd.isna(row.get(column))],
+        axis=1,
+    )
     data["PRECISION_SCORE"] = (
         weighted_total / available_weight.replace(0, np.nan)
     ).where(evidence_count >= min_families) * 100.0

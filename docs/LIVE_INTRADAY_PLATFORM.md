@@ -131,6 +131,12 @@ NSE's MCP terms describe the data as informational/educational and do not grant 
 
 This is not a trading or execution platform. No quote snapshot or daily candle independently authorises a trade. The Radar score is an end-of-day discovery heuristic, not a calibrated probability or expected return.
 
+## NSE Monitor candidate source
+
+The NSE Monitor reads the native Athena focus pointer (`data/focus/current.json`) and requires its `asOf` to equal the current shadow snapshot date in `data/shadow/current.json`. It also requires the schema-v2 focus contract and a valid upcoming target session. A stale, missing, old-schema or mismatched input produces an explicit unavailable state; the endpoint does not fall back to the historical dashboard Radar or the separate assistant suggestion list.
+
+The table distinguishes raw RRF rank score from heuristic risk-adjusted research priority, displays ranker agreement rather than predictive confidence, and shows feature completeness, overextension flags and entry status. Daily entry status is not an intraday entry signal. `entryConfirmed` and `paperTradeEligible` remain false in this research-only lane; the fitted ML model and Trade Filter retain their independent release/admission gates.
+
 ## Hosting and refresh behaviour
 
 - Radar quote table: browser polling every 10 seconds while the monitor is active and visible; the endpoint uses a 45-second in-memory response cache. NSE's upstream CM Market feed is delayed/cached and may not publish a new source timestamp on every poll.

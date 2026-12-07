@@ -11,6 +11,18 @@ Athena maintains two separate lanes:
 
 The scheduled Daily Equity Setups assistant workflow is separate from the fitted Athena ML model. Its qualitative daily shortlist must not be represented as a statistically calibrated forecast or an instruction to trade.
 
+## Research quality and entry-risk controls (7 December 2026)
+
+The focus pipeline now publishes two different orderings for audit: the raw RRF consensus rank (`consensusRank`) and a visible research-priority rank that applies transparent, rule-based overextension penalties. The visible score is `riskAdjustedResearchScore`. It remains a heuristic transformation of the uncalibrated RRF score; it is not a fitted model output, expected return, win probability or proof of improved predictive accuracy. Penalty thresholds must be evaluated against chronological historical outcomes before they can be described as calibrated or optimal.
+
+Each focus candidate now reports ranker agreement (not predictive confidence), feature completeness, explicit risk flags, an entry status and an always-false `entryConfirmed` / `paperTradeEligible` field. Missing daily context blocks entry confirmation rather than being silently inferred. Excessive recent returns and anomalous relative-volume/turnover combinations trigger review flags; they do not by themselves delete a discovery. Daily features alone never confirm an intraday entry. Upstox live quote/depth, catalyst/event checks, spread, liquidity, gap risk, stop feasibility and the independent Trade Filter remain separate requirements.
+
+The native NSE Monitor candidate list is sourced from `data/focus/current.json`, cross-checked against `data/shadow/current.json` for an identical session date and validated against the current target session and AMFI symbol/ISIN universe. It no longer consumes the assistant shortlist as its candidate-name source, nor silently falls back to historical Radar rows. A mismatched or stale focus/shadow pair is shown as unavailable instead of being presented as a fresh forecast.
+
+The current-pointer builder regenerates the mutable `data/focus/current.json` from the latest validated shadow snapshot while preserving any existing `data/focus/daily/YYYY-MM-DD.json` archive byte-for-byte. This allows a new schema to be used without mutating historical daily evidence.
+
+These controls improve transparency and prevent several known classes of silent failure. They do not make the current heuristic rankers predictive. The fitted ML model remains blocked until the documented authorised Upstox training corpus, point-in-time identity, corporate-action-adjusted labels, chronological validation and economic release gates have all passed.
+
 ## Daily Top-5 focus list
 
 The feature branch adds:
@@ -25,7 +37,7 @@ RRF_i = sum over rankers m of 1 / (60 + rank(i,m)).
 
 where rank(i,m) is security i's ordinal rank in ranker m. The displayed 0–100 consensus score is the RRF value normalised to the maximum possible score for three rankers. It is a ranking score—not a probability, expected return or accuracy estimate.
 
-The focus list fails closed unless the security has a valid NSE ISIN, is AMFI Small Cap or Mid Cap, and is main-board EQ. A candidate must appear in at least two rankers and have at least two evidence families. At most five names are returned; the list is not padded. Qualitative High/Medium labels describe ranker agreement and evidence breadth only. The three rankers share underlying features and are not statistically independent votes.
+The focus list fails closed unless the security has a valid NSE ISIN, is AMFI Small Cap or Mid Cap, and is main-board EQ. A candidate must appear in at least two rankers and have at least two evidence families. At most five names are returned; the list is not padded. High/Medium predictive-confidence labels are not used; the output says Not predictive and reports descriptive ranker agreement. The three rankers share underlying features and are not statistically independent votes.
 
 A focus-list candidate is not thereby tradeable. Trade Filter remains a separate fail-closed assessment. Missing spread, depth, price-band, surveillance, gap or stop data cannot be inferred from daily OHLCV. The consensus output includes no generated return, probability or execution permission.
 

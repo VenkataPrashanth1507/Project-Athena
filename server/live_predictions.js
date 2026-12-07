@@ -37,6 +37,82 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     .slice(0, max);
 }
 
+export function buildNativeFocusForecast({
+  focus, shadow, assistantForecast = {}, today,
+}) {
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!focus || typeof focus !== "object" || focus.focusContractVersion !== 2 ||
+      !datePattern.test(String(focus.asOf || "")) || !Array.isArray(focus.candidates) ||
+      !["available", "no_discoveries"].includes(String(focus.discoveryStatus || ""))) {
+    return {
+      status: "data_blocked",
+      reason: "The native focus pointer is missing, malformed or on an obsolete schema. Rebuild it from the validated shadow snapshot."
+    };
+  }
+  if (!shadow || typeof shadow !== "object" || shadow.status !== "shadow_rankings_only" ||
+      shadow.asOf !== focus.asOf) {
+    return {
+      status: "data_blocked",
+      reason: "The focus list does not match the current shadow-ranking session. A stale or mismatched list will not be published."
+    };
+  }
+  const currentDate = String(today || "");
+  if (!datePattern.test(currentDate)) {
+    return { status: "data_blocked", reason: "A valid India-local current date is required for forecast freshness." };
+  }
+  const focusTime = Date.parse(focus.asOf + "T00:00:00Z");
+  const todayTime = Date.parse(currentDate + "T00:00:00Z");
+  const ageDays = Math.floor((todayTime - focusTime) / 86_400_000);
+  if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 7) {
+    return {
+      status: "stale_forecast",
+      reason: "The latest verified focus session is future-dated or older than seven calendar days."
+    };
+  }
+  const assistantAsOf = String(assistantForecast?.discoveryAsOf || "");
+  if (datePattern.test(assistantAsOf) && assistantAsOf > focus.asOf) {
+    return {
+      status: "data_blocked",
+      reason: "The assistant forecast references a newer discovery session than the native focus pointer."
+    };
+  }
+  const targetSession = String(assistantForecast?.targetSession || "");
+  if (!datePattern.test(targetSession) || targetSession <= focus.asOf) {
+    return {
+      status: "data_blocked",
+      reason: "No valid future target NSE session is available for the latest focus snapshot."
+    };
+  }
+  if (targetSession < currentDate) {
+    return {
+      status: "stale_forecast",
+      reason: "The target NSE session is earlier than the current India-local date."
+    };
+  }
+
+  const noResearchDiscoveries = focus.noResearchDiscoveries === true ||
+    (focus.candidates.length === 0 && focus.discoveryStatus === "no_discoveries");
+  return {
+    status: "available",
+    source: "Athena native daily focus list",
+    forecastDate: currentDate,
+    targetSession,
+    discoveryAsOf: focus.asOf,
+    batchId: "ATHENA-FOCUS-" + focus.asOf,
+    publishedAt: focus.generatedAt || null,
+    dataCutoff: shadow.createdAt || null,
+    discoveryStatus: noResearchDiscoveries ? "no_discoveries" : "available",
+    noResearchDiscoveries,
+    noExecutableCandidates: true,
+    paperTradeCandidateCount: 0,
+    modelStatus: assistantForecast.modelStatus || "blocked_untrained",
+    tradeFilterStatus: assistantForecast.tradeFilterStatus || "not_certified",
+    researchCandidates: focus.candidates,
+    candidates: [],
+    message: "NSE Monitor uses the latest validated native Athena focus list. Scores and risk-adjusted ordering are heuristic research priorities, not fitted-model predictions. Entry confirmation and Trade Filter remain separate."
+  };
+}
+
 export function selectForecastResearchCandidates(researchRows, symbolMap, isinMap, limit = 10) {
   const max = Math.max(1, Math.min(20, Number.isInteger(limit) ? limit : 10));
   if (!Array.isArray(researchRows) || !symbolMap || !isinMap) return [];
@@ -69,7 +145,12 @@ export function selectForecastResearchCandidates(researchRows, symbolMap, isinMa
       rank,
       consensusScore: optionalNumber(row?.consensusScore),
       scoreType: String(row?.scoreType || "Uncalibrated forecast consensus score; not a probability or expected return"),
-      confidence: String(row?.confidence || "Not supplied"),
+      // Heuristic ranker agreement is not statistical prediction confidence.
+      confidence: "Not predictive",
+      rankerAgreement: String(row?.rankerAgreement ||
+        (optionalNumber(row?.rankerSupport) !== null
+          ? optionalNumber(row?.rankerSupport) + "/3 rankers"
+          : "Agreement not supplied")),
       rankerSupport: optionalNumber(row?.rankerSupport),
       meanEngineRank: optionalNumber(row?.meanEngineRank),
       engineRanks: row?.engineRanks && typeof row.engineRanks === "object" ? row.engineRanks : {},
@@ -80,6 +161,13 @@ export function selectForecastResearchCandidates(researchRows, symbolMap, isinMa
         row?.rationale ? [String(row.rationale)] : [],
       riskFlags: Array.isArray(row?.riskFlags) ? row.riskFlags.map(String) :
         row?.riskFlags ? [String(row.riskFlags)] : [],
+      featureCompleteness: row?.featureCompleteness && typeof row.featureCompleteness === "object"
+        ? row.featureCompleteness : null,
+      entryStatus: String(row?.entryStatus || "not_assessed"),
+      entryConfirmed: false,
+      entryReasons: Array.isArray(row?.entryReasons) ? row.entryReasons.map(String) : [],
+      riskPenaltyPoints: optionalNumber(row?.riskPenaltyPoints),
+      riskAdjustedResearchScore: optionalNumber(row?.riskAdjustedResearchScore),
       tradeabilityStatus: String(row?.tradeabilityStatus || "Research only · paper-trade eligibility not certified"),
       paperTradeEligible: false,
     });
@@ -114,7 +202,8 @@ export function buildFreeResearchSnapshot({
       marketCapClass: candidate.marketCapClass,
       consensusScore: candidate.consensusScore ?? null,
       scoreType: candidate.scoreType || null,
-      confidence: candidate.confidence || "Not supplied",
+      confidence: "Not predictive",
+      rankerAgreement: candidate.rankerAgreement || null,
       rankerSupport: candidate.rankerSupport ?? null,
       meanEngineRank: candidate.meanEngineRank ?? null,
       engineRanks: candidate.engineRanks || {},
@@ -123,6 +212,12 @@ export function buildFreeResearchSnapshot({
       candidateTier: candidate.candidateTier || "Research only",
       rationale: candidate.rationale || [],
       riskFlags: candidate.riskFlags || [],
+      featureCompleteness: candidate.featureCompleteness || null,
+      entryStatus: candidate.entryStatus || "not_assessed",
+      entryConfirmed: false,
+      entryReasons: candidate.entryReasons || [],
+      riskPenaltyPoints: candidate.riskPenaltyPoints ?? null,
+      riskAdjustedResearchScore: candidate.riskAdjustedResearchScore ?? null,
       tradeabilityStatus: candidate.tradeabilityStatus || "Research only · paper-trade eligibility not certified",
       paperTradeEligible: false,
       quoteAvailable: Boolean(quote && optionalNumber(quote.ltp) !== null && optionalNumber(quote.ltp) > 0),
@@ -146,11 +241,11 @@ export function buildFreeResearchSnapshot({
     : quoted > 0 ? "connected" : "data_unavailable";
 
   return {
-    engine: "athena_forecast_market_monitor_v2",
+    engine: "athena_native_focus_market_monitor_v3",
     status,
     source: "NSE CM Market MCP",
-    candidateSource: "Daily Equity Setups assistant forecast · researchCandidates",
-    candidateListType: "forecast_research_discoveries",
+    candidateSource: "Athena native daily focus list · risk-adjusted research priority",
+    candidateListType: "native_daily_research_focus",
     dataMode: "delayed_informational_snapshot",
     expectedDelay: "Approximately 1–3 minutes; upstream cache freshness can vary.",
     capturedAt: receivedAt,
@@ -172,9 +267,9 @@ export function buildFreeResearchSnapshot({
     quotesReceived: quoted,
     rows,
     feedFreshness,
-    signalPolicy: "Forecast research discoveries are sourced from the frozen assistant batch. The consensus score is uncalibrated, not a probability or expected return. NSE quotes are display-only and never feed into forecast scoring.",
+    signalPolicy: "Candidates come from the latest validated Athena native daily focus list. RRF and risk-adjusted scores are heuristic research priorities, not predictions or probabilities. NSE quotes are display-only and never feed into forecast scoring; entry confirmation and paper-trade admission are separate fail-closed gates.",
     limitations: [
-      "The candidate list is sourced from the latest Daily Equity Setups researchCandidates feed, not the historical EOD Radar universe.",
+      "The candidate list is sourced from the latest validated native Athena focus pointer and cross-checked against the matching shadow-ranking session; no historical Radar or assistant-list fallback is used.",
       "The consensus score is uncalibrated and must not be interpreted as a win probability, expected return or predicted price.",
       "Research discoveries are not paper-trade approvals. Paper-trade admission remains a separate, stricter gate.",
       "NSE MCP values are delayed/cached informational snapshots, not real-time trading data.",

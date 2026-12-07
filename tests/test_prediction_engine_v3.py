@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, evaluate_rankings
+from run_parallel_shadow import parse_binary_feature, json_safe_rows
 
 
 def sample():
@@ -22,6 +23,24 @@ def sample():
 
 
 class PredictionEngineV3Tests(unittest.TestCase):
+    def test_shadow_serializer_preserves_lists_and_converts_nan_to_null(self):
+        payload = json_safe_rows(pd.DataFrame({
+            "missing": [np.nan, 1.5],
+            "reasons": [["CLOSE_LOCATION", "VOL_NORM_MOM"], []],
+        }))
+        self.assertIsNone(payload[0]["missing"])
+        self.assertEqual(payload[0]["reasons"], ["CLOSE_LOCATION", "VOL_NORM_MOM"])
+        self.assertEqual(payload[1]["missing"], 1.5)
+        self.assertEqual(payload[1]["reasons"], [])
+
+    def test_breakout_parser_preserves_unknown_values_as_missing(self):
+        self.assertEqual(parse_binary_feature(True), 1.0)
+        self.assertEqual(parse_binary_feature(False), 0.0)
+        self.assertEqual(parse_binary_feature("yes"), 1.0)
+        self.assertEqual(parse_binary_feature("0"), 0.0)
+        self.assertTrue(np.isnan(parse_binary_feature(None)))
+        self.assertTrue(np.isnan(parse_binary_feature("unknown")))
+        self.assertTrue(np.isnan(parse_binary_feature(2)))
     def test_features_are_point_in_time_and_no_forward_label_used(self):
         frame = add_prediction_features(sample())
         self.assertAlmostEqual(frame.loc[frame.SYMBOL.eq("A"), "ACCELERATION"].iloc[0], .056)
@@ -30,6 +49,9 @@ class PredictionEngineV3Tests(unittest.TestCase):
         ranked1 = rank_v3(frame.drop(columns=["FWD1"]))
         ranked2 = rank_v3(frame.assign(FWD1=[-1, 100, 50]))
         self.assertEqual(ranked1["SYMBOL"].tolist(), ranked2["SYMBOL"].tolist())
+        self.assertTrue((ranked1["V3_FEATURE_COVERAGE"] <= 1.0).all())
+        self.assertTrue((ranked1["V3_FEATURE_COVERAGE"] > 0.0).all())
+        self.assertTrue(ranked1["V3_MISSING_FEATURES"].map(lambda x: isinstance(x, list)).all())
 
     def test_precision_first_requires_two_independent_evidence_families(self):
         frame = sample().drop(columns=["FWD1"])
@@ -39,6 +61,9 @@ class PredictionEngineV3Tests(unittest.TestCase):
         a = ranked.loc[ranked.SYMBOL.eq("A")].iloc[0]
         self.assertEqual(int(a["PRECISION_EVIDENCE_FAMILIES"]), 1)
         self.assertTrue(pd.isna(a["PRECISION_SCORE"]))
+        self.assertGreaterEqual(float(a["PRECISION_FEATURE_COVERAGE"]), 0.0)
+        self.assertTrue(isinstance(a["PRECISION_MISSING_FEATURES"], list))
+        self.assertIn("CLOSE_LOCATION", a["PRECISION_MISSING_FEATURES"])
         self.assertTrue(ranked.loc[ranked.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all())
         self.assertEqual(ranked.loc[ranked.PRECISION_SCORE.notna(), "PRECISION_RANK"].min(), 1)
 

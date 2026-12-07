@@ -52,7 +52,8 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB", "CCC"])
         self.assertTrue(all(x["rankerSupport"] == 3 for x in result["candidates"]))
         self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
-        self.assertEqual(result["candidates"][0]["confidence"], "High")
+        self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
+        self.assertEqual(result["candidates"][0]["rankerAgreement"], "3/3 rankers")
 
     def test_single_ranker_candidates_are_not_promoted(self):
         result = build_focus_list(snapshot())
@@ -95,7 +96,9 @@ class DailyFocusListTests(unittest.TestCase):
         result = build_focus_list(snapshot())
         ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
         self.assertTrue(ccc["riskFlags"])
-        self.assertIn("Prior-session move", ccc["riskFlags"][0])
+        self.assertIn("Prior-session surge", ccc["riskFlags"][0])
+        self.assertEqual(ccc["entryStatus"], "blocked_risk_review")
+        self.assertFalse(ccc["entryConfirmed"])
 
     def test_builder_writes_newline_and_preserves_daily_archive(self):
         payload = snapshot()
@@ -120,7 +123,10 @@ class DailyFocusListTests(unittest.TestCase):
             second = subprocess.run(command, capture_output=True, text=True, check=False)
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(archive.read_bytes(), original_archive)
-            self.assertEqual(json.loads(current.read_text(encoding="utf-8"))["candidates"][0]["symbol"], "AAA")
+            current_payload = json.loads(current.read_text(encoding="utf-8"))
+            self.assertEqual(current_payload["candidates"][0]["symbol"], "BBB")
+            self.assertEqual(current_payload["focusContractVersion"], 2)
+            self.assertIn("discoveryStatus", current_payload)
 
     def test_real_repository_shadow_snapshot_is_compatible(self):
         shadow_path = ROOT / "data" / "shadow" / "current.json"
@@ -182,8 +188,86 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(result["discoveryStatus"], "available")
         self.assertFalse(result["noResearchDiscoveries"])
         self.assertFalse(result["noQualifyingCandidates"])
-        self.assertTrue(all(row["tradeabilityStatus"] == "not_evaluated_by_consensus_ranker"
+        self.assertTrue(all(row["tradeabilityStatus"] == "Research only · entry confirmation and Trade Filter not passed"
                             for row in result["candidates"]))
+        self.assertTrue(all(row["confidence"] == "Not predictive" for row in result["candidates"]))
+        self.assertTrue(all(row["entryConfirmed"] is False for row in result["candidates"]))
+
+    def test_entry_gate_penalizes_late_moves_without_deleting_discoveries(self):
+        result = build_focus_list(snapshot())
+        ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
+        self.assertGreater(ccc["riskPenaltyPoints"], 0)
+        self.assertLess(ccc["riskAdjustedResearchScore"], ccc["consensusScore"])
+        self.assertEqual(ccc["entryStatus"], "blocked_risk_review")
+        self.assertFalse(ccc["entryConfirmed"])
+        self.assertFalse(ccc["paperTradeEligible"])
+        self.assertIsNone(ccc["predictedReturnPct"])
+        self.assertIsNone(ccc["probability"])
+
+    def test_missing_entry_features_are_explicit_and_fail_closed(self):
+        data = snapshot()
+        # Give all rankers enough metadata to discover AAA, but leave daily
+        # confirmation context incomplete.
+        result = build_focus_list(data)
+        aaa = next(x for x in result["candidates"] if x["symbol"] == "AAA")
+        self.assertEqual(aaa["entryStatus"], "blocked_incomplete_features")
+        self.assertGreater(aaa["featureCompleteness"]["missing"].__len__(), 0)
+        self.assertFalse(aaa["entryConfirmed"])
+        self.assertIn("CLOSE_LOCATION", aaa["featureCompleteness"]["missing"])
+
+    def test_risk_adjusted_sort_is_separate_from_raw_consensus_rank(self):
+        data = snapshot()
+        data["v2Top50"][0]["rank"], data["v2Top50"][1]["rank"] = 2, 1
+        data["v3Top50"][0]["V3_RANK"], data["v3Top50"][1]["V3_RANK"] = 2, 1
+        data["precisionFirstTop50"][0]["PRECISION_RANK"], data["precisionFirstTop50"][1]["PRECISION_RANK"] = 2, 1
+        data["precisionFirstTop50"][0].update({
+            "RET1": 0.02, "RET5": 0.05, "RET20": 0.10,
+            "REL_VOL20": 1.5, "REL_TURN20": 1.3, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.5,
+        })
+        data["precisionFirstTop50"][1].update({
+            "RET1": 0.16, "RET5": 0.35, "RET20": 0.45,
+            "REL_VOL20": 40.0, "REL_TURN20": 35.0, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.5,
+        })
+        result = build_focus_list(data)
+        rows = {x["symbol"]: x for x in result["candidates"]}
+        self.assertLess(rows["BBB"]["riskAdjustedResearchScore"], rows["BBB"]["consensusScore"])
+        self.assertGreater(rows["AAA"]["riskAdjustedResearchScore"], rows["BBB"]["riskAdjustedResearchScore"])
+        self.assertEqual(rows["AAA"]["entryStatus"], "awaiting_intraday_confirmation")
+        self.assertFalse(rows["AAA"]["entryConfirmed"])
+
+    def test_legacy_immutable_archive_is_not_overwritten_but_current_pointer_is_migrated(self):
+        payload = snapshot()
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            output_dir = root / "focus"
+            archive_dir = output_dir / "daily"
+            archive_dir.mkdir(parents=True)
+            legacy = {
+                "schemaVersion": 1,
+                "status": "shortlist_ready",
+                "asOf": "2026-12-01",
+                "candidates": [{"symbol": "LEGACY"}],
+                "noQualifyingCandidates": False,
+            }
+            archive = archive_dir / "2026-12-01.json"
+            legacy_bytes = (json.dumps(legacy, indent=2) + "\n").encode("utf-8")
+            archive.write_bytes(legacy_bytes)
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            self.assertEqual(archive.read_bytes(), legacy_bytes)
+            current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
+            self.assertEqual(current["focusContractVersion"], 2)
+            self.assertEqual(current["discoveryStatus"], "available")
+            self.assertFalse(current["noResearchDiscoveries"])
+            self.assertNotEqual(current["candidates"][0]["symbol"], "LEGACY")
 
     def test_invalid_snapshot_fails_closed(self):
         result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
