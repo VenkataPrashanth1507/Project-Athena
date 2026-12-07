@@ -167,6 +167,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
                 "status": "complete", "training_started": False,
                 "selected_isins": 2, "corporate_action_request_success_isins": 2,
                 "corporate_action_error_count": 0, "candle_rows": len(candles),
+                "candle_coverage_pct": 100.0, "candle_api_error_count": 0,
                 "candles_files": [{
                     "path": "candles/year=2026/part-000.parquet", "rows": len(candles),
                     "sha256": sha256(shard),
