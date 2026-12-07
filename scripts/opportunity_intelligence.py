@@ -60,18 +60,57 @@ def analyze_session(
         model: {(x["symbol"], x["series"], x["isin"]): x["rank"] for x in ranked.get(model, [])}
         for model in MODELS
     }
+    # Full-universe feature snapshots make missed-winner diagnosis possible
+    # without pretending that a Top-50-only archive explains excluded names.
+    feature_by_key = {}
+    for row in shadow.get("featureUniverse", []):
+        if not isinstance(row, dict):
+            continue
+        key = (
+            str(row.get("SYMBOL", "")).upper(),
+            str(row.get("SERIES", "")).upper(),
+            str(row.get("ISIN", "")).upper(),
+        )
+        if all(key):
+            feature_by_key[key] = row
+
     def annotate(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         result = []
         for item in items:
             key = (item["symbol"], item["series"], item["isin"])
             ranks = {model: rank_maps.get(model, {}).get(key) for model in MODELS}
+            feature_row = feature_by_key.get(key)
             item = dict(item)
             item["modelRanks"] = ranks
             item["missedByAllPublishedLists"] = all(value is None for value in ranks.values())
-            item["diagnosisStatus"] = (
-                "ranked_by_at_least_one_model" if not item["missedByAllPublishedLists"]
-                else "missed_rank_root_cause_pending_feature_archive"
-            )
+            if feature_row is not None:
+                full_ranks = {
+                    "V3": feature_row.get("V3_RANK"),
+                    "Precision-first": feature_row.get("PRECISION_RANK"),
+                }
+                item["fullUniverseRanks"] = full_ranks
+                item["featureSnapshot"] = {
+                    name: feature_row.get(name) for name in (
+                        "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+                        "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
+                        "VOLATILITY20", "V3_FEATURE_COVERAGE",
+                        "V3_MISSING_FEATURES", "PRECISION_FEATURE_COVERAGE",
+                        "PRECISION_MISSING_FEATURES",
+                    )
+                }
+                known = [value for value in full_ranks.values() if isinstance(value, (int, float))]
+                item["diagnosisStatus"] = (
+                    "full_universe_ranked_but_outside_top50"
+                    if known and all(value > 50 for value in known)
+                    else "full_universe_rank_archive_inconsistent"
+                )
+            else:
+                item["fullUniverseRanks"] = None
+                item["featureSnapshot"] = None
+                item["diagnosisStatus"] = (
+                    "ranked_by_at_least_one_model" if not item["missedByAllPublishedLists"]
+                    else "missed_rank_root_cause_pending_feature_archive"
+                )
             result.append(item)
         return result
     annotated_gainers = annotate(gainers)
@@ -96,7 +135,7 @@ def analyze_session(
             "Actual movers are measured from prior verified session close to actual session close.",
             "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
             "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
-            "Current shadow archives store ranked candidates, not full-universe pre-session feature vectors. Therefore a missed stock's causal ranking explanation cannot yet be asserted; diagnosis is explicitly pending feature-archive coverage.",
+            "Full-universe feature diagnostics are available only for shadow archives created after the feature-archive upgrade; older frozen archives remain explicitly pending.",
             "No retraining, weight change, or model promotion is performed by this report.",
         ],
     }

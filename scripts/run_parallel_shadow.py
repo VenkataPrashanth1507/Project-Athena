@@ -65,6 +65,44 @@ def json_safe_rows(frame: pd.DataFrame) -> list[dict]:
     ]
 
 
+FEATURE_UNIVERSE_COLUMNS = [
+    "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS",
+    "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
+    "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE",
+    "VOLATILITY20", "ACCELERATION", "CLOSE_LOCATION", "VOL_NORM_MOM",
+    "RADAR_SCORE", "V3_SCORE", "V3_RANK", "V3_FEATURE_COVERAGE",
+    "V3_MISSING_FEATURES", "PRECISION_SCORE", "PRECISION_RANK",
+    "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
+    "PRECISION_MISSING_FEATURES",
+]
+
+
+def build_feature_universe(ranked: pd.DataFrame, precision_ranked: pd.DataFrame) -> list[dict]:
+    """Persist point-in-time features and full-universe ranks for later error analysis.
+
+    Top-50-only archives cannot explain why a real market winner was missed.
+    Keep the complete eligible cross-section, with the exact feature snapshot
+    used for ranking, so missed winners/avoided losers can be diagnosed without
+    reconstructing today's features from future data.
+    """
+    precision_fields = [
+        "PRECISION_SCORE", "PRECISION_RANK", "PRECISION_EVIDENCE_FAMILIES",
+        "PRECISION_FEATURE_COVERAGE", "PRECISION_MISSING_FEATURES",
+    ]
+    ranked_fields = [column for column in FEATURE_UNIVERSE_COLUMNS if column not in precision_fields]
+    missing = [column for column in ranked_fields if column not in ranked]
+    missing_precision = [column for column in precision_fields if column not in precision_ranked]
+    if missing or missing_precision:
+        raise RuntimeError(
+            "Cannot archive complete feature universe; missing ranked fields: "
+            + ", ".join(missing + missing_precision)
+        )
+    combined = ranked.join(precision_ranked[precision_fields], how="left")
+    if len(combined) != len(ranked):
+        raise RuntimeError("Feature-universe join changed the eligible cross-section row count")
+    return json_safe_rows(combined[FEATURE_UNIVERSE_COLUMNS])
+
+
 def main() -> int:
     now = datetime.now(IST)
     today = now.date()
@@ -135,6 +173,7 @@ def main() -> int:
                          "VOL_NORM_MOM", "VOLATILITY20"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
     precision_rows = json_safe_rows(precision_candidates[precision_columns])
+    feature_universe = build_feature_universe(ranked, precision_ranked)
     # V2 control candidates come from its actual independent discovery-ensemble
     # output, not from the dashboard's separate legacy weighted Radar score.
     v2_source = pd.DataFrame(payload.get("suggestions", []))
@@ -174,6 +213,9 @@ def main() -> int:
         "v2Top50": v2_rows,
         "v3Top50": v3_rows,
         "precisionFirstTop50": precision_rows,
+        "featureUniverse": feature_universe,
+        "featureUniverseRows": len(feature_universe),
+        "featureUniversePurpose": "Frozen point-in-time cross-section for missed-winner and false-positive diagnostics; not used as a future-data training label.",
         "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure; heuristic only, not fitted or calibrated.",
         "limitations": [
             "Daily ranking comparison only; no next-session return prediction.",
