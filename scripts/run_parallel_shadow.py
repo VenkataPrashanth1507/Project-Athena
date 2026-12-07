@@ -225,6 +225,36 @@ def main() -> int:
             "Spread, depth, order flow, price-band headroom and execution feasibility are not inferred from daily OHLCV.",
         ],
     }
+    # Keep the original shadow ranking archive immutable, but write the
+    # full-universe feature snapshot to a separate immutable sidecar. This also
+    # backfills the sidecar when a pre-upgrade daily archive already exists.
+    feature_dir = SHADOW / "features" / "daily"
+    feature_dir.mkdir(parents=True, exist_ok=True)
+    feature_path = feature_dir / f"{as_of}.json"
+    feature_payload = {
+        "schemaVersion": 1,
+        "asOf": as_of,
+        "createdAt": now.isoformat(),
+        "rowCount": len(feature_universe),
+        "source": "same verified point-in-time dashboard cross-section used by V3 and Precision-first",
+        "rows": feature_universe,
+    }
+    if feature_path.exists():
+        frozen_features = json.loads(feature_path.read_text(encoding="utf-8"))
+        if frozen_features.get("asOf") != as_of or not isinstance(frozen_features.get("rows"), list):
+            raise ValueError("Existing feature sidecar is invalid or has a mismatched session date")
+        if len(frozen_features["rows"]) != int(frozen_features.get("rowCount", -1)):
+            raise ValueError("Existing feature sidecar row count does not match its payload")
+        feature_archive_status = "preserved_existing_immutable_feature_archive"
+    else:
+        feature_tmp = feature_path.with_suffix(".json.tmp")
+        feature_tmp.write_text(
+            json.dumps(feature_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+            encoding="utf-8",
+        )
+        feature_tmp.replace(feature_path)
+        feature_archive_status = "created_immutable_feature_sidecar"
+
     dated = SHADOW / "daily" / f"{as_of}.json"
     dated.parent.mkdir(parents=True, exist_ok=True)
     if dated.exists():
@@ -240,7 +270,10 @@ def main() -> int:
             "status": "archive_already_frozen",
             "asOf": as_of,
             "archive": str(dated.relative_to(ROOT)),
-            "message": "Immutable daily archive preserved; current pointer synced from frozen record.",
+            "featureArchive": str(feature_path.relative_to(ROOT)),
+            "featureArchiveStatus": feature_archive_status,
+            "featureUniverseRows": len(feature_universe),
+            "message": "Immutable daily archive preserved; full-universe feature sidecar backfilled or preserved.",
         }))
         return 0
     text = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
@@ -249,6 +282,9 @@ def main() -> int:
     print(json.dumps({
         "status": "created", "asOf": as_of, "v2Candidates": len(v2_rows),
         "v3Candidates": len(v3_rows), "archive": str(dated.relative_to(ROOT)),
+        "featureArchive": str(feature_path.relative_to(ROOT)),
+        "featureArchiveStatus": feature_archive_status,
+        "featureUniverseRows": len(feature_universe),
         "historicalValidation": result["historicalValidation"],
     }))
     return 0
