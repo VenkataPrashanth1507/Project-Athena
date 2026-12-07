@@ -55,7 +55,8 @@ class DailyFocusListTests(unittest.TestCase):
     def test_reciprocal_rank_fusion_and_top_five_cap(self):
         result = build_focus_list(snapshot(), generated_at="2026-12-01T03:00:00+00:00")
         self.assertEqual(result["status"], "shortlist_ready")
-        self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB", "CCC"])
+        self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB"])
+        self.assertEqual([x["symbol"] for x in result["riskBlockedCandidates"]], ["CCC"])
         self.assertTrue(all(x["rankerSupport"] == 3 for x in result["candidates"]))
         self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
         self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
@@ -100,7 +101,7 @@ class DailyFocusListTests(unittest.TestCase):
 
     def test_large_prior_day_move_is_flagged_not_automatically_rejected(self):
         result = build_focus_list(snapshot())
-        ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
+        ccc = next(x for x in result["riskBlockedCandidates"] if x["symbol"] == "CCC")
         self.assertTrue(ccc["riskFlags"])
         self.assertIn("Prior-session surge", ccc["riskFlags"][0])
         self.assertEqual(ccc["entryStatus"], "blocked_risk_review")
@@ -201,7 +202,7 @@ class DailyFocusListTests(unittest.TestCase):
 
     def test_entry_gate_penalizes_late_moves_without_deleting_discoveries(self):
         result = build_focus_list(snapshot())
-        ccc = next(x for x in result["candidates"] if x["symbol"] == "CCC")
+        ccc = next(x for x in result["riskBlockedCandidates"] if x["symbol"] == "CCC")
         self.assertGreater(ccc["riskPenaltyPoints"], 0)
         self.assertLess(ccc["riskAdjustedResearchScore"], ccc["consensusScore"])
         self.assertEqual(ccc["entryStatus"], "blocked_risk_review")
@@ -214,8 +215,11 @@ class DailyFocusListTests(unittest.TestCase):
         data = snapshot()
         # Give all rankers enough metadata to discover AAA, but leave daily
         # confirmation context incomplete.
+        for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
+                    "CLOSE_LOCATION", "VOL_NORM_MOM"):
+            data["precisionFirstTop50"][0].pop(key, None)
         result = build_focus_list(data)
-        aaa = next(x for x in result["candidates"] if x["symbol"] == "AAA")
+        aaa = next(x for x in result["riskBlockedCandidates"] if x["symbol"] == "AAA")
         self.assertEqual(aaa["entryStatus"], "blocked_incomplete_features")
         self.assertGreater(aaa["featureCompleteness"]["missing"].__len__(), 0)
         self.assertFalse(aaa["entryConfirmed"])
