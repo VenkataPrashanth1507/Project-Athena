@@ -54,13 +54,18 @@ jobs:
           assert current["status"] in {"shortlist_ready", "no_qualifying_candidates"}
           assert current["focusContractVersion"] == 2
           assert len(current["candidates"]) <= 5
-          assert current["noQualifyingCandidates"] is (len(current["candidates"]) == 0)
+          has_discoveries = current["eligibleConsensusCount"] > 0
+          assert current["noQualifyingCandidates"] is (not has_discoveries)
           assert current["discoveryStatus"] in {"available", "no_discoveries"}
-          assert current["noResearchDiscoveries"] is (len(current["candidates"]) == 0)
+          assert current["noResearchDiscoveries"] is (not has_discoveries)
+          assert current["riskBlockedCandidateCount"] >= len(current["riskBlockedCandidates"])
+          assert current["entryQualifiedCandidateCount"] >= len(current["candidates"])
           assert len(current["availableRankers"]) >= 2
           assert current["sourceRowCount"] > 0
-          if not current["candidates"]:
+          if not has_discoveries:
               assert current["discoveryStatus"] == "no_discoveries"
+          else:
+              assert current["discoveryStatus"] == "available"
 
           for item in current["candidates"]:
               assert item["series"] == "EQ"
