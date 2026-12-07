@@ -6,10 +6,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from opportunity_intelligence import analyze_session
+from opportunity_intelligence import analyze_session, attach_feature_sidecar
 
 
 class OpportunityIntelligenceTests(unittest.TestCase):
+    def test_feature_sidecar_is_attached_only_to_matching_session(self):
+        shadow = {"asOf": "2026-12-01", "v2Top50": []}
+        sidecar = {"asOf": "2026-12-01", "rowCount": 1, "rows": [{"SYMBOL": "ALPHA"}]}
+        attached = attach_feature_sidecar(shadow, sidecar, "2026-12-01")
+        self.assertEqual(attached["featureUniverse"], [{"SYMBOL": "ALPHA"}])
+        self.assertNotIn("featureUniverse", shadow)
+        stale = attach_feature_sidecar(shadow, sidecar, "2026-12-02")
+        self.assertNotIn("featureUniverse", stale)
+
+    def test_feature_sidecar_row_count_mismatch_fails_closed(self):
+        shadow = {"asOf": "2026-12-01"}
+        sidecar = {"asOf": "2026-12-01", "rowCount": 2, "rows": [{"SYMBOL": "ALPHA"}]}
+        with self.assertRaises(ValueError):
+            attach_feature_sidecar(shadow, sidecar, "2026-12-01")
+
     def test_actual_gainers_are_compared_with_frozen_rankings(self):
         rows = []
         for symbol, isin, before, after in [
