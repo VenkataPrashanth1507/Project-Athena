@@ -340,7 +340,11 @@ def load_candle_files(input_dir: Path, manifest: dict[str, Any]) -> pd.DataFrame
     return pd.read_parquet(path)
 
 
-def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.DataFrame:
+def join_pit_membership(
+    candles: pd.DataFrame,
+    membership: pd.DataFrame,
+    session_calendar: Any = None,
+) -> pd.DataFrame:
     """Create a complete per-ISIN exchange-session grid, then attach PIT membership.
 
     Missing instrument candles remain explicit NaNs. This prevents shift-based
@@ -378,7 +382,8 @@ def join_pit_membership(candles: pd.DataFrame, membership: pd.DataFrame) -> pd.D
         raise ValueError("Duplicate adjusted ISIN/date candles detected")
 
     # Use every verified market date, not just dates on which each stock traded.
-    sessions = sorted(prices["DATE"].unique())
+    calendar_values = prices["DATE"] if session_calendar is None else pd.to_datetime(session_calendar, errors="coerce")
+    sessions = sorted(pd.Series(calendar_values).dropna().dt.normalize().unique())
     isins = sorted(prices["ISIN"].unique())
     grid = pd.MultiIndex.from_product(
         [isins, sessions], names=["ISIN", "DATE"]
@@ -554,7 +559,9 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         if not adjusted_frames:
             raise ValueError("No instruments remained after corporate-action adjustment audit")
         adjusted_prices = pd.concat(adjusted_frames, ignore_index=True)
-        aligned = join_pit_membership(adjusted_prices, membership)
+        aligned = join_pit_membership(
+            adjusted_prices, membership, session_calendar=candles["date"]
+        )
         calendar_grid_rows = int(len(aligned))
         pit_eligible_price_rows = int(
             (aligned["PIT_ELIGIBLE"] & aligned["CLOSE_PRICE"].notna()).sum()
