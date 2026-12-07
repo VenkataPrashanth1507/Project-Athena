@@ -248,7 +248,7 @@ class DailyFocusListTests(unittest.TestCase):
                 "noQualifyingCandidates": False,
             }
             archive = archive_dir / "2026-12-01.json"
-            legacy_bytes = (json.dumps(legacy, indent=2) + "\\n").encode("utf-8")
+            legacy_bytes = (json.dumps(legacy, indent=2) + "\n").encode("utf-8")
             archive.write_bytes(legacy_bytes)
             input_path.write_text(json.dumps(payload), encoding="utf-8")
             command = [
