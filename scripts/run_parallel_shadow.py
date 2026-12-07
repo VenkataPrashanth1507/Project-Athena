@@ -237,6 +237,8 @@ def main() -> int:
         "createdAt": now.isoformat(),
         "rowCount": len(feature_universe),
         "source": "same verified point-in-time dashboard cross-section used by V3 and Precision-first",
+        "rankSource": "same_run_frozen_ranked_cross_section",
+        "rankComparableToPublished": True,
         "rows": feature_universe,
     }
     if feature_path.exists():
