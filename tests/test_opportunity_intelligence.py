@@ -147,11 +147,11 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         rows = [{
             "date": "2026-12-01", "symbol": "ALPHA", "series": "EQ",
             "isin": "INE000A01011", "marketCapClass": "Small Cap",
-            "pitEligible": True, "close": 100.0,
+            "pitEligible": True, "open": 100.0, "close": 100.0,
         }, {
             "date": "2026-12-02", "symbol": "ALPHA", "series": "EQ",
             "isin": "INE000A01011", "marketCapClass": "Small Cap",
-            "pitEligible": True, "close": 120.0,
+            "pitEligible": True, "open": 100.0, "close": 120.0,
         }]
         shadow = {
             "asOf": "2026-12-01", "v2Top50": [], "v3Top50": [],
