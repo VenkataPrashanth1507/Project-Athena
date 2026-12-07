@@ -316,7 +316,7 @@ def record(r):
         "turnover": nval(r.TURNOVER_CR), "relVol": nval(r.REL_VOL20),
         "relTurn": nval(r.REL_TURN20), "delivery": nval(r.DELIV_PER),
         "deliveryPremium": nval(r.DELIV_PREMIUM),
-        "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else False,
+        "breakout": bool(r.BREAK20) if pd.notna(r.BREAK20) else None,
         "liquidity": str(r.LIQUIDITY_BAND), "medianTurnover": nval(r.LIQUIDITY_MED20_CR),
         "score": nval(r.RADAR_SCORE, 1), "evidence": str(r.EVIDENCE_LABEL),
         "evidenceComponents": int(getattr(r, "EVIDENCE_COMPONENTS", 0)),
