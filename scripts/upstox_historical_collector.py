@@ -5,6 +5,7 @@ This collector deliberately does not train a model or adjust prices. It writes
 source-attributed raw OHLCV and event data plus an audit manifest. A separate,
 reviewed adjustment/panel builder must pass before the model gate can open.
 """
+# Full-bootstrap launch marker: this comment is intentionally inert.
 from __future__ import annotations
 
 import argparse
