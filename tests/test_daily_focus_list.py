@@ -62,6 +62,39 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
         self.assertEqual(result["candidates"][0]["rankerAgreement"], "3/3 rankers")
 
+    def test_full_universe_snapshot_discovers_names_outside_published_top50(self):
+        data = snapshot()
+        data["featureUniverse"] = [{
+            "SYMBOL": "MISSEDWINNER", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 75,
+            "PRECISION_RANK": 82, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.015, "RET5": 0.04, "RET20": 0.09,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.82, "VOL_NORM_MOM": 0.7,
+            "VOLATILITY20": 0.025,
+        }]
+        result = build_focus_list(data)
+        missed = next(x for x in result["candidates"] if x["symbol"] == "MISSEDWINNER")
+        self.assertEqual(missed["engineRanks"]["V3"], 75)
+        self.assertEqual(missed["engineRanks"]["Precision-first"], 82)
+        self.assertEqual(missed["rankerSupport"], 2)
+        self.assertEqual(missed["featureCoverageSources"]["RET1"], "Full-universe snapshot")
+        self.assertEqual(missed["entryStatus"], "awaiting_intraday_confirmation")
+
+    def test_full_universe_identity_conflict_is_excluded(self):
+        data = snapshot()
+        data["featureUniverse"] = [{
+            "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 70,
+            "PRECISION_RANK": 71, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.01, "RET5": 0.02, "RET20": 0.04,
+            "REL_VOL20": 1.0, "REL_TURN20": 1.0, "BREAK20": 0.0,
+            "CLOSE_LOCATION": 0.5, "VOL_NORM_MOM": 0.2,
+        }]
+        result = build_focus_list(data)
+        self.assertNotIn("AAA", {x["symbol"] for x in result["candidates"]})
+        self.assertGreaterEqual(result["identityConflictsExcluded"], 1)
+
     def test_single_ranker_candidates_are_not_promoted(self):
         result = build_focus_list(snapshot())
         symbols = {x["symbol"] for x in result["candidates"]}
