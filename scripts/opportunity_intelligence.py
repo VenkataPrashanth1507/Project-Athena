@@ -164,6 +164,17 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
         if not path.exists():
             continue
         shadow = _json(path)
+        # Feature diagnostics are stored separately so legacy frozen ranking
+        # archives remain byte-for-byte immutable. Validate the session key
+        # before attaching the sidecar; never join a neighbouring session.
+        feature_path = root / "data" / "shadow" / "features" / "daily" / f"{forecast_date}.json"
+        if feature_path.is_file():
+            feature_payload = _json(feature_path)
+            feature_rows = feature_payload.get("rows")
+            if feature_payload.get("asOf") == forecast_date and isinstance(feature_rows, list):
+                if len(feature_rows) != int(feature_payload.get("rowCount", -1)):
+                    raise ValueError(f"Feature sidecar row-count mismatch for {forecast_date}")
+                shadow["featureUniverse"] = feature_rows
         report = analyze_session(forecast_date, target_date, rows, shadow, top_n)
         destination = output / f"{target_date}.json"
         destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
