@@ -91,6 +91,12 @@ const forecastResearch = (overrides = {}) => ({
   candidateTier: "Tier 2 · Speculative",
   rationale: ["Three independent engines support the discovery."],
   riskFlags: [],
+  entryStatus: "blocked_risk_review",
+  entryConfirmed: false,
+  entryReasons: ["Late extension requires review"],
+  riskPenaltyPoints: 20,
+  riskAdjustedResearchScore: 76.25,
+  featureCompleteness: { available: 6, required: 8, missing: ["CLOSE_LOCATION", "VOL_NORM_MOM"] },
   tradeabilityStatus: "Research only · paper-trade eligibility not certified",
   ...overrides,
 });
@@ -114,6 +120,12 @@ test("NSE Monitor candidates come from forecast research discoveries and retain 
   assert.deepEqual(selected.map((row) => row.symbol), ["ABC", "XYZ"]);
   assert.equal(selected[0].consensusScore, 96.25);
   assert.equal(selected[0].rankerSupport, 3);
+  assert.equal(selected[0].confidence, "Not predictive");
+  assert.equal(selected[0].rankerAgreement, "3/3 rankers");
+  assert.equal(selected[0].entryStatus, "blocked_risk_review");
+  assert.equal(selected[0].entryConfirmed, false);
+  assert.equal(selected[0].riskPenaltyPoints, 20);
+  assert.deepEqual(selected[0].featureCompleteness.missing, ["CLOSE_LOCATION", "VOL_NORM_MOM"]);
   assert.equal(selected[0].paperTradeEligible, false);
 });
 
@@ -165,6 +177,9 @@ test("NSE snapshot carries target-session forecast provenance and separates rese
   assert.equal(result.candidateCount, 1);
   assert.equal(result.paperTradeCandidateCount, 0);
   assert.equal(result.rows[0].consensusScore, 96.25);
+  assert.equal(result.rows[0].entryStatus, "blocked_risk_review");
+  assert.equal(result.rows[0].entryConfirmed, false);
+  assert.equal(result.rows[0].riskAdjustedResearchScore, 76.25);
   assert.equal(result.rows[0].quoteAvailable, true);
   assert.equal(result.rows[0].paperTradeEligible, false);
   assert.equal(result.rows[0].displayOnly, true);
