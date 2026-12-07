@@ -152,10 +152,10 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
       '</div>' +
-      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge">NSE Bhavcopy · 1D</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option><option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">AUTO · DAILY / 1m</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="AUTO" selected>Auto · Session</option><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option><option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Choose Daily or an Upstox minute interval. Minute candles refresh once per minute during the session.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Auto mode shows the latest completed daily candle outside market hours and switches to Upstox 1-minute candles during the regular NSE session. Choose a manual timeframe to override Auto.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
@@ -165,7 +165,7 @@
     '<div class="fine">The dashboard checks NSE CM delayed quote snapshots every 10 seconds while this monitor is selected and visible; the server reuses a 45-second cache and NSE’s upstream snapshot may be older still. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart defaults to daily NSE Bhavcopy candles and also offers Upstox 1-, 3-, 5- and 15-minute OHLCV intervals with a one-minute refresh while the monitor is visible. Minute bars are not a tick stream; the newest interval may still be forming. The chart includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
-  var state = { selected: "", selectedSeries: "EQ", refreshing: false, chartSymbol: "", chartInterval: "1D", chartRequestId: 0, lastResearchData: null };
+  var state = { selected: "", selectedSeries: "EQ", refreshing: false, chartSymbol: "", chartInterval: "1D", chartMode: "AUTO", chartRequestId: 0, lastResearchData: null };
   function esc(value) {
     return String(value === null || value === undefined ? "—" : value)
       .replace(/[&<>"']/g, function (c) { return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; });
@@ -184,9 +184,19 @@
     if (!Number.isFinite(stamp)) return "Time unavailable";
     return new Date(stamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
   }
+  // Official 2026 NSE cash-equity holidays. Update when NSE publishes the next annual circular.
+  var NSE_CASH_HOLIDAYS = new Set([
+    "2026-01-26", "2026-03-03", "2026-03-26",
+    "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01",
+    "2026-05-28", "2026-06-26", "2026-09-14", "2026-10-02",
+    "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25"
+  ]);
   function isNseCashSessionWindow() {
     var parts = new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
       weekday: "short",
       hour: "2-digit",
       minute: "2-digit",
@@ -194,9 +204,11 @@
     }).formatToParts(new Date());
     var values = {};
     parts.forEach(function (part) { values[part.type] = part.value; });
-    if (values.weekday === "Sat" || values.weekday === "Sun") return false;
+    var sessionDate = values.year + "-" + values.month + "-" + values.day;
+    if (values.weekday === "Sat" || values.weekday === "Sun" ||
+        NSE_CASH_HOLIDAYS.has(sessionDate)) return false;
     var minutes = Number(values.hour) * 60 + Number(values.minute);
-    return minutes >= 555 && minutes <= 930;
+    return minutes >= 555 && minutes < 930;
   }
 
   function activate() {
@@ -1269,25 +1281,34 @@
   async function loadChart(symbol, force) {
     if (!symbol) return;
     var intervalSelect = document.getElementById("lp-timeframe-select");
-    var interval = intervalSelect ? intervalSelect.value : "1D";
-    var chartKey = symbol + "|" + interval;
+    var selectedMode = intervalSelect ? intervalSelect.value : "AUTO";
+    var autoMode = selectedMode === "AUTO";
+    var interval = autoMode ? (isNseCashSessionWindow() ? "1m" : "1D") : selectedMode;
+    var chartKey = symbol + "|" + selectedMode + "|" + interval;
     if (!force && state.chartSymbol === chartKey) return;
     state.chartSymbol = chartKey;
     state.chartInterval = interval;
+    state.chartMode = selectedMode;
     var requestId = ++state.chartRequestId;
     var title = document.getElementById("lp-chart-title");
     var subtitle = document.getElementById("lp-chart-subtitle");
     var root = document.getElementById("lp-chart-container");
     var note = document.getElementById("lp-chart-note");
+    var sourceBadge = document.getElementById("lp-chart-source-badge");
     var intraday = interval !== "1D";
+    if (sourceBadge) {
+      sourceBadge.textContent = autoMode
+        ? (intraday ? "AUTO · UPSTOX · 1m" : "AUTO · NSE EOD · 1D")
+        : (intraday ? "UPSTOX · " + interval : "NSE BHAVCOPY · 1D");
+    }
     title.textContent = symbol + " · " + (intraday ? interval + " Upstox intraday candles" : "NSE daily candles");
     subtitle.textContent = intraday
-      ? "Fetching current-session " + interval + " OHLCV from Upstox…"
-      : "Fetching official NSE Bhavcopy daily OHLCV history…";
+      ? (autoMode ? "Auto mode: current-session 1-minute OHLCV from Upstox…" : "Fetching current-session " + interval + " OHLCV from Upstox…")
+      : (autoMode ? "Auto mode: latest completed NSE daily candle. It will switch to 1-minute bars when the regular cash session opens at 09:15 IST." : "Fetching official NSE Bhavcopy daily OHLCV history…");
     root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting ' + interval + ' candles…</div>';
     note.textContent = intraday
-      ? "Source: Upstox Intraday Candle Data V3. This is a one-minute refresh of time-bucketed OHLCV, not a tick stream. No NSE/quote fallback is substituted."
-      : "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Raw daily prices are not automatically adjusted for corporate actions.";
+      ? "Source: Upstox Intraday Candle Data V3. Auto mode refreshes current-session 1-minute OHLCV every 60 seconds while this monitor is visible. This is time-bucketed data, not a tick stream. No NSE/quote fallback is substituted."
+      : "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Before/after the session this shows the latest completed trading day, not today's unfinished daily candle. Raw daily prices are not automatically adjusted for corporate actions.";
     try {
       var url = intraday
         ? "/api/upstox/candles?symbol=" + encodeURIComponent(symbol) + "&series=" + encodeURIComponent(state.chartSeries || "EQ") + "&timeframe=" + encodeURIComponent(interval) + (force ? "&refresh=1" : "") + "&_=" + Date.now()
@@ -1367,6 +1388,7 @@
     loadChart(state.selected, true);
   });
   document.getElementById("lp-timeframe-select").addEventListener("change", function () {
+    state.chartMode = this.value;
     loadChart(state.selected, true);
   });
   document.getElementById("lp-chart-refresh").addEventListener("click", function () {
@@ -1377,13 +1399,30 @@
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   }, 10_000);
   window.setInterval(function () {
-    if (document.visibilityState === "visible" && section.classList.contains("active") &&
-        isNseCashSessionWindow() && state.selected && state.chartInterval !== "1D") loadChart(state.selected, true);
+    if (document.visibilityState !== "visible" || !section.classList.contains("active") || !state.selected) return;
+    var selector = document.getElementById("lp-timeframe-select");
+    var autoMode = selector && selector.value === "AUTO";
+    if (autoMode) {
+      var expectedInterval = isNseCashSessionWindow() ? "1m" : "1D";
+      if (state.chartInterval !== expectedInterval) {
+        // Switch between last completed EOD data and today's minute bars at the session boundary.
+        loadChart(state.selected, true);
+      } else if (expectedInterval !== "1D") {
+        // Forced refresh bypasses the server's 45-second candle cache.
+        loadChart(state.selected, true);
+      }
+    } else if (isNseCashSessionWindow() && state.chartInterval !== "1D") {
+      // Manual intraday intervals retain the one-minute refresh cadence.
+      loadChart(state.selected, true);
+    }
   }, 60_000);
   document.addEventListener("visibilitychange", function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) {
       refresh();
-      if (state.selected && state.chartInterval !== "1D" && isNseCashSessionWindow()) {
+      var selector = document.getElementById("lp-timeframe-select");
+      if (state.selected && selector && selector.value === "AUTO") {
+        loadChart(state.selected, true);
+      } else if (state.selected && state.chartInterval !== "1D" && isNseCashSessionWindow()) {
         loadChart(state.selected, true);
       }
     }
