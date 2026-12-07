@@ -1018,7 +1018,7 @@ def main() -> int:
     except Exception as exc:
         print(f"Upstox historical ingestion stopped: {type(exc).__name__}: {str(exc)[:240]}", file=sys.stderr)
         return 1
-    return 0 if result["status"] in {"complete", "sample_only"} else 1
+    return 0 if result["status"] in {"complete", "complete_with_exclusions", "sample_only"} else 1
 
 
 if __name__ == "__main__":
