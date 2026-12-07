@@ -79,7 +79,7 @@ jobs:
         id: limits
         shell: bash
         env:
-          BOOTSTRAP_MODE: ${{ github.event.inputs.mode || 'sample' }}
+          BOOTSTRAP_MODE: ${{ github.event.inputs.mode || (github.event_name == 'push' && contains(github.event.head_commit.message, '[ATHENA_UPSTOX_FULL]') && 'full') || 'sample' }}
           REQUESTED_SAMPLE_ISINS: ${{ github.event.inputs.sample_isins || '10' }}
           INCLUDE_UNMAPPED_SAMPLE: ${{ github.event.inputs.sample_include_unmapped || 'false' }}
           REQUESTED_FROM_DATE: ${{ github.event.inputs.from_date || '2024-11-12' }}
