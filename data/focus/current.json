@@ -3,7 +3,7 @@
   "focusContractVersion": 2,
   "status": "shortlist_ready",
   "asOf": "2026-12-07",
-  "generatedAt": "2026-12-07T14:41:20.130806+00:00",
+  "generatedAt": "2026-12-07T18:33:15.561943+00:00",
   "method": "equal-weight Reciprocal Rank Fusion (RRF)",
   "rankConstant": 60,
   "maximumCandidates": 5,
@@ -356,6 +356,6 @@
     "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
     "No more than five names are returned, and the list is not padded when fewer qualify."
   ],
-  "archiveStatus": "created_new_immutable_archive",
+  "archiveStatus": "preserved_existing_immutable_archive",
   "archiveAsOf": "2026-12-07"
 }
