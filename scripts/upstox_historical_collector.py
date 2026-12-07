@@ -36,7 +36,7 @@ INSTRUMENT_SEARCH_ENDPOINT = f"{UPSTOX_BASE}/v2/instruments/search"
 INSTRUMENT_SEARCH_EXCHANGES = "NSE,BSE"
 ISIN_RE = re.compile(r"^INE[A-Z0-9]{9}$")
 OHLC_COLUMNS = [
-    "isin", "instrument_key", "instrument_key_source", "amfi_symbol_latest", "date", "source_timestamp",
+    "isin", "instrument_key", "instrument_key_source", "amfi_symbol_latest", "series", "date", "source_timestamp",
     "open", "high", "low", "close", "volume", "open_interest",
 ]
 MEMBERSHIP_COLUMNS = [
@@ -507,6 +507,7 @@ def parse_daily_candles(
     from_date: str,
     to_date: str,
     instrument_key_source: str = "current_instrument_master",
+    series: str | None = None,
 ) -> list[dict[str, Any]]:
     start, end = validate_range(from_date, to_date)
     candles = payload.get("data", {}).get("candles")
@@ -547,6 +548,7 @@ def parse_daily_candles(
             "instrument_key": instrument_key,
             "instrument_key_source": instrument_key_source,
             "amfi_symbol_latest": amfi_symbol_latest,
+            "series": None if series is None else str(series).strip().upper(),
             "date": session_date.isoformat(),
             "source_timestamp": timestamp,
             "open": open_price,
@@ -692,6 +694,10 @@ def collect(
         key, key_source = choose_nse_instrument_key(
             isin, instruments, suspended_instruments
         )
+        series = (
+            instruments.get(isin, {}).get("instrument_type")
+            if key_source == "current_instrument_master" else None
+        )
         if isin not in instruments:
             master_misses.append(isin)
         if key_source == "suspended_instrument_master_audit_only":
@@ -711,6 +717,7 @@ def collect(
 
             if resolved and resolved.get("resolved_exchange") == "NSE":
                 key = str(resolved["instrument_key"])
+                series = resolved.get("instrument_type")
                 if resolved.get("resolution_method") == "exact_isin_verified_nse_symbol_search":
                     key_source = "instrument_search_symbol_fallback"
                     instrument_search_symbol_fallback_successes += 1
@@ -759,6 +766,7 @@ def collect(
                         amfi_symbol_latest=item["amfi_symbol_latest"],
                         from_date=from_date, to_date=to_date,
                         instrument_key_source=key_source,
+                        series=series,
                     )
                     if not parsed:
                         candle_errors.append({"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source})
