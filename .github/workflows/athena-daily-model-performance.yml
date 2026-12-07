@@ -69,20 +69,7 @@ jobs:
               "pit_eligible_rows": report["marketData"]["pit"]["rows_small_mid_eq_eligible"],
           }, indent=2))
           PY
-      - name: Upload daily model scorecard and immutable forecast outcomes
-        uses: actions/upload-artifact@v4
-        with:
-          name: athena-daily-model-performance-${{ github.run_number }}
-          path: |
-            data/performance/current.json
-            data/opportunity_intelligence/current.json
-            data/opportunity_intelligence/daily/*.json
-            data/performance/scorecard.csv
-            data/performance/daily/*.json
-            dashboard/model_performance.json
-          if-no-files-found: error
-          retention-days: 180
-      - name: Persist scorecard and matured outcomes
+      - name: Persist scorecard and matured outcomes before optional artifact upload
         shell: bash
         run: |
           set -euo pipefail
@@ -109,3 +96,18 @@ jobs:
           done
           echo "Could not persist daily model scorecard after safe retries." >&2
           exit 1
+
+      - name: Optional upload of daily model scorecard artifacts
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: athena-daily-model-performance-${{ github.run_number }}
+          path: |
+            data/performance/current.json
+            data/opportunity_intelligence/current.json
+            data/opportunity_intelligence/daily/*.json
+            data/performance/scorecard.csv
+            data/performance/daily/*.json
+            dashboard/model_performance.json
+          if-no-files-found: error
+          retention-days: 180
