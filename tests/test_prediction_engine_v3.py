@@ -30,6 +30,9 @@ class PredictionEngineV3Tests(unittest.TestCase):
         ranked1 = rank_v3(frame.drop(columns=["FWD1"]))
         ranked2 = rank_v3(frame.assign(FWD1=[-1, 100, 50]))
         self.assertEqual(ranked1["SYMBOL"].tolist(), ranked2["SYMBOL"].tolist())
+        self.assertTrue((ranked1["V3_FEATURE_COVERAGE"] <= 1.0).all())
+        self.assertTrue((ranked1["V3_FEATURE_COVERAGE"] > 0.0).all())
+        self.assertTrue(ranked1["V3_MISSING_FEATURES"].map(lambda x: isinstance(x, list)).all())
 
     def test_precision_first_requires_two_independent_evidence_families(self):
         frame = sample().drop(columns=["FWD1"])
@@ -39,6 +42,9 @@ class PredictionEngineV3Tests(unittest.TestCase):
         a = ranked.loc[ranked.SYMBOL.eq("A")].iloc[0]
         self.assertEqual(int(a["PRECISION_EVIDENCE_FAMILIES"]), 1)
         self.assertTrue(pd.isna(a["PRECISION_SCORE"]))
+        self.assertGreaterEqual(float(a["PRECISION_FEATURE_COVERAGE"]), 0.0)
+        self.assertTrue(isinstance(a["PRECISION_MISSING_FEATURES"], list))
+        self.assertIn("CLOSE_LOCATION", a["PRECISION_MISSING_FEATURES"])
         self.assertTrue(ranked.loc[ranked.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all())
         self.assertEqual(ranked.loc[ranked.PRECISION_SCORE.notna(), "PRECISION_RANK"].min(), 1)
 
