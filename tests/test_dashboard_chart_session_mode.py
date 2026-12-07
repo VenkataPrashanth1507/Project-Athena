@@ -40,7 +40,6 @@ class DashboardChartSessionModeTests(unittest.TestCase):
     def test_holiday_guard_covers_the_remainder_of_2026(self):
         self.assertIn('"2026-12-25"', self.ui)
         self.assertIn('NSE_CASH_HOLIDAYS.has(sessionDate)', self.ui)
-        self.assertIn('"2026-12-07"', self.ui) if '"2026-12-07"' in self.ui else None
         # 7-Dec is intentionally not in the official 2026 holiday set.
         holidays_start = self.ui.index("var NSE_CASH_HOLIDAYS")
         holidays_end = self.ui.index("]);", holidays_start)
