@@ -19,7 +19,7 @@ def valid_training_row():
         "MARKET_CAP_CLASS": "Small Cap",
         "ASSET_CLASS": "Equity",
         "CORPORATE_ACTION_ADJUSTED": True,
-        "FWD1_ADJ": 0.025,
+        "FWD1_OPEN_TO_CLOSE": 0.025,
         "DATA_PROVIDER": "Upstox",
         "DATA_RIGHTS_VERIFIED": True,
     })
@@ -36,7 +36,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         result = preflight(columns, 1000)
         self.assertFalse(result["ready"])
         self.assertIn("ISIN", result["missing_columns"])
-        self.assertIn("FWD1_ADJ", result["missing_columns"])
+        self.assertIn("FWD1_OPEN_TO_CLOSE", result["missing_columns"])
         self.assertIn("DATA_PROVIDER", result["missing_columns"])
         self.assertTrue(any("ISIN mapping" in reason for reason in result["reasons"]))
         self.assertTrue(any("Upstox" in reason for reason in result["reasons"]))
@@ -72,7 +72,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         row.update({
             "ISIN": None, "PIT_ELIGIBLE": False,
             "MARKET_CAP_CLASS": "Unverified",
-            "CORPORATE_ACTION_ADJUSTED": False, "FWD1_ADJ": None,
+            "CORPORATE_ACTION_ADJUSTED": False, "FWD1_OPEN_TO_CLOSE": None,
         })
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
