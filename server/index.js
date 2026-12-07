@@ -10,6 +10,7 @@ import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, fetchUpstoxWatchlistSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
+import { buildUpstoxObservation, evaluateTradeFilterUniverse } from "./trade_filter.js";
 import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
 import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
@@ -68,6 +69,10 @@ const nseDailyHistoryInFlight = new Map();
 let upstoxLiveCache = null;
 let upstoxLiveCacheAt = 0;
 let upstoxLiveInFlight = null;
+let tradeFilterLiveCache = null;
+let tradeFilterLiveCacheAt = 0;
+let tradeFilterLiveInFlight = null;
+const TRADE_FILTER_LIVE_CACHE_TTL_MS = 20_000;
 const UPSTOX_CANDLE_CACHE_TTL_MS = 45_000;
 const UPSTOX_DAILY_CANDLE_CACHE_TTL_MS = 6 * 60 * 60_000;
 const upstoxCandleCache = new Map();
@@ -468,6 +473,117 @@ async function getUpstoxLiveSnapshot() {
   return upstoxLiveInFlight;
 }
 
+
+async function getTradeFilterLiveSnapshot() {
+  const now = new Date();
+  if (tradeFilterLiveCache && Date.now() - tradeFilterLiveCacheAt < TRADE_FILTER_LIVE_CACHE_TTL_MS) {
+    return { ...tradeFilterLiveCache, cached: true, cacheAgeSeconds: Math.floor((Date.now() - tradeFilterLiveCacheAt) / 1000) };
+  }
+  if (tradeFilterLiveInFlight) return tradeFilterLiveInFlight;
+
+  tradeFilterLiveInFlight = (async () => {
+    const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
+      fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
+      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+    ]);
+    const payload = JSON.parse(raw);
+    const symbolMap = JSON.parse(symbolMapRaw);
+    const isinMap = JSON.parse(isinMapRaw);
+    const suggestions = Array.isArray(payload.suggestions) ? payload.suggestions : [];
+    const radarRows = Array.isArray(payload.radar) ? payload.radar : [];
+    const marketCapMeta = payload.marketCap || {};
+    const identitySourceReady = marketCapMeta.status === "available" && marketCapMeta.isinMappingStatus === "available";
+    const radarByKey = new Map(radarRows.map((row) => [
+      String(row.symbol || "").trim().toUpperCase() + ":" + String(row.series || "").trim().toUpperCase(), row,
+    ]));
+    const candidates = suggestions.map((sourceRow) => {
+      const symbol = String(sourceRow.symbol || "").trim().toUpperCase();
+      const series = String(sourceRow.series || "").trim().toUpperCase();
+      const radarRow = radarByKey.get(symbol + ":" + series);
+      let identityVerified = null;
+      if (identitySourceReady) {
+        identityVerified = Boolean(radarRow
+          && String(radarRow.isin || "").trim().toUpperCase() === String(sourceRow.isin || "").trim().toUpperCase()
+          && String(radarRow.marketCapClass || "") === String(sourceRow.marketCapClass || "")
+          && String(radarRow.assetClass || "") === "Equity");
+      }
+      return { ...sourceRow, symbol, series, identityVerified };
+    });
+    const selected = selectUpstoxEligibleUniverse(suggestions, symbolMap, isinMap);
+    let quoteSnapshot;
+    try {
+      quoteSnapshot = await fetchUpstoxLiveSnapshot({
+        token: process.env.UPSTOX_ANALYTICS_TOKEN,
+        candidates: selected,
+        now,
+      });
+    } catch (error) {
+      quoteSnapshot = {
+        status: process.env.UPSTOX_ANALYTICS_TOKEN ? "data_unavailable" : "not_configured",
+        connected: false,
+        source: "Upstox Full Market Quote API v2",
+        capturedAt: now.toISOString(),
+        asOf: null,
+        candidateCount: selected.length,
+        quotesReceived: 0,
+        quoteCoveragePct: 0,
+        quotes: [],
+        error: error instanceof Error ? error.message : "Upstox quote snapshot unavailable.",
+      };
+    }
+
+    const referenceOrderNotionalValue = Number(process.env.ATHENA_PAPER_ORDER_NOTIONAL_INR);
+    const referenceOrderNotional = Number.isFinite(referenceOrderNotionalValue) && referenceOrderNotionalValue > 0
+      ? referenceOrderNotionalValue : null;
+    const rightsSetting = String(process.env.UPSTOX_PRIVATE_DATA_RIGHTS_CONFIRMED || "").trim().toLowerCase();
+    const sourceRightsConfirmed = rightsSetting === "true" ? true : rightsSetting === "false" ? false : null;
+    const quoteByKey = new Map((quoteSnapshot.quotes || []).map((quote) => [
+      String(quote.symbol || "").toUpperCase() + ":" + String(quote.isin || "").toUpperCase(), quote,
+    ]));
+    const observations = {};
+    for (const candidate of candidates) {
+      const key = candidate.symbol + ":" + candidate.series;
+      const quote = quoteByKey.get(candidate.symbol + ":" + String(candidate.isin || "").toUpperCase());
+      if (quote) {
+        observations[key] = buildUpstoxObservation(quote, {
+          identityVerified: candidate.identityVerified,
+          sourceRightsConfirmed,
+          referenceOrderNotional,
+        });
+      }
+    }
+    const report = evaluateTradeFilterUniverse(candidates, observations, now);
+    report.source = "Project Athena live Trade Filter";
+    report.identityVerificationSource = "Exact symbol/series/ISIN and AMFI class match against the full NSE security-master-derived Radar universe.";
+    report.feed = {
+      status: quoteSnapshot.status,
+      source: quoteSnapshot.source,
+      capturedAt: quoteSnapshot.capturedAt || null,
+      asOf: quoteSnapshot.asOf || null,
+      candidateCount: quoteSnapshot.candidateCount ?? selected.length,
+      quotesReceived: quoteSnapshot.quotesReceived || 0,
+      quoteCoveragePct: quoteSnapshot.quoteCoveragePct ?? 0,
+      marketDataUsableCount: quoteSnapshot.marketDataUsableCount || 0,
+      failedBatches: quoteSnapshot.failedBatches || [],
+      error: quoteSnapshot.error || null,
+      sourceRightsConfirmed,
+      referenceOrderNotionalConfigured: referenceOrderNotional !== null,
+    };
+    if (!identitySourceReady) report.dataLimitations.unshift("Official NSE security-master/AMFI identity crosswalk is unavailable; instrument identity cannot pass.");
+    if (sourceRightsConfirmed !== true) report.dataLimitations.unshift("UPSTOX_PRIVATE_DATA_RIGHTS_CONFIRMED is not true; private-use source authorisation remains unverified.");
+    if (referenceOrderNotional === null) report.dataLimitations.unshift("ATHENA_PAPER_ORDER_NOTIONAL_INR is not a positive configured notional; depth coverage and market-impact checks remain unverified.");
+    if (quoteSnapshot.error) report.dataLimitations.unshift("Upstox quote feed: " + quoteSnapshot.error);
+    return report;
+  })().then((report) => {
+    tradeFilterLiveCache = report;
+    tradeFilterLiveCacheAt = Date.now();
+    return { ...report, cached: false, cacheAgeSeconds: 0 };
+  }).finally(() => {
+    tradeFilterLiveInFlight = null;
+  });
+  return tradeFilterLiveInFlight;
+}
 
 async function getCmMarketSnapshot() {
   const now = Date.now();
@@ -1228,6 +1344,27 @@ const server = http.createServer(async (req, res) => {
         stocks: [],
         indices: [],
         movers: { gainers: [], losers: [] },
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/trade-filter/snapshot") {
+    try {
+      const report = await getTradeFilterLiveSnapshot();
+      json(res, 200, report);
+    } catch (error) {
+      json(res, 503, {
+        status: "data_unavailable",
+        mode: "fail_closed",
+        asOf: new Date().toISOString(),
+        candidateCount: 0,
+        conditionalPaperEligible: 0,
+        researchOnly: 0,
+        untradeable: 0,
+        candidates: [],
+        dataLimitations: ["Live Trade Filter failed before assessment; no stock is paper-trade eligible."],
+        error: error instanceof Error ? error.message : "Live Trade Filter snapshot failed.",
       });
     }
     return;
