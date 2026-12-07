@@ -678,6 +678,7 @@ def collect(
     candle_rows: list[dict[str, Any]] = []
     action_rows: list[dict[str, Any]] = []
     candle_errors: list[dict[str, str]] = []
+    candle_api_errors: list[dict[str, str]] = []
     action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
     instrument_search_attempts = 0
@@ -760,7 +761,9 @@ def collect(
             try:
                 payload, error = request_upstox_json(session, url, token, limiter)
                 if error:
-                    candle_errors.append({"isin": isin, "error": error, "instrument_key_source": key_source})
+                    api_error = {"isin": isin, "error": error, "instrument_key_source": key_source}
+                    candle_errors.append(api_error)
+                    candle_api_errors.append(api_error)
                 else:
                     parsed = parse_daily_candles(
                         payload, isin=isin, instrument_key=key,
@@ -770,14 +773,18 @@ def collect(
                         series=series,
                     )
                     if not parsed:
-                        candle_errors.append({"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source})
+                        api_error = {"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source}
+                        candle_errors.append(api_error)
+                        candle_api_errors.append(api_error)
                     else:
                         candle_rows.extend(parsed)
                         candle_success += 1
             except UpstoxRequestError:
                 raise
             except Exception as exc:
-                candle_errors.append({"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180], "instrument_key_source": key_source})
+                api_error = {"isin": isin, "error": type(exc).__name__ + ":" + str(exc)[:180], "instrument_key_source": key_source}
+                candle_errors.append(api_error)
+                candle_api_errors.append(api_error)
 
         if include_corporate_actions:
             action_url = f"{UPSTOX_BASE}/v2/fundamentals/{isin}/corporate-actions"
@@ -837,9 +844,32 @@ def collect(
         sum(1 for item in selected if item["isin"] in instruments)
         + instrument_search_nse_matches
     )
-    candles_complete = candle_success == nse_candle_targets and not candle_errors
+    candles_complete = candle_success == nse_candle_targets and not candle_api_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
-    status = "complete" if complete_universe and candles_complete and actions_complete else "sample_only" if not complete_universe and not candle_errors and (not include_corporate_actions or not action_errors) else "partial"
+    candle_coverage_pct = round(100.0 * candle_success / max(1, len(selected)), 3)
+    resolved_candle_coverage_pct = round(100.0 * candle_success / max(1, nse_candle_targets), 3)
+    unresolved_selected_isins = sorted({
+        item.get("isin") for item in (instrument_search_errors + instrument_search_bse_only)
+        if item.get("isin")
+    })
+    if complete_universe and candles_complete and actions_complete:
+        status = "complete" if not unresolved_selected_isins else "complete_with_exclusions"
+    elif not complete_universe and not candle_api_errors and (not include_corporate_actions or not action_errors):
+        status = "sample_only"
+    else:
+        status = "partial"
+    training_blockers = []
+    training_warnings = []
+    if candle_api_errors:
+        training_blockers.append("Upstox candle API returned errors for one or more resolved NSE instruments")
+    if not actions_complete:
+        training_blockers.append("Corporate-action responses are incomplete")
+    if candle_coverage_pct < 90.0:
+        training_blockers.append("Resolved Upstox candle coverage is below the 90% training threshold")
+    if unresolved_selected_isins:
+        training_warnings.append(
+            f"{len(unresolved_selected_isins)} historical ISINs could not be resolved to a usable NSE instrument and are excluded"
+        )
     manifest = {
         "schema_version": 1,
         "provider": "Upstox",
@@ -848,6 +878,13 @@ def collect(
         "training_started": False,
         "training_ready": False,
         "status": status,
+        "candle_coverage_pct": candle_coverage_pct,
+        "resolved_nse_candle_coverage_pct": resolved_candle_coverage_pct,
+        "candle_api_error_count": len(candle_api_errors),
+        "unresolved_selected_isin_count": len(unresolved_selected_isins),
+        "unresolved_selected_isins": unresolved_selected_isins,
+        "training_blockers": training_blockers,
+        "training_warnings": training_warnings,
         "retrieved_at": datetime.now(timezone.utc).isoformat(),
         "started_at": started_at,
         "from_date": from_date,
