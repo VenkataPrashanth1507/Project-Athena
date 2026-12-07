@@ -164,7 +164,67 @@ def build_focus_list(
                     item["features"][feature] = value
                     item["featureCoverageSources"][feature] = source_name
 
-    if source_rows == 0:
+    # Expand discovery beyond the published Top-50 lists using the frozen
+    # point-in-time cross-section. These rows carry full-universe V3 and
+    # Precision-first ranks; they are not promoted as three independent votes.
+    full_universe = shadow.get("featureUniverse")
+    full_universe_valid_rows = 0
+    full_universe_added_symbols = set()
+    if isinstance(full_universe, list):
+        for row in full_universe:
+            if not isinstance(row, dict):
+                continue
+            symbol = _clean_text(row.get("SYMBOL")).upper()
+            series = _clean_text(row.get("SERIES")).upper()
+            isin = _clean_text(row.get("ISIN")).upper()
+            category = _clean_text(row.get("MARKET_CAP_CLASS"))
+            v3_rank = _positive_rank(row.get("V3_RANK"))
+            precision_rank = _positive_rank(row.get("PRECISION_RANK"))
+            if (
+                not symbol or series != "EQ"
+                or not ISIN_PATTERN.fullmatch(isin)
+                or category not in ELIGIBLE_CLASSES
+                or v3_rank is None or precision_rank is None
+            ):
+                continue
+            full_universe_valid_rows += 1
+            key = (symbol, series)
+            if key not in records:
+                full_universe_added_symbols.add(key)
+            item = records.setdefault(
+                key,
+                {
+                    "symbol": symbol, "series": series, "isin": isin,
+                    "marketCapClass": category, "engineRanks": {},
+                    "evidenceFamilies": set(), "evidenceFamilyCount": 0,
+                    "candidateTier": None, "features": {},
+                    "featureCoverageSources": {},
+                },
+            )
+            if item["isin"] != isin or item["marketCapClass"] != category:
+                conflicts.add(key)
+                continue
+            item["engineRanks"].setdefault("V3", v3_rank)
+            item["engineRanks"].setdefault("Precision-first", precision_rank)
+            try:
+                item["evidenceFamilyCount"] = max(
+                    item["evidenceFamilyCount"],
+                    int(row.get("PRECISION_EVIDENCE_FAMILIES") or 0),
+                )
+            except (TypeError, ValueError, OverflowError):
+                pass
+            for source_key, feature in (
+                ("RET1", "RET1"), ("RET5", "RET5"), ("RET20", "RET20"),
+                ("REL_VOL20", "REL_VOL20"), ("REL_TURN20", "REL_TURN20"),
+                ("BREAK20", "BREAK20"), ("CLOSE_LOCATION", "CLOSE_LOCATION"),
+                ("VOL_NORM_MOM", "VOL_NORM_MOM"), ("VOLATILITY20", "VOLATILITY20"),
+            ):
+                value = row.get(source_key)
+                if value is not None:
+                    item["features"].setdefault(feature, value)
+                    item["featureCoverageSources"].setdefault(feature, "Full-universe snapshot")
+
+    if source_rows == 0 and full_universe_valid_rows == 0:
         return {
             "schemaVersion": 1,
             "status": "blocked_incomplete_shadow_data",
@@ -174,7 +234,7 @@ def build_focus_list(
             "availableRankers": available_rankers,
             "sourceRowCount": 0,
             "candidates": [],
-            "message": "Ranker files exist but contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
+            "message": "Ranker files and the full-universe feature snapshot contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
         }
 
     max_possible_rrf = len(SOURCES) / (rank_constant + 1)
@@ -288,6 +348,8 @@ def build_focus_list(
         "noResearchDiscoveries": not has_discoveries,
         "noQualifyingCandidates": not has_discoveries,  # Deprecated alias; refers to discovery only.
         "sourceRowCount": source_rows,
+        "fullUniverseRowCount": full_universe_valid_rows,
+        "fullUniverseCandidatesAdded": len(full_universe_added_symbols),
         "eligibleConsensusCount": len(ranked),
         "entryQualifiedCandidateCount": len(entry_qualified),
         "riskBlockedCandidateCount": len(risk_blocked),

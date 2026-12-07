@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from daily_focus_list import build_focus_list
+from entry_confirmation import assess_entry_confirmation
 
 
 def snapshot():
@@ -52,6 +53,36 @@ def snapshot():
 
 
 class DailyFocusListTests(unittest.TestCase):
+    def test_late_extension_cluster_is_flagged(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.0655, "RET5": 0.1153, "RET20": 0.2235,
+            "REL_VOL20": 5.74, "REL_TURN20": 6.99, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.816, "VOL_NORM_MOM": 4.64,
+        }, consensus_score=80.0)
+        self.assertEqual(result["entryStatus"], "blocked_risk_review")
+        self.assertGreaterEqual(result["riskPenaltyPoints"], 12)
+        self.assertTrue(any("Late-extension cluster" in flag for flag in result["riskFlags"]))
+        self.assertFalse(result["entryConfirmed"])
+        self.assertFalse(result["paperTradeEligible"])
+
+    def test_abnormal_volume_is_flagged_before_twenty_x_when_price_jumps(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.05, "RET5": 0.08, "RET20": 0.12,
+            "REL_VOL20": 12.0, "REL_TURN20": 13.0, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 1.0,
+        }, consensus_score=75.0)
+        self.assertEqual(result["entryStatus"], "blocked_risk_review")
+        self.assertTrue(any("Relative volume >=10x" in flag for flag in result["riskFlags"]))
+
+    def test_normal_continuation_is_not_penalized_by_new_exhaustion_gate(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.02, "RET5": 0.06, "RET20": 0.12,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.7,
+        }, consensus_score=75.0)
+        self.assertEqual(result["entryStatus"], "awaiting_intraday_confirmation")
+        self.assertEqual(result["riskPenaltyPoints"], 0)
+
     def test_reciprocal_rank_fusion_and_top_five_cap(self):
         result = build_focus_list(snapshot(), generated_at="2026-12-01T03:00:00+00:00")
         self.assertEqual(result["status"], "shortlist_ready")
@@ -61,6 +92,103 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
         self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
         self.assertEqual(result["candidates"][0]["rankerAgreement"], "3/3 rankers")
+
+    def test_full_universe_snapshot_discovers_names_outside_published_top50(self):
+        data = snapshot()
+        data["featureUniverse"] = [{
+            "SYMBOL": "MISSEDWINNER", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 75,
+            "PRECISION_RANK": 82, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.015, "RET5": 0.04, "RET20": 0.09,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.82, "VOL_NORM_MOM": 0.7,
+            "VOLATILITY20": 0.025,
+        }]
+        result = build_focus_list(data)
+        missed = next(x for x in result["candidates"] if x["symbol"] == "MISSEDWINNER")
+        self.assertEqual(missed["engineRanks"]["V3"], 75)
+        self.assertEqual(missed["engineRanks"]["Precision-first"], 82)
+        self.assertEqual(missed["rankerSupport"], 2)
+        self.assertEqual(missed["featureCoverageSources"]["RET1"], "Full-universe snapshot")
+        self.assertEqual(missed["entryStatus"], "awaiting_intraday_confirmation")
+
+    def test_full_universe_identity_conflict_is_excluded(self):
+        data = snapshot()
+        data["featureUniverse"] = [{
+            "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 70,
+            "PRECISION_RANK": 71, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.01, "RET5": 0.02, "RET20": 0.04,
+            "REL_VOL20": 1.0, "REL_TURN20": 1.0, "BREAK20": 0.0,
+            "CLOSE_LOCATION": 0.5, "VOL_NORM_MOM": 0.2,
+        }]
+        result = build_focus_list(data)
+        self.assertNotIn("AAA", {x["symbol"] for x in result["candidates"]})
+        self.assertGreaterEqual(result["identityConflictsExcluded"], 1)
+
+    def test_cli_loads_matching_feature_sidecar_for_immutable_shadow(self):
+        payload = snapshot()
+        sidecar_rows = [{
+            "SYMBOL": "MISSEDWINNER", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 75,
+            "PRECISION_RANK": 82, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.015, "RET5": 0.04, "RET20": 0.09,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.82, "VOL_NORM_MOM": 0.7,
+            "VOLATILITY20": 0.025,
+        }]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            feature_path = root / "features.json"
+            output_dir = root / "focus"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            feature_path.write_text(json.dumps({
+                "asOf": payload["asOf"], "rowCount": len(sidecar_rows),
+                "source": "same verified point-in-time dashboard cross-section used by V3 and Precision-first",
+                "rows": sidecar_rows,
+            }), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--feature-input", str(feature_path),
+                "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
+            found = next(x for x in current["candidates"] if x["symbol"] == "MISSEDWINNER")
+            self.assertEqual(found["engineRanks"]["V3"], 75)
+            self.assertEqual(found["engineRanks"]["Precision-first"], 82)
+
+    def test_historical_reconstructed_sidecar_is_not_used_for_live_focus(self):
+        payload = snapshot()
+        sidecar_rows = [{
+            "SYMBOL": "RECONSTRUCTED", "SERIES": "EQ", "ISIN": "INE999Z01011",
+            "MARKET_CAP_CLASS": "Small Cap", "V3_RANK": 1,
+            "PRECISION_RANK": 1, "PRECISION_EVIDENCE_FAMILIES": 3,
+            "RET1": 0.01, "RET5": 0.02, "RET20": 0.04,
+            "REL_VOL20": 1.0, "REL_TURN20": 1.0, "BREAK20": 0.0,
+            "CLOSE_LOCATION": 0.5, "VOL_NORM_MOM": 0.2,
+        }]
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            input_path = root / "shadow.json"
+            feature_path = root / "features.json"
+            output_dir = root / "focus"
+            input_path.write_text(json.dumps(payload), encoding="utf-8")
+            feature_path.write_text(json.dumps({
+                "asOf": payload["asOf"], "rowCount": 1,
+                "rankComparableToPublished": False, "rows": sidecar_rows,
+            }), encoding="utf-8")
+            command = [
+                sys.executable, str(ROOT / "scripts" / "build_daily_focus_list.py"),
+                "--input", str(input_path), "--feature-input", str(feature_path),
+                "--output-dir", str(output_dir),
+            ]
+            completed = subprocess.run(command, capture_output=True, text=True, check=False)
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
+            self.assertNotIn("RECONSTRUCTED", {x["symbol"] for x in current["candidates"]})
 
     def test_single_ranker_candidates_are_not_promoted(self):
         result = build_focus_list(snapshot())

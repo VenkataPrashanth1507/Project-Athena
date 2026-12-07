@@ -378,6 +378,22 @@ def join_pit_membership(
                 raise ValueError(f"Overlapping AMFI point-in-time windows for {isin}")
 
     prices = candles.copy()
+    # The collector preserves provider-native lower-case identity fields and
+    # this builder adds canonical upper-case fields for adjustment. Reconcile
+    # and remove the duplicate aliases before renaming; otherwise pandas can
+    # create two columns named "isin" and fail later during sort/merge.
+    if "isin" in prices.columns and "ISIN" in prices.columns:
+        native_isin = prices["isin"].astype("string").str.strip().str.upper()
+        canonical_isin = prices["ISIN"].astype("string").str.strip().str.upper()
+        if not native_isin.equals(canonical_isin):
+            raise ValueError("Provider and canonical ISIN identity columns disagree")
+        prices = prices.drop(columns=["isin"])
+    if "date" in prices.columns and "DATE" in prices.columns:
+        native_date = pd.to_datetime(prices["date"], errors="coerce").dt.normalize()
+        canonical_date = pd.to_datetime(prices["DATE"], errors="coerce").dt.normalize()
+        if not native_date.equals(canonical_date):
+            raise ValueError("Provider and canonical session-date columns disagree")
+        prices = prices.drop(columns=["date"])
     prices["ISIN"] = prices["ISIN"].astype(str).str.upper()
     prices["DATE"] = pd.to_datetime(prices["DATE"], errors="coerce").dt.normalize()
     if prices["DATE"].isna().any():

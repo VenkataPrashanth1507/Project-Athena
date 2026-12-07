@@ -23,6 +23,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, default=ROOT / "data" / "shadow" / "current.json")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data" / "focus")
+    parser.add_argument("--feature-input", type=Path, default=None,
+                        help="Exact-date full-universe feature sidecar; defaults to data/shadow/features/daily/<asOf>.json")
     args = parser.parse_args()
 
     if not args.input.is_file():
@@ -31,6 +33,41 @@ def main() -> int:
         shadow = json.loads(args.input.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Cannot read valid shadow JSON: {type(exc).__name__}") from exc
+
+    # Immutable shadow archives predate inline feature-universe support. Join
+    # the matching immutable sidecar by exact session date; never use the
+    # latest sidecar for an older forecast snapshot.
+    feature_path = args.feature_input or (
+        ROOT / "data" / "shadow" / "features" / "daily"
+        / f"{shadow.get('asOf', '')}.json"
+    )
+    if feature_path.is_file():
+        try:
+            feature_payload = json.loads(feature_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"Cannot read valid feature sidecar: {type(exc).__name__}") from exc
+        if (
+            feature_payload.get("asOf") != shadow.get("asOf")
+            or not isinstance(feature_payload.get("rows"), list)
+            or len(feature_payload["rows"]) != int(feature_payload.get("rowCount", -1))
+        ):
+            raise SystemExit("Feature sidecar date or row-count integrity check failed.")
+        # Historical backfills use today's ranker code and are useful for
+        # diagnostics, but cannot be treated as the exact published ranking.
+        # Only same-run frozen ranks may influence the live focus shortlist.
+        rank_comparable = feature_payload.get("rankComparableToPublished")
+        if rank_comparable is None:
+            # Backward-compatible provenance check for sidecars created before
+            # the explicit boolean was added. Historical NSE reconstructions
+            # have a different source string and remain excluded.
+            rank_comparable = (
+                "same verified point-in-time dashboard cross-section"
+                in str(feature_payload.get("source") or "")
+            )
+        if rank_comparable is True:
+            shadow["featureUniverse"] = feature_payload["rows"]
+            shadow["featureUniverseRows"] = len(feature_payload["rows"])
+            shadow["featureUniverseRankComparable"] = True
 
     result = build_focus_list(shadow, generated_at=datetime.now(timezone.utc).isoformat())
     if result["status"].startswith("blocked_"):
