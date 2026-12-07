@@ -55,7 +55,16 @@ def main() -> int:
         # Historical backfills use today's ranker code and are useful for
         # diagnostics, but cannot be treated as the exact published ranking.
         # Only same-run frozen ranks may influence the live focus shortlist.
-        if feature_payload.get("rankComparableToPublished") is True:
+        rank_comparable = feature_payload.get("rankComparableToPublished")
+        if rank_comparable is None:
+            # Backward-compatible provenance check for sidecars created before
+            # the explicit boolean was added. Historical NSE reconstructions
+            # have a different source string and remain excluded.
+            rank_comparable = (
+                "same verified point-in-time dashboard cross-section"
+                in str(feature_payload.get("source") or "")
+            )
+        if rank_comparable is True:
             shadow["featureUniverse"] = feature_payload["rows"]
             shadow["featureUniverseRows"] = len(feature_payload["rows"])
             shadow["featureUniverseRankComparable"] = True
