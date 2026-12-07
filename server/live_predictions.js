@@ -165,7 +165,7 @@ export function buildFreeResearchSnapshot({
     noExecutableCandidates: forecast.noExecutableCandidates === true,
     paperTradeCandidateCount: Number.isInteger(forecast.paperTradeCandidateCount)
       ? forecast.paperTradeCandidateCount
-      : 0,
+      : Array.isArray(forecast.candidates) ? forecast.candidates.length : 0,
     modelStatus: forecast.modelStatus || "not_supplied",
     tradeFilterStatus: forecast.tradeFilterStatus || "not_supplied",
     candidateCount: candidates.length,
