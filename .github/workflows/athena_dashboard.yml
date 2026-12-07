@@ -23,7 +23,10 @@ on:
       - "scripts/build_model_performance_view.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/upstox_historical_collector.py"
+      - "scripts/build_upstox_training_panel.py"
+      - "tests/test_upstox_training_panel.py"
       - "tests/test_training_preflight.py"
+      - "data/upstox/**"
       - "tests/test_point_in_time_universe.py"
       - "tests/test_daily_model_performance.py"
       - "tests/test_model_performance_view.py"
@@ -160,8 +163,12 @@ jobs:
         run: python scripts/build_dashboard.py
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
-      - name: Run strict Indian model preflight and walk-forward only when all data gates pass
-        run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
+      - name: Build private Upstox-only point-in-time adjusted training panel
+        run: python scripts/build_upstox_training_panel.py --input-dir data/upstox --output-dir build/upstox-training
+      - name: Test Upstox corporate-action adjustment and training-panel gates
+        run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+      - name: Run strict Indian model preflight and walk-forward only on verified Upstox panel
+        run: python scripts/run_indian_model_challenger.py --panel build/upstox-training/training_panel.parquet --output build/upstox-training/model_training_report.json
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
       - name: Install daily model performance workspace
