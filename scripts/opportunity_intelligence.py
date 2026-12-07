@@ -116,12 +116,16 @@ def analyze_session(
                         "PRECISION_MISSING_FEATURES",
                     )
                 }
-                known = [value for value in full_ranks.values() if isinstance(value, (int, float))]
-                item["diagnosisStatus"] = (
-                    "full_universe_ranked_but_outside_top50"
-                    if known and all(value > 50 for value in known)
-                    else "full_universe_rank_archive_inconsistent"
-                )
+                numeric_ranks = [
+                    value for value in full_ranks.values()
+                    if isinstance(value, (int, float)) and not isinstance(value, bool)
+                ]
+                if len(numeric_ranks) == len(full_ranks) and all(value > 50 for value in numeric_ranks):
+                    item["diagnosisStatus"] = "full_universe_ranked_but_outside_top50"
+                elif any(value <= 50 for value in numeric_ranks):
+                    item["diagnosisStatus"] = "full_universe_rank_archive_inconsistent"
+                else:
+                    item["diagnosisStatus"] = "full_universe_rank_incomplete"
             else:
                 item["fullUniverseRanks"] = None
                 item["featureSnapshot"] = None
