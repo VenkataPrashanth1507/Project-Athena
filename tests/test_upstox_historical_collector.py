@@ -22,6 +22,7 @@ from upstox_historical_collector import (
     resolve_equity_instrument,
     select_instruments_for_collection,
     validate_range,
+    write_candle_dataset,
 )
 
 
@@ -490,6 +491,35 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         rows = parse_corporate_actions(payload, "INE123A01010", "2026-12-04T00:00:00Z")
         self.assertEqual(rows[0]["ratio"], "5:1")
         self.assertEqual(rows[0]["event_details"][0]["value"], "30 Nov 2026")
+
+    def test_full_candle_dataset_is_sharded_by_year_and_hashes_are_recorded(self):
+        import pandas as pd
+
+        frame = pd.DataFrame([
+            {"isin": "INE123A01010", "date": "2025-12-31", "open": 10.0,
+             "high": 11.0, "low": 9.0, "close": 10.5, "volume": 100,
+             "instrument_key": "NSE_EQ|INE123A01010"},
+            {"isin": "INE123A01010", "date": "2026-01-01", "open": 10.5,
+             "high": 12.0, "low": 10.0, "close": 11.5, "volume": 150,
+             "instrument_key": "NSE_EQ|INE123A01010"},
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            legacy_file, legacy_hash, legacy_files = write_candle_dataset(
+                frame, Path(tmp) / "sample", partitioned=False
+            )
+            self.assertEqual(legacy_file, "candles.parquet")
+            self.assertTrue(legacy_hash)
+            self.assertEqual(len(legacy_files), 1)
+
+            full_file, full_hash, full_files = write_candle_dataset(
+                frame, Path(tmp) / "full", partitioned=True
+            )
+            self.assertIsNone(full_file)
+            self.assertIsNone(full_hash)
+            self.assertEqual([item["year"] for item in full_files], [2025, 2026])
+            self.assertEqual(sum(item["rows"] for item in full_files), 2)
+            self.assertTrue(all(item["sha256"] for item in full_files))
+            self.assertTrue(all((Path(tmp) / "full" / item["path"]).is_file() for item in full_files))
 
     def test_rate_limiter_obeys_spacing(self):
         now = [0.0]
