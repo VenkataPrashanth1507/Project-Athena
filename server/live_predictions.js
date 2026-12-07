@@ -37,6 +37,65 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     .slice(0, max);
 }
 
+export function buildNativeFocusForecast({
+  focus, shadow, assistantForecast = {}, today,
+}) {
+  const datePattern = /^\\d{4}-\\d{2}-\\d{2}$/;
+  if (!focus || typeof focus !== "object" || !datePattern.test(String(focus.asOf || "")) ||
+      !Array.isArray(focus.candidates)) {
+    return { status: "data_blocked", reason: "The native daily focus snapshot is missing or malformed." };
+  }
+  if (!shadow || typeof shadow !== "object" || shadow.status !== "shadow_rankings_only" ||
+      shadow.asOf !== focus.asOf) {
+    return {
+      status: "data_blocked",
+      reason: "The focus list does not match the current shadow-ranking session. A stale or mismatched list will not be published."
+    };
+  }
+  const currentDate = String(today || "");
+  if (!datePattern.test(currentDate)) {
+    return { status: "data_blocked", reason: "A valid India-local current date is required for forecast freshness." };
+  }
+  const focusTime = Date.parse(focus.asOf + "T00:00:00Z");
+  const todayTime = Date.parse(currentDate + "T00:00:00Z");
+  const ageDays = Math.floor((todayTime - focusTime) / 86_400_000);
+  if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 7) {
+    return {
+      status: "stale_forecast",
+      reason: "The latest verified focus session is future-dated or older than seven calendar days."
+    };
+  }
+  const targetSession = String(assistantForecast?.targetSession || "");
+  if (!datePattern.test(targetSession) || targetSession <= focus.asOf || targetSession < currentDate) {
+    return {
+      status: "data_blocked",
+      reason: "No valid future target NSE session is available for the latest focus snapshot."
+    };
+  }
+
+  const noResearchDiscoveries = focus.noResearchDiscoveries === true ||
+    (focus.candidates.length === 0 && focus.discoveryStatus === "no_discoveries");
+  return {
+    status: "available",
+    source: "Athena native daily focus list",
+    forecastDate: currentDate,
+    targetSession,
+    discoveryAsOf: focus.asOf,
+    batchId: "ATHENA-FOCUS-" + focus.asOf,
+    publishedAt: focus.generatedAt || null,
+    dataCutoff: shadow.createdAt || null,
+    discoveryStatus: noResearchDiscoveries ? "no_discoveries" : "available",
+    noResearchDiscoveries,
+    noExecutableCandidates: true,
+    paperTradeCandidateCount: 0,
+    modelStatus: assistantForecast.modelStatus || "blocked_untrained",
+    tradeFilterStatus: assistantForecast.tradeFilterStatus || "not_certified",
+    researchCandidates: focus.candidates,
+    candidates: [],
+    message: "NSE Monitor uses the latest validated native Athena focus list. Scores and risk-adjusted ordering are heuristic research priorities, not fitted-model predictions. Entry confirmation and Trade Filter remain separate."
+  };
+}
+
 export function selectForecastResearchCandidates(researchRows, symbolMap, isinMap, limit = 10) {
   const max = Math.max(1, Math.min(20, Number.isInteger(limit) ? limit : 10));
   if (!Array.isArray(researchRows) || !symbolMap || !isinMap) return [];
@@ -167,8 +226,8 @@ export function buildFreeResearchSnapshot({
     engine: "athena_forecast_market_monitor_v2",
     status,
     source: "NSE CM Market MCP",
-    candidateSource: "Daily Equity Setups assistant forecast · researchCandidates",
-    candidateListType: "forecast_research_discoveries",
+    candidateSource: "Athena native daily focus list · risk-adjusted research priority",
+    candidateListType: "native_daily_research_focus",
     dataMode: "delayed_informational_snapshot",
     expectedDelay: "Approximately 1–3 minutes; upstream cache freshness can vary.",
     capturedAt: receivedAt,
@@ -190,7 +249,7 @@ export function buildFreeResearchSnapshot({
     quotesReceived: quoted,
     rows,
     feedFreshness,
-    signalPolicy: "Forecast research discoveries are sourced from the frozen assistant batch. The consensus score is uncalibrated, not a probability or expected return. NSE quotes are display-only and never feed into forecast scoring.",
+    signalPolicy: "Candidates come from the latest validated Athena native daily focus list. RRF and risk-adjusted scores are heuristic research priorities, not predictions or probabilities. NSE quotes are display-only and never feed into forecast scoring; entry confirmation and paper-trade admission are separate fail-closed gates.",
     limitations: [
       "The candidate list is sourced from the latest Daily Equity Setups researchCandidates feed, not the historical EOD Radar universe.",
       "The consensus score is uncalibrated and must not be interpreted as a win probability, expected return or predicted price.",
