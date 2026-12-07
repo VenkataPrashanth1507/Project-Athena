@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, evaluate_rankings
+from run_parallel_shadow import parse_binary_feature
 
 
 def sample():
@@ -22,6 +23,14 @@ def sample():
 
 
 class PredictionEngineV3Tests(unittest.TestCase):
+    def test_breakout_parser_preserves_unknown_values_as_missing(self):
+        self.assertEqual(parse_binary_feature(True), 1.0)
+        self.assertEqual(parse_binary_feature(False), 0.0)
+        self.assertEqual(parse_binary_feature("yes"), 1.0)
+        self.assertEqual(parse_binary_feature("0"), 0.0)
+        self.assertTrue(np.isnan(parse_binary_feature(None)))
+        self.assertTrue(np.isnan(parse_binary_feature("unknown")))
+        self.assertTrue(np.isnan(parse_binary_feature(2)))
     def test_features_are_point_in_time_and_no_forward_label_used(self):
         frame = add_prediction_features(sample())
         self.assertAlmostEqual(frame.loc[frame.SYMBOL.eq("A"), "ACCELERATION"].iloc[0], .056)
