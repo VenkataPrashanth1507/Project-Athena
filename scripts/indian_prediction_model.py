@@ -23,7 +23,7 @@ FEATURES = [
     "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20",
     "DELIVERY_PREMIUM", "SECTOR_RET5", "NIFTY_RET5", "INDIA_VIX_CHANGE",
 ]
-TARGET = "FWD1_ADJ"
+TARGET = "FWD1_OPEN_TO_CLOSE"
 
 
 @dataclass(frozen=True)
@@ -307,7 +307,7 @@ def walk_forward_validate(
         "top_k": policy.top_k,
         "max_train_sessions": policy.max_train_sessions,
         "max_folds": policy.max_folds,
-        "target": "next-session corporate-action-adjusted close-to-close return",
+        "target": "next-session corporate-action-adjusted open-to-close return",
         "feature_columns": FEATURES,
         "methods": summary,
         "splits": splits,
