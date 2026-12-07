@@ -259,16 +259,21 @@
         var change = !row.quoteAvailable || row.changePct === null || row.changePct === undefined ? "—" :
           (row.changePct > 0 ? "+" : "") + number(row.changePct, 2) + "%";
         var tier = row.candidateTier || "Research only";
-        var support = row.rankerSupport === null || row.rankerSupport === undefined ? "" : " · " + number(row.rankerSupport, 0) + "/3 engines";
-        var scoreTitle = row.scoreType || "Uncalibrated consensus score; not a probability or expected return";
+        var agreement = row.rankerAgreement || "Ranker agreement not supplied";
+        var entryStatus = String(row.entryStatus || "not_assessed").replace(/_/g, " ");
+        var riskText = Array.isArray(row.riskFlags) && row.riskFlags.length
+          ? row.riskFlags.join(" · ") : "No daily risk flags supplied";
+        var scoreTitle = row.scoreType || "Uncalibrated RRF score; not a probability or expected return";
+        var adjustedScore = row.riskAdjustedResearchScore === null || row.riskAdjustedResearchScore === undefined
+          ? "—" : number(row.riskAdjustedResearchScore, 2);
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
-          '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + ' · ' + esc(row.confidence || "Confidence not supplied") + support + '</span></td>' +
+          '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + ' · ' + esc(agreement) + '<br>Entry gate: ' + esc(entryStatus) + '<br>Risk: ' + esc(riskText) + '</span></td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.ltp) : "—") + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No verified quote</span>') + '</td>' +
           '<td class="' + changeClass + '">' + esc(change) + '</td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.high) + ' / ' + price(row.low) : "—") + '</td>' +
           '<td>' + esc(row.quoteAvailable ? number(row.volume, 0) : "—") + '</td>' +
           '<td>' + esc(formatSourceTime(row.sourceTimestamp)) + '</td>' +
-          '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span></td></tr>';
+          '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span><br><span class="lp-muted">Risk-adjusted research priority: ' + esc(adjustedScore) + '</span></td></tr>';
       }).join("");
     }
 
@@ -280,7 +285,7 @@
       var paperCount = Number(data.paperTradeCandidateCount || 0);
       footnote.textContent = "Forecast " + (data.forecastDate || "date unavailable") +
         " · target session " + target + " · discovery evidence through " + asOf +
-        " · published " + published + ". Consensus score is uncalibrated, not a probability or expected return. " +
+        " · published " + published + ". RRF and risk-adjusted priority are heuristic research rankings, not predictions. Entry gate is a separate daily-context screen; intraday confirmation, spread/depth and stop feasibility remain mandatory. " +
         paperCount + " paper-trade candidate(s) admitted; research discoveries are not trade approvals.";
     }
 
