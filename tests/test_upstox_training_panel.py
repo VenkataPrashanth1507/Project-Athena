@@ -229,7 +229,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             }
             (input_dir / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
             report = build_panel(input_dir, output_dir)
-            self.assertEqual(report["status"], "panel_built_pending_model_preflight")
+            self.assertEqual(report["status"], "panel_built_pending_model_preflight", report)
             self.assertFalse(report["training_ready"])
             self.assertEqual(report["uniqueIsins"], 2)
             self.assertEqual(report["sessionCount"], 129)
