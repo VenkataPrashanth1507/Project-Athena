@@ -49,6 +49,8 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         report = analyze_session("2026-12-01", "2026-12-02", rows, shadow, top_n=3)
         self.assertEqual(report["status"], "available")
         self.assertEqual(report["actualTopGainers"][0]["symbol"], "ALPHA")
+        self.assertAlmostEqual(report["actualTopGainers"][0]["returnPct"], 20.0)
+        self.assertAlmostEqual(report["actualTopGainers"][0]["overnightGapPct"], 0.0)
         self.assertTrue(report["actualTopGainers"][0]["missedByAllPublishedLists"])
         self.assertEqual(report["actualTopGainers"][1]["modelRanks"]["V2"], 1)
         self.assertEqual(report["actualTopLosers"][0]["symbol"], "BETA")
