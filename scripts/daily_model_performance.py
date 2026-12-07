@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe
 from build_audited_training_panel import audit_amfi_history, verify_source_sessions
-from daily_focus_list import build_focus_list
 from build_consensus_rankings import build_consensus_rankings
 
 HORIZONS = (1, 5, 10, 20)
@@ -94,6 +93,22 @@ def load_verified_prices(root: Path) -> tuple[pd.DataFrame, list[str], dict[str,
     }
 
 
+def attach_frozen_focus_archive(
+    shadow: dict[str, Any],
+    focus_payload: dict[str, Any] | None,
+    expected_date: str,
+) -> dict[str, Any]:
+    """Attach the exact published focus list; never regenerate historical picks."""
+    result = dict(shadow)
+    if (
+        isinstance(focus_payload, dict)
+        and focus_payload.get("asOf") == expected_date
+        and isinstance(focus_payload.get("candidates"), list)
+    ):
+        result["_frozenFocusList"] = focus_payload
+    return result
+
+
 def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     output: dict[str, list[dict[str, Any]]] = {}
     for name, (key, rank_field, symbol_field, series_field, isin_field) in RANKERS.items():
@@ -129,12 +144,34 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
          "isin": row["isin"], "marketCapClass": row["marketCapClass"]}
         for row in consensus.get("candidates", [])
     ]
-    focus = build_focus_list(shadow)
-    output["RRF Top-5"] = [
-        {"rank": int(row["rank"]), "symbol": row["symbol"], "series": row["series"],
-         "isin": row["isin"], "marketCapClass": row["marketCapClass"]}
-        for row in focus.get("candidates", [])
-    ]
+    # RRF Top-5 is a published daily forecast, not a reproducible model
+    # function to rerun with today's code. Missing/mismatched frozen archives
+    # stay unavailable instead of silently rewriting historical predictions.
+    focus = shadow.get("_frozenFocusList")
+    focus_rows = focus.get("candidates", []) if isinstance(focus, dict) else []
+    frozen_focus = []
+    for index, row in enumerate(focus_rows, start=1):
+        if not isinstance(row, dict):
+            continue
+        try:
+            rank = int(row.get("rank", index))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        symbol = str(row.get("symbol") or "").strip().upper()
+        series = str(row.get("series") or "").strip().upper()
+        isin = str(row.get("isin") or "").strip().upper()
+        market_cap = str(row.get("marketCapClass") or "")
+        if (
+            rank < 1 or not symbol or series != "EQ"
+            or len(isin) != 12 or not isin.startswith("INE")
+            or market_cap not in {"Small Cap", "Mid Cap"}
+        ):
+            continue
+        frozen_focus.append({
+            "rank": rank, "symbol": symbol, "series": series,
+            "isin": isin, "marketCapClass": market_cap,
+        })
+    output["RRF Top-5"] = sorted(frozen_focus, key=lambda x: (x["rank"], x["symbol"]))
     return output
 
 
@@ -407,8 +444,13 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     lookup, eligible_by_date = _row_lookup(prices)
     shadow_dir = root / "data" / "shadow" / "daily"
     reports = []
+    focus_dir = root / "data" / "focus" / "daily"
     for path in sorted(shadow_dir.glob("*.json")):
         shadow = _json(path)
+        forecast_date = str(shadow.get("asOf") or "")
+        focus_path = focus_dir / f"{forecast_date}.json"
+        if focus_path.is_file():
+            shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
         report = evaluate_forecast(shadow, sessions, lookup, eligible_by_date)
         out = output_dir / "daily" / (report["forecastDate"] + ".json")
         out.parent.mkdir(parents=True, exist_ok=True)
