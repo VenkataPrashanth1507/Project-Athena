@@ -52,7 +52,8 @@ permissions:
 
 concurrency:
   group: athena-upstox-historical-bootstrap
-  cancel-in-progress: false
+  # A deliberate full bootstrap supersedes a bounded sample's optional NSE diagnostic.
+  cancel-in-progress: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[ATHENA_UPSTOX_FULL]') }}
 
 jobs:
   collect:
