@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_consensus_rankings import build_consensus_rankings
+from build_consensus_rankings import build_consensus_rankings, persist_consensus_archive
 
 
 def shadow_fixture():
@@ -82,6 +82,24 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(len(result["modelChallengers"]), 4)
         self.assertTrue(all(not row["rankAvailable"] for row in result["modelChallengers"]))
         self.assertFalse(result["predictionStatus"]["calibratedProbabilitiesAvailable"])
+
+    def test_daily_consensus_archive_is_immutable(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as directory:
+            payload = build_consensus_rankings(shadow_fixture())
+            first, status = persist_consensus_archive(payload, Path(directory))
+            self.assertEqual(status, "created_new_immutable_archive")
+            path = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03.json"
+            original = path.read_bytes()
+            changed = dict(payload)
+            changed["candidates"] = []
+            frozen, status = persist_consensus_archive(changed, Path(directory))
+            self.assertEqual(status, "preserved_existing_immutable_archive")
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(frozen["candidates"], payload["candidates"])
+            self.assertEqual(json.loads(original)["asOf"], "2026-12-03")
 
     def test_rejects_unexpected_probability_bearing_shadow_payload(self):
         data = shadow_fixture()
