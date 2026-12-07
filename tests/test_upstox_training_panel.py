@@ -156,7 +156,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
         self.assertTrue(pd.isna(aaa.iloc[0]["FWD1_OPEN_TO_CLOSE"]))
         self.assertTrue(pd.isna(aaa.iloc[2]["RET1"]))
 
-    def test_features_and_forward_target_use_adjusted_close_without_lookahead(self):
+    def test_features_and_open_to_close_target_use_exact_next_session_without_lookahead(self):
         dates = pd.bdate_range("2026-01-01", periods=70)
         close = np.linspace(100.0, 140.0, len(dates))
         frame = pd.DataFrame({
@@ -167,7 +167,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             "TTL_TRD_QNTY": 1000.0, "CORPORATE_ACTION_ADJUSTED": True,
         })
         result = add_model_features(frame)
-        expected = close[1] / close[0] - 1.0
+        expected = close[1] / (close[1] - 0.2) - 1.0
         self.assertAlmostEqual(result.loc[0, "FWD1_OPEN_TO_CLOSE"], expected)
         self.assertTrue(pd.isna(result.iloc[-1]["FWD1_OPEN_TO_CLOSE"]))
         self.assertGreater(result.iloc[-1]["RET60"], 0)
