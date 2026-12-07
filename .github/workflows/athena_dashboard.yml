@@ -160,6 +160,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_trade_filter.py" -v
       - name: Test independent discovery ensemble
         run: python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
+      - name: Test independent discovery and paper-trade forecast publication
+        run: python -m unittest discover -s tests -p "test_dashboard_assistant_forecast.py" -v
       - name: Validate live chart, Watchlist and model performance JavaScript
         run: |
           node --check dashboard/live_platform.js
