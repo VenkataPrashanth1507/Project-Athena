@@ -39,6 +39,8 @@ jobs:
           python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
       - name: Generate independent V2 and V3 shadow rankings
         run: python scripts/run_parallel_shadow.py
+      - name: Backfill immutable point-in-time feature sidecars for frozen sessions
+        run: python scripts/backfill_shadow_feature_archives.py
       - name: Build up to five corroborated EQ focus candidates
         run: python scripts/build_daily_focus_list.py
       - name: Build separate equal-weight mean-rank consensus output
