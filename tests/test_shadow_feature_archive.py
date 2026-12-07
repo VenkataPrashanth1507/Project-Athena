@@ -6,6 +6,7 @@ import pandas as pd
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_parallel_shadow import build_feature_universe
+from backfill_shadow_feature_archives import build_session_feature_rows, write_sidecar
 
 
 class FeatureUniverseArchiveTests(unittest.TestCase):
@@ -51,6 +52,44 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         self.assertEqual(rows[0]["V3_RANK"], 1)
         self.assertEqual(rows[1]["PRECISION_RANK"], 2)
         self.assertEqual(rows[1]["RET1"], -0.01)
+
+    def test_historical_backfill_uses_only_pit_small_mid_eq_rows(self):
+        rows = []
+        for symbol, isin, cap, eligible, ret1 in [
+            ("AAA", "INE000A01011", "Small Cap", True, 0.02),
+            ("BBB", "INE000B01011", "Mid Cap", True, 0.01),
+            ("LARGE", "INE000C01011", "Large Cap", True, 0.03),
+            ("UNVERIFIED", "INE000D01011", "Small Cap", False, 0.04),
+        ]:
+            rows.append({
+                "DATE": pd.Timestamp("2026-12-01"), "SYMBOL": symbol,
+                "SERIES": "EQ", "ISIN": isin, "MARKET_CAP_CLASS": cap,
+                "PIT_ELIGIBLE": eligible, "ASSET_CLASS": "Equity",
+                "RET1": ret1, "RET5": 0.05, "RET20": 0.10,
+                "REL_VOL20": 2.0, "REL_TURN20": 1.8, "BREAK20": 1.0,
+                "OPEN_PRICE": 10.0, "HIGH_PRICE": 11.0, "LOW_PRICE": 9.5,
+                "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02,
+            })
+        result = build_session_feature_rows(pd.DataFrame(rows), "2026-12-01")
+        self.assertEqual({row["SYMBOL"] for row in result}, {"AAA", "BBB"})
+        self.assertEqual(len(result), 2)
+        self.assertTrue(all(row["V3_RANK"] is not None for row in result))
+
+    def test_sidecar_writer_is_immutable_and_date_scoped(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            first = write_sidecar("2026-12-01", [{"SYMBOL": "AAA"}], root=root)
+            path = root / "data" / "shadow" / "features" / "daily" / "2026-12-01.json"
+            original = path.read_bytes()
+            second = write_sidecar("2026-12-01", [{"SYMBOL": "BBB"}], root=root)
+            self.assertEqual(first, "created")
+            self.assertEqual(second, "preserved")
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(json.loads(original)["rows"], [{"SYMBOL": "AAA"}])
 
     def test_refuses_incomplete_feature_archive(self):
         ranked = pd.DataFrame([{"SYMBOL": "AAA"}])
