@@ -76,10 +76,23 @@ def summarize_feature_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]
     for item in items:
         status = str(item.get("diagnosisStatus") or "not_diagnosed")
         status_counts[status] = status_counts.get(status, 0) + 1
+    comparable_count = sum(item.get("rankComparableToPublished") is True for item in feature_rows)
+    reconstructed_count = sum(item.get("rankComparableToPublished") is False for item in feature_rows)
+    if feature_rows and comparable_count == len(feature_rows):
+        rank_basis = "exact_same_run_frozen_rank_snapshot"
+    elif reconstructed_count == len(feature_rows):
+        rank_basis = "historical_reconstruction_current_ranker_code"
+    else:
+        rank_basis = "mixed_or_unknown"
     return {
         "candidateCount": len(items),
         "featureDiagnosedCount": len(feature_rows),
         "diagnosticCoveragePct": round(100 * len(feature_rows) / max(1, len(items)), 2),
+        "rankComparability": {
+            "basis": rank_basis,
+            "exactComparableCount": comparable_count,
+            "historicallyReconstructedCount": reconstructed_count,
+        },
         "medianFeatureValues": medians,
         "medianFullUniverseRanks": rank_medians,
         "diagnosisStatusCounts": status_counts,
@@ -239,7 +252,7 @@ def analyze_session(
             "Actual movers are measured from prior verified session close to actual session close.",
             "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
             "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
-            "Full-universe diagnostics require a date-matched immutable feature sidecar; legacy sessions remain pending until their own point-in-time sidecar is reconstructed.",
+            "Historical full-universe ranks reconstructed from verified price history use the current ranker implementation and are not directly comparable to the original published rank snapshots; their feature values remain point-in-time and auditable.",
             "No retraining, weight change, or model promotion is performed by this report.",
         ],
     }
