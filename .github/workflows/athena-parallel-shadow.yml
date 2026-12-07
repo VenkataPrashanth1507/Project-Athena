@@ -48,6 +48,7 @@ jobs:
           from pathlib import Path
           current = json.loads(Path("data/focus/current.json").read_text(encoding="utf-8"))
           assert current["status"] in {"shortlist_ready", "no_qualifying_candidates"}
+          assert current["focusContractVersion"] == 2
           assert len(current["candidates"]) <= 5
           assert current["noQualifyingCandidates"] is (len(current["candidates"]) == 0)
           assert current["discoveryStatus"] in {"available", "no_discoveries"}
