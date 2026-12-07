@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Backfill immutable full-universe feature sidecars from verified PIT NSE history."""
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+import re
+
+import numpy as np
+import pandas as pd
+
+from dashboard_metrics import add_market_session_features
+from daily_model_performance import load_verified_prices
+from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
+from run_parallel_shadow import build_feature_universe
+
+ROOT = Path(__file__).resolve().parents[1]
+SHADOW_DAILY = ROOT / "data" / "shadow" / "daily"
+FEATURE_DAILY = ROOT / "data" / "shadow" / "features" / "daily"
+ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
+ISIN_PATTERN = re.compile(r"INE[A-Z0-9]{9}")
+
+
+def build_session_feature_rows(featured: pd.DataFrame, session: str) -> list[dict]:
+    """Recreate the exact lagged V3/Precision feature cross-section for one date."""
+    date_value = pd.Timestamp(session).normalize()
+    daily = featured.loc[pd.to_datetime(featured["DATE"]).dt.normalize().eq(date_value)].copy()
+    if daily.empty:
+        return []
+    isin = daily["ISIN"].astype("string").str.strip().str.upper()
+    eligible = (
+        daily["PIT_ELIGIBLE"].fillna(False).astype(bool)
+        & daily["MARKET_CAP_CLASS"].isin(ELIGIBLE_CLASSES)
+        & daily["SERIES"].astype(str).str.upper().eq("EQ")
+        & daily["ASSET_CLASS"].astype(str).eq("Equity")
+        & isin.str.fullmatch(ISIN_PATTERN, na=False)
+    )
+    daily = daily.loc[eligible].copy()
+    if daily.empty:
+        return []
+    daily["ISIN"] = isin.loc[daily.index]
+    daily["DATE"] = date_value
+    # RADAR_SCORE is retained only as a nullable audit field. It is not an input
+    # to V3/Precision-first and must not be reconstructed from future data.
+    if "RADAR_SCORE" not in daily:
+        daily["RADAR_SCORE"] = np.nan
+    for column in ("OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "VOLATILITY20"):
+        if column not in daily:
+            daily[column] = np.nan
+    featured_daily = add_prediction_features(daily)
+    ranked = rank_v3(featured_daily)
+    precision_ranked = rank_precision_first(featured_daily, min_families=2)
+    return build_feature_universe(ranked, precision_ranked)
+
+
+def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
+    """Create an immutable session-keyed sidecar; never overwrite a prior snapshot."""
+    directory = Path(root) / "data" / "shadow" / "features" / "daily"
+    directory.mkdir(parents=True, exist_ok=True)
+    destination = directory / f"{session}.json"
+    if destination.exists():
+        frozen = json.loads(destination.read_text(encoding="utf-8"))
+        if frozen.get("asOf") != session or not isinstance(frozen.get("rows"), list):
+            raise ValueError(f"Existing feature sidecar is invalid for {session}")
+        if len(frozen["rows"]) != int(frozen.get("rowCount", -1)):
+            raise ValueError(f"Existing feature sidecar row count mismatch for {session}")
+        return "preserved"
+    payload = {
+        "schemaVersion": 1,
+        "asOf": session,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+        "rowCount": len(rows),
+        "source": "verified NSE history + point-in-time AMFI membership; lagged features only",
+        "rows": rows,
+    }
+    temporary = destination.with_suffix(".json.tmp")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\\n",
+        encoding="utf-8",
+    )
+    temporary.replace(destination)
+    return "created"
+
+
+def build(root: Path = ROOT) -> dict:
+    root = Path(root).resolve()
+    prices, sessions, source_meta = load_verified_prices(root)
+    required = {"DATE", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
+                "PIT_ELIGIBLE", "PREV_CLOSE", "HIGH_PRICE", "LOW_PRICE",
+                "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_CR"}
+    missing = required - set(prices.columns)
+    if missing:
+        raise ValueError("Verified NSE history missing feature inputs: " + ", ".join(sorted(missing)))
+    featured = add_market_session_features(prices)
+    written = []
+    skipped = []
+    for path in sorted(SHADOW_DAILY.glob("*.json")):
+        session = path.stem
+        if session not in sessions:
+            continue
+        rows = build_session_feature_rows(featured, session)
+        status = write_sidecar(session, rows, root=root)
+        (written if status == "created" else skipped).append({
+            "session": session, "rows": len(rows), "status": status,
+        })
+    result = {
+        "status": "available",
+        "sessionsWithFrozenShadow": len(written) + len(skipped),
+        "sidecarsCreated": len(written),
+        "sidecarsPreserved": len(skipped),
+        "sessions": written + skipped,
+        "sourceSessions": len(sessions),
+        "sourceFirstSession": source_meta["first_session"],
+        "sourceLatestSession": source_meta["latest_session"],
+        "featureBasis": "same-session close-known daily features; no forward labels or future-session inputs",
+    }
+    return result
+
+
+if __name__ == "__main__":
+    print(json.dumps(build(), ensure_ascii=False, indent=2))
