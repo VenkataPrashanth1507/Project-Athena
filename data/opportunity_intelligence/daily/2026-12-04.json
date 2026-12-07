@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "forecastDate": "2026-12-03",
   "actualSession": "2026-12-04",
-  "generatedAt": "2026-12-07T18:34:24.160762+00:00",
+  "generatedAt": "2026-12-07T18:37:58.063913+00:00",
   "status": "available",
   "universe": {
     "eligibleForecastSessionRows": 1984,
@@ -60,7 +60,7 @@
         "V2": 20,
         "V3": 34,
         "Precision-first": null,
-        "Mean-rank consensus": 23,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
@@ -319,7 +319,7 @@
         "V2": 22,
         "V3": 9,
         "Precision-first": 12,
-        "Mean-rank consensus": 12,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
@@ -802,7 +802,7 @@
         "V2": 7,
         "V3": null,
         "Precision-first": 2,
-        "Mean-rank consensus": 4,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
@@ -987,7 +987,7 @@
         "V2": 11,
         "V3": 43,
         "Precision-first": 48,
-        "Mean-rank consensus": 34,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
@@ -1209,7 +1209,7 @@
         "V2": 28,
         "V3": 38,
         "Precision-first": null,
-        "Mean-rank consensus": 32,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
@@ -1365,7 +1365,7 @@
         "V2": 45,
         "V3": 44,
         "Precision-first": null,
-        "Mean-rank consensus": 45,
+        "Mean-rank consensus": null,
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
