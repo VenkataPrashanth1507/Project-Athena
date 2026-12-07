@@ -22,7 +22,6 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe
 from build_audited_training_panel import audit_amfi_history, verify_source_sessions
-from build_consensus_rankings import build_consensus_rankings
 
 HORIZONS = (1, 5, 10, 20)
 TOP_KS = (5, 10, 15, 20)
@@ -109,6 +108,22 @@ def attach_frozen_focus_archive(
     return result
 
 
+def attach_frozen_consensus_archive(
+    shadow: dict[str, Any],
+    consensus_payload: dict[str, Any] | None,
+    expected_date: str,
+) -> dict[str, Any]:
+    """Attach the exact published mean-rank consensus; never recreate history."""
+    result = dict(shadow)
+    if (
+        isinstance(consensus_payload, dict)
+        and consensus_payload.get("asOf") == expected_date
+        and isinstance(consensus_payload.get("candidates"), list)
+    ):
+        result["_frozenMeanRankConsensus"] = consensus_payload
+    return result
+
+
 def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     output: dict[str, list[dict[str, Any]]] = {}
     for name, (key, rank_field, symbol_field, series_field, isin_field) in RANKERS.items():
@@ -138,12 +153,35 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             if rows[-1]["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
                 rows.pop()
         output[name] = sorted(rows, key=lambda x: (x["rank"], x["symbol"]))
-    consensus = build_consensus_rankings(shadow)
-    output["Mean-rank consensus"] = [
-        {"rank": int(row["cumulativeRank"]), "symbol": row["symbol"], "series": row["series"],
-         "isin": row["isin"], "marketCapClass": row["marketCapClass"]}
-        for row in consensus.get("candidates", [])
-    ]
+    # Mean-rank consensus is also a published daily artifact. Do not
+    # regenerate historical ranks with the latest aggregation code.
+    consensus = shadow.get("_frozenMeanRankConsensus")
+    consensus_rows = consensus.get("candidates", []) if isinstance(consensus, dict) else []
+    frozen_consensus = []
+    for index, row in enumerate(consensus_rows, start=1):
+        if not isinstance(row, dict):
+            continue
+        try:
+            rank = int(row.get("cumulativeRank", index))
+        except (TypeError, ValueError, OverflowError):
+            continue
+        symbol = str(row.get("symbol") or "").strip().upper()
+        series = str(row.get("series") or "").strip().upper()
+        isin = str(row.get("isin") or "").strip().upper()
+        market_cap = str(row.get("marketCapClass") or "")
+        if (
+            rank < 1 or not symbol or series != "EQ"
+            or len(isin) != 12 or not isin.startswith("INE")
+            or market_cap not in {"Small Cap", "Mid Cap"}
+        ):
+            continue
+        frozen_consensus.append({
+            "rank": rank, "symbol": symbol, "series": series,
+            "isin": isin, "marketCapClass": market_cap,
+        })
+    output["Mean-rank consensus"] = sorted(
+        frozen_consensus, key=lambda x: (x["rank"], x["symbol"])
+    )
     # RRF Top-5 is a published daily forecast, not a reproducible model
     # function to rerun with today's code. Missing/mismatched frozen archives
     # stay unavailable instead of silently rewriting historical predictions.
@@ -451,6 +489,9 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         focus_path = focus_dir / f"{forecast_date}.json"
         if focus_path.is_file():
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
+        consensus_path = root / "data" / "consensus" / "daily" / f"{forecast_date}.json"
+        if consensus_path.is_file():
+            shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
         report = evaluate_forecast(shadow, sessions, lookup, eligible_by_date)
         out = output_dir / "daily" / (report["forecastDate"] + ".json")
         out.parent.mkdir(parents=True, exist_ok=True)
