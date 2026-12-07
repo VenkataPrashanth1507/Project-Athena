@@ -158,6 +158,33 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertLessEqual(len(actual["candidates"]), 5)
             self.assertTrue(archive_path.read_bytes().endswith(bytes([10])))
 
+    def test_missing_ranker_payload_is_data_blocked_not_zero_discoveries(self):
+        data = snapshot()
+        data["v3Top50"] = None
+        data["precisionFirstTop50"] = None
+        result = build_focus_list(data)
+        self.assertEqual(result["status"], "blocked_incomplete_shadow_data")
+        self.assertEqual(result["discoveryStatus"], "data_blocked")
+        self.assertIsNone(result["noResearchDiscoveries"])
+
+    def test_empty_ranker_payloads_are_data_blocked_not_zero_discoveries(self):
+        data = snapshot()
+        data["v2Top50"] = []
+        data["v3Top50"] = []
+        data["precisionFirstTop50"] = []
+        result = build_focus_list(data)
+        self.assertEqual(result["status"], "blocked_incomplete_shadow_data")
+        self.assertEqual(result["discoveryStatus"], "data_blocked")
+        self.assertIsNone(result["noResearchDiscoveries"])
+
+    def test_valid_focus_result_uses_discovery_not_tradeability_semantics(self):
+        result = build_focus_list(snapshot())
+        self.assertEqual(result["discoveryStatus"], "available")
+        self.assertFalse(result["noResearchDiscoveries"])
+        self.assertFalse(result["noQualifyingCandidates"])
+        self.assertTrue(all(row["tradeabilityStatus"] == "not_evaluated_by_consensus_ranker"
+                            for row in result["candidates"]))
+
     def test_invalid_snapshot_fails_closed(self):
         result = build_focus_list({"status": "wrong", "asOf": "2026-12-01"})
         self.assertEqual(result["status"], "blocked_invalid_shadow_input")

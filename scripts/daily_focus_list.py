@@ -68,6 +68,24 @@ def build_focus_list(
     if int(rank_constant) < 1:
         raise ValueError("rank_constant must be a positive integer")
 
+    # A valid zero-discovery result requires real ranking inputs. Missing ranker
+    # payloads or three empty arrays are data failures, not evidence of no movers.
+    available_rankers = [
+        source_name for source_key, _rank_field, source_name in SOURCES
+        if isinstance(shadow.get(source_key), list)
+    ]
+    if len(available_rankers) < 2:
+        return {
+            "schemaVersion": 1,
+            "status": "blocked_incomplete_shadow_data",
+            "discoveryStatus": "data_blocked",
+            "noResearchDiscoveries": None,
+            "asOf": as_of,
+            "availableRankers": available_rankers,
+            "candidates": [],
+            "message": "Fewer than two independent ranker outputs are available; zero candidates cannot be interpreted as zero discoveries.",
+        }
+
     # Use symbol+series as the join key and explicitly reject identity conflicts.
     records: dict[tuple[str, str], dict[str, Any]] = {}
     conflicts: set[tuple[str, str]] = set()
@@ -133,6 +151,19 @@ def build_focus_list(
                 for feature in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20"):
                     if row.get(feature) is not None:
                         item["features"][feature] = row.get(feature)
+
+    if source_rows == 0:
+        return {
+            "schemaVersion": 1,
+            "status": "blocked_incomplete_shadow_data",
+            "discoveryStatus": "data_blocked",
+            "noResearchDiscoveries": None,
+            "asOf": as_of,
+            "availableRankers": available_rankers,
+            "sourceRowCount": 0,
+            "candidates": [],
+            "message": "Ranker files exist but contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
+        }
 
     max_possible_rrf = len(SOURCES) / (rank_constant + 1)
     ranked: list[dict[str, Any]] = []
@@ -214,8 +245,10 @@ def build_focus_list(
         "maximumCandidates": int(max_items),
         "minimumRankerSupport": int(min_ranker_support),
         "minimumEvidenceFamilies": 2,
-        "availableRankers": [name for name in ("V2", "V3", "Precision-first")
-                             if isinstance(shadow.get({"V2":"v2Top50","V3":"v3Top50","Precision-first":"precisionFirstTop50"}[name]), list)],
+        "availableRankers": available_rankers,
+        "discoveryStatus": "available" if candidates else "no_discoveries",
+        "noResearchDiscoveries": not bool(candidates),
+        "noQualifyingCandidates": not bool(candidates),  # Deprecated alias; refers to discovery only.
         "sourceRowCount": source_rows,
         "eligibleConsensusCount": len(ranked),
         "rejectedSingleRankerOrLess": rejected_support,
