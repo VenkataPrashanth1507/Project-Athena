@@ -32,9 +32,22 @@ def attach_feature_sidecar(
     if len(feature_rows) != int(feature_payload.get("rowCount", -1)):
         raise ValueError(f"Feature sidecar row-count mismatch for {expected_date}")
     result["featureUniverse"] = feature_rows
+    source = str(feature_payload.get("source") or "")
+    rank_source = feature_payload.get("rankSource")
+    comparable = feature_payload.get("rankComparableToPublished")
+    if rank_source is None:
+        if "same verified point-in-time dashboard cross-section" in source:
+            rank_source = "same_run_frozen_ranked_cross_section"
+            comparable = True
+        elif "verified NSE history" in source:
+            rank_source = "historical_reconstruction_current_ranker_code"
+            comparable = False
+        else:
+            rank_source = "legacy_unknown"
+            comparable = False
     result["_featureUniverseMeta"] = {
-        "rankSource": feature_payload.get("rankSource", "legacy_unknown"),
-        "rankComparableToPublished": feature_payload.get("rankComparableToPublished") is True,
+        "rankSource": rank_source,
+        "rankComparableToPublished": comparable is True,
     }
     return result
 
@@ -205,17 +218,22 @@ def analyze_session(
                     value for value in full_ranks.values()
                     if isinstance(value, (int, float)) and not isinstance(value, bool)
                 ]
+                historical_reconstruction = (
+                    item["rankSource"] == "historical_reconstruction_current_ranker_code"
+                )
                 if not item["missedByAllPublishedLists"]:
                     item["diagnosisStatus"] = "ranked_by_at_least_one_model"
                 elif len(numeric_ranks) == len(full_ranks) and all(value > 50 for value in numeric_ranks):
                     item["diagnosisStatus"] = (
-                        "full_universe_ranked_but_outside_top50"
-                        if rank_comparable else "reconstructed_ranked_outside_top50"
+                        "full_universe_ranked_but_outside_top50" if rank_comparable
+                        else "reconstructed_ranked_outside_top50" if historical_reconstruction
+                        else "rank_snapshot_not_comparable"
                     )
                 elif any(value <= 50 for value in numeric_ranks):
                     item["diagnosisStatus"] = (
-                        "full_universe_rank_archive_inconsistent"
-                        if rank_comparable else "reconstructed_rank_top50_not_published"
+                        "full_universe_rank_archive_inconsistent" if rank_comparable
+                        else "reconstructed_rank_top50_not_published" if historical_reconstruction
+                        else "rank_snapshot_not_comparable"
                     )
                 else:
                     item["diagnosisStatus"] = "full_universe_rank_incomplete"
