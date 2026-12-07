@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "forecastDate": "2026-12-02",
   "actualSession": "2026-12-03",
-  "generatedAt": "2026-12-07T18:48:20.052181+00:00",
+  "generatedAt": "2026-12-07T18:52:28.043322+00:00",
   "status": "available",
   "universe": {
     "eligibleForecastSessionRows": 1985,
@@ -27,6 +27,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 77,
         "Precision-first": 110
@@ -47,10 +49,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SOLEX",
@@ -68,6 +70,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1177,
         "Precision-first": 1288
@@ -88,10 +92,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "TRU",
@@ -109,6 +113,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1329,
         "Precision-first": 1479
@@ -129,10 +135,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "KITEX",
@@ -150,6 +156,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 231,
         "Precision-first": 133
@@ -170,10 +178,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "MARSONS",
@@ -191,6 +199,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1447,
         "Precision-first": 1520
@@ -211,10 +221,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SKMEGGPROD",
@@ -232,6 +242,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1851,
         "Precision-first": 1851
@@ -252,10 +264,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "EXICOM",
@@ -273,6 +285,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1904,
         "Precision-first": 1880
@@ -293,10 +307,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "KECL",
@@ -314,6 +328,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 744,
         "Precision-first": 565
@@ -334,10 +350,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SAHLIBHFI",
@@ -355,6 +371,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 60,
         "Precision-first": 71
@@ -375,10 +393,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SOMATEX",
@@ -396,6 +414,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 591,
         "Precision-first": 768
@@ -416,10 +436,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "HAPPSTMNDS",
@@ -437,6 +457,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1086,
         "Precision-first": 1059
@@ -457,10 +479,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "TOKYOPLAST",
@@ -478,6 +500,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 3,
         "Precision-first": 4
@@ -498,8 +522,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_mismatch",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -519,6 +543,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 768,
         "Precision-first": 1121
@@ -539,10 +565,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "OAL",
@@ -560,6 +586,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1612,
         "Precision-first": 1859
@@ -580,10 +608,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "FOODSIN",
@@ -601,6 +629,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 521,
         "Precision-first": 370
@@ -621,10 +651,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SHAKTIPUMP",
@@ -642,6 +672,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1629,
         "Precision-first": 1559
@@ -662,10 +694,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "KAYNES",
@@ -683,6 +715,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 748,
         "Precision-first": 850
@@ -703,10 +737,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "HALEOSLABS",
@@ -724,6 +758,8 @@
         "RRF Top-5": 4
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 9,
         "Precision-first": 7
@@ -744,8 +780,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_mismatch",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -765,6 +801,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1520,
         "Precision-first": 1380
@@ -785,10 +823,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "EMUDHRA",
@@ -806,6 +844,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 61,
         "Precision-first": 74
@@ -826,8 +866,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_mismatch",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     }
@@ -849,6 +889,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 195,
         "Precision-first": 41
@@ -869,8 +911,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -890,6 +932,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 532,
         "Precision-first": 805
@@ -910,10 +954,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SURAKSHA",
@@ -931,6 +975,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1248,
         "Precision-first": 1139
@@ -951,10 +997,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "CROMPTON",
@@ -972,6 +1018,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1400,
         "Precision-first": 1394
@@ -992,10 +1040,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "DCBBANK",
@@ -1013,6 +1061,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 459,
         "Precision-first": 492
@@ -1033,10 +1083,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "DREAMFOLKS",
@@ -1054,6 +1104,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 6,
         "Precision-first": 9
@@ -1074,8 +1126,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_mismatch",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -1095,6 +1147,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 270,
         "Precision-first": 151
@@ -1115,10 +1169,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SHREEPUSHK",
@@ -1136,6 +1190,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 276,
         "Precision-first": 410
@@ -1156,10 +1212,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "CCHHL",
@@ -1177,6 +1233,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1611,
         "Precision-first": 1639
@@ -1197,10 +1255,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SOUTHBANK",
@@ -1218,6 +1276,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 533,
         "Precision-first": 575
@@ -1238,10 +1298,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SYNCOMF",
@@ -1259,6 +1319,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 47,
         "Precision-first": 13
@@ -1279,8 +1341,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_mismatch",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -1300,6 +1362,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 959,
         "Precision-first": 844
@@ -1320,10 +1384,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "KARURVYSYA",
@@ -1341,6 +1405,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 779,
         "Precision-first": 928
@@ -1361,10 +1427,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "SWIGGY",
@@ -1382,6 +1448,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 235,
         "Precision-first": 140
@@ -1402,10 +1470,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "DHANBANK",
@@ -1423,6 +1491,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 140,
         "Precision-first": 36
@@ -1443,8 +1513,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "rank_mismatch"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -1464,6 +1534,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 463,
         "Precision-first": 424
@@ -1484,10 +1556,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "THOMASCOTT",
@@ -1505,6 +1577,8 @@
         "RRF Top-5": 1
       },
       "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1,
         "Precision-first": 1
@@ -1525,8 +1599,8 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "rank_match",
-        "Precision-first": "rank_match"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
       "diagnosisStatus": "ranked_by_at_least_one_model"
     },
@@ -1546,6 +1620,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1071,
         "Precision-first": 896
@@ -1566,10 +1642,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "TRUALT",
@@ -1587,6 +1663,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1771,
         "Precision-first": 1775
@@ -1607,10 +1685,10 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     },
     {
       "symbol": "PAVNAIND",
@@ -1628,6 +1706,8 @@
         "RRF Top-5": null
       },
       "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
       "fullUniverseRanks": {
         "V3": 1302,
         "Precision-first": 1092
@@ -1648,16 +1728,21 @@
         "PRECISION_MISSING_FEATURES": []
       },
       "fullUniverseRankConsistency": {
-        "V3": "not_comparable",
-        "Precision-first": "not_comparable"
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
       },
-      "diagnosisStatus": "full_universe_ranked_but_outside_top50"
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
     }
   ],
   "gainerFeatureDiagnostics": {
     "candidateCount": 20,
     "featureDiagnosedCount": 20,
     "diagnosticCoveragePct": 100.0,
+    "rankComparability": {
+      "basis": "historical_reconstruction_current_ranker_code",
+      "exactComparableCount": 0,
+      "historicallyReconstructedCount": 20
+    },
     "medianFeatureValues": {
       "RET1": -0.0023050353116980116,
       "RET5": 0.0033903843566374103,
@@ -1675,7 +1760,7 @@
       "Precision-first": 954.5
     },
     "diagnosisStatusCounts": {
-      "full_universe_ranked_but_outside_top50": 17,
+      "reconstructed_ranked_outside_top50": 17,
       "ranked_by_at_least_one_model": 3
     }
   },
@@ -1683,6 +1768,11 @@
     "candidateCount": 20,
     "featureDiagnosedCount": 20,
     "diagnosticCoveragePct": 100.0,
+    "rankComparability": {
+      "basis": "historical_reconstruction_current_ranker_code",
+      "exactComparableCount": 0,
+      "historicallyReconstructedCount": 20
+    },
     "medianFeatureValues": {
       "RET1": -0.00019130024715596772,
       "RET5": 0.00455839036464134,
@@ -1701,7 +1791,7 @@
     },
     "diagnosisStatusCounts": {
       "ranked_by_at_least_one_model": 5,
-      "full_universe_ranked_but_outside_top50": 15
+      "reconstructed_ranked_outside_top50": 15
     }
   },
   "missedTopGainersCount": 17,
@@ -1716,7 +1806,7 @@
     "Actual movers are measured from prior verified session close to actual session close.",
     "Returns are raw and not adjusted for splits, bonuses, rights or cash dividends.",
     "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
-    "Full-universe diagnostics require a date-matched immutable feature sidecar; legacy sessions remain pending until their own point-in-time sidecar is reconstructed.",
+    "Historical full-universe ranks reconstructed from verified price history use the current ranker implementation and are not directly comparable to the original published rank snapshots; their feature values remain point-in-time and auditable.",
     "No retraining, weight change, or model promotion is performed by this report."
   ]
 }
