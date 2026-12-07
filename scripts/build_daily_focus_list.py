@@ -23,6 +23,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, default=ROOT / "data" / "shadow" / "current.json")
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data" / "focus")
+    parser.add_argument("--feature-input", type=Path, default=None,
+                        help="Exact-date full-universe feature sidecar; defaults to data/shadow/features/daily/<asOf>.json")
     args = parser.parse_args()
 
     if not args.input.is_file():
@@ -35,7 +37,7 @@ def main() -> int:
     # Immutable shadow archives predate inline feature-universe support. Join
     # the matching immutable sidecar by exact session date; never use the
     # latest sidecar for an older forecast snapshot.
-    feature_path = (
+    feature_path = args.feature_input or (
         ROOT / "data" / "shadow" / "features" / "daily"
         / f"{shadow.get('asOf', '')}.json"
     )
