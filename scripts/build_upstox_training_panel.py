@@ -305,9 +305,13 @@ def add_model_features(frame: pd.DataFrame) -> pd.DataFrame:
     for column in ("DELIVERY_PREMIUM", "SECTOR_RET5", "NIFTY_RET5", "INDIA_VIX_CHANGE"):
         if column not in result:
             result[column] = np.nan
-    result["FWD1_ADJ"] = (
-        result.groupby("ISIN", sort=False)["CLOSE_PRICE"].shift(-1) / result["CLOSE_PRICE"] - 1.0
-    )
+    next_close = result.groupby("ISIN", sort=False)["CLOSE_PRICE"].shift(-1)
+    next_open = result.groupby("ISIN", sort=False)["OPEN_PRICE"].shift(-1)
+    result["NEXT_SESSION_OPEN_PRICE"] = next_open
+    result["NEXT_SESSION_CLOSE_PRICE"] = next_close
+    result["FWD1_ADJ"] = next_close / result["CLOSE_PRICE"] - 1.0
+    result["FWD1_OPEN_TO_CLOSE"] = next_close / next_open - 1.0
+    result.loc[(next_open <= 0) | (next_close <= 0), "FWD1_OPEN_TO_CLOSE"] = np.nan
     for column in FEATURES:
         if column not in result:
             result[column] = np.nan
@@ -570,7 +574,7 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         panel = featured.loc[
             featured["PIT_ELIGIBLE"]
             & featured["CLOSE_PRICE"].notna()
-            & featured["FWD1_ADJ"].notna()
+            & featured["FWD1_OPEN_TO_CLOSE"].notna()
         ].copy()
         forward_label_rows = int(len(panel))
         forward_label_coverage_pct = round(
