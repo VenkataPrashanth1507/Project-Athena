@@ -290,7 +290,9 @@ def add_model_features(frame: pd.DataFrame) -> pd.DataFrame:
     for column in ("DELIVERY_PREMIUM", "SECTOR_RET5", "NIFTY_RET5", "INDIA_VIX_CHANGE"):
         if column not in result:
             result[column] = np.nan
-    result["FWD1_ADJ"] = groups["CLOSE_PRICE"].shift(-1) / result["CLOSE_PRICE"] - 1.0
+    result["FWD1_ADJ"] = (
+        result.groupby("ISIN", sort=False)["CLOSE_PRICE"].shift(-1) / result["CLOSE_PRICE"] - 1.0
+    )
     for column in FEATURES:
         if column not in result:
             result[column] = np.nan
@@ -416,6 +418,10 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         events = actions_payload.get("events", [])
         if not isinstance(events, list):
             raise ValueError("Corporate-actions payload missing events list")
+        if int(actions_payload.get("request_success_count", -1)) != int(manifest.get("selected_isins", -2)):
+            raise ValueError("Corporate-actions payload request coverage does not match manifest")
+        if int(actions_payload.get("request_error_count", -1)) != 0:
+            raise ValueError("Corporate-actions payload contains request errors")
         required_candle_fields = {
             "isin", "instrument_key", "instrument_key_source", "series", "date",
             "open", "high", "low", "close", "volume",
@@ -425,6 +431,8 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             raise ValueError("Candle dataset missing required fields: " + ", ".join(sorted(missing)))
         if candles.empty:
             raise ValueError("Upstox candle dataset is empty")
+        if len(candles) != int(manifest.get("candle_rows", -1)):
+            raise ValueError("Candle shard total row count does not match manifest")
         if candles.duplicated(["isin", "date"]).any():
             raise ValueError("Duplicate ISIN/date candles detected")
         candles["isin"] = candles["isin"].astype(str).str.upper()
@@ -433,8 +441,8 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             raise ValueError("Invalid ISIN present in Upstox candles")
         if not candles["instrument_key"].astype(str).str.startswith("NSE_EQ|").all():
             raise ValueError("Non-NSE instrument key present in Upstox candles")
-        if candles["series"].isna().any() or (candles["series"] == "NONE").any():
-            raise ValueError("Missing NSE series metadata; cannot isolate EQ common equity")
+        unknown_series_rows = int(candles["series"].isin(["NONE", "NAN", "<NA>", ""]).sum())
+        non_eq_rows = int((candles["series"] != "EQ").sum())
         for column in ("open", "high", "low", "close", "volume"):
             candles[column] = pd.to_numeric(candles[column], errors="coerce")
         valid_ohlc = (
@@ -519,6 +527,8 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "lastSession": sessions[-1],
             "marketCapClassCounts": panel["MARKET_CAP_CLASS"].value_counts().to_dict(),
             "seriesCounts": panel["SERIES"].value_counts().to_dict(),
+            "unknownSeriesRowsExcluded": unknown_series_rows,
+            "nonEqSeriesRowsExcluded": non_eq_rows,
             "corporateActionEventCount": len(events),
             "corporateActionAdjustmentAuditRows": len(adjustment_audit),
             "unresolvedActionInstrumentCount": len(unresolved_isins),
