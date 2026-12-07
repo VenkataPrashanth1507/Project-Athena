@@ -36,6 +36,35 @@ def parse_binary_feature(value):
     return numeric if numeric in (0.0, 1.0) else float("nan")
 
 
+def json_safe(value):
+    """Convert pandas/numpy scalars and nested containers to strict JSON values."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return {str(key): json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return [json_safe(item) for item in value]
+    try:
+        missing = pd.isna(value)
+        if getattr(missing, "ndim", 0) == 0 and bool(missing):
+            return None
+    except (TypeError, ValueError):
+        pass
+    if hasattr(value, "item"):
+        try:
+            return json_safe(value.item())
+        except (TypeError, ValueError):
+            pass
+    return value
+
+
+def json_safe_rows(frame: pd.DataFrame) -> list[dict]:
+    return [
+        {str(key): json_safe(value) for key, value in row.items()}
+        for row in frame.to_dict("records")
+    ]
+
+
 def main() -> int:
     now = datetime.now(IST)
     today = now.date()
@@ -97,7 +126,7 @@ def main() -> int:
                   "V3_FEATURE_COVERAGE", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "RADAR_SCORE"]
-    v3_rows = ranked.head(50)[v3_columns].astype(object).where(pd.notna(ranked.head(50)[v3_columns]), None).to_dict("records")
+    v3_rows = json_safe_rows(ranked.head(50)[v3_columns])
     precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                          "PRECISION_RANK", "PRECISION_SCORE",
                          "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
@@ -105,9 +134,7 @@ def main() -> int:
                          "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
                          "VOL_NORM_MOM", "VOLATILITY20"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
-    precision_rows = precision_candidates[precision_columns].astype(object).where(
-        pd.notna(precision_candidates[precision_columns]), None
-    ).to_dict("records")
+    precision_rows = json_safe_rows(precision_candidates[precision_columns])
     # V2 control candidates come from its actual independent discovery-ensemble
     # output, not from the dashboard's separate legacy weighted Radar score.
     v2_source = pd.DataFrame(payload.get("suggestions", []))
