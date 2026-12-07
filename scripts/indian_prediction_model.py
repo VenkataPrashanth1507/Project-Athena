@@ -369,7 +369,7 @@ def release_gate(
     corporate_actions_adjusted: bool,
     out_of_sample_sessions: int,
     beats_best_baseline: bool,
-    beats_best_baseline_top5pct_recall: bool = False,
+    beats_best_baseline_top5pct_recall: bool,
     locked_holdout_passed: bool,
     calibrated_probabilities_passed: bool = False,
 ) -> dict[str, Any]:
