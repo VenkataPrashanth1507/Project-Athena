@@ -125,14 +125,22 @@ def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
                     ),
                     locked_holdout_passed=False,
                 )
+                fit_completed = (
+                    metrics.get("status") == "evaluated"
+                    and fit.get("status") == "research_rank_only"
+                )
                 result = {
                     "schema_version": 1,
-                    "status": "evaluated_not_promoted" if metrics.get("status") == "evaluated" else metrics.get("status"),
-                    "training_started": True, "rows_seen": int(len(panel)),
+                    "status": (
+                        "evaluated_not_promoted" if fit_completed
+                        else metrics.get("status") if metrics.get("status") != "evaluated"
+                        else fit.get("status", "blocked_latest_fit")
+                    ),
+                    "training_started": bool(fit_completed), "rows_seen": int(len(panel)),
                     "eligible_rows": int(len(eligible)), "walk_forward": metrics,
                     "latest_fit": fit, "release_gate": release,
                     "probabilities_allowed": False, "predicted_returns_allowed": False,
-                    "note": "A completed walk-forward run is research evidence only; locked holdout and execution-cost release gates remain mandatory.",
+                    "note": "A completed walk-forward and latest rank fit are research evidence only; locked holdout and execution-cost release gates remain mandatory.",
                 }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False, default=str) + "\n", encoding="utf-8")
