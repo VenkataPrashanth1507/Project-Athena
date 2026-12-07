@@ -157,7 +157,7 @@ def load_nse_security_master():
 
 
 def load_assistant_suggestions(market_cap_map):
-    """Read the latest frozen 08:00 assistant forecast and re-check AMFI membership."""
+    """Load research discovery and paper-trade lists as independent outputs."""
     path = DATA / "suggestions" / "current.json"
     empty = {
         "status": "not_available",
@@ -165,6 +165,10 @@ def load_assistant_suggestions(market_cap_map):
         "forecastDate": None,
         "batchId": None,
         "publishedAt": None,
+        "discoveryStatus": "unavailable",
+        "noResearchDiscoveries": None,
+        "noExecutableCandidates": None,
+        "researchCandidates": [],
         "candidates": [],
         "message": "No assistant forecast has been published to the dashboard feed yet."
     }
@@ -174,51 +178,111 @@ def load_assistant_suggestions(market_cap_map):
         raw = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(raw, dict) or not isinstance(raw.get("candidates", []), list):
             raise ValueError("Invalid assistant forecast schema")
+        split_lists = "researchCandidates" in raw
+        if split_lists and not isinstance(raw.get("researchCandidates"), list):
+            raise ValueError("researchCandidates must be an array")
         forecast_date = str(raw.get("forecastDate") or "")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", forecast_date):
+        if not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", forecast_date):
             raise ValueError("Missing or invalid forecastDate")
-        valid = []
-        excluded = 0
-        for item in raw.get("candidates", []):
-            if not isinstance(item, dict):
-                excluded += 1
-                continue
-            symbol = str(item.get("symbol") or item.get("ticker") or "").strip().upper()
-            category = market_cap_map.get(symbol)
-            if not symbol or category not in {"Small Cap", "Mid Cap"}:
-                excluded += 1
-                continue
-            supplied_category = str(item.get("marketCapClass") or category).strip().title()
-            if supplied_category != category:
-                excluded += 1
-                continue
-            row = dict(item)
-            row["symbol"] = symbol
-            row["marketCapClass"] = category
-            row["rank"] = int(row.get("rank") or len(valid) + 1)
-            row["rationale"] = row.get("rationale") or row.get("reason") or []
-            if isinstance(row["rationale"], str):
-                row["rationale"] = [row["rationale"]]
-            row["riskFlags"] = row.get("riskFlags") or row.get("risk_flags") or []
-            if isinstance(row["riskFlags"], str):
-                row["riskFlags"] = [row["riskFlags"]]
-            valid.append(row)
-        valid.sort(key=lambda row: row["rank"])
-        status = "available" if valid or raw.get("noQualifyingCandidates") else "empty"
+
+        def normalise(items, fallback_status):
+            valid, excluded = [], 0
+            for item in items:
+                if not isinstance(item, dict):
+                    excluded += 1
+                    continue
+                symbol = str(item.get("symbol") or item.get("ticker") or "").strip().upper()
+                series = str(item.get("series") or "EQ").strip().upper()
+                category = market_cap_map.get(symbol)
+                if not symbol or series != "EQ" or category not in {"Small Cap", "Mid Cap"}:
+                    excluded += 1
+                    continue
+                supplied_category = str(item.get("marketCapClass") or category).strip().title()
+                if supplied_category != category:
+                    excluded += 1
+                    continue
+                row = dict(item)
+                row["symbol"] = symbol
+                row["series"] = series
+                row["marketCapClass"] = category
+                try:
+                    row["rank"] = int(row.get("rank") or len(valid) + 1)
+                except (TypeError, ValueError, OverflowError):
+                    row["rank"] = len(valid) + 1
+                row["rationale"] = row.get("rationale") or row.get("reason") or []
+                if isinstance(row["rationale"], str):
+                    row["rationale"] = [row["rationale"]]
+                row["riskFlags"] = row.get("riskFlags") or row.get("risk_flags") or []
+                if isinstance(row["riskFlags"], str):
+                    row["riskFlags"] = [row["riskFlags"]]
+                row.setdefault("tradeabilityStatus", fallback_status)
+                valid.append(row)
+            valid.sort(key=lambda row: row["rank"])
+            return valid[:10], excluded
+
+        # In the split schema, candidates means paper-trade admissions only.
+        # Research discoveries are never removed because prediction or execution
+        # gates fail. For legacy files, preserve the old candidate list as a
+        # research list but do not infer that an empty list means no discoveries.
+        research_items = raw.get("researchCandidates", []) if split_lists else raw.get("candidates", [])
+        paper_items = raw.get("candidates", [])
+        research, research_excluded = normalise(
+            research_items, "Research only · prediction/execution checks pending"
+        )
+        paper, paper_excluded = normalise(
+            paper_items, "Conditional paper-trade candidate · verify live gate"
+        )
+
+        explicit_no_research = raw.get("noResearchDiscoveries")
+        if explicit_no_research is None and split_lists:
+            no_research = not bool(research) and raw.get("discoveryStatus") == "no_discoveries"
+        elif explicit_no_research is None:
+            no_research = False if research else None
+        else:
+            no_research = bool(explicit_no_research)
+
+        discovery_status = str(raw.get("discoveryStatus") or "")
+        if research:
+            discovery_status = "available"
+        elif no_research is True:
+            discovery_status = "no_discoveries"
+        elif (research_excluded and not research) or (not split_lists and not research):
+            discovery_status = "data_blocked"
+        elif not discovery_status:
+            discovery_status = "unavailable"
+
+        classification_blocked = bool(research_items or paper_items) and not market_cap_map
+        if classification_blocked:
+            discovery_status = "classification_unverified"
+
+        status = "available" if (research or paper) else (
+            "empty" if no_research is True else "data_blocked"
+        )
         return {
             "status": status,
             "source": str(raw.get("source") or "Daily Equity Setups assistant forecast"),
             "forecastDate": forecast_date,
+            "targetSession": raw.get("targetSession"),
+            "discoveryAsOf": raw.get("discoveryAsOf"),
             "batchId": raw.get("batchId"),
             "publishedAt": raw.get("publishedAt"),
             "dataCutoff": raw.get("dataCutoff"),
-            "noQualifyingCandidates": bool(raw.get("noQualifyingCandidates")) or not valid,
-            "excludedByAmfiGate": excluded,
-            "candidates": valid[:10],
+            "discoveryStatus": discovery_status,
+            "noResearchDiscoveries": no_research,
+            "noExecutableCandidates": bool(raw.get("noExecutableCandidates"))
+                if raw.get("noExecutableCandidates") is not None else not bool(paper),
+            "noQualifyingCandidates": no_research is True,  # Deprecated alias; discovery only.
+            "excludedByAmfiGate": research_excluded + paper_excluded,
+            "excludedResearchByAmfiGate": research_excluded,
+            "excludedPaperByAmfiGate": paper_excluded,
+            "separateLists": split_lists,
+            "researchCandidates": research,
+            "candidates": paper,
             "message": str(raw.get("message") or raw.get("summary") or "")
         }
     except Exception as exc:
         empty["status"] = "invalid"
+        empty["discoveryStatus"] = "invalid"
         empty["message"] = "Assistant forecast file could not be validated: " + type(exc).__name__
         return empty
 
