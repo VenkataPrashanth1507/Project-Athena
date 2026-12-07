@@ -81,6 +81,29 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         self.assertEqual(winner["fullUniverseRanks"]["Precision-first"], 71)
         self.assertEqual(winner["featureSnapshot"]["RET20"], 0.08)
 
+    def test_incomplete_full_universe_ranks_are_not_mislabelled_as_outside_top50(self):
+        rows = [{
+            "date": "2026-12-01", "symbol": "ALPHA", "series": "EQ",
+            "isin": "INE000A01011", "marketCapClass": "Small Cap",
+            "pitEligible": True, "close": 100.0,
+        }, {
+            "date": "2026-12-02", "symbol": "ALPHA", "series": "EQ",
+            "isin": "INE000A01011", "marketCapClass": "Small Cap",
+            "pitEligible": True, "close": 120.0,
+        }]
+        shadow = {
+            "asOf": "2026-12-01", "v2Top50": [], "v3Top50": [],
+            "precisionFirstTop50": [], "featureUniverse": [{
+                "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
+                "V3_RANK": 83, "PRECISION_RANK": None,
+            }],
+        }
+        report = analyze_session("2026-12-01", "2026-12-02", rows, shadow, top_n=1)
+        self.assertEqual(
+            report["actualTopGainers"][0]["diagnosisStatus"],
+            "full_universe_rank_incomplete",
+        )
+
     def test_unverified_and_non_small_mid_rows_are_excluded(self):
         rows = [{
             "date": "2026-12-01", "symbol": "X", "series": "EQ", "isin": "INE000X01011",
