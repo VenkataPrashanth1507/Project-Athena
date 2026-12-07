@@ -1,6 +1,6 @@
 name: Upstox private historical bootstrap
 
-# Push-triggered runs default to a bounded 10-ISIN connectivity sample.
+# Push-triggered runs default to a bounded sample; the one-shot full-run marker is explicit.
 on:
   push:
     branches: [main]
