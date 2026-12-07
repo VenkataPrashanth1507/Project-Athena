@@ -8,7 +8,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
-import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { selectForecastResearchCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 import { fetchUpstoxLiveSnapshot, fetchUpstoxWatchlistSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
 import { buildUpstoxObservation, evaluateTradeFilterUniverse } from "./trade_filter.js";
 import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
@@ -609,9 +609,14 @@ async function getCmMarketSnapshot() {
 }
 
 
-async function getFreeResearchSnapshot(candidates, radarPayload) {
+async function getFreeResearchSnapshot(candidates, forecast) {
   const now = Date.now();
-  const cacheKey = candidates.map((row) => row.symbol + "|" + row.isin).join(",");
+  const cacheKey = [
+    forecast.batchId || "",
+    forecast.targetSession || "",
+    forecast.publishedAt || "",
+    ...candidates.map((row) => row.symbol + "|" + row.isin + "|" + String(row.consensusScore ?? "")),
+  ].join(",");
   if (freeResearchCache && freeResearchCacheKey === cacheKey &&
       now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
     return {
@@ -630,8 +635,7 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
     const snapshot = buildFreeResearchSnapshot({
       candidates,
       stocks: Array.isArray(market.stocks) ? market.stocks : [],
-      radarSessionDate: radarPayload.summary?.latest || null,
-      radarBuiltAt: radarPayload.summary?.buildUtc || null,
+      forecast,
       receivedAt: market.receivedAt || new Date().toISOString(),
       feedFreshness: market.feedFreshness || null,
     });
@@ -657,6 +661,17 @@ async function getFreeResearchSnapshot(candidates, radarPayload) {
   } finally {
     if (freeResearchInFlight.get(cacheKey) === request) freeResearchInFlight.delete(cacheKey);
   }
+}
+
+function indiaCalendarDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return values.year + "-" + values.month + "-" + values.day;
 }
 
 async function findVerifiedRadarCandidate(symbol) {
@@ -1007,33 +1022,85 @@ const server = http.createServer(async (req, res) => {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
     try {
-      const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
-        fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
+      // The NSE Monitor must follow the current frozen assistant forecast.
+      // It must never silently fall back to dashboard_data.radar when this feed
+      // is missing, empty, malformed or expired.
+      const [forecastRaw, symbolMapRaw, isinMapRaw] = await Promise.all([
+        fs.readFile(path.join(ROOT, "data", "suggestions", "current.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
       ]);
-      const payload = JSON.parse(raw);
-      const candidates = selectLiveCandidates(
-        payload.radar,
+      const forecast = JSON.parse(forecastRaw);
+      if (!forecast || typeof forecast !== "object" ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(String(forecast.forecastDate || "")) ||
+          !/^\d{4}-\d{2}-\d{2}$/.test(String(forecast.targetSession || "")) ||
+          !Array.isArray(forecast.researchCandidates)) {
+        throw new Error("The current assistant forecast is missing a valid target session or researchCandidates list.");
+      }
+
+      const candidates = selectForecastResearchCandidates(
+        forecast.researchCandidates,
         JSON.parse(symbolMapRaw),
         JSON.parse(isinMapRaw),
         limit,
       );
-      const snapshot = await getFreeResearchSnapshot(candidates, payload);
+      if (forecast.targetSession < indiaCalendarDate()) {
+        const stale = buildFreeResearchSnapshot({
+          candidates: [],
+          stocks: [],
+          forecast: { ...forecast, noResearchDiscoveries: false },
+          receivedAt: new Date().toISOString(),
+        });
+        stale.status = "stale_forecast";
+        stale.providerStatus = "not_queried_stale_forecast";
+        stale.error = null;
+        stale.staleReason = "The latest forecast targets " + forecast.targetSession +
+          ", which is before the current India-local date. No historical Radar fallback is used.";
+        stale.limitations = [...stale.limitations, stale.staleReason];
+        json(res, 200, stale);
+        return;
+      }
+
+      if (!candidates.length) {
+        const noDiscoveries = forecast.noResearchDiscoveries === true;
+        const empty = buildFreeResearchSnapshot({
+          candidates: [],
+          stocks: [],
+          forecast,
+          receivedAt: new Date().toISOString(),
+        });
+        empty.providerStatus = noDiscoveries
+          ? "not_queried_no_research_discoveries"
+          : "not_queried_no_valid_forecast_candidates";
+        empty.sourceStatus = "not_queried";
+        empty.identityValidationStatus = noDiscoveries ? "not_applicable_no_discoveries" : "no_candidates_passed";
+        empty.error = noDiscoveries
+          ? null
+          : "The forecast contains research candidates, but none passed the current AMFI symbol/ISIN identity checks. No historical Radar fallback was used.";
+        json(res, noDiscoveries ? 200 : 503, empty);
+        return;
+      }
+
+      const snapshot = await getFreeResearchSnapshot(candidates, forecast);
       json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
     } catch (error) {
       nseClientPromise = null;
       json(res, 503, {
-        engine: "athena_zero_budget_market_monitor_v1",
+        engine: "athena_forecast_market_monitor_v2",
         status: "data_unavailable",
         source: "NSE CM Market MCP",
+        candidateSource: "Daily Equity Setups assistant forecast · researchCandidates",
         dataMode: "delayed_informational_snapshot",
         capturedAt: new Date().toISOString(),
+        forecastDate: null,
+        targetSession: null,
+        discoveryAsOf: null,
+        forecastBatchId: null,
         candidateCount: 0,
         quotesReceived: 0,
         rows: [],
-        signalPolicy: "No live prediction or trade signal is generated from this NSE MCP data.",
-        error: error instanceof Error ? error.message : "Free market snapshot unavailable",
+        signalPolicy: "The NSE Monitor shows only the current forecast researchCandidates list; it does not fall back to historical Radar data.",
+        error: error instanceof Error ? error.message : "Current forecast market snapshot unavailable",
       });
     }
     return;

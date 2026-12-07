@@ -140,17 +140,17 @@
   section.innerHTML =
     '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>NSE CM Market quote snapshots + official NSE Bhavcopy daily OHLCV candles. No broker account or API token.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
-      '<div class="card"><div class="label">Research candidates</div><div class="value">—</div><div class="hint">Awaiting radar snapshot</div></div>' +
+      '<div class="card"><div class="label">Forecast discoveries</div><div class="value">—</div><div class="hint">Awaiting current forecast</div></div>' +
       '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
       '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">NSE CM Market</div><div class="hint">Official NSE MCP snapshot</div></div>' +
-      '<div class="card"><div class="label">Radar EOD session</div><div class="value" style="font-size:15px">—</div><div class="hint">Candidate ranking date</div></div>' +
+      '<div class="card"><div class="label">Target NSE session</div><div class="value" style="font-size:15px">—</div><div class="hint">Current forecast target</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
     '<div class="notice" id="lp-notice" role="alert" aria-live="polite" hidden></div>' +
     '<div class="lp-layout">' +
-      '<div class="lp-panel"><div class="panel-head"><div><h3>Radar candidates · observed NSE quotes</h3><div class="desc">EOD research rank is shown separately from the current delayed quote.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
-        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Radar</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
-        '<div class="lp-muted" style="margin-top:9px">The Radar score comes from Athena’s separately generated end-of-day dataset. NSE MCP values are displayed only; they are not fed into a prediction or training model.</div>' +
+      '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed NSE quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
+        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
+        '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. NSE quotes are display-only.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">AUTO · DAILY / 1m</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="AUTO" selected>Auto · Session</option><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option><option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
@@ -221,21 +221,26 @@
   button.addEventListener("click", activate);
 
   function renderKpis(data) {
+    var targetSession = data.targetSession || "—";
     var rows = [
-      ["Research candidates", String(data.candidateCount || 0), "Verified EOD Radar list"],
+      ["Forecast discoveries", String(data.candidateCount || 0), data.discoveryStatus === "available" ? "Validated research-candidate list" : "Current forecast status: " + (data.discoveryStatus || "unavailable")],
       ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "NSE quote matches"],
-      ["Quote source", data.source || "NSE CM Market MCP", data.dataMode === "request_time_exchange_snapshot" ? "Request-time exchange snapshot" : "Delayed informational snapshot"],
-      ["Radar EOD session", data.radarSessionDate || "—", "Candidate ranking date"],
+      ["Quote source", data.source || "NSE CM Market MCP", "Delayed informational snapshot"],
+      ["Target NSE session", targetSession, "Latest forecast target"],
       ["Last refresh", data.capturedAt ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "—", "Browser request time"]
     ];
     document.getElementById("lp-kpis").innerHTML = rows.map(function (r) {
-      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Radar EOD session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
+      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Target NSE session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
     }).join("");
     var status = document.getElementById("lp-status");
-    var connected = data.status === "connected";
-    status.classList.toggle("ok", connected);
-    status.classList.toggle("down", !connected);
-    document.getElementById("lp-status-text").textContent = connected ? "NSE SNAPSHOT AVAILABLE" :
+    var isConnected = data.status === "connected";
+    var noCandidates = data.status === "no_candidates";
+    var stale = data.status === "stale_forecast";
+    status.classList.toggle("ok", isConnected || noCandidates);
+    status.classList.toggle("down", !isConnected && !noCandidates && !stale);
+    document.getElementById("lp-status-text").textContent = isConnected ? "NSE QUOTES AVAILABLE" :
+      noCandidates ? "NO RESEARCH DISCOVERIES" :
+      stale ? "FORECAST OUT OF DATE" :
       data.providerStatus === "upstream_cache_unavailable" ? "NSE UPSTREAM CACHE UNAVAILABLE" : "NSE DATA UNAVAILABLE";
   }
 
@@ -243,44 +248,77 @@
     var body = document.getElementById("lp-market-rows");
     var rows = Array.isArray(data.rows) ? data.rows : [];
     if (!rows.length) {
-      var emptyReason = data.error || data.unavailableReason ||
-        (Number(data.candidateCount || 0) === 0 ? "No eligible EOD Radar candidates were found in the latest verified snapshot." : "The NSE provider returned no candidate rows.");
+      var emptyReason = data.staleReason || data.error || data.unavailableReason ||
+        (data.status === "no_candidates"
+          ? "No research discoveries were published for target session " + (data.targetSession || "—") + "."
+          : "No verified forecast research candidates are available for the current target session.");
       body.innerHTML = '<tr><td colspan="7" class="lp-muted">' + esc(emptyReason) + '</td></tr>';
     } else {
       body.innerHTML = rows.map(function (row) {
         var changeClass = row.quoteAvailable && row.changePct > 0 ? "lp-up" : row.quoteAvailable && row.changePct < 0 ? "lp-down" : "";
         var change = !row.quoteAvailable || row.changePct === null || row.changePct === undefined ? "—" :
           (row.changePct > 0 ? "+" : "") + number(row.changePct, 2) + "%";
+        var tier = row.candidateTier || "Research only";
+        var support = row.rankerSupport === null || row.rankerSupport === undefined ? "" : " · " + number(row.rankerSupport, 0) + "/3 engines";
+        var scoreTitle = row.scoreType || "Uncalibrated consensus score; not a probability or expected return";
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
-          '<td><strong>' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + '</span></td>' +
+          '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + ' · ' + esc(row.confidence || "Confidence not supplied") + support + '</span></td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.ltp) : "—") + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No verified quote</span>') + '</td>' +
           '<td class="' + changeClass + '">' + esc(change) + '</td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.high) + ' / ' + price(row.low) : "—") + '</td>' +
           '<td>' + esc(row.quoteAvailable ? number(row.volume, 0) : "—") + '</td>' +
           '<td>' + esc(formatSourceTime(row.sourceTimestamp)) + '</td>' +
-          '<td><span class="lp-badge">' + esc(number(row.radarScore, 1)) + '</span></td></tr>';
+          '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span></td></tr>';
       }).join("");
     }
+
+    var footnote = document.getElementById("lp-candidate-footnote");
+    if (footnote) {
+      var target = data.targetSession || "not supplied";
+      var asOf = data.discoveryAsOf || "not supplied";
+      var published = data.forecastPublishedAt ? formatSourceTime(data.forecastPublishedAt) : "time unavailable";
+      var paperCount = Number(data.paperTradeCandidateCount || 0);
+      footnote.textContent = "Forecast " + (data.forecastDate || "date unavailable") +
+        " · target session " + target + " · discovery evidence through " + asOf +
+        " · published " + published + ". Consensus score is uncalibrated, not a probability or expected return. " +
+        paperCount + " paper-trade candidate(s) admitted; research discoveries are not trade approvals.";
+    }
+
     var select = document.getElementById("lp-symbol-select");
     var previous = state.selected || select.value;
-    select.innerHTML = '<option value="">Select instrument</option>' + rows.map(function (row) {
-      return '<option value="' + esc(row.symbol) + '">' + esc(row.symbol) + ' · ' + esc(row.marketCapClass) + '</option>';
+    select.innerHTML = '<option value="">Select forecast candidate</option>' + rows.map(function (row) {
+      return '<option value="' + esc(row.symbol) + '">' + esc(row.rank) + '. ' + esc(row.symbol) + ' · ' + esc(row.marketCapClass) + '</option>';
     }).join("");
     if (rows.some(function (row) { return row.symbol === previous; })) select.value = previous;
     else if (rows.length) select.value = rows[0].symbol;
     state.selected = select.value;
-    if (state.selected) loadChart(state.selected, false);
+
+    if (state.selected) {
+      loadChart(state.selected, false);
+    } else {
+      state.chartSymbol = "";
+      document.getElementById("lp-chart-title").textContent = "No forecast candidate selected";
+      document.getElementById("lp-chart-subtitle").textContent = "The chart follows the current forecast research list.";
+      document.getElementById("lp-chart-container").innerHTML = '<div class="lp-chart-empty lp-muted">No current forecast candidate is available to chart.</div>';
+      document.getElementById("lp-chart-quote").textContent = "CM quote · unavailable";
+    }
   }
 
   function renderFreshness(data) {
     var freshness = data.feedFreshness || {};
     var allStocks = freshness.allStocks || {};
     var items = [
+      ["Candidate source", data.candidateSource],
+      ["Forecast date", data.forecastDate],
+      ["Target NSE session", data.targetSession],
+      ["Discovery data as of", data.discoveryAsOf],
+      ["Forecast batch", data.forecastBatchId],
+      ["Forecast published", data.forecastPublishedAt],
+      ["Model status", data.modelStatus],
+      ["Paper-trade gate", data.tradeFilterStatus],
       ["Quote source", data.source],
       ["Source data mode", data.dataMode],
       ["Provider status", data.providerStatus || data.sourceStatus || data.status],
-      ["Radar EOD session", data.radarSessionDate],
-      ["Radar build UTC", data.radarBuiltAt],
       ["Provider response time", freshness.responseTimestamp || data.capturedAt],
       ...(allStocks.available === undefined ? [] : [[ "NSE upstream cache available", String(allStocks.available) ], [ "NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied" ]]),
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
@@ -296,7 +334,9 @@
     var notice = document.getElementById("lp-notice");
     if (!notice) return;
     var message = "";
-    if (data && data.status !== "connected") {
+    if (data && data.status === "stale_forecast") {
+      message = data.staleReason || "The latest forecast does not target the current or a future NSE session.";
+    } else if (data && data.status !== "connected" && data.status !== "no_candidates") {
       message = data.error || data.unavailableReason ||
         (data.providerStatus === "upstream_cache_unavailable"
           ? "NSE CM Market's upstream all-stocks cache is unavailable. Athena cannot force the provider's crawler to refresh."
