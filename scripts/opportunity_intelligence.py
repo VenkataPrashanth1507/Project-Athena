@@ -2,7 +2,7 @@
 """Compare frozen prior-session Athena rankings with the next NSE session's actual movers.
 
 This is a diagnostic research report. It does not retrain or modify any ranker.
-Returns are raw close-to-close and must not be interpreted as executable P&L.
+Primary returns are raw target-session open-to-close and remain gross of execution costs.
 """
 from __future__ import annotations
 
