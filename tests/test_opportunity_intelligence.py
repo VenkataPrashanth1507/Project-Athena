@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from opportunity_intelligence import analyze_session, attach_feature_sidecar
+from opportunity_intelligence import analyze_session, attach_feature_sidecar, summarize_feature_diagnostics
 
 
 class OpportunityIntelligenceTests(unittest.TestCase):
@@ -80,6 +80,26 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         self.assertEqual(winner["fullUniverseRanks"]["V3"], 83)
         self.assertEqual(winner["fullUniverseRanks"]["Precision-first"], 71)
         self.assertEqual(winner["featureSnapshot"]["RET20"], 0.08)
+
+    def test_feature_diagnostic_summary_preserves_missing_values(self):
+        summary = summarize_feature_diagnostics([
+            {
+                "diagnosisStatus": "full_universe_ranked_but_outside_top50",
+                "featureSnapshot": {"RET1": 0.10, "REL_VOL20": 3.0},
+                "fullUniverseRanks": {"V3": 80, "Precision-first": 90},
+            },
+            {
+                "diagnosisStatus": "full_universe_rank_incomplete",
+                "featureSnapshot": {"RET1": None, "REL_VOL20": 5.0},
+                "fullUniverseRanks": {"V3": 70, "Precision-first": None},
+            },
+        ])
+        self.assertEqual(summary["candidateCount"], 2)
+        self.assertEqual(summary["featureDiagnosedCount"], 2)
+        self.assertEqual(summary["medianFeatureValues"]["RET1"], 0.10)
+        self.assertEqual(summary["medianFeatureValues"]["REL_VOL20"], 4.0)
+        self.assertEqual(summary["medianFullUniverseRanks"]["V3"], 75.0)
+        self.assertEqual(summary["diagnosisStatusCounts"]["full_universe_rank_incomplete"], 1)
 
     def test_incomplete_full_universe_ranks_are_not_mislabelled_as_outside_top50(self):
         rows = [{
