@@ -1062,16 +1062,22 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (!candidates.length) {
+        const noDiscoveries = forecast.noResearchDiscoveries === true;
         const empty = buildFreeResearchSnapshot({
           candidates: [],
           stocks: [],
           forecast,
           receivedAt: new Date().toISOString(),
         });
-        empty.providerStatus = "not_queried_no_research_discoveries";
+        empty.providerStatus = noDiscoveries
+          ? "not_queried_no_research_discoveries"
+          : "not_queried_no_valid_forecast_candidates";
         empty.sourceStatus = "not_queried";
-        empty.error = null;
-        json(res, 200, empty);
+        empty.identityValidationStatus = noDiscoveries ? "not_applicable_no_discoveries" : "no_candidates_passed";
+        empty.error = noDiscoveries
+          ? null
+          : "The forecast contains research candidates, but none passed the current AMFI symbol/ISIN identity checks. No historical Radar fallback was used.";
+        json(res, noDiscoveries ? 200 : 503, empty);
         return;
       }
 
