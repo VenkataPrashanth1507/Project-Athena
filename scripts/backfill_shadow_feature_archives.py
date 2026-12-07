@@ -72,6 +72,8 @@ def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
         "createdAt": datetime.now(timezone.utc).isoformat(),
         "rowCount": len(rows),
         "source": "verified NSE history + point-in-time AMFI membership; lagged features only",
+        "rankSource": "historical_reconstruction_current_ranker_code",
+        "rankComparableToPublished": False,
         "rows": rows,
     }
     temporary = destination.with_suffix(".json.tmp")
