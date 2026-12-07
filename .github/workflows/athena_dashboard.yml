@@ -168,6 +168,8 @@ jobs:
           node --check dashboard/watchlist.js
           node --check dashboard/model_performance.js
           node --check server/upstox_intraday.js
+      - name: Test automatic NSE session-aware candlestick refresh
+        run: python -m unittest discover -s tests -p "test_dashboard_chart_session_mode.py" -v
       - name: Validate dashboard payload, analysis and application JavaScript
         run: python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
       - name: Upload dashboard bundle
