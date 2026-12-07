@@ -127,7 +127,7 @@ test("native focus forecast requires matching shadow date and a valid target ses
 
 test("native focus rejects a focus/shadow date mismatch instead of using stale candidates", () => {
   const focus = {
-    asOf: "2026-12-04", status: "shortlist_ready", candidates: [forecastResearch()],
+    focusContractVersion: 2, discoveryStatus: "available", asOf: "2026-12-04", status: "shortlist_ready", candidates: [forecastResearch()],
   };
   const shadow = { status: "shadow_rankings_only", asOf: "2026-12-07" };
   const result = buildNativeFocusForecast({
@@ -139,7 +139,7 @@ test("native focus rejects a focus/shadow date mismatch instead of using stale c
 
 test("native focus blocks stale session data and expired target sessions", () => {
   const focus = {
-    asOf: "2026-11-20", status: "shortlist_ready", candidates: [forecastResearch()],
+    focusContractVersion: 2, discoveryStatus: "available", asOf: "2026-11-20", status: "shortlist_ready", candidates: [forecastResearch()],
   };
   const shadow = { status: "shadow_rankings_only", asOf: "2026-11-20" };
   const stale = buildNativeFocusForecast({
