@@ -15,6 +15,8 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         sidecar = {"asOf": "2026-12-01", "rowCount": 1, "rows": [{"SYMBOL": "ALPHA"}]}
         attached = attach_feature_sidecar(shadow, sidecar, "2026-12-01")
         self.assertEqual(attached["featureUniverse"], [{"SYMBOL": "ALPHA"}])
+        self.assertEqual(attached["_featureUniverseMeta"]["rankSource"], "legacy_unknown")
+        self.assertFalse(attached["_featureUniverseMeta"]["rankComparableToPublished"])
         self.assertNotIn("featureUniverse", shadow)
         stale = attach_feature_sidecar(shadow, sidecar, "2026-12-02")
         self.assertNotIn("featureUniverse", stale)
@@ -63,6 +65,10 @@ class OpportunityIntelligenceTests(unittest.TestCase):
             "status": "shadow_rankings_only", "asOf": "2026-12-01",
             "predictedReturns": False, "probabilities": False,
             "v2Top50": [], "v3Top50": [], "precisionFirstTop50": [],
+            "_featureUniverseMeta": {
+                "rankSource": "same_run_frozen_ranked_cross_section",
+                "rankComparableToPublished": True,
+            },
             "featureUniverse": [{
                 "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
                 "V3_RANK": 83, "PRECISION_RANK": 71,
@@ -119,6 +125,10 @@ class OpportunityIntelligenceTests(unittest.TestCase):
                 "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
             }],
             "precisionFirstTop50": [],
+            "_featureUniverseMeta": {
+                "rankSource": "same_run_frozen_ranked_cross_section",
+                "rankComparableToPublished": True,
+            },
             "featureUniverse": [{
                 "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
                 "V3_RANK": 2, "PRECISION_RANK": 70,
@@ -142,7 +152,12 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         }]
         shadow = {
             "asOf": "2026-12-01", "v2Top50": [], "v3Top50": [],
-            "precisionFirstTop50": [], "featureUniverse": [{
+            "precisionFirstTop50": [],
+            "_featureUniverseMeta": {
+                "rankSource": "same_run_frozen_ranked_cross_section",
+                "rankComparableToPublished": True,
+            },
+            "featureUniverse": [{
                 "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
                 "V3_RANK": 83, "PRECISION_RANK": None,
             }],
