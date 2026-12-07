@@ -164,19 +164,6 @@ def build_focus_list(
                     item["features"][feature] = value
                     item["featureCoverageSources"][feature] = source_name
 
-    if source_rows == 0:
-        return {
-            "schemaVersion": 1,
-            "status": "blocked_incomplete_shadow_data",
-            "discoveryStatus": "data_blocked",
-            "noResearchDiscoveries": None,
-            "asOf": as_of,
-            "availableRankers": available_rankers,
-            "sourceRowCount": 0,
-            "candidates": [],
-            "message": "Ranker files exist but contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
-        }
-
     # Expand discovery beyond the published Top-50 lists using the frozen
     # point-in-time cross-section. These rows carry full-universe V3 and
     # Precision-first ranks; they are not promoted as three independent votes.
@@ -231,6 +218,19 @@ def build_focus_list(
                 if value is not None:
                     item["features"].setdefault(feature, value)
                     item["featureCoverageSources"].setdefault(feature, "Full-universe snapshot")
+
+    if source_rows == 0 and not isinstance(full_universe, list):
+        return {
+            "schemaVersion": 1,
+            "status": "blocked_incomplete_shadow_data",
+            "discoveryStatus": "data_blocked",
+            "noResearchDiscoveries": None,
+            "asOf": as_of,
+            "availableRankers": available_rankers,
+            "sourceRowCount": 0,
+            "candidates": [],
+            "message": "Ranker files and the full-universe feature snapshot contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
+        }
 
     max_possible_rrf = len(SOURCES) / (rank_constant + 1)
     ranked: list[dict[str, Any]] = []
