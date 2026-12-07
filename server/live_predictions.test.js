@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
+import { selectLiveCandidates, selectForecastResearchCandidates, buildFreeResearchSnapshot } from "./live_predictions.js";
 
 const small = (overrides = {}) => ({
   symbol: "ABC", isin: "INE123A01016", series: "EQ", assetClass: "Equity",
@@ -71,4 +71,120 @@ test("free NSE snapshot does not count zero or missing LTP as a received quote",
   assert.equal(result.quotesReceived, 0);
   assert.equal(result.rows[0].quoteAvailable, false);
   assert.equal(result.rows[0].ltp, 0);
+});
+
+
+const forecastResearch = (overrides = {}) => ({
+  rank: 1,
+  symbol: "ABC",
+  series: "EQ",
+  isin: "INE123A01016",
+  marketCapClass: "Small Cap",
+  consensusScore: 96.25,
+  scoreType: "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
+  confidence: "High",
+  rankerSupport: 3,
+  meanEngineRank: 2,
+  engineRanks: { "Precision-first": 1, V2: 2, V3: 3 },
+  evidenceFamilyCount: 3,
+  evidenceFamilies: ["Breakout structure", "Participation", "Price trend"],
+  candidateTier: "Tier 2 · Speculative",
+  rationale: ["Three independent engines support the discovery."],
+  riskFlags: [],
+  tradeabilityStatus: "Research only · paper-trade eligibility not certified",
+  ...overrides,
+});
+
+test("NSE Monitor candidates come from forecast research discoveries and retain forecast rank", () => {
+  const rows = [
+    forecastResearch({ rank: 2, symbol: "XYZ", isin: "INE123A01024", marketCapClass: "Mid Cap", consensusScore: 91 }),
+    forecastResearch({ rank: 1 }),
+    forecastResearch({ rank: 3, symbol: "LARGE", isin: "INE123A01032", marketCapClass: "Large Cap" }),
+    forecastResearch({ rank: 4, symbol: "BADISIN", isin: "INE123A01040" }),
+    forecastResearch({ rank: 5, symbol: "NON_EQ", isin: "INE123A01057", series: "BE" }),
+  ];
+  const selected = selectForecastResearchCandidates(rows,
+    { ABC: "Small Cap", XYZ: "Mid Cap", LARGE: "Large Cap", BADISIN: "Small Cap", NON_EQ: "Small Cap" },
+    {
+      "INE123A01016": "Small Cap", "INE123A01024": "Mid Cap",
+      "INE123A01032": "Large Cap", "INE123A01040": "Mid Cap",
+      "INE123A01057": "Small Cap",
+    },
+    10);
+  assert.deepEqual(selected.map((row) => row.symbol), ["ABC", "XYZ"]);
+  assert.equal(selected[0].consensusScore, 96.25);
+  assert.equal(selected[0].rankerSupport, 3);
+  assert.equal(selected[0].paperTradeEligible, false);
+});
+
+test("forecast research selector rejects missing mappings and never falls back to Radar rows", () => {
+  const selected = selectForecastResearchCandidates(
+    [forecastResearch()],
+    { ABC: "Small Cap" },
+    {},
+    10,
+  );
+  assert.deepEqual(selected, []);
+});
+
+test("NSE snapshot carries target-session forecast provenance and separates research from paper admission", () => {
+  const candidates = selectForecastResearchCandidates(
+    [forecastResearch()],
+    { ABC: "Small Cap" },
+    { "INE123A01016": "Small Cap" },
+    10,
+  );
+  const result = buildFreeResearchSnapshot({
+    candidates,
+    stocks: [{
+      symbol: "ABC", series: "EQ", ltp: 123.4, open: 120, high: 125, low: 119,
+      previousClose: 121, changePct: 1.98, volume: 10000,
+      sourceTimestamp: "2026-12-07T03:30:00Z",
+    }],
+    forecast: {
+      forecastDate: "2026-12-07",
+      targetSession: "2026-12-08",
+      discoveryAsOf: "2026-12-04",
+      batchId: "ATHENA-20261207-080040",
+      publishedAt: "2026-12-07T08:00:40+05:30",
+      discoveryStatus: "available",
+      noResearchDiscoveries: false,
+      noExecutableCandidates: true,
+      paperTradeCandidateCount: 0,
+      modelStatus: "blocked_untrained",
+      tradeFilterStatus: "not_certified",
+    },
+    receivedAt: "2026-12-07T03:31:00Z",
+  });
+  assert.equal(result.status, "connected");
+  assert.equal(result.candidateListType, "forecast_research_discoveries");
+  assert.equal(result.forecastDate, "2026-12-07");
+  assert.equal(result.targetSession, "2026-12-08");
+  assert.equal(result.discoveryAsOf, "2026-12-04");
+  assert.equal(result.forecastBatchId, "ATHENA-20261207-080040");
+  assert.equal(result.candidateCount, 1);
+  assert.equal(result.paperTradeCandidateCount, 0);
+  assert.equal(result.rows[0].consensusScore, 96.25);
+  assert.equal(result.rows[0].quoteAvailable, true);
+  assert.equal(result.rows[0].paperTradeEligible, false);
+  assert.equal(result.rows[0].displayOnly, true);
+  assert.equal(Object.hasOwn(result.rows[0], "radarScore"), false);
+});
+
+test("an explicit no-discovery forecast produces an empty list rather than historical Radar substitutions", () => {
+  const result = buildFreeResearchSnapshot({
+    candidates: [],
+    stocks: [],
+    forecast: {
+      forecastDate: "2026-12-07",
+      targetSession: "2026-12-08",
+      discoveryStatus: "no_discoveries",
+      noResearchDiscoveries: true,
+      noExecutableCandidates: true,
+      paperTradeCandidateCount: 0,
+    },
+  });
+  assert.equal(result.status, "no_candidates");
+  assert.equal(result.candidateCount, 0);
+  assert.deepEqual(result.rows, []);
 });
