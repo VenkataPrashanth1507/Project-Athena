@@ -149,7 +149,7 @@
     '<div class="notice" id="lp-notice" role="alert" aria-live="polite" hidden></div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed NSE quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
-        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
+        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. NSE quotes are display-only.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">AUTO · DAILY / 1m</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
@@ -262,7 +262,7 @@
         var support = row.rankerSupport === null || row.rankerSupport === undefined ? "" : " · " + number(row.rankerSupport, 0) + "/3 engines";
         var scoreTitle = row.scoreType || "Uncalibrated consensus score; not a probability or expected return";
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
-          '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + support + '</span></td>' +
+          '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + ' · ' + esc(row.confidence || "Confidence not supplied") + support + '</span></td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.ltp) : "—") + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No verified quote</span>') + '</td>' +
           '<td class="' + changeClass + '">' + esc(change) + '</td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.high) + ' / ' + price(row.low) : "—") + '</td>' +
@@ -296,6 +296,7 @@
     if (state.selected) {
       loadChart(state.selected, false);
     } else {
+      state.chartSymbol = "";
       document.getElementById("lp-chart-title").textContent = "No forecast candidate selected";
       document.getElementById("lp-chart-subtitle").textContent = "The chart follows the current forecast research list.";
       document.getElementById("lp-chart-container").innerHTML = '<div class="lp-chart-empty lp-muted">No current forecast candidate is available to chart.</div>';
