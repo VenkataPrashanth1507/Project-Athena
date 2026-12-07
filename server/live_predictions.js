@@ -41,9 +41,13 @@ export function buildNativeFocusForecast({
   focus, shadow, assistantForecast = {}, today,
 }) {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-  if (!focus || typeof focus !== "object" || !datePattern.test(String(focus.asOf || "")) ||
-      !Array.isArray(focus.candidates)) {
-    return { status: "data_blocked", reason: "The native daily focus snapshot is missing or malformed." };
+  if (!focus || typeof focus !== "object" || focus.focusContractVersion !== 2 ||
+      !datePattern.test(String(focus.asOf || "")) || !Array.isArray(focus.candidates) ||
+      !["available", "no_discoveries"].includes(String(focus.discoveryStatus || ""))) {
+    return {
+      status: "data_blocked",
+      reason: "The native focus pointer is missing, malformed or on an obsolete schema. Rebuild it from the validated shadow snapshot."
+    };
   }
   if (!shadow || typeof shadow !== "object" || shadow.status !== "shadow_rankings_only" ||
       shadow.asOf !== focus.asOf) {
@@ -63,6 +67,13 @@ export function buildNativeFocusForecast({
     return {
       status: "stale_forecast",
       reason: "The latest verified focus session is future-dated or older than seven calendar days."
+    };
+  }
+  const assistantAsOf = String(assistantForecast?.discoveryAsOf || "");
+  if (datePattern.test(assistantAsOf) && assistantAsOf > focus.asOf) {
+    return {
+      status: "data_blocked",
+      reason: "The assistant forecast references a newer discovery session than the native focus pointer."
     };
   }
   const targetSession = String(assistantForecast?.targetSession || "");
@@ -230,7 +241,7 @@ export function buildFreeResearchSnapshot({
     : quoted > 0 ? "connected" : "data_unavailable";
 
   return {
-    engine: "athena_forecast_market_monitor_v2",
+    engine: "athena_native_focus_market_monitor_v3",
     status,
     source: "NSE CM Market MCP",
     candidateSource: "Athena native daily focus list · risk-adjusted research priority",
@@ -258,7 +269,7 @@ export function buildFreeResearchSnapshot({
     feedFreshness,
     signalPolicy: "Candidates come from the latest validated Athena native daily focus list. RRF and risk-adjusted scores are heuristic research priorities, not predictions or probabilities. NSE quotes are display-only and never feed into forecast scoring; entry confirmation and paper-trade admission are separate fail-closed gates.",
     limitations: [
-      "The candidate list is sourced from the latest Daily Equity Setups researchCandidates feed, not the historical EOD Radar universe.",
+      "The candidate list is sourced from the latest validated native Athena focus pointer and cross-checked against the matching shadow-ranking session; no historical Radar or assistant-list fallback is used.",
       "The consensus score is uncalibrated and must not be interpreted as a win probability, expected return or predicted price.",
       "Research discoveries are not paper-trade approvals. Paper-trade admission remains a separate, stricter gate.",
       "NSE MCP values are delayed/cached informational snapshots, not real-time trading data.",
