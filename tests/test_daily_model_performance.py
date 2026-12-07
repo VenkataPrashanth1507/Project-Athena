@@ -8,7 +8,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _row_lookup, evaluate_forecast
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_focus_archive, evaluate_forecast
 
 
 def shadow_snapshot():
@@ -47,6 +47,30 @@ def price_panel():
 
 
 class DailyModelPerformanceTests(unittest.TestCase):
+    def test_rrf_evaluation_uses_frozen_published_focus_archive(self):
+        shadow = shadow_snapshot()
+        focus = {
+            "asOf": "2026-12-01",
+            "candidates": [{
+                "rank": 1, "symbol": "BETA", "series": "EQ",
+                "isin": "INE000B01011", "marketCapClass": "Mid Cap",
+            }],
+        }
+        attached = attach_frozen_focus_archive(shadow, focus, "2026-12-01")
+        ranked = _rank_rows(attached)
+        self.assertEqual([row["symbol"] for row in ranked["RRF Top-5"]], ["BETA"])
+        self.assertEqual(ranked["RRF Top-5"][0]["rank"], 1)
+
+    def test_rrf_evaluation_does_not_recompute_when_frozen_focus_archive_is_missing(self):
+        ranked = _rank_rows(shadow_snapshot())
+        self.assertEqual(ranked["RRF Top-5"], [])
+
+    def test_mismatched_frozen_focus_archive_is_not_attached(self):
+        shadow = shadow_snapshot()
+        focus = {"asOf": "2026-12-02", "candidates": [{"symbol": "BETA"}]}
+        attached = attach_frozen_focus_archive(shadow, focus, "2026-12-01")
+        self.assertNotIn("_frozenFocusList", attached)
+
     def test_outcomes_start_after_forecast_close_and_use_exact_exchange_sessions(self):
         lookup, universe = price_panel()
         report = evaluate_forecast(
