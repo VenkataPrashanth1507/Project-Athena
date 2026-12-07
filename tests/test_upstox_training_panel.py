@@ -202,7 +202,7 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             }), encoding="utf-8")
             report = build_panel(input_dir, output_dir)
             self.assertEqual(report["status"], "blocked")
-            self.assertIn("upstox_corpus_manifest_not_complete", report["blockers"])
+            self.assertIn("upstox_corpus_manifest_not_complete_or_usable", report["blockers"])
             self.assertFalse((output_dir / "training_panel.parquet").exists())
 
 
