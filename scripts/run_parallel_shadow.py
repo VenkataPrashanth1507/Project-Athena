@@ -18,6 +18,24 @@ SHADOW = ROOT / "data" / "shadow"
 IST = ZoneInfo("Asia/Kolkata")
 
 
+def parse_binary_feature(value):
+    """Preserve missing/unknown breakout values instead of truthifying them."""
+    if value is None or pd.isna(value):
+        return float("nan")
+    if isinstance(value, bool):
+        return float(value)
+    token = str(value).strip().lower()
+    if token in {"1", "true", "yes", "y"}:
+        return 1.0
+    if token in {"0", "false", "no", "n"}:
+        return 0.0
+    try:
+        numeric = float(token)
+    except (TypeError, ValueError, OverflowError):
+        return float("nan")
+    return numeric if numeric in (0.0, 1.0) else float("nan")
+
+
 def main() -> int:
     now = datetime.now(IST)
     today = now.date()
@@ -59,23 +77,7 @@ def main() -> int:
         frame[target] = pd.to_numeric(frame[source], errors="coerce") / 100.0
     frame["REL_VOL20"] = pd.to_numeric(frame["relVol"], errors="coerce")
     frame["REL_TURN20"] = pd.to_numeric(frame["relTurn"], errors="coerce")
-    def parse_binary(value):
-        if value is None or pd.isna(value):
-            return float("nan")
-        if isinstance(value, bool):
-            return float(value)
-        token = str(value).strip().lower()
-        if token in {"1", "true", "yes", "y"}:
-            return 1.0
-        if token in {"0", "false", "no", "n"}:
-            return 0.0
-        try:
-            numeric = float(token)
-        except (TypeError, ValueError, OverflowError):
-            return float("nan")
-        return numeric if numeric in (0.0, 1.0) else float("nan")
-
-    frame["BREAK20"] = frame["breakout"].map(parse_binary)
+    frame["BREAK20"] = frame["breakout"].map(parse_binary_feature)
     frame["OPEN_PRICE"] = pd.to_numeric(frame.get("open"), errors="coerce")
     frame["HIGH_PRICE"] = pd.to_numeric(frame.get("high"), errors="coerce")
     frame["LOW_PRICE"] = pd.to_numeric(frame.get("low"), errors="coerce")
