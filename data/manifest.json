@@ -134,7 +134,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-07T19:05:39.534316+00:00",
+    "updated_utc": "2026-12-07T19:19:09.968492+00:00",
     "verified_sessions_total": 509
   },
   "project": "Project Athena",
@@ -15983,7 +15983,7 @@
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
     },
     "2026-12-08": {
-      "checked_utc": "2026-12-07T19:05:27.156960+00:00",
+      "checked_utc": "2026-12-07T19:19:00.144310+00:00",
       "http_status": 404,
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_08122026.csv"
     }
