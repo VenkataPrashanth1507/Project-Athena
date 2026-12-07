@@ -100,16 +100,37 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
 
 def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
     if not panel_path.is_file():
-        result = {"schema_version": 1, "status": "blocked_missing_panel", "training_started": False, "metrics": None, "candidates": [], "reasons": ["Audited price panel file is missing."]}
+        result = {
+            "schema_version": 1, "status": "blocked_missing_panel", "training_started": False,
+            "rows_seen": 0, "eligible_rows": 0, "metrics": None, "candidates": [],
+            "walk_forward": {}, "latest_fit": {},
+            "release_gate": {"ready": False, "reasons": ["Audited price panel file is missing."]},
+            "probabilities_allowed": False, "predicted_returns_allowed": False,
+            "reasons": ["Audited price panel file is missing."],
+        }
     else:
         panel = pd.read_parquet(panel_path)
         gate = preflight(set(panel.columns), len(panel), panel)
         if not gate["ready"]:
-            result = {"schema_version": 1, "status": "blocked_data_quality", "training_started": False, "rows_seen": int(len(panel)), "metrics": None, "candidates": [], **gate}
+            result = {
+                "schema_version": 1, "status": "blocked_data_quality", "training_started": False,
+                "rows_seen": int(len(panel)), "eligible_rows": 0, "metrics": None, "candidates": [],
+                "walk_forward": {}, "latest_fit": {},
+                "release_gate": {"ready": False, "reasons": gate.get("reasons", [])},
+                "probabilities_allowed": False, "predicted_returns_allowed": False,
+                **gate,
+            }
         else:
             eligible = validate_panel(panel)
             if eligible.empty:
-                result = {"schema_version": 1, "status": "blocked_no_eligible_rows", "training_started": False, "rows_seen": int(len(panel)), "eligible_rows": 0, "metrics": None, "candidates": [], "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."]}
+                result = {
+                    "schema_version": 1, "status": "blocked_no_eligible_rows", "training_started": False,
+                    "rows_seen": int(len(panel)), "eligible_rows": 0, "metrics": None, "candidates": [],
+                    "walk_forward": {}, "latest_fit": {},
+                    "release_gate": {"ready": False, "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."]},
+                    "probabilities_allowed": False, "predicted_returns_allowed": False,
+                    "reasons": ["No rows passed strict identity, point-in-time and adjustment gates."],
+                }
             else:
                 policy = ModelPolicy()
                 metrics = walk_forward_validate(eligible, policy)
