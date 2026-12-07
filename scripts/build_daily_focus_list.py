@@ -32,6 +32,27 @@ def main() -> int:
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"Cannot read valid shadow JSON: {type(exc).__name__}") from exc
 
+    # Immutable shadow archives predate inline feature-universe support. Join
+    # the matching immutable sidecar by exact session date; never use the
+    # latest sidecar for an older forecast snapshot.
+    feature_path = (
+        ROOT / "data" / "shadow" / "features" / "daily"
+        / f"{shadow.get('asOf', '')}.json"
+    )
+    if feature_path.is_file():
+        try:
+            feature_payload = json.loads(feature_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"Cannot read valid feature sidecar: {type(exc).__name__}") from exc
+        if (
+            feature_payload.get("asOf") != shadow.get("asOf")
+            or not isinstance(feature_payload.get("rows"), list)
+            or len(feature_payload["rows"]) != int(feature_payload.get("rowCount", -1))
+        ):
+            raise SystemExit("Feature sidecar date or row-count integrity check failed.")
+        shadow["featureUniverse"] = feature_payload["rows"]
+        shadow["featureUniverseRows"] = len(feature_payload["rows"])
+
     result = build_focus_list(shadow, generated_at=datetime.now(timezone.utc).isoformat())
     if result["status"].startswith("blocked_"):
         raise SystemExit(result["message"])
