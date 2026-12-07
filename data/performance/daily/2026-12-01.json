@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-01",
-  "generatedAt": "2026-12-07T18:37:29.446320+00:00",
+  "generatedAt": "2026-12-07T18:40:31.674731+00:00",
   "dataAsOf": "2026-12-07",
   "models": [
     {
@@ -6139,7 +6139,7 @@
     {
       "model": "Mean-rank consensus",
       "topK": 5,
-      "status": "no_candidates",
+      "status": "missing_frozen_archive",
       "candidateCount": 0,
       "scoredCandidateCount": 0,
       "horizons": []
@@ -6147,7 +6147,7 @@
     {
       "model": "Mean-rank consensus",
       "topK": 10,
-      "status": "no_candidates",
+      "status": "missing_frozen_archive",
       "candidateCount": 0,
       "scoredCandidateCount": 0,
       "horizons": []
@@ -6155,7 +6155,7 @@
     {
       "model": "Mean-rank consensus",
       "topK": 15,
-      "status": "no_candidates",
+      "status": "missing_frozen_archive",
       "candidateCount": 0,
       "scoredCandidateCount": 0,
       "horizons": []
@@ -6163,7 +6163,7 @@
     {
       "model": "Mean-rank consensus",
       "topK": 20,
-      "status": "no_candidates",
+      "status": "missing_frozen_archive",
       "candidateCount": 0,
       "scoredCandidateCount": 0,
       "horizons": []
@@ -6452,6 +6452,10 @@
       "horizons": []
     }
   ],
+  "archiveAvailability": {
+    "RRF Top-5": true,
+    "Mean-rank consensus": false
+  },
   "caseStudies": [
     {
       "model": "V2",

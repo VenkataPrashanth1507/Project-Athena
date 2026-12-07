@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-07",
-  "generatedAt": "2026-12-07T18:37:29.543122+00:00",
+  "generatedAt": "2026-12-07T18:40:31.751368+00:00",
   "dataAsOf": "2026-12-07",
   "models": [
     {
@@ -5767,34 +5767,1922 @@
     {
       "model": "Mean-rank consensus",
       "topK": 5,
-      "status": "no_candidates",
-      "candidateCount": 0,
-      "scoredCandidateCount": 0,
-      "horizons": []
+      "status": "available",
+      "candidateCount": 5,
+      "scoredCandidateCount": null,
+      "rankedCandidates": [
+        {
+          "rank": 1,
+          "symbol": "CARRARO",
+          "series": "EQ",
+          "isin": "INE0V7W01012",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "symbol": "KAPSTON",
+          "series": "EQ",
+          "isin": "INE542Z01028",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "symbol": "BBOX",
+          "series": "EQ",
+          "isin": "INE676A01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "HILTON",
+          "series": "EQ",
+          "isin": "INE788H01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "RACLGEAR",
+          "series": "EQ",
+          "isin": "INE704B01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        }
+      ],
+      "horizons": [
+        {
+          "horizonSessions": 1,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 5,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 5,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 5,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 10,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 5,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 20,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 5,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        }
+      ],
+      "note": "Ranking only; no predicted percentage return or calibrated probability is available."
     },
     {
       "model": "Mean-rank consensus",
       "topK": 10,
-      "status": "no_candidates",
-      "candidateCount": 0,
-      "scoredCandidateCount": 0,
-      "horizons": []
+      "status": "available",
+      "candidateCount": 10,
+      "scoredCandidateCount": null,
+      "rankedCandidates": [
+        {
+          "rank": 1,
+          "symbol": "CARRARO",
+          "series": "EQ",
+          "isin": "INE0V7W01012",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "symbol": "KAPSTON",
+          "series": "EQ",
+          "isin": "INE542Z01028",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "symbol": "BBOX",
+          "series": "EQ",
+          "isin": "INE676A01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "HILTON",
+          "series": "EQ",
+          "isin": "INE788H01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "RACLGEAR",
+          "series": "EQ",
+          "isin": "INE704B01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 6,
+          "symbol": "VASCONEQ",
+          "series": "EQ",
+          "isin": "INE893I01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 7,
+          "symbol": "SOMATEX",
+          "series": "EQ",
+          "isin": "INE314C01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 8,
+          "symbol": "REGAAL",
+          "series": "EQ",
+          "isin": "INE0MHO01029",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "symbol": "GULFPETRO",
+          "series": "EQ",
+          "isin": "INE586G01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "symbol": "SAKSOFT",
+          "series": "EQ",
+          "isin": "INE667G01023",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        }
+      ],
+      "horizons": [
+        {
+          "horizonSessions": 1,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 10,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 5,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 10,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 10,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 10,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 20,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 10,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        }
+      ],
+      "note": "Ranking only; no predicted percentage return or calibrated probability is available."
     },
     {
       "model": "Mean-rank consensus",
       "topK": 15,
-      "status": "no_candidates",
-      "candidateCount": 0,
-      "scoredCandidateCount": 0,
-      "horizons": []
+      "status": "available",
+      "candidateCount": 15,
+      "scoredCandidateCount": null,
+      "rankedCandidates": [
+        {
+          "rank": 1,
+          "symbol": "CARRARO",
+          "series": "EQ",
+          "isin": "INE0V7W01012",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "symbol": "KAPSTON",
+          "series": "EQ",
+          "isin": "INE542Z01028",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "symbol": "BBOX",
+          "series": "EQ",
+          "isin": "INE676A01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "HILTON",
+          "series": "EQ",
+          "isin": "INE788H01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "RACLGEAR",
+          "series": "EQ",
+          "isin": "INE704B01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 6,
+          "symbol": "VASCONEQ",
+          "series": "EQ",
+          "isin": "INE893I01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 7,
+          "symbol": "SOMATEX",
+          "series": "EQ",
+          "isin": "INE314C01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 8,
+          "symbol": "REGAAL",
+          "series": "EQ",
+          "isin": "INE0MHO01029",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "symbol": "GULFPETRO",
+          "series": "EQ",
+          "isin": "INE586G01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "symbol": "SAKSOFT",
+          "series": "EQ",
+          "isin": "INE667G01023",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 11,
+          "symbol": "CHEMPLASTS",
+          "series": "EQ",
+          "isin": "INE488A01050",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 12,
+          "symbol": "MKPL",
+          "series": "EQ",
+          "isin": "INE964W01021",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 13,
+          "symbol": "SASKEN",
+          "series": "EQ",
+          "isin": "INE231F01020",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 14,
+          "symbol": "GFLLIMITED",
+          "series": "EQ",
+          "isin": "INE538A01037",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 15,
+          "symbol": "COHANCE",
+          "series": "EQ",
+          "isin": "INE03QK01018",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        }
+      ],
+      "horizons": [
+        {
+          "horizonSessions": 1,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 15,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 5,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 15,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 10,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 15,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 20,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 15,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        }
+      ],
+      "note": "Ranking only; no predicted percentage return or calibrated probability is available."
     },
     {
       "model": "Mean-rank consensus",
       "topK": 20,
-      "status": "no_candidates",
-      "candidateCount": 0,
-      "scoredCandidateCount": 0,
-      "horizons": []
+      "status": "available",
+      "candidateCount": 20,
+      "scoredCandidateCount": null,
+      "rankedCandidates": [
+        {
+          "rank": 1,
+          "symbol": "CARRARO",
+          "series": "EQ",
+          "isin": "INE0V7W01012",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "symbol": "KAPSTON",
+          "series": "EQ",
+          "isin": "INE542Z01028",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "symbol": "BBOX",
+          "series": "EQ",
+          "isin": "INE676A01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "HILTON",
+          "series": "EQ",
+          "isin": "INE788H01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "RACLGEAR",
+          "series": "EQ",
+          "isin": "INE704B01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 6,
+          "symbol": "VASCONEQ",
+          "series": "EQ",
+          "isin": "INE893I01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 7,
+          "symbol": "SOMATEX",
+          "series": "EQ",
+          "isin": "INE314C01013",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 8,
+          "symbol": "REGAAL",
+          "series": "EQ",
+          "isin": "INE0MHO01029",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "symbol": "GULFPETRO",
+          "series": "EQ",
+          "isin": "INE586G01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "symbol": "SAKSOFT",
+          "series": "EQ",
+          "isin": "INE667G01023",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 11,
+          "symbol": "CHEMPLASTS",
+          "series": "EQ",
+          "isin": "INE488A01050",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 12,
+          "symbol": "MKPL",
+          "series": "EQ",
+          "isin": "INE964W01021",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 13,
+          "symbol": "SASKEN",
+          "series": "EQ",
+          "isin": "INE231F01020",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 14,
+          "symbol": "GFLLIMITED",
+          "series": "EQ",
+          "isin": "INE538A01037",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 15,
+          "symbol": "COHANCE",
+          "series": "EQ",
+          "isin": "INE03QK01018",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 16,
+          "symbol": "SHIVAMILLS",
+          "series": "EQ",
+          "isin": "INE644Y01017",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 17,
+          "symbol": "DODLA",
+          "series": "EQ",
+          "isin": "INE021O01019",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 18,
+          "symbol": "ORCHPHARMA",
+          "series": "EQ",
+          "isin": "INE191A01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 19,
+          "symbol": "JYOTICNC",
+          "series": "EQ",
+          "isin": "INE980O01024",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 20,
+          "symbol": "APCOTEXIND",
+          "series": "EQ",
+          "isin": "INE116A01032",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        }
+      ],
+      "horizons": [
+        {
+          "horizonSessions": 1,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 20,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 5,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 20,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 10,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 20,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        },
+        {
+          "horizonSessions": 20,
+          "targetDate": null,
+          "status": "pending_target_session",
+          "scoredCandidates": 0,
+          "requestedTopK": 20,
+          "outcomeCoveragePct": 0,
+          "meanReturnPct": null,
+          "medianReturnPct": null,
+          "positiveHitRatePct": null,
+          "negativeRatePct": null,
+          "bestReturnPct": null,
+          "worstReturnPct": null,
+          "universeMeanReturnPct": null,
+          "excessVsUniverseMeanPct": null,
+          "returnBasis": "raw close-to-close; corporate actions not adjusted"
+        }
+      ],
+      "note": "Ranking only; no predicted percentage return or calibrated probability is available."
     },
     {
       "model": "RRF Top-5",
@@ -6064,6 +7952,10 @@
       "horizons": []
     }
   ],
+  "archiveAvailability": {
+    "RRF Top-5": true,
+    "Mean-rank consensus": true
+  },
   "caseStudies": [
     {
       "model": "V2",
