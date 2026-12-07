@@ -580,6 +580,45 @@ def parse_corporate_actions(payload: dict[str, Any], isin: str, retrieved_at: st
     return parsed
 
 
+def write_candle_dataset(
+    candles_df: pd.DataFrame,
+    output_dir: Path,
+    *,
+    partitioned: bool,
+) -> tuple[str | None, str | None, list[dict[str, Any]]]:
+    """Write raw candles as bounded Parquet shards to stay below GitHub file limits."""
+    output_dir = Path(output_dir)
+    files: list[dict[str, Any]] = []
+    if partitioned:
+        if candles_df.empty:
+            return None, None, files
+        work = candles_df.copy()
+        work["_year"] = pd.to_datetime(work["date"], errors="raise").dt.year
+        for year, group in work.groupby("_year", sort=True):
+            destination = output_dir / "candles" / f"year={int(year)}" / "part-000.parquet"
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            payload = group.drop(columns=["_year"]).sort_values(["isin", "date"])
+            payload.to_parquet(destination, index=False, compression="zstd")
+            files.append({
+                "path": str(destination.relative_to(output_dir)).replace("\\", "/"),
+                "year": int(year),
+                "rows": int(len(payload)),
+                "sha256": sha256(destination.read_bytes()),
+            })
+        return None, None, files
+
+    destination = output_dir / "candles.parquet"
+    candles_df.to_parquet(destination, index=False, compression="zstd")
+    digest = sha256(destination.read_bytes())
+    files.append({
+        "path": destination.name,
+        "year": None,
+        "rows": int(len(candles_df)),
+        "sha256": digest,
+    })
+    return destination.name, digest, files
+
+
 def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
@@ -768,10 +807,11 @@ def collect(
     membership_df = pd.DataFrame(membership_rows, columns=MEMBERSHIP_COLUMNS)
 
     output_dir.mkdir(parents=True, exist_ok=True)
-    candles_path = output_dir / "candles.parquet"
     membership_path = output_dir / "amfi_membership.parquet"
-    candles_df.to_parquet(candles_path, index=False, compression="zstd")
     membership_df.to_parquet(membership_path, index=False, compression="zstd")
+    candles_file, candles_digest, candles_files = write_candle_dataset(
+        candles_df, output_dir, partitioned=(max_instruments == 0)
+    )
 
     actions_path = output_dir / "corporate_actions.json"
     atomic_write_json(actions_path, {
@@ -863,8 +903,10 @@ def collect(
         "corporate_action_error_count": len(action_errors),
         "corporate_action_errors": action_errors,
         "corporate_action_event_rows": len(action_rows),
-        "candles_file": candles_path.name,
-        "candles_file_sha256": sha256(candles_path.read_bytes()),
+        "candles_file": candles_file,
+        "candles_file_sha256": candles_digest,
+        "candles_files": candles_files,
+        "candles_file_count": len(candles_files),
         "amfi_membership_file": membership_path.name,
         "amfi_membership_file_sha256": sha256(membership_path.read_bytes()),
         "corporate_actions_file": actions_path.name,
