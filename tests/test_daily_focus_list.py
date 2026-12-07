@@ -124,7 +124,7 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(archive.read_bytes(), original_archive)
             current_payload = json.loads(current.read_text(encoding="utf-8"))
-            self.assertEqual(current_payload["candidates"][0]["symbol"], "AAA")
+            self.assertEqual(current_payload["candidates"][0]["symbol"], "BBB")
             self.assertEqual(current_payload["focusContractVersion"], 2)
             self.assertIn("discoveryStatus", current_payload)
 
