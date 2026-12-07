@@ -555,12 +555,20 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             raise ValueError("No instruments remained after corporate-action adjustment audit")
         adjusted_prices = pd.concat(adjusted_frames, ignore_index=True)
         aligned = join_pit_membership(adjusted_prices, membership)
-        panel = add_model_features(aligned)
-        panel = panel.loc[
-            panel["PIT_ELIGIBLE"]
-            & panel["CLOSE_PRICE"].notna()
-            & panel["FWD1_ADJ"].notna()
+        calendar_grid_rows = int(len(aligned))
+        pit_eligible_price_rows = int(
+            (aligned["PIT_ELIGIBLE"] & aligned["CLOSE_PRICE"].notna()).sum()
+        )
+        featured = add_model_features(aligned)
+        panel = featured.loc[
+            featured["PIT_ELIGIBLE"]
+            & featured["CLOSE_PRICE"].notna()
+            & featured["FWD1_ADJ"].notna()
         ].copy()
+        forward_label_rows = int(len(panel))
+        forward_label_coverage_pct = round(
+            100.0 * forward_label_rows / max(1, pit_eligible_price_rows), 3
+        )
         panel["SERIES"] = "EQ"
         panel["DATA_PROVIDER"] = "Upstox"
         panel["DATA_RIGHTS_VERIFIED"] = True
@@ -596,6 +604,11 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "provider": "Upstox",
             "rights_mode": manifest.get("rights_mode"),
             "rowCount": int(len(panel)),
+            "calendarGridRows": calendar_grid_rows,
+            "pitEligiblePriceRows": pit_eligible_price_rows,
+            "forwardLabelRows": forward_label_rows,
+            "missingNextSessionRows": max(0, pit_eligible_price_rows - forward_label_rows),
+            "forwardLabelCoveragePct": forward_label_coverage_pct,
             "uniqueIsins": int(panel["ISIN"].nunique()),
             "sessionCount": len(sessions),
             "firstSession": sessions[0],
