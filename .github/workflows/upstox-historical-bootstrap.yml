@@ -341,7 +341,9 @@ jobs:
               stream.write("\n".join(lines) + "\n")
           PY
       - name: Publish private audit artifact
-        if: always()
+        # Optional only: the repository Actions artifact quota is exhausted. The
+        # authoritative audit remains in the step summary and private data commit.
+        if: always() && vars.ATHENA_ENABLE_AUDIT_ARTIFACT_UPLOAD == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (Node.js 24)
         with:
           name: athena-upstox-historical-${{ github.run_id }}
