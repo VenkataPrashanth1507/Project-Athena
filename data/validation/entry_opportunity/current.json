@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-08T21:53:15+05:30",
+  "latestSession": "2026-12-08",
+  "status": "DATA_BLOCKED",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-08.json",
+  "latestScoringVersion": 2,
+  "validChronologicalOosSessions": null,
+  "requiredChronologicalOosSessions": 60,
+  "latestOutcomeSource": "Upstox Historical Candle V3 plus corporate actions",
+  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified",
+  "latestMaturedHorizonCounts": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "5": 0
+  },
+  "currentFinding": "No valid Upstox-backed forward-test outcomes or same-cutoff complete universe were available for this session. Do not calculate hit rates, precision/recall, ranking metrics, or net returns.",
+  "productionScoringChanged": false,
+  "releaseReady": false,
+  "dashboardBlocker": "The legacy dashboard aggregate uses raw NSE outcomes, unadjusted prices and gross returns. Preserve it as historical context, but do not represent it as the authorized Upstox forward test."
+}
