@@ -106,7 +106,7 @@ class UpstoxIncrementalMergeTests(unittest.TestCase):
             self.existing,
             dates=["2026-12-07"],
             isins=self.isins,
-            series=None,  # legacy corpus had a missing series field value
+            series="EQ",
             from_date="2024-11-12",
             to_date="2026-12-07",
             events=[{"isin": self.isins[0], "name": "Dividend", "amount": 1}],
@@ -150,6 +150,20 @@ class UpstoxIncrementalMergeTests(unittest.TestCase):
         incoming["from_date"] = "2026-12-07"
         (self.incremental / "manifest.json").write_text(json.dumps(incoming), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "overlaps"):
+            merge_incremental(self.existing, self.incremental)
+        self.assertEqual((self.existing / "manifest.json").read_bytes(), before)
+
+    def test_refuses_legacy_existing_corpus_until_full_rebootstrap(self):
+        shard = self.existing / "candles" / "year=2026" / "part-000.parquet"
+        frame = pd.read_parquet(shard)
+        frame["series"] = None
+        frame.to_parquet(shard, index=False, compression="zstd")
+        manifest = json.loads((self.existing / "manifest.json").read_text(encoding="utf-8"))
+        manifest["candles_files"][0]["sha256"] = sha256(shard)
+        (self.existing / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+        before = (self.existing / "manifest.json").read_bytes()
+        with self.assertRaisesRegex(ValueError, "existing corpus has missing NSE series"):
             merge_incremental(self.existing, self.incremental)
         self.assertEqual((self.existing / "manifest.json").read_bytes(), before)
 
