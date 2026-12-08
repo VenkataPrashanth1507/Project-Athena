@@ -3,7 +3,7 @@
   "focusContractVersion": 2,
   "status": "shortlist_ready",
   "asOf": "2026-12-07",
-  "generatedAt": "2026-12-08T10:04:35.618770+00:00",
+  "generatedAt": "2026-12-08T13:44:34.606848+00:00",
   "method": "equal-weight Reciprocal Rank Fusion (RRF) for discovery; separate entry-opportunity score for visible ordering",
   "entryScoringVersion": 2,
   "rankConstant": 60,
@@ -1813,5 +1813,7 @@
     "No more than five names are returned, and the list is not padded when fewer qualify."
   ],
   "archiveStatus": "preserved_existing_immutable_archive",
-  "archiveAsOf": "2026-12-07"
+  "archiveAsOf": "2026-12-07",
+  "rankingArchiveStatus": "not_created_legacy_focus_archive",
+  "rankingArchive": null
 }
