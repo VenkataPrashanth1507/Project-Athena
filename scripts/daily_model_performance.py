@@ -109,6 +109,50 @@ def attach_frozen_focus_archive(
     return result
 
 
+def attach_frozen_entry_ranking_archive(
+    shadow: dict[str, Any],
+    ranking_payload: dict[str, Any] | None,
+    expected_date: str,
+) -> dict[str, Any]:
+    """Attach only a complete, exact-date immutable Entry Opportunity V2 ranking."""
+    result = dict(shadow)
+    if not isinstance(ranking_payload, dict) or ranking_payload.get("asOf") != expected_date:
+        return result
+    ranked = ranking_payload.get("rankedCandidates")
+    if (
+        ranking_payload.get("entryScoringVersion") != 2
+        or not isinstance(ranked, list)
+        or not ranked
+        or ranking_payload.get("rankCount") != len(ranked)
+    ):
+        raise ValueError(f"Entry-opportunity ranking archive is invalid for {expected_date}")
+    seen: set[tuple[str, str, str]] = set()
+    for row in ranked:
+        if not isinstance(row, dict):
+            raise ValueError(f"Entry-opportunity ranking row is invalid for {expected_date}")
+        key = (
+            str(row.get("symbol") or "").strip().upper(),
+            str(row.get("series") or "").strip().upper(),
+            str(row.get("isin") or "").strip().upper(),
+        )
+        if not all(key) or key in seen:
+            raise ValueError(f"Entry-opportunity ranking identity is missing or duplicated for {expected_date}")
+        seen.add(key)
+        for field in ("consensusRank", "entryOpportunityRank"):
+            try:
+                rank = int(row.get(field))
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError(f"Entry-opportunity ranking field {field} is invalid for {expected_date}")
+            if rank < 1:
+                raise ValueError(f"Entry-opportunity ranking field {field} is invalid for {expected_date}")
+    for field in ("consensusRank", "entryOpportunityRank"):
+        ranks = sorted(int(row[field]) for row in ranked)
+        if ranks != list(range(1, len(ranked) + 1)):
+            raise ValueError(f"Entry-opportunity ranking field {field} is not a complete ordinal sequence for {expected_date}")
+    result["_frozenEntryOpportunityRankings"] = ranking_payload
+    return result
+
+
 def attach_frozen_consensus_archive(
     shadow: dict[str, Any],
     consensus_payload: dict[str, Any] | None,
@@ -211,6 +255,41 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             "isin": isin, "marketCapClass": market_cap,
         })
     output["RRF Top-5"] = sorted(frozen_focus, key=lambda x: (x["rank"], x["symbol"]))
+
+    # A paired comparison built from one exact frozen candidate cohort:
+    # raw RRF ordering versus its separate Entry Opportunity V2 ordering.
+    entry_archive = shadow.get("_frozenEntryOpportunityRankings")
+    entry_rows = entry_archive.get("rankedCandidates", []) if isinstance(entry_archive, dict) else []
+    for model, rank_field in (
+        ("Raw RRF Discovery", "consensusRank"),
+        ("Entry Opportunity V2", "entryOpportunityRank"),
+    ):
+        rows = []
+        for row in entry_rows:
+            if not isinstance(row, dict):
+                continue
+            try:
+                rank = int(row.get(rank_field))
+            except (TypeError, ValueError, OverflowError):
+                continue
+            symbol = str(row.get("symbol") or "").strip().upper()
+            series = str(row.get("series") or "").strip().upper()
+            isin = str(row.get("isin") or "").strip().upper()
+            market_cap = str(row.get("marketCapClass") or "")
+            if (
+                rank < 1 or not symbol or series != "EQ"
+                or len(isin) != 12 or not isin.startswith("INE")
+                or market_cap not in {"Small Cap", "Mid Cap"}
+            ):
+                continue
+            rows.append({
+                "rank": rank, "symbol": symbol, "series": series,
+                "isin": isin, "marketCapClass": market_cap,
+                "consensusScore": row.get("consensusScore"),
+                "entryOpportunityScore": row.get("entryOpportunityScore"),
+                "entryStatus": row.get("entryStatus"),
+            })
+        output[model] = sorted(rows, key=lambda x: (x["rank"], x["symbol"]))
     return output
 
 
@@ -351,6 +430,8 @@ def evaluate_forecast(
                 missing_archive = (
                     (model == "RRF Top-5" and not isinstance(shadow.get("_frozenFocusList"), dict))
                     or (model == "Mean-rank consensus" and not isinstance(shadow.get("_frozenMeanRankConsensus"), dict))
+                    or (model in {"Raw RRF Discovery", "Entry Opportunity V2"}
+                        and not isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict))
                 )
                 daily_models.append({
                     "model": model, "topK": k,
@@ -466,6 +547,11 @@ def evaluate_forecast(
         "archiveAvailability": {
             "RRF Top-5": isinstance(shadow.get("_frozenFocusList"), dict),
             "Mean-rank consensus": isinstance(shadow.get("_frozenMeanRankConsensus"), dict),
+            "Raw RRF Discovery": isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict),
+            "Entry Opportunity V2": (
+                isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
+                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") == 2
+            ),
         },
         "caseStudies": cases,
         "dataQuality": {
@@ -578,6 +664,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         focus_path = focus_dir / f"{forecast_date}.json"
         if focus_path.is_file():
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
+        ranking_path = root / "data" / "focus" / "rankings" / "daily" / f"{forecast_date}.json"
+        if ranking_path.is_file():
+            shadow = attach_frozen_entry_ranking_archive(
+                shadow, _json(ranking_path), forecast_date
+            )
         consensus_path = root / "data" / "consensus" / "daily" / f"{forecast_date}.json"
         if consensus_path.is_file():
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
@@ -623,7 +714,8 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
             "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
-            "RRF Top-5 and mean-rank consensus are evaluated only from matching immutable daily output archives; missing historical archives are not retroactively regenerated with current code.",
+            "RRF Top-5, mean-rank consensus and Entry Opportunity V2 are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
+            "Raw RRF Discovery and Entry Opportunity V2 use the same frozen candidate cohort; their paired comparison isolates the effect of the entry-risk penalties.",
             "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
         ],
     }
