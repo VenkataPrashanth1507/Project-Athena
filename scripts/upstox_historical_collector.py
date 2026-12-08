@@ -215,10 +215,18 @@ def load_nse_equity_instrument_master(
         key = str(row.get("instrument_key") or "").strip()
         if not ISIN_RE.fullmatch(isin) or not key.startswith("NSE_EQ|"):
             continue
+        instrument_type = str(row.get("instrument_type") or "").strip().upper()
+        if not instrument_type:
+            raise ValueError(
+                f"Upstox NSE BOD instrument is missing instrument_type for ISIN {isin}"
+            )
         entry = {
             "instrument_key": key,
             "trading_symbol": str(row.get("trading_symbol") or "").strip().upper(),
             "name": str(row.get("name") or "").strip(),
+            # Preserve the actual NSE trading series. The downstream adjusted
+            # panel deliberately admits EQ only and excludes BE/BZ/other series.
+            "instrument_type": instrument_type,
         }
         if isin in by_isin and by_isin[isin]["instrument_key"] != key:
             ambiguous.add(isin)
