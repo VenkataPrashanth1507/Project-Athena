@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "asOf": null,
-  "generatedAt": "2026-12-08T03:09:41.152045+00:00",
+  "generatedAt": "2026-12-08T10:02:28.138806+00:00",
   "source": "Upstox private-use, point-in-time AMFI Small/Mid-cap EQ research challenger",
   "sourceReportSha256": "781949077357811c4f2bc1f9636a65273530ad40736d460620610eee01b2bb58",
-  "sourceCommit": "30a0dd62b3ffbd67729525e8c0ee51102cc0162f",
+  "sourceCommit": "0ff18aa030fc7bf793cc199ecd9e91aa6de68448",
   "report": {
     "schema_version": 1,
     "status": "blocked_missing_panel",
@@ -30,8 +30,9 @@
   "trainingReadiness": {
     "status": "blocked",
     "training_ready": false,
+    "training_started": false,
     "blockers": [
-      "missing_upstox_manifest"
+      "ValueError: No NSE series EQ candles available for model training"
     ]
   },
   "researchOnly": true,
