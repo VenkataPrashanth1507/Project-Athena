@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "forecastDate": "2026-12-04",
   "actualSession": "2026-12-07",
-  "generatedAt": "2026-12-08T10:06:09.271472+00:00",
+  "generatedAt": "2026-12-08T13:50:47.275842+00:00",
   "status": "no_matched_pit_outcomes",
   "universe": {
     "eligibleForecastSessionRows": 1984,
@@ -72,13 +72,16 @@
     "V3",
     "Precision-first",
     "Mean-rank consensus",
-    "RRF Top-5"
+    "RRF Top-5",
+    "Raw RRF Discovery",
+    "Entry Opportunity V2"
   ],
   "limitations": [
     "Primary actual-mover return is target-session open-to-close; the prior-close overnight gap is reported separately.",
     "Open-to-close returns are gross of execution costs; overnight gap is excluded from the primary return.",
     "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
     "Historical full-universe ranks reconstructed from verified price history use the current ranker implementation and are not directly comparable to the original published rank snapshots; their feature values remain point-in-time and auditable.",
-    "No retraining, weight change, or model promotion is performed by this report."
+    "No retraining, weight change, or model promotion is performed by this report.",
+    "Raw RRF Discovery and Entry Opportunity V2 are compared only when the exact-date immutable ranking sidecar exists; older sessions are not reconstructed with current scoring code."
   ]
 }

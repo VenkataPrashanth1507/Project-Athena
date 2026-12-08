@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "forecastDate": "2026-12-07",
+  "actualSession": "2026-12-08",
+  "generatedAt": "2026-12-08T13:50:47.895295+00:00",
+  "status": "no_matched_pit_outcomes",
+  "universe": {
+    "eligibleForecastSessionRows": 1991,
+    "matchedTargetSessionRows": 0,
+    "coveragePct": 0.0,
+    "eligibility": "Small/Mid Cap main-board EQ with conservative PIT AMFI mapping and exact ISIN"
+  },
+  "actualTopGainers": [],
+  "actualTopLosers": [],
+  "gainerFeatureDiagnostics": {
+    "candidateCount": 0,
+    "featureDiagnosedCount": 0,
+    "diagnosticCoveragePct": 0.0,
+    "rankComparability": {
+      "basis": "historical_reconstruction_current_ranker_code",
+      "exactComparableCount": 0,
+      "historicallyReconstructedCount": 0
+    },
+    "medianFeatureValues": {
+      "RET1": null,
+      "RET5": null,
+      "RET20": null,
+      "REL_VOL20": null,
+      "REL_TURN20": null,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "VOLATILITY20": null,
+      "V3_FEATURE_COVERAGE": null,
+      "PRECISION_FEATURE_COVERAGE": null
+    },
+    "medianFullUniverseRanks": {
+      "V3": null,
+      "Precision-first": null
+    },
+    "diagnosisStatusCounts": {}
+  },
+  "loserFeatureDiagnostics": {
+    "candidateCount": 0,
+    "featureDiagnosedCount": 0,
+    "diagnosticCoveragePct": 0.0,
+    "rankComparability": {
+      "basis": "historical_reconstruction_current_ranker_code",
+      "exactComparableCount": 0,
+      "historicallyReconstructedCount": 0
+    },
+    "medianFeatureValues": {
+      "RET1": null,
+      "RET5": null,
+      "RET20": null,
+      "REL_VOL20": null,
+      "REL_TURN20": null,
+      "CLOSE_LOCATION": null,
+      "VOL_NORM_MOM": null,
+      "VOLATILITY20": null,
+      "V3_FEATURE_COVERAGE": null,
+      "PRECISION_FEATURE_COVERAGE": null
+    },
+    "medianFullUniverseRanks": {
+      "V3": null,
+      "Precision-first": null
+    },
+    "diagnosisStatusCounts": {}
+  },
+  "missedTopGainersCount": 0,
+  "modelsCompared": [
+    "V2",
+    "V3",
+    "Precision-first",
+    "Mean-rank consensus",
+    "RRF Top-5",
+    "Raw RRF Discovery",
+    "Entry Opportunity V2"
+  ],
+  "limitations": [
+    "Primary actual-mover return is target-session open-to-close; the prior-close overnight gap is reported separately.",
+    "Open-to-close returns are gross of execution costs; overnight gap is excluded from the primary return.",
+    "Only securities eligible in the prior-session point-in-time Small/Mid-cap EQ universe are compared.",
+    "Historical full-universe ranks reconstructed from verified price history use the current ranker implementation and are not directly comparable to the original published rank snapshots; their feature values remain point-in-time and auditable.",
+    "No retraining, weight change, or model promotion is performed by this report.",
+    "Raw RRF Discovery and Entry Opportunity V2 are compared only when the exact-date immutable ranking sidecar exists; older sessions are not reconstructed with current scoring code."
+  ]
+}
