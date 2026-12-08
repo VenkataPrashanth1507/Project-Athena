@@ -213,10 +213,10 @@
   "training_warnings": [
     "189 historical ISINs could not be resolved to a usable NSE instrument and are excluded"
   ],
-  "retrieved_at": "2026-12-08T09:05:47.514417+00:00",
-  "started_at": "2026-12-08T07:26:06.633702+00:00",
+  "retrieved_at": "2026-12-08T20:11:36.233326+00:00",
+  "started_at": "2026-12-08T18:32:05.015265+00:00",
   "from_date": "2024-11-12",
-  "to_date": "2026-12-07",
+  "to_date": "2026-12-08",
   "candle_interval": "days/1",
   "historical_api_documentation": "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/",
   "corporate_actions_documentation": "https://upstox.com/developer/api-documentation/get-corporate-actions/",
@@ -2283,7 +2283,9 @@
       "instrument_key_source": "instrument_search_unresolved"
     }
   ],
-  "candle_rows": 1087667,
+  "empty_candle_history_count": 0,
+  "empty_candle_history_isins": [],
+  "candle_rows": 1090079,
   "corporate_actions_requested": true,
   "corporate_action_request_success_isins": 2618,
   "corporate_action_error_count": 0,
@@ -2296,25 +2298,25 @@
       "path": "candles/year=2024/part-000.parquet",
       "year": 2024,
       "rows": 63585,
-      "sha256": "a7be36380137edd76bc3ab5c0bb21ac4a6b8e753bbc979a614e02901afb1c9f7"
+      "sha256": "3c3a40a000787fc00da84b4365487ec34bf4e761c21cebab27fb26e83c5be28e"
     },
     {
       "path": "candles/year=2025/part-000.parquet",
       "year": 2025,
       "rows": 501960,
-      "sha256": "17d45ba0a6c9b6853014cf42b64f642b65009713f8a336b48c408b3a82f03af0"
+      "sha256": "50089cece943b15d6224cd3a39c9ec2ea8780c1fa52151b89f2d0330bcc42d5c"
     },
     {
       "path": "candles/year=2026/part-000.parquet",
       "year": 2026,
-      "rows": 522122,
-      "sha256": "92a42bde400b5f8596f6556e9c81522c4552fb0074a02bfb8a21e04d213ff89f"
+      "rows": 524534,
+      "sha256": "ae64eb8e612502e2dd6c234cdc2654bd54846a113515e0184b46065d492e177e"
     }
   ],
   "candles_file_count": 3,
   "amfi_membership_file": "amfi_membership.parquet",
   "amfi_membership_file_sha256": "fafab0293c46e8414c32831b0b79dea2b9f61ce703805ad6ce065a65ce88f333",
   "corporate_actions_file": "corporate_actions.json",
-  "corporate_actions_file_sha256": "acd69430e97900760c3eccf79ff419fdf320417d0c8ec8d0430d8f5d3f4a0bc7",
+  "corporate_actions_file_sha256": "bcf25ed939f6206204a5990e261d186f4e9a29f85bf86ce99b8e0b5f98bec73e",
   "note": "The Upstox dataset contains only ISINs resolved to current BOD or exact provider-returned NSE keys. Suspended-list matches are audit-only because standard V3 candle requests reject those keys. Alternative NSE-archive candles are stored separately with independent provenance and are not eligible for the Upstox-only training gate. This does not prove historical delisted-security completeness, price adjustment, model readiness, prediction accuracy or tradeability."
 }
