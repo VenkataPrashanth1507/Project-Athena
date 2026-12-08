@@ -229,15 +229,25 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
 
 
 
-    def test_instrument_master_keeps_non_eq_nse_cash_series(self):
-        rows = [{
-            "segment": "NSE_EQ",
-            "instrument_type": "BE",
-            "isin": "INE123A01010",
-            "instrument_key": "NSE_EQ|INE123A01010",
-            "trading_symbol": "SERIESBE",
-            "name": "Example Limited",
-        }]
+    def test_instrument_master_preserves_exact_nse_trading_series(self):
+        rows = [
+            {
+                "segment": "NSE_EQ",
+                "instrument_type": "BE",
+                "isin": "INE123A01010",
+                "instrument_key": "NSE_EQ|INE123A01010",
+                "trading_symbol": "SERIESBE",
+                "name": "Example Limited BE",
+            },
+            {
+                "segment": "NSE_EQ",
+                "instrument_type": "EQ",
+                "isin": "INE456B01010",
+                "instrument_key": "NSE_EQ|INE456B01010",
+                "trading_symbol": "SERIESEQ",
+                "name": "Example Limited EQ",
+            },
+        ]
 
         class FakeResponse:
             content = gzip.compress(json.dumps(rows).encode("utf-8"))
@@ -255,6 +265,31 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
             instruments["INE123A01010"]["instrument_key"],
             "NSE_EQ|INE123A01010",
         )
+        self.assertEqual(instruments["INE123A01010"]["instrument_type"], "BE")
+        self.assertEqual(instruments["INE456B01010"]["instrument_type"], "EQ")
+
+    def test_instrument_master_rejects_missing_nse_trading_series(self):
+        rows = [{
+            "segment": "NSE_EQ",
+            "isin": "INE123A01010",
+            "instrument_key": "NSE_EQ|INE123A01010",
+            "trading_symbol": "NO_SERIES",
+            "name": "Missing Series Limited",
+        }]
+
+        class FakeResponse:
+            content = gzip.compress(json.dumps(rows).encode("utf-8"))
+
+            def raise_for_status(self):
+                return None
+
+        class FakeSession:
+            def get(self, url, timeout=None):
+                return FakeResponse()
+
+        with self.assertRaisesRegex(ValueError, "missing instrument_type"):
+            load_nse_equity_instrument_master(FakeSession())
+
 
     def test_instrument_search_accepts_nse_equity_series_other_than_eq(self):
         isin = "INE123A01010"
@@ -465,6 +500,18 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         self.assertEqual([row["date"] for row in rows], ["2026-12-02", "2026-12-03"])
         self.assertEqual(rows[0]["close"], 100)
         self.assertEqual(rows[1]["volume"], 12345)
+
+    def test_daily_candle_parser_accepts_valid_empty_no_trade_window(self):
+        rows = parse_daily_candles(
+            {"data": {"candles": []}},
+            isin="INE123A01010",
+            instrument_key="NSE_EQ|INE123A01010",
+            amfi_symbol_latest="NO_TRADE",
+            from_date="2026-12-08",
+            to_date="2026-12-08",
+            series="EQ",
+        )
+        self.assertEqual(rows, [])
 
     def test_duplicate_dates_and_invalid_ohlc_are_rejected(self):
         duplicate = {"data": {"candles": [

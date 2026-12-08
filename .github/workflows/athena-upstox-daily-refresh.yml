@@ -1,0 +1,196 @@
+name: Athena Daily Upstox Historical Refresh
+
+on:
+  # 21:00 Asia/Kolkata, after the 19:00 research pipeline, shadow rankings and
+  # their dependent performance workflow have had time to finish.
+  schedule:
+    - cron: "30 15 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-upstox-daily-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install data dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Test collector, incremental merger and adjusted-panel gates
+        run: |
+          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
+          python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
+
+      - name: Resolve the latest verified NSE session and incremental date range
+        id: range
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from datetime import date, timedelta
+          from pathlib import Path
+
+          market = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = market.get("sessions", {})
+          if not isinstance(sessions, dict) or not sessions:
+              raise SystemExit("No verified NSE exchange sessions are available; skipping Upstox refresh.")
+          target = max(date.fromisoformat(str(value)) for value in sessions)
+          corpus_path = Path("data/upstox/manifest.json")
+          if not corpus_path.is_file():
+              raise SystemExit("The initial full Upstox corpus is missing; daily incremental refresh is disabled.")
+          corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
+          if corpus.get("provider") != "Upstox" or corpus.get("rights_mode") != "private_personal_use_only":
+              raise SystemExit("Existing Upstox provider/private-use provenance is invalid.")
+          if corpus.get("status") not in {"complete", "complete_with_exclusions"}:
+              raise SystemExit("Existing Upstox corpus is not in a complete collection state.")
+          previous = date.fromisoformat(str(corpus["to_date"]))
+          if target <= previous:
+              print("skip=true")
+              print(f"reason=No new verified NSE session (latest={target}, corpus_through={previous})")
+          else:
+              start = previous + timedelta(days=1)
+              print("skip=false")
+              print(f"from_date={start.isoformat()}")
+              print(f"to_date={target.isoformat()}")
+              print(f"previous_to_date={previous.isoformat()}")
+          PY
+
+      - name: Record non-trading-day or already-current skip
+        if: steps.range.outputs.skip == 'true'
+        run: echo "No new verified NSE cash-equity session; the Upstox corpus remains unchanged."
+
+      - name: Fetch the new Upstox daily candles and current corporate actions
+        id: collect
+        if: steps.range.outputs.skip != 'true'
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+        run: |
+          set -euo pipefail
+          python scripts/upstox_historical_collector.py \
+            --from-date "${{ steps.range.outputs.from_date }}" \
+            --to-date "${{ steps.range.outputs.to_date }}" \
+            --max-instruments 0 \
+            --output-dir build/upstox-incremental
+
+      - name: Append only verified new sessions to the private Upstox corpus
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        run: |
+          python scripts/merge_upstox_incremental.py \
+            --existing-dir data/upstox \
+            --incremental-dir build/upstox-incremental
+
+      - name: Rebuild adjusted Upstox panel and report readiness separately
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python scripts/build_upstox_training_panel.py \
+            --input-dir data/upstox \
+            --output-dir build/upstox-training
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("build/upstox-training/training_readiness.json").read_text(encoding="utf-8"))
+          print(json.dumps({
+              "status": report.get("status"),
+              "training_ready": report.get("training_ready"),
+              "rowCount": report.get("rowCount"),
+              "uniqueIsins": report.get("uniqueIsins"),
+              "sessionCount": report.get("sessionCount"),
+              "sourceUnresolvedHistoricalIsinCount": report.get("sourceUnresolvedHistoricalIsinCount"),
+              "blockers": report.get("blockers", []),
+          }, indent=2))
+          PY
+
+      - name: Validate the merged source corpus before persistence
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          root = Path("data/upstox")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["provider"] == "Upstox"
+          assert manifest["rights_mode"] == "private_personal_use_only"
+          assert manifest["status"] in {"complete", "complete_with_exclusions"}
+          assert manifest["training_started"] is False
+          assert manifest["training_ready"] is False
+          assert manifest["rows_with_missing_series"] == 0
+          assert int(manifest["series_counts"].get("EQ", 0)) > 0
+          assert int(manifest["candle_api_error_count"]) == 0
+          assert int(manifest["corporate_action_request_success_isins"]) == int(manifest["selected_isins"])
+          assert int(manifest["corporate_action_error_count"]) == 0
+          for item in manifest["candles_files"]:
+              path = root / item["path"]
+              assert path.is_file()
+              assert hashlib.sha256(path.read_bytes()).hexdigest() == item["sha256"]
+          print(json.dumps({
+              "from_date": manifest["from_date"],
+              "to_date": manifest["to_date"],
+              "candle_rows": manifest["candle_rows"],
+              "series_counts": manifest["series_counts"],
+              "status": manifest["status"],
+          }, indent=2))
+          PY
+
+      - name: Persist refreshed private Upstox corpus
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/upstox/
+          if git diff --cached --quiet; then
+            echo "No Upstox corpus changes to persist."
+            exit 0
+          fi
+          git commit -m "Append verified private Upstox candles and corporate actions [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; refusing to overwrite concurrent main changes." >&2
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              echo "Verified Upstox incremental corpus persisted."
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "Could not persist the Upstox refresh after safe retries." >&2
+          exit 1
+
+      - name: Upload private refresh audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-upstox-refresh-${{ github.run_number }}
+          path: |
+            build/upstox-incremental/
+            build/upstox-training/training_readiness.json
+            build/upstox-training/corporate_action_adjustment_audit.json
+          if-no-files-found: warn
+          retention-days: 90
