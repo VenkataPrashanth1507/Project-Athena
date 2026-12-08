@@ -3,7 +3,7 @@
   "status": "available",
   "maturedForecastDateCount": 6,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-08T18:15:51.725322+00:00",
+  "updatedAt": "2026-12-08T22:57:50.300003+00:00",
   "marketData": {
     "verified_sessions": 510,
     "first_session": "2024-11-12",
@@ -43,7 +43,7 @@
   "latestForecast": {
     "schemaVersion": 1,
     "forecastDate": "2026-12-08",
-    "generatedAt": "2026-12-08T18:15:51.718471+00:00",
+    "generatedAt": "2026-12-08T22:57:50.291745+00:00",
     "dataAsOf": "2026-12-08",
     "models": [
       {
@@ -13788,28 +13788,65 @@
     }
   ],
   "modelChallenger": {
-    "status": "blocked_missing_panel",
-    "asOf": null,
-    "trainingStarted": false,
+    "status": "evaluated_not_promoted",
+    "asOf": "2026-12-07",
+    "trainingStarted": true,
     "releaseReady": false,
     "releaseBlockers": [
-      "Audited price panel file is missing."
+      "Ensemble has not improved top-5%-gainer recall over the strongest simple baseline",
+      "Locked chronological holdout has not passed"
     ],
-    "target": null,
+    "target": "next-session corporate-action-adjusted open-to-close return",
     "outOfSampleMetrics": {
-      "test_sessions": null,
-      "top_1pct_precision_at_k": null,
-      "top_1pct_recall_at_k": null,
-      "top_5pct_precision_at_k": null,
-      "top_5pct_recall_at_k": null,
-      "mean_forward_return_pct_gross": null,
-      "beats_best_baseline_gross": null,
-      "beats_best_baseline_top5pct_recall": null
+      "test_sessions": 115,
+      "top_1pct_precision_at_k": 0.04695652173913044,
+      "top_1pct_recall_at_k": 0.012053908311816509,
+      "top_5pct_precision_at_k": 0.12173913043478261,
+      "top_5pct_recall_at_k": 0.006456871343182819,
+      "mean_forward_return_pct_gross": 0.5406082172695407,
+      "beats_best_baseline_gross": true,
+      "beats_best_baseline_top5pct_recall": false
     },
-    "topCandidates": [],
+    "topCandidates": [
+      {
+        "SYMBOL": "PASHUPATI",
+        "ISIN": "INE124Y01028",
+        "MARKET_CAP_CLASS": "Small Cap",
+        "RANK": 1,
+        "RANK_SCORE": 0.9997652582159624
+      },
+      {
+        "SYMBOL": "E2E",
+        "ISIN": "INE255Z01027",
+        "MARKET_CAP_CLASS": "Small Cap",
+        "RANK": 2,
+        "RANK_SCORE": 0.9754694835680751
+      },
+      {
+        "SYMBOL": "",
+        "ISIN": "INE855A01019",
+        "MARKET_CAP_CLASS": "Small Cap",
+        "RANK": 3,
+        "RANK_SCORE": 0.9654929577464789
+      },
+      {
+        "SYMBOL": "OBEROIRLTY",
+        "ISIN": "INE093I01010",
+        "MARKET_CAP_CLASS": "Mid Cap",
+        "RANK": 4,
+        "RANK_SCORE": 0.9599765258215962
+      },
+      {
+        "SYMBOL": "ASAHISONG",
+        "ISIN": "INE228I01012",
+        "MARKET_CAP_CLASS": "Small Cap",
+        "RANK": 5,
+        "RANK_SCORE": 0.9599765258215962
+      }
+    ],
     "probabilitiesAllowed": false,
     "predictedReturnsAllowed": false,
-    "trainingReadiness": "blocked"
+    "trainingReadiness": "panel_built_pending_model_preflight"
   },
   "limitations": [
     "All published shadow engines remain ranking heuristics. A high rank is not a predicted return or probability.",
