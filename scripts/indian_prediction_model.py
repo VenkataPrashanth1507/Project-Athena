@@ -88,8 +88,11 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     out["SYMBOL"] = out["SYMBOL"].str.upper()
     out["SERIES"] = out["SERIES"].str.upper()
     out["ISIN"] = out["ISIN"].str.upper()
-    if out.duplicated(["DATE", "SYMBOL", "SERIES"]).any():
-        raise ValueError("Duplicate DATE/SYMBOL/SERIES rows")
+    # ISIN is part of the canonical security identity. Distinct securities can
+    # legitimately share a ticker string in historical or transitional mappings.
+    # Reject only duplicate rows for the same security/session identity.
+    if out.duplicated(IDENTITY).any():
+        raise ValueError("Duplicate DATE/SYMBOL/SERIES/ISIN rows")
 
     eligible = (
         _strict_bool(out["PIT_ELIGIBLE"])
