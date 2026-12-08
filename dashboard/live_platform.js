@@ -264,8 +264,10 @@
         var riskText = Array.isArray(row.riskFlags) && row.riskFlags.length
           ? row.riskFlags.join(" · ") : "No daily risk flags supplied";
         var scoreTitle = row.scoreType || "Uncalibrated RRF score; not a probability or expected return";
-        var adjustedScore = row.riskAdjustedResearchScore === null || row.riskAdjustedResearchScore === undefined
-          ? "—" : number(row.riskAdjustedResearchScore, 2);
+        var opportunityScore = row.entryOpportunityScore === null || row.entryOpportunityScore === undefined
+          ? row.riskAdjustedResearchScore : row.entryOpportunityScore;
+        var adjustedScore = opportunityScore === null || opportunityScore === undefined
+          ? "—" : number(opportunityScore, 2);
         return '<tr data-symbol="' + esc(row.symbol) + '">' +
           '<td><strong>' + esc(row.rank) + '. ' + esc(row.symbol) + '</strong><br><span class="lp-muted">' + esc(row.marketCapClass) + ' · ' + esc(tier) + ' · ' + esc(agreement) + '<br>Entry gate: ' + esc(entryStatus) + '<br>Risk: ' + esc(riskText) + '</span></td>' +
           '<td>' + esc(row.quoteAvailable ? price(row.ltp) : "—") + (row.quoteAvailable ? "" : '<br><span class="lp-muted">No verified quote</span>') + '</td>' +
@@ -273,7 +275,7 @@
           '<td>' + esc(row.quoteAvailable ? price(row.high) + ' / ' + price(row.low) : "—") + '</td>' +
           '<td>' + esc(row.quoteAvailable ? number(row.volume, 0) : "—") + '</td>' +
           '<td>' + esc(formatSourceTime(row.sourceTimestamp)) + '</td>' +
-          '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span><br><span class="lp-muted">Risk-adjusted research priority: ' + esc(adjustedScore) + '</span></td></tr>';
+          '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span><br><span class="lp-muted">Entry-opportunity score (heuristic): ' + esc(adjustedScore) + '</span></td></tr>';
       }).join("");
     }
 

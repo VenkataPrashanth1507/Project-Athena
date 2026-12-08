@@ -20,6 +20,9 @@ ENTRY_REQUIRED_FEATURES = (
     "VOL_NORM_MOM",
 )
 
+ENTRY_SCORING_VERSION = 2
+ENTRY_PENALTY_CAP = 100
+
 
 def _number(features: dict[str, Any], key: str) -> float | None:
     value = features.get(key)
@@ -50,83 +53,95 @@ def assess_entry_confirmation(
     risk_flags: list[str] = []
     penalty = 0
 
+    # Score the opportunity to enter now, not simply how far the stock has
+    # already travelled. These are conservative research guardrails, not
+    # empirically calibrated coefficients or a forecast of forward returns.
     if ret1 is not None:
         if ret1 >= 0.15:
-            penalty += 25
-            risk_flags.append("Prior-session surge >=15%: high late-entry and exhaustion risk.")
+            penalty += 32
+            risk_flags.append("Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.")
         elif ret1 >= 0.10:
-            penalty += 18
-            risk_flags.append("Prior-session surge >=10%: require a fresh base or orderly retest.")
+            penalty += 24
+            risk_flags.append("Prior-session surge >=10%: materially late; require a fresh base or orderly retest.")
         elif ret1 >= 0.08:
-            penalty += 12
+            penalty += 16
             risk_flags.append("Prior-session surge >=8%: do not chase without fresh entry structure.")
+        elif ret1 >= 0.05:
+            penalty += 10
+            risk_flags.append("Prior-session surge >=5%: continuation needs fresh entry confirmation.")
 
     if ret5 is not None:
         if ret5 >= 0.40:
-            penalty += 15
-            risk_flags.append("Five-session advance >=40%: materially extended.")
+            penalty += 24
+            risk_flags.append("Five-session advance >=40%: severely extended.")
         elif ret5 >= 0.25:
-            penalty += 10
-            risk_flags.append("Five-session advance >=25%: extended; require consolidation.")
+            penalty += 18
+            risk_flags.append("Five-session advance >=25%: materially extended; require consolidation.")
         elif ret5 >= 0.20:
-            penalty += 6
+            penalty += 12
             risk_flags.append("Five-session advance >=20%: continuation needs confirmation.")
+        elif ret5 >= 0.10:
+            penalty += 6
+            risk_flags.append("Five-session advance >=10%: account for the move already completed.")
 
     if ret20 is not None and ret20 >= 0.40:
-        penalty += 7
-        risk_flags.append("Twenty-session advance >=40%: check distance from trend support.")
+        penalty += 16
+        risk_flags.append("Twenty-session advance >=40%: materially extended from its recent base.")
     elif ret20 is not None and ret20 >= 0.30:
-        penalty += 4
+        penalty += 12
         risk_flags.append("Twenty-session advance >=30%: trend may be extended.")
+    elif ret20 is not None and ret20 >= 0.20:
+        penalty += 6
+        risk_flags.append("Twenty-session advance >=20%: avoid paying for a mature move.")
 
-    # A sharp one-day move combined with a multi-session advance and
-    # elevated participation is a late-entry cluster, even when no single
-    # threshold is extreme. This is a risk penalty, not a bearish prediction.
+    # A stack of individually meaningful returns plus elevated participation
+    # is a late-entry cluster. The additional penalty prevents several moderate
+    # signals from looking harmless when they describe the same mature move.
     if (
         ret1 is not None and ret1 >= 0.05
         and ret5 is not None and ret5 >= 0.10
         and ret20 is not None and ret20 >= 0.20
         and rel_vol is not None and rel_vol >= 5.0
     ):
-        penalty += 12
+        penalty += 18
         risk_flags.append(
             "Late-extension cluster: >=5% one-session, >=10% five-session and "
             ">=20% twenty-session advance with >=5x relative volume; require "
             "consolidation or an orderly retest."
         )
 
-    # Exceptional volume is not automatically bearish. A large volume anomaly
-    # accompanying even a moderate positive move still requires event/corporate
-    # action verification; the previous >=20x + >=8% gate missed earlier cases.
+    # Extreme participation after a price jump may reflect a catalyst, event,
+    # corporate action or liquidity anomaly. Do not treat it as automatic
+    # bullish confirmation without independently checking the event and tape.
     if rel_vol is not None and ret1 is not None and ret1 >= 0.04:
         if rel_vol >= 50:
-            penalty += 16
+            penalty += 22
             risk_flags.append(
                 "Relative volume >=50x with a >=4% prior-session move: verify "
                 "catalyst, corporate action, liquidity and source data."
             )
         elif rel_vol >= 20:
-            penalty += 12
+            penalty += 16
             risk_flags.append(
                 "Relative volume >=20x with a >=4% prior-session move: event-volume "
                 "anomaly requires independent review."
             )
         elif rel_vol >= 10:
-            penalty += 7
+            penalty += 12
             risk_flags.append(
                 "Relative volume >=10x with a >=4% prior-session move: verify "
                 "event context and liquidity before entry."
             )
 
     if close_location is not None and close_location <= 0.25:
-        penalty += 6
+        penalty += 12
         risk_flags.append("Close in the bottom quarter of the daily range: weak close-location confirmation.")
 
     if missing:
-        penalty += min(15, 3 * len(missing))
+        penalty += min(24, 4 * len(missing))
         risk_flags.append("Entry context incomplete: " + ", ".join(missing) + ".")
 
-    penalty = min(50, penalty)
+    penalty = min(ENTRY_PENALTY_CAP, penalty)
     adjusted_score = None
     if consensus_score is not None:
         try:
@@ -158,6 +173,9 @@ def assess_entry_confirmation(
         "entryConfirmed": False,
         "entryReasons": entry_reasons,
         "riskFlags": risk_flags,
+        "entryScoringVersion": ENTRY_SCORING_VERSION,
+        "entryOpportunityScore": adjusted_score,
+        "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
         "riskPenaltyPoints": penalty,
         "riskAdjustedResearchScore": adjusted_score,
         "paperTradeEligible": False,

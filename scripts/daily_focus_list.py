@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 import re
 from typing import Any
 
-from entry_confirmation import assess_entry_confirmation
+from entry_confirmation import ENTRY_SCORING_VERSION, assess_entry_confirmation
 
 RANK_CONSTANT = 60
 MAX_FOCUS_ITEMS = 5
@@ -289,8 +289,8 @@ def build_focus_list(
             }
         )
 
-    # Preserve the raw RRF order for audit, but order the visible five-name
-    # research focus by a separate, explicitly heuristic risk-adjusted score.
+    # Preserve raw RRF order as the discovery audit trail. The visible focus
+    # and risk-review queues are ordered by the separate entry-opportunity score.
     ranked.sort(
         key=lambda row: (
             -row["consensusScore"],
@@ -305,13 +305,16 @@ def build_focus_list(
 
     ranked.sort(
         key=lambda row: (
-            -(row["riskAdjustedResearchScore"] if row["riskAdjustedResearchScore"] is not None else -1.0),
+            -(row["entryOpportunityScore"] if row["entryOpportunityScore"] is not None else -1.0),
             -row["consensusScore"],
             -row["rankerSupport"],
             row["meanEngineRank"],
             row["symbol"],
         )
     )
+    for index, candidate in enumerate(ranked, start=1):
+        candidate["entryOpportunityRank"] = index
+
     # A blocked late-extension or incomplete-context candidate remains a
     # discovery, but it must not occupy one of the five primary focus slots.
     # Keep it visible in a separate review queue rather than silently deleting it.
@@ -338,7 +341,8 @@ def build_focus_list(
         "status": status,
         "asOf": as_of,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(),
-        "method": "equal-weight Reciprocal Rank Fusion (RRF)",
+        "method": "equal-weight Reciprocal Rank Fusion (RRF) for discovery; separate entry-opportunity score for visible ordering",
+        "entryScoringVersion": ENTRY_SCORING_VERSION,
         "rankConstant": int(rank_constant),
         "maximumCandidates": int(max_items),
         "minimumRankerSupport": int(min_ranker_support),
@@ -361,7 +365,7 @@ def build_focus_list(
         "limitations": [
             "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
             "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
-            "The visible focus ordering uses a separate heuristic risk adjustment; it is not a trained prediction or an expected-return estimate.",
+            "The visible focus ordering uses entryOpportunityScore, a graduated rule-based overextension and context penalty; it is not a trained prediction or an expected-return estimate.",
             "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
             "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
             "No more than five names are returned, and the list is not padded when fewer qualify.",
