@@ -92,6 +92,11 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
         self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
         self.assertEqual(result["candidates"][0]["rankerAgreement"], "3/3 rankers")
+        self.assertEqual(len(result["rankedCandidates"]), result["eligibleConsensusCount"])
+        self.assertEqual(
+            sorted(row["entryOpportunityRank"] for row in result["rankedCandidates"]),
+            list(range(1, result["eligibleConsensusCount"] + 1)),
+        )
 
     def test_full_universe_snapshot_discovers_names_outside_published_top50(self):
         data = snapshot()
@@ -252,12 +257,20 @@ class DailyFocusListTests(unittest.TestCase):
             current = output_dir / "current.json"
             original_archive = archive.read_bytes()
             self.assertTrue(original_archive.endswith(bytes([10])))
+            ranking_archive = output_dir / "rankings" / "daily" / "2026-12-01.json"
+            self.assertTrue(ranking_archive.is_file())
+            original_ranking_archive = ranking_archive.read_bytes()
+            ranking_payload = json.loads(original_ranking_archive.decode("utf-8"))
+            self.assertEqual(ranking_payload["entryScoringVersion"], 2)
+            self.assertEqual(ranking_payload["rankCount"], len(ranking_payload["rankedCandidates"]))
+            self.assertNotIn("rankedCandidates", json.loads(current.read_text(encoding="utf-8")))
             self.assertNotIn(bytes([92, 110]), original_archive)
             payload["v2Top50"][0]["rank"] = 50
             input_path.write_text(json.dumps(payload), encoding="utf-8")
             second = subprocess.run(command, capture_output=True, text=True, check=False)
             self.assertEqual(second.returncode, 0, second.stderr)
             self.assertEqual(archive.read_bytes(), original_archive)
+            self.assertEqual(ranking_archive.read_bytes(), original_ranking_archive)
             current_payload = json.loads(current.read_text(encoding="utf-8"))
             self.assertEqual(current_payload["candidates"][0]["symbol"], "BBB")
             self.assertEqual(current_payload["focusContractVersion"], 2)
