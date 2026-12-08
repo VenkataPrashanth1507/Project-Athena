@@ -78,7 +78,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-12-07T22:16:00.849996+00:00",
+    "buildUtc": "2026-12-08T02:35:24.654817+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -88932,12 +88932,12 @@
   "assistantSuggestions": {
     "status": "available",
     "source": "Daily Equity Setups assistant forecast",
-    "forecastDate": "2026-12-07",
+    "forecastDate": "2026-12-08",
     "targetSession": "2026-12-08",
-    "discoveryAsOf": "2026-12-04",
-    "batchId": "ATHENA-20261207-080040",
-    "publishedAt": "2026-12-07T08:00:40+05:30",
-    "dataCutoff": "2026-12-07T08:00:40+05:30",
+    "discoveryAsOf": "2026-12-07",
+    "batchId": "ATHENA-20261208-080226",
+    "publishedAt": "2026-12-08T08:02:26+05:30",
+    "dataCutoff": "2026-12-08T08:02:26+05:30",
     "discoveryStatus": "available",
     "noResearchDiscoveries": false,
     "noExecutableCandidates": true,
@@ -88949,57 +88949,48 @@
     "researchCandidates": [
       {
         "rank": 1,
-        "symbol": "TRU",
+        "symbol": "PARAGMILK",
         "series": "EQ",
-        "isin": "INE615R01029",
+        "isin": "INE883N01014",
         "marketCapClass": "Small Cap",
-        "consensusScore": 97.4747,
-        "scoreType": "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
-        "confidence": "High",
-        "rankerSupport": 3,
+        "consensusScore": 70.0508,
+        "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 1,
-          "V2": 6,
-          "V3": 1
+          "Precision-first": 29,
+          "V2": 21,
+          "V3": 32
         },
-        "meanEngineRank": 2.67,
+        "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
           "Breakout structure",
           "Participation",
           "Price trend"
         ],
-        "candidateTier": "Tier 3 · Radar only",
+        "candidateTier": "Tier 2 · Speculative",
+        "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
-        "rationale": [
-          "Cross-engine corroboration: 3 of 3 ranking engines.",
-          "Independent evidence families: Breakout structure, Participation, Price trend.",
-          "Retained as a research discovery; no calibrated prediction is available."
-        ],
-        "riskFlags": [
-          "Prior-session move was at least 15%; continuation and exhaustion are both possible."
-        ],
-        "tradeabilityStatus": "Research only · live execution evidence and calibrated prediction not certified"
+        "paperTradeEligible": false,
+        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
+        "rationale": []
       },
       {
         "rank": 2,
-        "symbol": "INDIGOPNTS",
+        "symbol": "WOCKPHARMA",
         "series": "EQ",
-        "isin": "INE09VQ01012",
+        "isin": "INE049B01025",
         "marketCapClass": "Small Cap",
-        "consensusScore": 96.8417,
-        "scoreType": "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
-        "confidence": "High",
-        "rankerSupport": 3,
+        "consensusScore": 63.3777,
+        "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 2,
-          "V2": 4,
-          "V3": 3
+          "Precision-first": 36,
+          "V2": 40,
+          "V3": 33
         },
-        "meanEngineRank": 3,
+        "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
           "Breakout structure",
@@ -89007,126 +88998,105 @@
           "Price trend"
         ],
         "candidateTier": "Tier 2 · Speculative",
+        "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
-        "rationale": [
-          "Cross-engine corroboration: 3 of 3 ranking engines.",
-          "Independent evidence families: Breakout structure, Participation, Price trend.",
-          "Retained as a research discovery; no calibrated prediction is available."
-        ],
-        "riskFlags": [],
-        "tradeabilityStatus": "Research only · live execution evidence and calibrated prediction not certified"
+        "paperTradeEligible": false,
+        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
+        "rationale": []
       },
       {
         "rank": 3,
-        "symbol": "QUICKHEAL",
+        "symbol": "HATSUN",
         "series": "EQ",
-        "isin": "INE306L01010",
+        "isin": "INE473B01035",
         "marketCapClass": "Small Cap",
-        "consensusScore": 95.4191,
-        "scoreType": "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
-        "confidence": "High",
-        "rankerSupport": 3,
+        "consensusScore": 56.3916,
+        "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 7,
-          "V2": 3,
-          "V3": 2
+          "Precision-first": 56,
+          "V2": 34,
+          "V3": 58
         },
-        "meanEngineRank": 4,
+        "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
-          "Breakout structure",
           "Participation",
           "Price trend"
         ],
         "candidateTier": "Tier 2 · Speculative",
+        "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
-        "rationale": [
-          "Cross-engine corroboration: 3 of 3 ranking engines.",
-          "Independent evidence families: Breakout structure, Participation, Price trend.",
-          "Retained as a research discovery; no calibrated prediction is available."
-        ],
-        "riskFlags": [],
-        "tradeabilityStatus": "Research only · live execution evidence and calibrated prediction not certified"
+        "paperTradeEligible": false,
+        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
+        "rationale": []
       },
       {
         "rank": 4,
-        "symbol": "CARRARO",
+        "symbol": "AWHCL",
         "series": "EQ",
-        "isin": "INE0V7W01012",
+        "isin": "INE01BK01022",
         "marketCapClass": "Small Cap",
-        "consensusScore": 92.9548,
-        "scoreType": "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
-        "confidence": "High",
-        "rankerSupport": 3,
+        "consensusScore": 52.525,
+        "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 8,
-          "V2": 5,
-          "V3": 4
+          "Precision-first": 68,
+          "V2": 50,
+          "V3": 52
         },
-        "meanEngineRank": 5.67,
+        "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
-          "Breakout structure",
           "Participation",
           "Price trend"
         ],
         "candidateTier": "Tier 2 · Speculative",
+        "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
-        "rationale": [
-          "Cross-engine corroboration: 3 of 3 ranking engines.",
-          "Independent evidence families: Breakout structure, Participation, Price trend.",
-          "Retained as a research discovery; no calibrated prediction is available."
-        ],
-        "riskFlags": [],
-        "tradeabilityStatus": "Research only · live execution evidence and calibrated prediction not certified"
+        "paperTradeEligible": false,
+        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
+        "rationale": []
       },
       {
         "rank": 5,
-        "symbol": "SYNCOMF",
+        "symbol": "GMMPFAUDLR",
         "series": "EQ",
-        "isin": "INE312C01025",
+        "isin": "INE541A01023",
         "marketCapClass": "Small Cap",
-        "consensusScore": 92.1957,
-        "scoreType": "Uncalibrated Reciprocal Rank Fusion consensus score; not a probability or expected return",
-        "confidence": "High",
-        "rankerSupport": 3,
+        "consensusScore": 51.7564,
+        "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 3,
-          "V2": 11,
-          "V3": 5
+          "Precision-first": 58,
+          "V2": 47,
+          "V3": 71
         },
-        "meanEngineRank": 6.33,
+        "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
-          "Breakout structure",
           "Participation",
           "Price trend"
         ],
         "candidateTier": "Tier 2 · Speculative",
+        "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
-        "rationale": [
-          "Cross-engine corroboration: 3 of 3 ranking engines.",
-          "Independent evidence families: Breakout structure, Participation, Price trend.",
-          "Retained as a research discovery; no calibrated prediction is available."
-        ],
-        "riskFlags": [],
-        "tradeabilityStatus": "Research only · live execution evidence and calibrated prediction not certified"
+        "paperTradeEligible": false,
+        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
+        "rationale": []
       }
     ],
     "candidates": [],
-    "message": "Corrected publication: 5 corroborated Small-/Mid-cap EQ research discoveries from the 2026-12-04 verified close are retained below. Zero candidates passed paper-trade admission because the model is untrained/un calibrated and current live execution evidence was not certified. This is not a zero-discovery result. No predicted returns or probabilities are claimed."
+    "message": "Five corroborated Small-cap NSE EQ research discoveries are retained from the fresh 2026-12-07 focus run (asOf matches shadow). No executable paper candidates admitted: fresh Upstox quote/last-trade and two-sided depth were not retrieved for this run, so spread, impact, circuit and net-cost gates cannot be certified. The shadow snapshot reports no predicted returns or probabilities and historical validation remains blocked. The NSE archive manifest records 509 sessions through 2026-12-07, but NSE archive data is reference material only and is not substituted for the authorised Upstox training corpus."
   },
   "method": {
     "score": "The suggestion list uses an uncalibrated 0–100 cross-sectional ensemble score: average percentile score across triggered independent agents. It is not a probability or expected return. The general Radar browse table retains the legacy indicator score and should not be confused with the suggestion ensemble.",
@@ -89137,7 +89107,7 @@
   },
   "tradeFilter": {
     "status": "available",
-    "asOf": "2026-12-07T22:17:28.823150+00:00",
+    "asOf": "2026-12-08T02:36:20.028985+00:00",
     "mode": "fail_closed",
     "candidateCount": 50,
     "conditionalPaperEligible": 0,
