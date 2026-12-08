@@ -1,6 +1,7 @@
 name: Upstox private historical bootstrap
 
 # Push-triggered runs default to a bounded sample; the one-shot full-run marker is explicit.
+# The full marker is used only for the queued, one-time private-history bootstrap.
 on:
   push:
     branches: [main]
