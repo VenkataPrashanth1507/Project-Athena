@@ -59,7 +59,7 @@ jobs:
           for row in report["scorecard"]:
               assert row["model"] and row["topK"] in {5, 10, 15, 20}
               assert row["horizonSessions"] in {1, 5, 10, 20}
-              assert row["returnBasis"] == "raw unadjusted"
+              assert row["returnBasis"] == "raw next-session open-to-horizon-close; gross of execution costs"
           latest = report.get("latestForecast")
           if latest:
               assert latest["forecastDate"] <= report["marketData"]["latest_session"]
