@@ -143,6 +143,10 @@ def merge_incremental(existing_dir: Path, incremental_dir: Path) -> dict[str, An
 
     old_rows, old_shards = _load_shards(existing_dir, existing_manifest, "Existing corpus")
     new_rows, new_shards = _load_shards(incremental_dir, incremental_manifest, "Incremental collection")
+    if old_rows["series"].isna().any() or old_rows["series"].astype(str).str.strip().eq("").any():
+        raise ValueError("Existing corpus has missing NSE series values; run the corrected full bootstrap before incremental refresh")
+    if not old_rows["series"].astype(str).str.upper().eq("EQ").any():
+        raise ValueError("Existing corpus has no verified EQ trading-series candles; run the corrected full bootstrap")
     if int(existing_manifest.get("candle_rows", -1)) != len(old_rows):
         raise ValueError("Existing manifest candle_rows does not match verified shards")
     if int(incremental_manifest.get("candle_rows", -1)) != len(new_rows):
@@ -225,6 +229,14 @@ def merge_incremental(existing_dir: Path, incremental_dir: Path) -> dict[str, An
         "corporate_actions_file_sha256": sha256(actions_destination),
         "training_started": False,
         "training_ready": False,
+        "series_counts": {
+            str(key): int(value)
+            for key, value in combined["series"].fillna("").astype(str).str.upper().value_counts().items()
+        },
+        "rows_with_missing_series": int(
+            combined["series"].isna().sum()
+            + combined["series"].astype(str).str.strip().eq("").sum()
+        ),
         "incremental_refresh": {
             "previous_to_date": previous_to.isoformat(),
             "appended_from_date": incoming_from.isoformat(),
