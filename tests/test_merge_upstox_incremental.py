@@ -163,7 +163,7 @@ class UpstoxIncrementalMergeTests(unittest.TestCase):
         (self.existing / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
 
         before = (self.existing / "manifest.json").read_bytes()
-        with self.assertRaisesRegex(ValueError, "existing corpus has missing NSE series"):
+        with self.assertRaisesRegex(ValueError, "Existing corpus has missing NSE series"):
             merge_incremental(self.existing, self.incremental)
         self.assertEqual((self.existing / "manifest.json").read_bytes(), before)
 
