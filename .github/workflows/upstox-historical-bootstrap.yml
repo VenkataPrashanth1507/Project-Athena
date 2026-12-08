@@ -75,6 +75,7 @@ jobs:
       - name: Test Upstox historical collector and model-source gate
         run: |
           python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
           python -m unittest discover -s tests -p "test_nse_udiff_bhavcopy_collector.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
       - name: Validate run limits
@@ -103,7 +104,18 @@ jobs:
           START_DATE="$REQUESTED_FROM_DATE"
           END_DATE="$REQUESTED_TO_DATE"
           if [ -z "$END_DATE" ]; then
-            END_DATE="$(TZ=Asia/Kolkata date -d 'yesterday' +%F)"
+            # Use the latest session already verified by the official NSE archive
+            # pipeline. Never guess a trading date from weekdays or wall-clock time.
+            END_DATE="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = payload.get("sessions", {})
+          if not isinstance(sessions, dict) or not sessions:
+              raise SystemExit("No verified NSE sessions available for the Upstox bootstrap.")
+          print(max(sessions))
+          PY
+            )"
           fi
           python - "$START_DATE" "$END_DATE" <<'PY'
           import sys
