@@ -73,6 +73,12 @@ def main() -> int:
     if result["status"].startswith("blocked_"):
         raise SystemExit(result["message"])
 
+    # Keep the full frozen ranking in a separate sidecar so the compact focus
+    # pointer remains small while performance evaluation can compare every row.
+    ranked_candidates = result.pop("rankedCandidates", None)
+    if not isinstance(ranked_candidates, list) or not ranked_candidates:
+        raise SystemExit("Full entry-opportunity ranking is missing; refusing an incomplete ranking archive.")
+
     as_of = result["asOf"]
     archive_dir = args.output_dir / "daily"
     archive_dir.mkdir(parents=True, exist_ok=True)
@@ -97,6 +103,55 @@ def main() -> int:
         )
         temporary.replace(archive)
 
+    ranking_dir = args.output_dir / "rankings" / "daily"
+    ranking_dir.mkdir(parents=True, exist_ok=True)
+    ranking_archive = ranking_dir / f"{as_of}.json"
+    ranking_fields = (
+        "symbol", "series", "isin", "marketCapClass",
+        "consensusRank", "entryOpportunityRank", "consensusScore",
+        "entryOpportunityScore", "riskPenaltyPoints", "entryStatus",
+        "riskFlags", "rankerSupport", "engineRanks", "evidenceFamilyCount",
+        "candidateTier",
+    )
+    compact_ranked_candidates = [
+        {field: row.get(field) for field in ranking_fields}
+        for row in ranked_candidates if isinstance(row, dict)
+    ]
+    ranking_payload = {
+        "schemaVersion": 1,
+        "asOf": as_of,
+        "generatedAt": result.get("generatedAt"),
+        "entryScoringVersion": result.get("entryScoringVersion"),
+        "rankCount": len(compact_ranked_candidates),
+        "rankedCandidates": compact_ranked_candidates,
+        "rankBasis": "Frozen same-session V2/V3/Precision-first outputs plus exact-date feature sidecar where available",
+        "featureUniverseRankComparable": shadow.get("featureUniverseRankComparable") is True,
+    }
+    if ranking_archive.exists():
+        try:
+            frozen_ranking = json.loads(ranking_archive.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit("Existing ranking archive is unreadable; refusing to overwrite it.") from exc
+        if (
+            frozen_ranking.get("asOf") != as_of
+            or frozen_ranking.get("entryScoringVersion") != result.get("entryScoringVersion")
+            or frozen_ranking.get("rankCount") != len(frozen_ranking.get("rankedCandidates", []))
+        ):
+            raise SystemExit("Existing ranking archive failed date/version/integrity checks.")
+        ranking_archive_status = "preserved_existing_immutable_archive"
+    elif archive_status == "created_new_immutable_archive":
+        temporary = ranking_archive.with_suffix(".json.tmp")
+        temporary.write_text(
+            json.dumps(ranking_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(ranking_archive)
+        ranking_archive_status = "created_new_immutable_archive"
+    else:
+        # Never backfill a frozen date from today's ranker code: that would
+        # silently rewrite the historical prediction being evaluated.
+        ranking_archive_status = "not_created_legacy_focus_archive"
+
     # The daily archive remains byte-for-byte immutable. The mutable current
     # pointer is rebuilt from the latest validated shadow snapshot using the
     # current schema/entry-risk logic, so an old archive schema cannot break CI
@@ -104,6 +159,11 @@ def main() -> int:
     current_payload = dict(result)
     current_payload["archiveStatus"] = archive_status
     current_payload["archiveAsOf"] = as_of
+    current_payload["rankingArchiveStatus"] = ranking_archive_status
+    current_payload["rankingArchive"] = (
+        _display_path(ranking_archive)
+        if ranking_archive_status != "not_created_legacy_focus_archive" else None
+    )
     current_tmp = current.with_suffix(".json.tmp")
     current_tmp.write_text(
         json.dumps(current_payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
@@ -117,6 +177,9 @@ def main() -> int:
         "archive": _display_path(archive),
         "current": _display_path(current),
         "archiveStatus": archive_status,
+        "rankingArchive": _display_path(ranking_archive),
+        "rankingArchiveStatus": ranking_archive_status,
+        "rankingCount": len(ranked_candidates),
         "currentContractVersion": current_payload.get("focusContractVersion", 1),
     }, ensure_ascii=False))
     return 0

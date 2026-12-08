@@ -10,7 +10,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary
 
 
 def shadow_snapshot():
@@ -52,6 +52,29 @@ def price_panel():
             })
     frame = pd.DataFrame(rows)
     return _row_lookup(frame)
+
+
+def entry_ranking_archive():
+    return {
+        "schemaVersion": 1,
+        "asOf": "2026-12-01",
+        "entryScoringVersion": 2,
+        "rankCount": 2,
+        "rankedCandidates": [
+            {
+                "symbol": "ALPHA", "series": "EQ", "isin": "INE000A01011",
+                "marketCapClass": "Small Cap", "consensusRank": 2,
+                "entryOpportunityRank": 1, "consensusScore": 70.0,
+                "entryOpportunityScore": 70.0, "entryStatus": "awaiting_intraday_confirmation",
+            },
+            {
+                "symbol": "BETA", "series": "EQ", "isin": "INE000B01011",
+                "marketCapClass": "Mid Cap", "consensusRank": 1,
+                "entryOpportunityRank": 2, "consensusScore": 90.0,
+                "entryOpportunityScore": 40.0, "entryStatus": "blocked_risk_review",
+            },
+        ],
+    }
 
 
 class DailyModelPerformanceTests(unittest.TestCase):
@@ -186,6 +209,51 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(one["scoredCandidates"], 1)
         self.assertEqual(one["outcomeCoveragePct"], 50.0)
 
+    def test_entry_opportunity_v2_is_compared_with_raw_rrf_on_same_frozen_cohort(self):
+        shadow = attach_frozen_entry_ranking_archive(
+            shadow_snapshot(), entry_ranking_archive(), "2026-12-01"
+        )
+        ranked = _rank_rows(shadow)
+        self.assertEqual(
+            [row["symbol"] for row in ranked["Raw RRF Discovery"]],
+            ["BETA", "ALPHA"],
+        )
+        self.assertEqual(
+            [row["symbol"] for row in ranked["Entry Opportunity V2"]],
+            ["ALPHA", "BETA"],
+        )
+        lookup, universe = price_panel()
+        report = evaluate_forecast(
+            shadow,
+            ["2026-12-01", "2026-12-02", "2026-12-03"],
+            lookup,
+            universe,
+        )
+        entry_top5 = next(
+            row for row in report["models"]
+            if row["model"] == "Entry Opportunity V2" and row["topK"] == 5
+        )
+        self.assertEqual(entry_top5["rankedCandidates"][0]["symbol"], "ALPHA")
+
+    def test_entry_opportunity_archive_requires_exact_date_and_version_two(self):
+        shadow = shadow_snapshot()
+        stale = entry_ranking_archive()
+        stale["asOf"] = "2026-12-02"
+        self.assertNotIn(
+            "_frozenEntryOpportunityRankings",
+            attach_frozen_entry_ranking_archive(shadow, stale, "2026-12-01"),
+        )
+        wrong_version = entry_ranking_archive()
+        wrong_version["entryScoringVersion"] = 1
+        with self.assertRaises(ValueError):
+            attach_frozen_entry_ranking_archive(shadow, wrong_version, "2026-12-01")
+
+    def test_entry_opportunity_archive_rejects_incomplete_ordinal_ranks(self):
+        payload = entry_ranking_archive()
+        payload["rankedCandidates"][1]["entryOpportunityRank"] = 4
+        with self.assertRaises(ValueError):
+            attach_frozen_entry_ranking_archive(shadow_snapshot(), payload, "2026-12-01")
+
     def test_missing_frozen_aggregate_archives_are_explicitly_reported(self):
         lookup, universe = price_panel()
         report = evaluate_forecast(
@@ -202,6 +270,12 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(consensus["status"], "missing_frozen_archive")
         self.assertFalse(report["archiveAvailability"]["RRF Top-5"])
         self.assertFalse(report["archiveAvailability"]["Mean-rank consensus"])
+        self.assertFalse(report["archiveAvailability"]["Entry Opportunity V2"])
+        entry = next(
+            x for x in report["models"]
+            if x["model"] == "Entry Opportunity V2" and x["topK"] == 5
+        )
+        self.assertEqual(entry["status"], "missing_frozen_archive")
 
     def test_focus_top_five_is_not_padded_to_larger_requested_sizes(self):
         lookup, universe = price_panel()
