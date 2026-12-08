@@ -689,7 +689,7 @@ def collect(
     candle_errors: list[dict[str, str]] = []
     candle_api_errors: list[dict[str, str]] = []
     empty_candle_history_isins: list[str] = []
-    action_errors: list[dict[str, str]] =
+    action_errors: list[dict[str, str]] = []
     master_misses: list[str] = []
     instrument_search_attempts = 0
     suspended_instrument_matches = 0
