@@ -92,7 +92,9 @@ concurrency:
 
 jobs:
   pipeline:
-    if: ${{ github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && contains(github.event.workflow_run.head_commit.message, '[ATHENA_UPSTOX_FULL]')) }}
+    # A full re-bootstrap push must finish before the downstream dashboard/model
+    # pipeline runs; the workflow_run event below is the hand-off after the data commit.
+    if: ${{ !(github.event_name == 'push' && contains(github.event.head_commit.message, '[ATHENA_UPSTOX_FULL]')) && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && contains(github.event.workflow_run.head_commit.message, '[ATHENA_UPSTOX_FULL]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
