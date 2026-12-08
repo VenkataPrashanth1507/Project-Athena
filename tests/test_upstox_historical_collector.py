@@ -501,6 +501,18 @@ class UpstoxHistoricalCollectorTests(unittest.TestCase):
         self.assertEqual(rows[0]["close"], 100)
         self.assertEqual(rows[1]["volume"], 12345)
 
+    def test_daily_candle_parser_accepts_valid_empty_no_trade_window(self):
+        rows = parse_daily_candles(
+            {"data": {"candles": []}},
+            isin="INE123A01010",
+            instrument_key="NSE_EQ|INE123A01010",
+            amfi_symbol_latest="NO_TRADE",
+            from_date="2026-12-08",
+            to_date="2026-12-08",
+            series="EQ",
+        )
+        self.assertEqual(rows, [])
+
     def test_duplicate_dates_and_invalid_ohlc_are_rejected(self):
         duplicate = {"data": {"candles": [
             ["2026-12-03T00:00:00+05:30", 100, 110, 95, 105, 123],
