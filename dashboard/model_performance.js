@@ -91,7 +91,8 @@
     document.getElementById("performanceKpis").innerHTML = [
       stat("Frozen forecast dates", num(data.forecastCount, 0), "Archived daily rankings"),
       stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Verified NSE exchange date"),
-      stat("Matured scorecard rows", num((data.scorecard || []).length, 0), "Model × Top-K × horizon"),
+      stat("Forecast maturity", num(data.maturedForecastDateCount, 0) + " / " + num(data.forecastCount, 0),
+        num(data.pendingForecastDateCount, 0) + " pending · not yet scored"),
       stat("Return basis", "Raw", "Corporate actions not adjusted"),
       stat("Forecast type", "Rank-only", "No calibrated probability"),
     ].join("");
