@@ -1,0 +1,291 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test",
+  "sessionDate": "2026-12-08",
+  "status": "DATA_BLOCKED",
+  "createdAt": "2026-12-08T21:53:15+05:30",
+  "scoringVersion": 2,
+  "signal": {
+    "batchId": "ATHENA-20261208-080226",
+    "forecastDate": "2026-12-08",
+    "targetSession": "2026-12-08",
+    "publishedAt": "2026-12-08T08:02:26+05:30",
+    "dataCutoff": "2026-12-08T08:02:26+05:30",
+    "discoveryAsOf": "2026-12-07",
+    "researchDiscoveries": 5,
+    "candidates": [
+      {
+        "symbol": "PARAGMILK",
+        "series": "EQ",
+        "isin": "INE883N01014",
+        "marketCapClass": "Small Cap",
+        "consensusRank": 1,
+        "consensusScore": 70.0508,
+        "entryOpportunityRank": null,
+        "entryOpportunityScore": null,
+        "riskFlags": [],
+        "paperTradeAdmitted": false
+      },
+      {
+        "symbol": "WOCKPHARMA",
+        "series": "EQ",
+        "isin": "INE049B01025",
+        "marketCapClass": "Small Cap",
+        "consensusRank": 2,
+        "consensusScore": 63.3777,
+        "entryOpportunityRank": null,
+        "entryOpportunityScore": null,
+        "riskFlags": [],
+        "paperTradeAdmitted": false
+      },
+      {
+        "symbol": "HATSUN",
+        "series": "EQ",
+        "isin": "INE473B01035",
+        "marketCapClass": "Small Cap",
+        "consensusRank": 3,
+        "consensusScore": 56.3916,
+        "entryOpportunityRank": null,
+        "entryOpportunityScore": null,
+        "riskFlags": [],
+        "paperTradeAdmitted": false
+      },
+      {
+        "symbol": "AWHCL",
+        "series": "EQ",
+        "isin": "INE01BK01022",
+        "marketCapClass": "Small Cap",
+        "consensusRank": 4,
+        "consensusScore": 52.525,
+        "entryOpportunityRank": null,
+        "entryOpportunityScore": null,
+        "riskFlags": [],
+        "paperTradeAdmitted": false
+      },
+      {
+        "symbol": "GMMPFAUDLR",
+        "series": "EQ",
+        "isin": "INE541A01023",
+        "marketCapClass": "Small Cap",
+        "consensusRank": 5,
+        "consensusScore": 51.7564,
+        "entryOpportunityRank": null,
+        "entryOpportunityScore": null,
+        "riskFlags": [],
+        "paperTradeAdmitted": false
+      }
+    ],
+    "entryQualifiedCount": null,
+    "riskBlockedCount": null,
+    "reason": "The pre-open forecast archive contains the five RRF research discoveries but no paired V2 entry scores/ranks or full point-in-time eligible ranking cohort. Do not infer entry-qualified or risk-blocked status from missing fields."
+  },
+  "productionState": {
+    "focusCurrent": {
+      "path": "data/focus/current.json",
+      "blobSha": "b80d23752ebee847e0d447977af259eb614e40fd",
+      "asOf": "2026-12-08",
+      "generatedAt": "2026-12-08T13:49:14.104795+00:00",
+      "eligibleRows": 1971,
+      "entryQualified": 1030,
+      "riskBlocked": 941,
+      "series": [
+        "EQ"
+      ],
+      "classes": [
+        "Small Cap",
+        "Mid Cap"
+      ]
+    },
+    "shadowCurrent": {
+      "path": "data/shadow/current.json",
+      "blobSha": "784620d51fbfb9a7f5470988d105b9b30837a3f8",
+      "asOf": "2026-12-08",
+      "createdAt": "2026-12-08T19:18:31.089020+05:30",
+      "targetSession": null,
+      "status": "shadow_rankings_only"
+    },
+    "frozenRankingSidecar": {
+      "path": "data/focus/rankings/daily/2026-12-08.json",
+      "blobSha": "c4ab25f181e1f2abffe2f84c98449f413f030a6d",
+      "rows": 1971,
+      "scoringVersion": 2,
+      "generatedAt": "2026-12-08T13:49:14.104795+00:00"
+    },
+    "timingAssessment": "The focus and shadow snapshots were generated after the 2026-12-08 market close and cannot be joined to the 08:02 pre-open forecast as if they were its point-in-time feature cohort. No suggestions/archive/2026-12-09.json exists, so no next-session frozen forecast is evidenced."
+  },
+  "scoringAudit": {
+    "version": 2,
+    "implementation": "scripts/entry_confirmation.py",
+    "sourceBlobSha": "35ddbf322f2fe3deac956c82702f982e69748b9c",
+    "capPoints": 100,
+    "scoreFloor": 0,
+    "manualSpotChecks": [
+      {
+        "symbol": "RANASUG",
+        "consensusScore": 73.0225,
+        "penaltyPoints": 6,
+        "reportedEntryScore": 67.0225,
+        "reproduced": true,
+        "components": [
+          "RET5 >=10%: 6"
+        ]
+      },
+      {
+        "symbol": "INA",
+        "consensusScore": 73.7083,
+        "penaltyPoints": 10,
+        "reportedEntryScore": 63.7083,
+        "reproduced": true,
+        "components": [
+          "RET1 >=5%: 10"
+        ]
+      },
+      {
+        "symbol": "AARTIDRUGS",
+        "consensusScore": 76.7119,
+        "penaltyPoints": 16,
+        "reportedEntryScore": 60.7119,
+        "reproduced": true,
+        "components": [
+          "RET1 >=5%: 10",
+          "RET20 >=20%: 6"
+        ]
+      },
+      {
+        "symbol": "RAMANEWS",
+        "consensusScore": 80.4139,
+        "penaltyPoints": 30,
+        "reportedEntryScore": 50.4139,
+        "reproduced": true,
+        "components": [
+          "RET1 >=10%: 24",
+          "RET5 >=10%: 6"
+        ]
+      },
+      {
+        "symbol": "VINYLINDIA",
+        "consensusScore": 77.9799,
+        "penaltyPoints": 28,
+        "reportedEntryScore": 49.9799,
+        "reproduced": true,
+        "components": [
+          "RET1 >=5%: 10",
+          "RET5 >=10%: 6",
+          "REL_VOL20 >=10x with RET1 >=4%: 12"
+        ]
+      }
+    ],
+    "fullCohortReproduction": "NOT_COMPLETED: post-close sidecar is not the same point-in-time cohort as the morning forecast. Spot checks confirm arithmetic for the listed examples only."
+  },
+  "outcomeValidation": {
+    "primarySource": "Upstox Historical Candle V3 plus corporate-action data, private-use rights permitting",
+    "upstoxAccess": "No authorized historical-candle/corporate-action response available in this run; secret-presence flags do not prove access or data rights.",
+    "status": "DATA_BLOCKED",
+    "rawAndAdjustedPrices": "Unavailable",
+    "outcomesStored": false,
+    "horizons": [
+      {
+        "horizonSessions": 1,
+        "matured": false,
+        "status": "pending_or_data_blocked",
+        "scoredCandidates": 0,
+        "coveragePct": null,
+        "meanReturnPct": null,
+        "medianReturnPct": null,
+        "hitRates": null,
+        "precision": null,
+        "recall": null,
+        "ndcg": null,
+        "spearmanIC": null
+      },
+      {
+        "horizonSessions": 2,
+        "matured": false,
+        "status": "pending_or_data_blocked",
+        "scoredCandidates": 0,
+        "coveragePct": null,
+        "meanReturnPct": null,
+        "medianReturnPct": null,
+        "hitRates": null,
+        "precision": null,
+        "recall": null,
+        "ndcg": null,
+        "spearmanIC": null
+      },
+      {
+        "horizonSessions": 3,
+        "matured": false,
+        "status": "pending_or_data_blocked",
+        "scoredCandidates": 0,
+        "coveragePct": null,
+        "meanReturnPct": null,
+        "medianReturnPct": null,
+        "hitRates": null,
+        "precision": null,
+        "recall": null,
+        "ndcg": null,
+        "spearmanIC": null
+      },
+      {
+        "horizonSessions": 5,
+        "matured": false,
+        "status": "pending_or_data_blocked",
+        "scoredCandidates": 0,
+        "coveragePct": null,
+        "meanReturnPct": null,
+        "medianReturnPct": null,
+        "hitRates": null,
+        "precision": null,
+        "recall": null,
+        "ndcg": null,
+        "spearmanIC": null
+      }
+    ],
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "DATA_BLOCKED",
+    "costs": "Incomplete; no verified fill/spread/slippage/impact or complete statutory charge inputs",
+    "universePanel": "Unavailable for this exact forecast cutoff; no full-universe precision/recall claim permitted",
+    "sourceRestrictions": "Existing dashboard aggregate is explicitly raw NSE close/open-close data, unadjusted for corporate actions and gross of costs. It is not substituted for the required Upstox authorized private research corpus."
+  },
+  "comparisons": {
+    "rawRrfVsEntryV2": "NOT_COMPARABLE for 2026-12-08 pre-open cohort: matching frozen sidecar/rankings absent.",
+    "baselines": "DATA_BLOCKED for same-cutoff complete eligible universe",
+    "top10": null,
+    "top20": null,
+    "ndcgAt5": null,
+    "ndcgAt10": null,
+    "ndcgAt20": null,
+    "spearmanIC": null,
+    "top1PctCapture": null
+  },
+  "failureModes": [
+    {
+      "category": "data_integrity",
+      "finding": "Morning forecast, post-close focus snapshot and post-close shadow snapshot do not share a verified cutoff/target-session join.",
+      "severity": "critical"
+    },
+    {
+      "category": "data_integrity",
+      "finding": "The forecast archive does not include entryOpportunityScore, entryOpportunityRank or the full matched eligible universe.",
+      "severity": "critical"
+    },
+    {
+      "category": "data_integrity",
+      "finding": "Upstox historical/corporate-action data and rights were not verified; no returns can be scored.",
+      "severity": "critical"
+    }
+  ],
+  "codeChanges": [],
+  "releaseGate": {
+    "minimumChronologicalOosSessions": 60,
+    "validSessionsSoFar": null,
+    "passed": false,
+    "reason": "No valid Upstox-backed cohort/outcome observation added in this run."
+  },
+  "limitations": [
+    "Do not interpret missing outcomes as zero or losses.",
+    "Do not infer candidate entry status from absent fields.",
+    "No weights changed; production scoring remains V2.",
+    "No live orders; paper/research only."
+  ]
+}
