@@ -360,6 +360,7 @@ def build_focus_list(
         "rejectedSingleRankerOrLess": rejected_support,
         "rejectedInsufficientEvidence": rejected_evidence,
         "identityConflictsExcluded": len(conflicts),
+        "rankedCandidates": ranked,
         "candidates": candidates,
         "riskBlockedCandidates": risk_blocked_candidates,
         "limitations": [
