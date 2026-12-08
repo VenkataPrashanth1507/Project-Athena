@@ -1,0 +1,2320 @@
+{
+  "schema_version": 1,
+  "provider": "Upstox",
+  "purpose": "Private-use historical research and future supervised training, subject to separate data-quality gates",
+  "rights_mode": "private_personal_use_only",
+  "training_started": false,
+  "training_ready": false,
+  "status": "complete_with_exclusions",
+  "candle_coverage_pct": 100.0,
+  "resolved_nse_candle_coverage_pct": 100.0,
+  "candle_api_error_count": 0,
+  "unresolved_selected_isin_count": 189,
+  "unresolved_selected_isins": [
+    "INE008Z01020",
+    "INE00FF01017",
+    "INE00M901018",
+    "INE00SZ01018",
+    "INE00YB01017",
+    "INE011H01014",
+    "INE012Q01021",
+    "INE01C001018",
+    "INE02WG01016",
+    "INE039O01011",
+    "INE043D01016",
+    "INE045601015",
+    "INE045J01026",
+    "INE048B01027",
+    "INE052T01013",
+    "INE059901020",
+    "INE060X01026",
+    "INE063E01046",
+    "INE063E01053",
+    "INE070C01037",
+    "INE07S101020",
+    "INE091G01018",
+    "INE093B01015",
+    "INE0A0S01010",
+    "INE0APB01024",
+    "INE0B9K01025",
+    "INE0CJD01011",
+    "INE0CJD01029",
+    "INE0D6I01015",
+    "INE0FLR01028",
+    "INE0FRK01012",
+    "INE0G1L01017",
+    "INE0GFE01018",
+    "INE0JYY01011",
+    "INE0NLT01010",
+    "INE0OPA01019",
+    "INE0Y8W01017",
+    "INE105I01020",
+    "INE112X01017",
+    "INE117Z01011",
+    "INE124E01020",
+    "INE124Y01010",
+    "INE133A01011",
+    "INE140A01024",
+    "INE152B01027",
+    "INE164B01022",
+    "INE177H01021",
+    "INE185E01013",
+    "INE188Y01015",
+    "INE188Y01023",
+    "INE195Y01010",
+    "INE201J01017",
+    "INE205B01023",
+    "INE216H01027",
+    "INE220J01025",
+    "INE222J01013",
+    "INE224M01013",
+    "INE225C01029",
+    "INE235C01010",
+    "INE235C01028",
+    "INE244J01017",
+    "INE246F01010",
+    "INE249Z01012",
+    "INE24OJ01011",
+    "INE253A01025",
+    "INE255Z01019",
+    "INE258A01016",
+    "INE267I01010",
+    "INE268L01020",
+    "INE273D01019",
+    "INE273D01027",
+    "INE274G01010",
+    "INE275F01019",
+    "INE291W01029",
+    "INE293A01013",
+    "INE298G01027",
+    "INE305A01015",
+    "INE309M01012",
+    "INE314T01025",
+    "INE321D01016",
+    "INE324A01024",
+    "INE326B01027",
+    "INE333I01036",
+    "INE337M01013",
+    "INE345B01019",
+    "INE368U01011",
+    "INE377E01016",
+    "INE386A01015",
+    "INE390H01012",
+    "INE391J01024",
+    "INE411D01015",
+    "INE411Y01011",
+    "INE416A01044",
+    "INE416L01017",
+    "INE418L01021",
+    "INE419M01027",
+    "INE429F01012",
+    "INE435A01028",
+    "INE450E01011",
+    "INE454M01024",
+    "INE455F01025",
+    "INE457L01011",
+    "INE474C01015",
+    "INE474L01016",
+    "INE483S01020",
+    "INE485C01011",
+    "INE495P01012",
+    "INE506W01012",
+    "INE516K01024",
+    "INE531F01015",
+    "INE535D01029",
+    "INE542W01017",
+    "INE542Z01010",
+    "INE545A01016",
+    "INE555Z01012",
+    "INE558B01017",
+    "INE560A01015",
+    "INE572A01036",
+    "INE573K01017",
+    "INE591G01017",
+    "INE591Q01016",
+    "INE592B01016",
+    "INE596I01012",
+    "INE602W01019",
+    "INE625X01018",
+    "INE645L01011",
+    "INE645S01016",
+    "INE652Z01017",
+    "INE663F01024",
+    "INE669X01024",
+    "INE670B01028",
+    "INE670X01014",
+    "INE672A01018",
+    "INE675C01017",
+    "INE677H01012",
+    "INE682M01012",
+    "INE688E01024",
+    "INE715Y01023",
+    "INE725A01022",
+    "INE726L01019",
+    "INE732F01019",
+    "INE732I01013",
+    "INE748A01016",
+    "INE752P01024",
+    "INE760W01015",
+    "INE763G01038",
+    "INE768C01010",
+    "INE778A01021",
+    "INE778U01029",
+    "INE782L01012",
+    "INE784B01035",
+    "INE785M01013",
+    "INE788B01028",
+    "INE802B01019",
+    "INE802G01018",
+    "INE806T01012",
+    "INE809A01024",
+    "INE811A01020",
+    "INE817A01019",
+    "INE817H01014",
+    "INE831Q01016",
+    "INE838B01013",
+    "INE855C01015",
+    "INE860T01019",
+    "INE861A01058",
+    "INE864B01027",
+    "INE869Y01010",
+    "INE875G01030",
+    "INE885E01034",
+    "INE885H01011",
+    "INE886H01027",
+    "INE887D01016",
+    "INE888B01018",
+    "INE900L01010",
+    "INE916Y01019",
+    "INE925Y01036",
+    "INE927D01044",
+    "INE935Q01015",
+    "INE945H01013",
+    "INE952A01022",
+    "INE967H01017",
+    "INE972X01014",
+    "INE976R01017",
+    "INE976R01025",
+    "INE981B01011",
+    "INE989A01024",
+    "INE989C01020",
+    "INE999A01015",
+    "INE999B01013"
+  ],
+  "training_blockers": [
+    "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
+    "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+    "Upstox suspended-list keys are audit-only: standard V3 historical-candle requests reject them. Historical prices for these securities require the separate NSE exchange archive; they are not tradeability evidence.",
+    "AMFI membership includes BSE/MSEI-only securities; the NSE historical cohort is restricted to ISINs with an NSE symbol in at least one archived AMFI snapshot or an exact current NSE BOD instrument-master match.",
+    "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
+    "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
+    "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus."
+  ],
+  "training_warnings": [
+    "189 historical ISINs could not be resolved to a usable NSE instrument and are excluded"
+  ],
+  "retrieved_at": "2026-12-08T09:05:47.514417+00:00",
+  "started_at": "2026-12-08T07:26:06.633702+00:00",
+  "from_date": "2024-11-12",
+  "to_date": "2026-12-07",
+  "candle_interval": "days/1",
+  "historical_api_documentation": "https://upstox.com/developer/api-documentation/v3/get-historical-candle-data/",
+  "corporate_actions_documentation": "https://upstox.com/developer/api-documentation/get-corporate-actions/",
+  "instrument_master_documentation": "https://upstox.com/developer/api-documentation/instruments/",
+  "instrument_search_documentation": "https://upstox.com/developer/api-documentation/instrument-search/",
+  "instrument_search_endpoint": "https://api.upstox.com/v2/instruments/search",
+  "instrument_search_exchanges": "NSE,BSE",
+  "instrument_master_url": "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz",
+  "instrument_master_sha256": "b9843e2266fbb841686038d99c6901924f5fd851d1553b68d96defc5eaea703f",
+  "suspended_instrument_master_url": "https://assets.upstox.com/market-quote/instruments/exchange/suspended-instrument.json.gz",
+  "suspended_instrument_master_sha256": "c8e6f9ac86108c207bfc4046195b9dce90ca75462efa28aa7e70799a1a2367f0",
+  "suspended_instrument_master_rows": 6956,
+  "ambiguous_suspended_instrument_master_isins": 19,
+  "suspended_instrument_master_error": null,
+  "instrument_master_rows": 4947,
+  "ambiguous_instrument_master_isins": 0,
+  "amfi": {
+    "snapshot_count": 5,
+    "snapshot_ids": [
+      "2024H1",
+      "2024H2",
+      "2025H1",
+      "2025H2",
+      "2026H1"
+    ],
+    "eligible_unique_isins": 5762,
+    "eligible_isins_with_nse_symbol_history": 2357,
+    "eligible_isins_without_nse_symbol_history": 3405,
+    "membership_rows": 26103,
+    "classification_source": "Association of Mutual Funds in India — Categorisation of Stocks",
+    "classification_policy": "Conservative point-in-time assignment begins six calendar days after each half-year measurement date; first five transition days are excluded because AMFI publication may occur any time within that five-day window."
+  },
+  "eligible_unique_isins_in_full_amfi_union": 5762,
+  "eligible_nse_evidenced_isins": 2618,
+  "eligible_without_amfi_nse_symbol_or_current_nse_master": 3144,
+  "selected_isins": 2618,
+  "max_instruments_test_limit": 0,
+  "current_instrument_master_matches": 2429,
+  "current_instrument_master_misses": [
+    "INE008Z01020",
+    "INE00FF01017",
+    "INE00M901018",
+    "INE00SZ01018",
+    "INE00YB01017",
+    "INE011H01014",
+    "INE012Q01021",
+    "INE01C001018",
+    "INE02WG01016",
+    "INE039O01011",
+    "INE043D01016",
+    "INE045601015",
+    "INE045J01026",
+    "INE048B01027",
+    "INE052T01013",
+    "INE059901020",
+    "INE060X01026",
+    "INE063E01046",
+    "INE063E01053",
+    "INE070C01037",
+    "INE07S101020",
+    "INE091G01018",
+    "INE093B01015",
+    "INE0A0S01010",
+    "INE0APB01024",
+    "INE0B9K01025",
+    "INE0CJD01011",
+    "INE0CJD01029",
+    "INE0D6I01015",
+    "INE0FLR01028",
+    "INE0FRK01012",
+    "INE0G1L01017",
+    "INE0GFE01018",
+    "INE0JYY01011",
+    "INE0NLT01010",
+    "INE0OPA01019",
+    "INE0Y8W01017",
+    "INE105I01020",
+    "INE112X01017",
+    "INE117Z01011",
+    "INE124E01020",
+    "INE124Y01010",
+    "INE133A01011",
+    "INE140A01024",
+    "INE152B01027",
+    "INE164B01022",
+    "INE177H01021",
+    "INE185E01013",
+    "INE188Y01015",
+    "INE188Y01023",
+    "INE195Y01010",
+    "INE201J01017",
+    "INE205B01023",
+    "INE216H01027",
+    "INE220J01025",
+    "INE222J01013",
+    "INE224M01013",
+    "INE225C01029",
+    "INE235C01010",
+    "INE235C01028",
+    "INE244J01017",
+    "INE246F01010",
+    "INE249Z01012",
+    "INE24OJ01011",
+    "INE253A01025",
+    "INE255Z01019",
+    "INE258A01016",
+    "INE267I01010",
+    "INE268L01020",
+    "INE273D01019",
+    "INE273D01027",
+    "INE274G01010",
+    "INE275F01019",
+    "INE291W01029",
+    "INE293A01013",
+    "INE298G01027",
+    "INE305A01015",
+    "INE309M01012",
+    "INE314T01025",
+    "INE321D01016",
+    "INE324A01024",
+    "INE326B01027",
+    "INE333I01036",
+    "INE337M01013",
+    "INE345B01019",
+    "INE368U01011",
+    "INE377E01016",
+    "INE386A01015",
+    "INE390H01012",
+    "INE391J01024",
+    "INE411D01015",
+    "INE411Y01011",
+    "INE416A01044",
+    "INE416L01017",
+    "INE418L01021",
+    "INE419M01027",
+    "INE429F01012",
+    "INE435A01028",
+    "INE450E01011",
+    "INE454M01024",
+    "INE455F01025",
+    "INE457L01011",
+    "INE474C01015",
+    "INE474L01016",
+    "INE483S01020",
+    "INE485C01011",
+    "INE495P01012",
+    "INE506W01012",
+    "INE516K01024",
+    "INE531F01015",
+    "INE535D01029",
+    "INE542W01017",
+    "INE542Z01010",
+    "INE545A01016",
+    "INE555Z01012",
+    "INE558B01017",
+    "INE560A01015",
+    "INE572A01036",
+    "INE573K01017",
+    "INE591G01017",
+    "INE591Q01016",
+    "INE592B01016",
+    "INE596I01012",
+    "INE602W01019",
+    "INE625X01018",
+    "INE645L01011",
+    "INE645S01016",
+    "INE652Z01017",
+    "INE663F01024",
+    "INE669X01024",
+    "INE670B01028",
+    "INE670X01014",
+    "INE672A01018",
+    "INE675C01017",
+    "INE677H01012",
+    "INE682M01012",
+    "INE688E01024",
+    "INE715Y01023",
+    "INE725A01022",
+    "INE726L01019",
+    "INE732F01019",
+    "INE732I01013",
+    "INE748A01016",
+    "INE752P01024",
+    "INE760W01015",
+    "INE763G01038",
+    "INE768C01010",
+    "INE778A01021",
+    "INE778U01029",
+    "INE782L01012",
+    "INE784B01035",
+    "INE785M01013",
+    "INE788B01028",
+    "INE802B01019",
+    "INE802G01018",
+    "INE806T01012",
+    "INE809A01024",
+    "INE811A01020",
+    "INE817A01019",
+    "INE817H01014",
+    "INE831Q01016",
+    "INE838B01013",
+    "INE855C01015",
+    "INE860T01019",
+    "INE861A01058",
+    "INE864B01027",
+    "INE869Y01010",
+    "INE875G01030",
+    "INE885E01034",
+    "INE885H01011",
+    "INE886H01027",
+    "INE887D01016",
+    "INE888B01018",
+    "INE900L01010",
+    "INE916Y01019",
+    "INE925Y01036",
+    "INE927D01044",
+    "INE935Q01015",
+    "INE945H01013",
+    "INE952A01022",
+    "INE967H01017",
+    "INE972X01014",
+    "INE976R01017",
+    "INE976R01025",
+    "INE981B01011",
+    "INE989A01024",
+    "INE989C01020",
+    "INE999A01015",
+    "INE999B01013"
+  ],
+  "selected_suspended_instrument_matches": 86,
+  "instrument_search_attempts": 189,
+  "instrument_search_successes": 0,
+  "instrument_search_bse_only_current_matches": 4,
+  "instrument_search_nse_unresolved_count": 189,
+  "suspended_instrument_matches": 86,
+  "instrument_search_nse_matches": 0,
+  "instrument_search_symbol_fallback_successes": 0,
+  "instrument_search_bse_only_count": 4,
+  "instrument_search_bse_only_isins": [
+    {
+      "isin": "INE201J01017",
+      "trading_symbol": "LGBFORGE",
+      "instrument_key": "BSE_EQ|INE201J01017",
+      "nse_symbol_ever_observed": true,
+      "reason": "Upstox returned only a BSE equity key for an ISIN with AMFI NSE-symbol history; historical NSE instrument continuity remains unresolved"
+    },
+    {
+      "isin": "INE253A01025",
+      "trading_symbol": "HINDMOTORS",
+      "instrument_key": "BSE_EQ|INE253A01025",
+      "nse_symbol_ever_observed": true,
+      "reason": "Upstox returned only a BSE equity key for an ISIN with AMFI NSE-symbol history; historical NSE instrument continuity remains unresolved"
+    },
+    {
+      "isin": "INE321D01016",
+      "trading_symbol": "AGVENTURES",
+      "instrument_key": "BSE_EQ|INE321D01016",
+      "nse_symbol_ever_observed": true,
+      "reason": "Upstox returned only a BSE equity key for an ISIN with AMFI NSE-symbol history; historical NSE instrument continuity remains unresolved"
+    },
+    {
+      "isin": "INE688E01024",
+      "trading_symbol": "HERCULES",
+      "instrument_key": "BSE_EQ|INE688E01024",
+      "nse_symbol_ever_observed": true,
+      "reason": "Upstox returned only a BSE equity key for an ISIN with AMFI NSE-symbol history; historical NSE instrument continuity remains unresolved"
+    }
+  ],
+  "instrument_search_misses": 185,
+  "instrument_search_errors": [
+    {
+      "isin": "INE008Z01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE00FF01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE00M901018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE00SZ01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE00YB01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE011H01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE012Q01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE01C001018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE02WG01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE039O01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE043D01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE045601015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE045J01026",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE048B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE052T01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE059901020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE060X01026",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE063E01046",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE063E01053",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE070C01037",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE07S101020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE091G01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE093B01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0A0S01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0APB01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0B9K01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0CJD01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0CJD01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0D6I01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0FLR01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0FRK01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0G1L01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0GFE01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0JYY01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0NLT01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0OPA01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE0Y8W01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE105I01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE112X01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE117Z01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE124E01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE124Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE133A01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE140A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE152B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE164B01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE177H01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE185E01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE188Y01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE188Y01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE195Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE205B01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE216H01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE220J01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE222J01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE224M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE225C01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE235C01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE235C01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE244J01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE246F01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE249Z01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE24OJ01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE255Z01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE258A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE267I01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE268L01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE273D01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE273D01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE274G01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE275F01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE291W01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE293A01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE298G01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE305A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE309M01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE314T01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE324A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE326B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE333I01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE337M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE345B01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE368U01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE377E01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE386A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE390H01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE391J01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE411D01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE411Y01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE416A01044",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE416L01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE418L01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE419M01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE429F01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE435A01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE450E01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE454M01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE455F01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE457L01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE474C01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE474L01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE483S01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE485C01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE495P01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE506W01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE516K01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE531F01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE535D01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE542W01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE542Z01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE545A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE555Z01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE558B01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE560A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE572A01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE573K01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE591G01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE591Q01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE592B01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE596I01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE602W01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE625X01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE645L01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE645S01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE652Z01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE663F01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE669X01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE670B01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE670X01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE672A01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE675C01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE677H01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE682M01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE715Y01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE725A01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE726L01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE732F01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE732I01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE748A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE752P01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE760W01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE763G01038",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE768C01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE778A01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE778U01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE782L01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE784B01035",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE785M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE788B01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE802B01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE802G01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE806T01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE809A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE811A01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE817A01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE817H01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE831Q01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE838B01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE855C01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE860T01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE861A01058",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE864B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE869Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE875G01030",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE885E01034",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE885H01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE886H01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE887D01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE888B01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE900L01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE916Y01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE925Y01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE927D01044",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE935Q01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE945H01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE952A01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE967H01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE972X01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE976R01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE976R01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE981B01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE989A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE989C01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE999A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    },
+    {
+      "isin": "INE999B01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match"
+    }
+  ],
+  "nse_candle_target_isins": 2429,
+  "eligible_universe_current_instrument_master_matches": 2429,
+  "eligible_universe_suspended_master_matches": 86,
+  "eligible_universe_current_instrument_master_miss_count": 189,
+  "eligible_universe_unmapped_isins_sample": [
+    "INE008Z01020",
+    "INE00FF01017",
+    "INE00M901018",
+    "INE00SZ01018",
+    "INE00YB01017",
+    "INE011H01014",
+    "INE012Q01021",
+    "INE01C001018",
+    "INE02WG01016",
+    "INE039O01011",
+    "INE043D01016",
+    "INE045601015",
+    "INE045J01026",
+    "INE048B01027",
+    "INE052T01013",
+    "INE059901020",
+    "INE060X01026",
+    "INE063E01046",
+    "INE063E01053",
+    "INE070C01037",
+    "INE07S101020",
+    "INE091G01018",
+    "INE093B01015",
+    "INE0A0S01010",
+    "INE0APB01024",
+    "INE0B9K01025",
+    "INE0CJD01011",
+    "INE0CJD01029",
+    "INE0D6I01015",
+    "INE0FLR01028",
+    "INE0FRK01012",
+    "INE0G1L01017",
+    "INE0GFE01018",
+    "INE0JYY01011",
+    "INE0NLT01010",
+    "INE0OPA01019",
+    "INE0Y8W01017",
+    "INE105I01020",
+    "INE112X01017",
+    "INE117Z01011",
+    "INE124E01020",
+    "INE124Y01010",
+    "INE133A01011",
+    "INE140A01024",
+    "INE152B01027",
+    "INE164B01022",
+    "INE177H01021",
+    "INE185E01013",
+    "INE188Y01015",
+    "INE188Y01023",
+    "INE195Y01010",
+    "INE201J01017",
+    "INE205B01023",
+    "INE216H01027",
+    "INE220J01025",
+    "INE222J01013",
+    "INE224M01013",
+    "INE225C01029",
+    "INE235C01010",
+    "INE235C01028",
+    "INE244J01017",
+    "INE246F01010",
+    "INE249Z01012",
+    "INE24OJ01011",
+    "INE253A01025",
+    "INE255Z01019",
+    "INE258A01016",
+    "INE267I01010",
+    "INE268L01020",
+    "INE273D01019",
+    "INE273D01027",
+    "INE274G01010",
+    "INE275F01019",
+    "INE291W01029",
+    "INE293A01013",
+    "INE298G01027",
+    "INE305A01015",
+    "INE309M01012",
+    "INE314T01025",
+    "INE321D01016",
+    "INE324A01024",
+    "INE326B01027",
+    "INE333I01036",
+    "INE337M01013",
+    "INE345B01019",
+    "INE368U01011",
+    "INE377E01016",
+    "INE386A01015",
+    "INE390H01012",
+    "INE391J01024",
+    "INE411D01015",
+    "INE411Y01011",
+    "INE416A01044",
+    "INE416L01017",
+    "INE418L01021",
+    "INE419M01027",
+    "INE429F01012",
+    "INE435A01028",
+    "INE450E01011",
+    "INE454M01024"
+  ],
+  "candle_request_success_isins": 2429,
+  "candle_error_count": 189,
+  "candle_errors": [
+    {
+      "isin": "INE008Z01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE00FF01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE00M901018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE00SZ01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE00YB01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE011H01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE012Q01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE01C001018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE02WG01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE039O01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE043D01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE045601015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE045J01026",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE048B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE052T01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE059901020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE060X01026",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE063E01046",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE063E01053",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE070C01037",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE07S101020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE091G01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE093B01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0A0S01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0APB01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0B9K01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0CJD01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0CJD01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0D6I01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0FLR01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0FRK01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0G1L01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0GFE01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0JYY01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0NLT01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0OPA01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE0Y8W01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE105I01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE112X01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE117Z01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE124E01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE124Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE133A01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE140A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE152B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE164B01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE177H01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE185E01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE188Y01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE188Y01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE195Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE201J01017",
+      "error": "historical_nse_candidate_resolved_bse_only_requires_nse_history_reconciliation",
+      "instrument_key_source": "bse_only_historical_nse_candidate"
+    },
+    {
+      "isin": "INE205B01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE216H01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE220J01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE222J01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE224M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE225C01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE235C01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE235C01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE244J01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE246F01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE249Z01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE24OJ01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE253A01025",
+      "error": "historical_nse_candidate_resolved_bse_only_requires_nse_history_reconciliation",
+      "instrument_key_source": "bse_only_historical_nse_candidate"
+    },
+    {
+      "isin": "INE255Z01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE258A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE267I01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE268L01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE273D01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE273D01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE274G01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE275F01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE291W01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE293A01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE298G01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE305A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE309M01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE314T01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE321D01016",
+      "error": "historical_nse_candidate_resolved_bse_only_requires_nse_history_reconciliation",
+      "instrument_key_source": "bse_only_historical_nse_candidate"
+    },
+    {
+      "isin": "INE324A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE326B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE333I01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE337M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE345B01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE368U01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE377E01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE386A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE390H01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE391J01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE411D01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE411Y01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE416A01044",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE416L01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE418L01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE419M01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE429F01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE435A01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE450E01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE454M01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE455F01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE457L01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE474C01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE474L01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE483S01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE485C01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE495P01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE506W01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE516K01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE531F01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE535D01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE542W01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE542Z01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE545A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE555Z01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE558B01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE560A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE572A01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE573K01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE591G01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE591Q01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE592B01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE596I01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE602W01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE625X01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE645L01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE645S01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE652Z01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE663F01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE669X01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE670B01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE670X01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE672A01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE675C01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE677H01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE682M01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE688E01024",
+      "error": "historical_nse_candidate_resolved_bse_only_requires_nse_history_reconciliation",
+      "instrument_key_source": "bse_only_historical_nse_candidate"
+    },
+    {
+      "isin": "INE715Y01023",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE725A01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE726L01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE732F01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE732I01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE748A01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE752P01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE760W01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE763G01038",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE768C01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE778A01021",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE778U01029",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE782L01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE784B01035",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE785M01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE788B01028",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE802B01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE802G01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE806T01012",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE809A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE811A01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE817A01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE817H01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE831Q01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE838B01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE855C01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE860T01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE861A01058",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE864B01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE869Y01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE875G01030",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE885E01034",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE885H01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE886H01027",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE887D01016",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE888B01018",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE900L01010",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE916Y01019",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE925Y01036",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE927D01044",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE935Q01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE945H01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE952A01022",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE967H01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE972X01014",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE976R01017",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE976R01025",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE981B01011",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE989A01024",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE989C01020",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE999A01015",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    },
+    {
+      "isin": "INE999B01013",
+      "error": "instrument_search_no_exact_nse_or_bse_equity_match",
+      "instrument_key_source": "instrument_search_unresolved"
+    }
+  ],
+  "candle_rows": 1087667,
+  "corporate_actions_requested": true,
+  "corporate_action_request_success_isins": 2618,
+  "corporate_action_error_count": 0,
+  "corporate_action_errors": [],
+  "corporate_action_event_rows": 1885,
+  "candles_file": null,
+  "candles_file_sha256": null,
+  "candles_files": [
+    {
+      "path": "candles/year=2024/part-000.parquet",
+      "year": 2024,
+      "rows": 63585,
+      "sha256": "a7be36380137edd76bc3ab5c0bb21ac4a6b8e753bbc979a614e02901afb1c9f7"
+    },
+    {
+      "path": "candles/year=2025/part-000.parquet",
+      "year": 2025,
+      "rows": 501960,
+      "sha256": "17d45ba0a6c9b6853014cf42b64f642b65009713f8a336b48c408b3a82f03af0"
+    },
+    {
+      "path": "candles/year=2026/part-000.parquet",
+      "year": 2026,
+      "rows": 522122,
+      "sha256": "92a42bde400b5f8596f6556e9c81522c4552fb0074a02bfb8a21e04d213ff89f"
+    }
+  ],
+  "candles_file_count": 3,
+  "amfi_membership_file": "amfi_membership.parquet",
+  "amfi_membership_file_sha256": "fafab0293c46e8414c32831b0b79dea2b9f61ce703805ad6ce065a65ce88f333",
+  "corporate_actions_file": "corporate_actions.json",
+  "corporate_actions_file_sha256": "acd69430e97900760c3eccf79ff419fdf320417d0c8ec8d0430d8f5d3f4a0bc7",
+  "note": "The Upstox dataset contains only ISINs resolved to current BOD or exact provider-returned NSE keys. Suspended-list matches are audit-only because standard V3 candle requests reject those keys. Alternative NSE-archive candles are stored separately with independent provenance and are not eligible for the Upstox-only training gate. This does not prove historical delisted-security completeness, price adjustment, model readiness, prediction accuracy or tradeability."
+}
