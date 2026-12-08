@@ -360,6 +360,7 @@ jobs:
           import hashlib
           import json
           from pathlib import Path
+          import pandas as pd
           base = Path("build/upstox-bootstrap")
           manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
           if manifest.get("status") not in {"complete", "complete_with_exclusions"}:
@@ -380,6 +381,9 @@ jobs:
           shards = manifest.get("candles_files")
           if not isinstance(shards, list) or not shards:
               raise SystemExit("Full corpus has no verified candle shards.")
+          series_counts = {}
+          total_rows = 0
+          seen_keys = set()
           for entry in shards:
               path = base / str(entry.get("path") or "")
               if not path.is_file():
@@ -387,6 +391,26 @@ jobs:
               digest = hashlib.sha256(path.read_bytes()).hexdigest()
               if digest != entry.get("sha256"):
                   raise SystemExit(f"Candle shard hash mismatch: {entry.get('path')}")
+              frame = pd.read_parquet(path, columns=["isin", "date", "series"])
+              if len(frame) != int(entry.get("rows", -1)):
+                  raise SystemExit(f"Candle shard row-count mismatch: {entry.get('path')}")
+              if frame[["isin", "date", "series"]].isna().any().any():
+                  raise SystemExit(f"Candle shard has missing ISIN/date/series values: {entry.get('path')}")
+              frame["isin"] = frame["isin"].astype(str).str.strip().str.upper()
+              frame["date"] = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
+              frame["series"] = frame["series"].astype(str).str.strip().str.upper()
+              if frame["date"].isna().any() or frame["series"].eq("").any():
+                  raise SystemExit(f"Candle shard has invalid date or blank series: {entry.get('path')}")
+              if frame.duplicated(["isin", "date"]).any():
+                  raise SystemExit(f"Candle shard has duplicate ISIN/session rows: {entry.get('path')}")
+              for item in frame["series"].value_counts().items():
+                  series_counts[str(item[0])] = series_counts.get(str(item[0]), 0) + int(item[1])
+              total_rows += len(frame)
+          if total_rows != int(manifest.get("candle_rows", -1)):
+              raise SystemExit("Full corpus candle_rows does not match verified shard totals.")
+          if series_counts.get("EQ", 0) <= 0:
+              raise SystemExit("Corrected Upstox corpus contains no NSE EQ candles; refusing to overwrite existing data.")
+          print(json.dumps({"verified_candle_rows": total_rows, "series_counts": series_counts}))
           PY
           rm -rf data/upstox
           mkdir -p data/upstox
