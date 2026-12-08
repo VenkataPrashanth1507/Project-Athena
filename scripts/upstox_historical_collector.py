@@ -688,7 +688,8 @@ def collect(
     action_rows: list[dict[str, Any]] = []
     candle_errors: list[dict[str, str]] = []
     candle_api_errors: list[dict[str, str]] = []
-    action_errors: list[dict[str, str]] = []
+    empty_candle_history_isins: list[str] = []
+    action_errors: list[dict[str, str]] =
     master_misses: list[str] = []
     instrument_search_attempts = 0
     suspended_instrument_matches = 0
@@ -781,13 +782,16 @@ def collect(
                         instrument_key_source=key_source,
                         series=series,
                     )
+                    # A schema-valid empty candle array is not an API failure.
+                    # It can mean the security had no trade in the requested
+                    # session window (common in illiquid cash equities). Record
+                    # it explicitly; malformed/missing candle arrays still raise
+                    # from parse_daily_candles and remain hard errors.
                     if not parsed:
-                        api_error = {"isin": isin, "error": "empty_candle_history", "instrument_key_source": key_source}
-                        candle_errors.append(api_error)
-                        candle_api_errors.append(api_error)
+                        empty_candle_history_isins.append(isin)
                     else:
                         candle_rows.extend(parsed)
-                        candle_success += 1
+                    candle_success += 1
             except UpstoxRequestError:
                 raise
             except Exception as exc:
@@ -951,6 +955,8 @@ def collect(
         "candle_request_success_isins": candle_success,
         "candle_error_count": len(candle_errors),
         "candle_errors": candle_errors,
+        "empty_candle_history_count": len(empty_candle_history_isins),
+        "empty_candle_history_isins": empty_candle_history_isins,
         "candle_rows": len(candles_df),
         "candle_coverage_pct": round(100 * candle_success / nse_candle_targets, 3) if nse_candle_targets else None,
         "corporate_actions_requested": include_corporate_actions,
