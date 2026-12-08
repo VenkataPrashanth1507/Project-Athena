@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "asOf": null,
-  "generatedAt": "2026-12-08T02:36:19.955759+00:00",
+  "generatedAt": "2026-12-08T02:39:35.887255+00:00",
   "source": "Upstox private-use, point-in-time AMFI Small/Mid-cap EQ research challenger",
   "sourceReportSha256": "781949077357811c4f2bc1f9636a65273530ad40736d460620610eee01b2bb58",
-  "sourceCommit": "50bc837812c7c8e9ff4901773192682581744393",
+  "sourceCommit": "722b0683c1796afe8c8b2e7a46865bec067ede82",
   "report": {
     "schema_version": 1,
     "status": "blocked_missing_panel",
