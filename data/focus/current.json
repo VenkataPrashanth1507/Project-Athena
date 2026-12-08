@@ -3,7 +3,7 @@
   "focusContractVersion": 2,
   "status": "shortlist_ready",
   "asOf": "2026-12-07",
-  "generatedAt": "2026-12-07T22:19:36.171111+00:00",
+  "generatedAt": "2026-12-08T02:38:26.590558+00:00",
   "method": "equal-weight Reciprocal Rank Fusion (RRF)",
   "rankConstant": 60,
   "maximumCandidates": 5,
