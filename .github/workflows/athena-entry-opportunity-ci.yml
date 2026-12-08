@@ -1,0 +1,48 @@
+name: Athena Entry Opportunity CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/entry_confirmation.py"
+      - "scripts/daily_focus_list.py"
+      - "tests/test_daily_focus_list.py"
+      - "dashboard/live_platform.js"
+      - "server/live_predictions.js"
+      - "docs/ATHENA_3_0.md"
+      - ".github/workflows/athena-entry-opportunity-ci.yml"
+  push:
+    branches:
+      - fix/entry-opportunity-score-v2
+    paths:
+      - "scripts/entry_confirmation.py"
+      - "scripts/daily_focus_list.py"
+      - "tests/test_daily_focus_list.py"
+      - "dashboard/live_platform.js"
+      - "server/live_predictions.js"
+      - "docs/ATHENA_3_0.md"
+      - ".github/workflows/athena-entry-opportunity-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  entry-opportunity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run focus-list and entry-opportunity regression tests
+        run: python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+      - name: Check Python syntax
+        run: python -m py_compile scripts/entry_confirmation.py scripts/daily_focus_list.py scripts/build_daily_focus_list.py
+      - name: Check dashboard and server JavaScript syntax
+        run: |
+          node --check dashboard/live_platform.js
+          node --check server/live_predictions.js
