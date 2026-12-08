@@ -263,6 +263,7 @@ class DailyFocusListTests(unittest.TestCase):
             ranking_payload = json.loads(original_ranking_archive.decode("utf-8"))
             self.assertEqual(ranking_payload["entryScoringVersion"], 2)
             self.assertEqual(ranking_payload["rankCount"], len(ranking_payload["rankedCandidates"]))
+            self.assertNotIn("features", ranking_payload["rankedCandidates"][0])
             self.assertNotIn("rankedCandidates", json.loads(current.read_text(encoding="utf-8")))
             self.assertNotIn(bytes([92, 110]), original_archive)
             payload["v2Top50"][0]["rank"] = 50
