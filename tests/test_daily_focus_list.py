@@ -387,6 +387,9 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertIn("AAA", rows)
         self.assertIn("BBB", blocked)
         self.assertLess(blocked["BBB"]["riskAdjustedResearchScore"], blocked["BBB"]["consensusScore"])
+        self.assertLess(blocked["BBB"]["entryOpportunityScore"], rows["AAA"]["entryOpportunityScore"])
+        self.assertEqual(blocked["BBB"]["consensusRank"], 1)
+        self.assertLess(rows["AAA"]["entryOpportunityRank"], blocked["BBB"]["entryOpportunityRank"])
         self.assertEqual(rows["AAA"]["entryStatus"], "awaiting_intraday_confirmation")
         self.assertFalse(rows["AAA"]["entryConfirmed"])
 
@@ -427,6 +430,28 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked_invalid_shadow_input")
         self.assertEqual(result["candidates"], [])
 
+
+    def test_entry_opportunity_v2_deprioritises_completed_surges(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.1297, "RET5": 0.3121, "RET20": 0.2934,
+            "REL_VOL20": 90.23, "REL_TURN20": 119.78, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.0,
+        }, consensus_score=100.0)
+        self.assertEqual(result["entryScoringVersion"], 2)
+        self.assertEqual(result["riskPenaltyPoints"], 88)
+        self.assertEqual(result["entryOpportunityScore"], 12.0)
+        self.assertEqual(result["riskAdjustedResearchScore"], result["entryOpportunityScore"])
+        self.assertFalse(result["entryConfirmed"])
+        self.assertFalse(result["paperTradeEligible"])
+
+    def test_entry_opportunity_score_is_floored_at_zero_not_capped_at_fifty_penalty(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.20, "RET5": 0.50, "RET20": 0.50,
+            "REL_VOL20": 100.0, "REL_TURN20": 100.0, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.1, "VOL_NORM_MOM": 2.0,
+        }, consensus_score=100.0)
+        self.assertEqual(result["riskPenaltyPoints"], 100)
+        self.assertEqual(result["entryOpportunityScore"], 0.0)
 
 if __name__ == "__main__":
     unittest.main()
