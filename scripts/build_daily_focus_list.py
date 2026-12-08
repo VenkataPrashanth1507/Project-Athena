@@ -106,13 +106,24 @@ def main() -> int:
     ranking_dir = args.output_dir / "rankings" / "daily"
     ranking_dir.mkdir(parents=True, exist_ok=True)
     ranking_archive = ranking_dir / f"{as_of}.json"
+    ranking_fields = (
+        "symbol", "series", "isin", "marketCapClass",
+        "consensusRank", "entryOpportunityRank", "consensusScore",
+        "entryOpportunityScore", "riskPenaltyPoints", "entryStatus",
+        "riskFlags", "rankerSupport", "engineRanks", "evidenceFamilyCount",
+        "candidateTier",
+    )
+    compact_ranked_candidates = [
+        {field: row.get(field) for field in ranking_fields}
+        for row in ranked_candidates if isinstance(row, dict)
+    ]
     ranking_payload = {
         "schemaVersion": 1,
         "asOf": as_of,
         "generatedAt": result.get("generatedAt"),
         "entryScoringVersion": result.get("entryScoringVersion"),
-        "rankCount": len(ranked_candidates),
-        "rankedCandidates": ranked_candidates,
+        "rankCount": len(compact_ranked_candidates),
+        "rankedCandidates": compact_ranked_candidates,
         "rankBasis": "Frozen same-session V2/V3/Precision-first outputs plus exact-date feature sidecar where available",
         "featureUniverseRankComparable": shadow.get("featureUniverseRankComparable") is True,
     }
