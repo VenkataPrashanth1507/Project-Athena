@@ -64,6 +64,19 @@ class ModelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             validate_panel(panel)
 
+    def test_shared_ticker_with_distinct_isin_is_allowed(self):
+        panel = make_panel(2, 2)
+        second_security = panel.iloc[[0]].copy()
+        second_security["ISIN"] = "INE999999999"
+        panel = pd.concat([panel, second_security], ignore_index=True)
+        validated = validate_panel(panel)
+        same_ticker_session = validated.loc[
+            validated["DATE"].eq(panel.iloc[0]["DATE"])
+            & validated["SYMBOL"].eq(panel.iloc[0]["SYMBOL"])
+        ]
+        self.assertEqual(len(same_ticker_session), 2)
+        self.assertEqual(same_ticker_session["ISIN"].nunique(), 2)
+
     def test_top_k_metrics_have_unambiguous_names(self):
         day = pd.DataFrame({"FWD1_OPEN_TO_CLOSE": [0.10, 0.08, 0.01, -0.01]}, index=[0, 1, 2, 3])
         score = pd.Series([4.0, 3.0, 2.0, 1.0], index=day.index)
