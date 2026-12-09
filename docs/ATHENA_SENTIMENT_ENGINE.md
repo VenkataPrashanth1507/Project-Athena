@@ -89,6 +89,8 @@ Do not treat a positive sentiment score as a winner prediction. After enough for
 
 ```bash
 python scripts/catalyst_intelligence.py
+python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
 python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
 python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
+python -m unittest discover -s tests -p "test_gdelt_gkg_sentiment.py" -v
 ```
