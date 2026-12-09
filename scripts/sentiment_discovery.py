@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+"""Create a research-only full-universe sentiment discovery ranking.
+
+The score is a cross-sectional feature rank, not a calibrated probability or
+price-return forecast. It is emitted only when NSE-disclosure VADER and GDELT
+media-tone snapshots refer to the same current Small/Mid Cap universe and date.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from datetime import datetime, timezone
+from pathlib import Path
+from statistics import mean
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_VADER = ROOT / "data" / "sentiment" / "current.json"
+DEFAULT_GDELT = ROOT / "data" / "sentiment" / "gdelt_current.json"
+DEFAULT_OUTPUT = ROOT / "data" / "sentiment_discovery"
+FEATURE_VERSION = "sentiment_discovery_v1"
+
+
+def _number(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _percentile_ranks(values: dict[str, float | None]) -> dict[str, float | None]:
+    """Average-tie ascending percentile ranks; nulls remain unranked."""
+    available = sorted(
+        ((symbol, value) for symbol, value in values.items() if value is not None),
+        key=lambda item: item[1],
+    )
+    count = len(available)
+    ranks: dict[str, float | None] = {symbol: None for symbol in values}
+    if count == 0:
+        return ranks
+    start = 0
+    while start < count:
+        end = start + 1
+        while end < count and available[end][1] == available[start][1]:
+            end += 1
+        average_rank = ((start + 1) + end) / 2.0
+        percentile = average_rank / count
+        for index in range(start, end):
+            ranks[available[index][0]] = percentile
+        start = end
+    return ranks
+
+
+def _load_payload(path: Path, label: str) -> dict[str, Any]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict):
+        raise ValueError(f"{label} sentiment payload must be a JSON object")
+    return payload
+
+
+def _index_rows(payload: dict[str, Any], source: str) -> dict[str, dict[str, Any]]:
+    rows = payload.get("rows")
+    if not isinstance(rows, list):
+        raise ValueError(f"{source} payload is missing a rows list")
+    indexed: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("symbol") or "").strip().upper()
+        if not symbol or symbol in indexed:
+            raise ValueError(f"{source} payload contains blank or duplicate ticker identities")
+        indexed[symbol] = row
+    return indexed
+
+
+def build_payload(
+    vader_payload: dict[str, Any],
+    gdelt_payload: dict[str, Any],
+    generated_at: datetime | None = None,
+) -> dict[str, Any]:
+    vader_date = vader_payload.get("forecastDate")
+    gdelt_date = gdelt_payload.get("forecastDate")
+    vader_rows = _index_rows(vader_payload, "VADER")
+    gdelt_rows = _index_rows(gdelt_payload, "GDELT")
+    if not vader_date or vader_date != gdelt_date:
+        return {
+            "schemaVersion": 1,
+            "featureVersion": FEATURE_VERSION,
+            "status": "blocked_misaligned_source_dates",
+            "researchOnly": True,
+            "forecastDate": None,
+            "rows": [],
+            "candidates": [],
+            "confluenceCandidates": [],
+            "blockers": ["VADER and GDELT snapshots do not refer to the same forecast date."],
+        }
+    if set(vader_rows) != set(gdelt_rows):
+        return {
+            "schemaVersion": 1,
+            "featureVersion": FEATURE_VERSION,
+            "status": "blocked_misaligned_universes",
+            "researchOnly": True,
+            "forecastDate": vader_date,
+            "rows": [],
+            "candidates": [],
+            "confluenceCandidates": [],
+            "blockers": ["VADER and GDELT ticker universes do not match exactly."],
+        }
+
+    universe_meta = vader_payload.get("universe", {})
+    gdelt_universe_meta = gdelt_payload.get("universe", {})
+    vader_eligible = vader_payload.get("collection", {}).get("dailySnapshotEligible") is True
+    gdelt_eligible = gdelt_payload.get("collection", {}).get("dailySnapshotEligible") is True
+    blockers = []
+    if not vader_eligible:
+        blockers.append("NSE disclosure feed snapshot is not eligible for a frozen daily ranking.")
+    if not gdelt_eligible:
+        blockers.append("GDELT English-stream snapshot is not eligible for a frozen daily ranking.")
+    if universe_meta.get("smallMidCapSymbols") != gdelt_universe_meta.get("smallMidCapSymbols"):
+        blockers.append("Source universe counts do not match.")
+
+    symbols = sorted(vader_rows)
+    features: dict[str, dict[str, float | None]] = {}
+    for symbol in symbols:
+        v = vader_rows[symbol]
+        g = gdelt_rows[symbol]
+        features[symbol] = {
+            "vaderLevel": _number(v.get("sentimentMean5d")),
+            "vaderMomentum": _number(v.get("sentimentDelta24hVsPrior5d")),
+            "vaderPositiveShare": _number(v.get("positiveShare5d")),
+            "gdeltLevel": _number(g.get("meanDocumentTone5d")),
+            "gdeltMomentum": _number(g.get("documentToneDelta24hVsPrior5d")),
+            "gdeltPositiveShare": _number(g.get("positiveToneShare5d")),
+        }
+
+    rank_names = tuple(next(iter(features.values())).keys()) if features else ()
+    ranks: dict[str, dict[str, float | None]] = {}
+    for name in rank_names:
+        ranks[name] = _percentile_ranks({
+            symbol: features[symbol][name] for symbol in symbols
+        })
+
+    rows = []
+    for symbol in symbols:
+        v = vader_rows[symbol]
+        g = gdelt_rows[symbol]
+        f = features[symbol]
+        source_count = int(f["vaderLevel"] is not None) + int(f["gdeltLevel"] is not None)
+        level_components = [
+            ranks[name][symbol]
+            for name in ("vaderLevel", "vaderPositiveShare", "gdeltLevel", "gdeltPositiveShare")
+            if ranks[name][symbol] is not None
+        ]
+        momentum_components = [
+            ranks[name][symbol]
+            for name in ("vaderMomentum", "gdeltMomentum")
+            if ranks[name][symbol] is not None
+        ]
+        level_rank = mean(level_components) if level_components else None
+        momentum_rank = mean(momentum_components) if momentum_components else None
+        score_components = []
+        if level_rank is not None:
+            score_components.append((0.6, level_rank))
+        if momentum_rank is not None:
+            score_components.append((0.4, momentum_rank))
+        score = (
+            sum(weight * value for weight, value in score_components)
+            / sum(weight for weight, _ in score_components)
+            if score_components else None
+        )
+        raw_levels = [
+            value for value in (f["vaderLevel"], f["gdeltLevel"])
+            if value is not None
+        ]
+        if not raw_levels:
+            direction = "unavailable"
+        elif min(raw_levels) > 0:
+            direction = "bullish"
+        elif max(raw_levels) < 0:
+            direction = "bearish"
+        elif min(raw_levels) < 0 < max(raw_levels):
+            direction = "mixed"
+        else:
+            direction = "neutral"
+
+        coverage_status = (
+            "two_source_confluence" if source_count == 2
+            else "nse_disclosure_only" if f["vaderLevel"] is not None
+            else "gdelt_media_only" if f["gdeltLevel"] is not None
+            else "no_confident_sentiment"
+        )
+        rows.append({
+            "symbol": symbol,
+            "marketCapClass": v.get("marketCapClass", g.get("marketCapClass")),
+            "coverageStatus": coverage_status,
+            "sourceCount": source_count,
+            "sentimentDirection": direction,
+            "levelPercentile": round(level_rank, 6) if level_rank is not None else None,
+            "momentumPercentile": round(momentum_rank, 6) if momentum_rank is not None else None,
+            "discoveryScore": round(score, 6) if score is not None else None,
+            "componentPercentiles": {
+                name: round(ranks[name][symbol], 6) if ranks[name][symbol] is not None else None
+                for name in rank_names
+            },
+            "vaderEvidence": {
+                "mean5d": f["vaderLevel"],
+                "momentum24hVsPrior5d": f["vaderMomentum"],
+                "positiveShare5d": f["vaderPositiveShare"],
+                "articleCount5d": int(v.get("articleCount5d") or 0),
+                "distinctSources5d": int(v.get("distinctSources5d") or 0),
+            },
+            "gdeltEvidence": {
+                "meanDocumentTone5d": f["gdeltLevel"],
+                "momentum24hVsPrior5d": f["gdeltMomentum"],
+                "positiveToneShare5d": f["gdeltPositiveShare"],
+                "articleCount5d": int(g.get("articleCount5d") or 0),
+                "distinctSources5d": int(g.get("distinctSources5d") or 0),
+            },
+        })
+
+    ranked = sorted(
+        (row for row in rows if row["discoveryScore"] is not None),
+        key=lambda row: (-row["discoveryScore"], row["symbol"]),
+    )
+    for position, row in enumerate(ranked, 1):
+        row["sentimentRank"] = position
+    for row in rows:
+        row.setdefault("sentimentRank", None)
+
+    bullish = [
+        row for row in ranked
+        if row["sentimentDirection"] == "bullish"
+        and row["discoveryScore"] is not None
+        and row["discoveryScore"] >= 0.60
+    ]
+    confluence = [
+        row for row in bullish if row["coverageStatus"] == "two_source_confluence"
+    ]
+    generated = generated_at or datetime.now(timezone.utc)
+    if generated.tzinfo is None:
+        raise ValueError("generated_at must be timezone-aware")
+
+    status = (
+        "research_only_available" if not blockers and ranked
+        else "blocked_incomplete_sources" if blockers
+        else "no_rankable_sentiment_evidence"
+    )
+    return {
+        "schemaVersion": 1,
+        "featureVersion": FEATURE_VERSION,
+        "status": status,
+        "researchOnly": True,
+        "forecastDate": vader_date,
+        "generatedAt": generated.astimezone(timezone.utc).isoformat(),
+        "universe": universe_meta,
+        "coverage": {
+            "tickerCount": len(rows),
+            "tickersWithAnySentimentEvidence": sum(row["sourceCount"] > 0 for row in rows),
+            "twoSourceConfluenceCount": sum(row["coverageStatus"] == "two_source_confluence" for row in rows),
+            "bullishCandidateCount": len(bullish),
+            "confluenceBullishCandidateCount": len(confluence),
+        },
+        "scoreDefinition": {
+            "levelWeight": 0.60,
+            "momentumWeight": 0.40,
+            "levelComponents": ["vaderLevel", "vaderPositiveShare", "gdeltLevel", "gdeltPositiveShare"],
+            "momentumComponents": ["vaderMomentum", "gdeltMomentum"],
+            "componentScaling": "Cross-sectional percentile ranks within the same forecast-date universe.",
+            "missingValuePolicy": "Unavailable components are omitted; a ticker with no sentiment evidence remains unranked.",
+            "directionRule": "Bullish only when every available source-level mean is positive; bearish only when every available source-level mean is negative; conflicting signs are mixed.",
+            "candidateRule": "Bullish direction and discoveryScore >= 0.60. This is a research screen, not a validated winner prediction.",
+        },
+        "collection": {
+            "vaderSnapshotEligible": vader_eligible,
+            "gdeltSnapshotEligible": gdelt_eligible,
+            "dailySnapshotEligible": not blockers and bool(ranked),
+        },
+        "releaseControls": {
+            "probabilities": None,
+            "predictedReturns": None,
+            "paperTradeEligible": False,
+            "productionRankingChanged": False,
+        },
+        "blockers": blockers,
+        "candidates": bullish[:20],
+        "confluenceCandidates": confluence[:20],
+        "rows": rows,
+    }
+
+
+def build(
+    vader_path: Path = DEFAULT_VADER,
+    gdelt_path: Path = DEFAULT_GDELT,
+    output_dir: Path = DEFAULT_OUTPUT,
+) -> dict[str, Any]:
+    vader_payload = _load_payload(vader_path, "VADER")
+    gdelt_payload = _load_payload(gdelt_path, "GDELT")
+    payload = build_payload(vader_payload, gdelt_payload)
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    serialized = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    current = output_dir / "sentiment_discovery_current.json"
+    temp = current.with_suffix(".json.tmp")
+    temp.write_text(serialized, encoding="utf-8")
+    temp.replace(current)
+    if payload["collection"]["dailySnapshotEligible"]:
+        daily = output_dir / "sentiment_discovery_daily" / f"{payload['forecastDate']}.json"
+        if not daily.exists():
+            daily.parent.mkdir(parents=True, exist_ok=True)
+            temp = daily.with_suffix(".json.tmp")
+            temp.write_text(serialized, encoding="utf-8")
+            temp.replace(daily)
+    return payload
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vader", type=Path, default=DEFAULT_VADER)
+    parser.add_argument("--gdelt", type=Path, default=DEFAULT_GDELT)
+    parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    args = parser.parse_args()
+    payload = build(args.vader, args.gdelt, args.output_dir)
+    print(json.dumps({
+        "status": payload["status"],
+        "forecastDate": payload["forecastDate"],
+        "tickerCount": payload["coverage"]["tickerCount"],
+        "tickersWithAnySentimentEvidence": payload["coverage"]["tickersWithAnySentimentEvidence"],
+        "bullishCandidateCount": payload["coverage"]["bullishCandidateCount"],
+        "confluenceBullishCandidateCount": payload["coverage"]["confluenceBullishCandidateCount"],
+        "dailySnapshotEligible": payload["collection"]["dailySnapshotEligible"],
+        "releaseControls": payload["releaseControls"],
+    }, indent=2))
+    return 0 if payload["status"] == "research_only_available" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
