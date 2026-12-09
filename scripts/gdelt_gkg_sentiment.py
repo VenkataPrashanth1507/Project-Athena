@@ -349,10 +349,17 @@ def collect(
     stream_state = prior_manifest.get("streams", {})
     status: dict[str, Any] = {}
     fresh_rows: list[dict[str, Any]] = []
-    feed_updated_at: dict[str, str | None] = {}
-
     for stream in ("english", "translation"):
-        latest = latest_gkg_batch(client, stream, timeout=30)
+        try:
+            latest = latest_gkg_batch(client, stream, timeout=30)
+        except (requests.RequestException, ValueError) as exc:
+            status[stream] = {
+                "status": "error",
+                "downloadedSlots": 0,
+                "matchedCompanyArticles": 0,
+                "errors": [{"error": type(exc).__name__}],
+            }
+            continue
         last_processed = parse_gdelt_stamp(
             str(stream_state.get(stream, {}).get("lastProcessedBatch") or "")
         )
@@ -399,7 +406,6 @@ def collect(
                 errors.append({"batch": missing_slot, "error": type(exc).__name__})
                 break
 
-        feed_updated_at[stream] = current.isoformat()
         status[stream] = {
             "latestAvailableBatch": latest.strftime("%Y%m%d%H%M%S"),
             "lastProcessedBatch": last_good.strftime("%Y%m%d%H%M%S") if last_good else None,
@@ -542,6 +548,7 @@ def build_payload(
         manifest_time and manifest_time <= cutoff
         and cutoff - manifest_time <= timedelta(hours=6)
         and manifest_time.astimezone(IST_OFFSET).date().isoformat() == local_date
+        and english.get("status") == "ok"
         and int(english.get("downloadedSlots", 0)) > 0
     )
     covered = [row for row in stock_rows if row["coverageStatus"] == "media_news_available"]
