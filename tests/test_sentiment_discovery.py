@@ -233,6 +233,7 @@ class SentimentDiscoveryTests(unittest.TestCase):
         result = build_payload(
             vader,
             gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
             min_cross_sectional_coverage=25,
         )
         self.assertEqual(result["status"], "no_rankable_sentiment_evidence")
