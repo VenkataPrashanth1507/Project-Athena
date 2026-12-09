@@ -116,6 +116,11 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(result["status"], "evaluated")
         self.assertIn("ensemble", result["methods"])
         self.assertIn("high_activity_pullback", result["methods"])
+        pullback = result["baseline_definitions"]["high_activity_pullback"]
+        self.assertEqual(pullback["prior_session_return_max_inclusive"], 0.0)
+        self.assertEqual(pullback["five_session_return_min_inclusive"], 0.05)
+        self.assertEqual(pullback["relative_volume_min_inclusive"], 2.0)
+        self.assertIn("research benchmark only", pullback["scope"])
         self.assertIn("beats_best_baseline_gross", result["methods"]["ensemble"])
         for split in result["splits"]:
             self.assertLess(split["train_end"], split["test_start"])
