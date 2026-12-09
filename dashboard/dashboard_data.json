@@ -79,7 +79,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-12-09T00:15:48.861010+00:00",
+    "buildUtc": "2026-12-09T02:38:40.636861+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -88885,12 +88885,12 @@
   "assistantSuggestions": {
     "status": "available",
     "source": "Daily Equity Setups assistant forecast",
-    "forecastDate": "2026-12-08",
-    "targetSession": "2026-12-08",
-    "discoveryAsOf": "2026-12-07",
-    "batchId": "ATHENA-20261208-080226",
-    "publishedAt": "2026-12-08T08:02:26+05:30",
-    "dataCutoff": "2026-12-08T08:02:26+05:30",
+    "forecastDate": "2026-12-09",
+    "targetSession": "2026-12-09",
+    "discoveryAsOf": "2026-12-08",
+    "batchId": "ATHENA-20261209-075854",
+    "publishedAt": "2026-12-09T07:58:54+05:30",
+    "dataCutoff": "2026-12-09T07:58:54+05:30",
     "discoveryStatus": "available",
     "noResearchDiscoveries": false,
     "noExecutableCandidates": true,
@@ -88902,92 +88902,147 @@
     "researchCandidates": [
       {
         "rank": 1,
-        "symbol": "PARAGMILK",
+        "symbol": "SRF",
         "series": "EQ",
-        "isin": "INE883N01014",
-        "marketCapClass": "Small Cap",
-        "consensusScore": 70.0508,
+        "isin": "INE647A01010",
+        "marketCapClass": "Mid Cap",
+        "consensusScore": 42.0854,
         "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 29,
-          "V2": 21,
-          "V3": 32
+          "Precision-first": 43,
+          "V3": 31
         },
-        "rankerSupport": 3,
+        "rankerSupport": 2,
         "evidenceFamilyCount": 3,
-        "evidenceFamilies": [
-          "Breakout structure",
-          "Participation",
-          "Price trend"
-        ],
-        "candidateTier": "Tier 2 · Speculative",
+        "evidenceFamilies": [],
+        "candidateTier": null,
         "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
         "paperTradeEligible": false,
-        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
-        "rationale": []
+        "tradeabilityStatus": "research_only",
+        "rationale": [
+          "RET1 +3.81%; RET5 5.18%; RET20 10.65%.",
+          "REL_VOL20 5.67x; REL_TURN20 6.10x; BREAK20 1; close location 0.626."
+        ],
+        "catalyst": "",
+        "entryConditions": "",
+        "invalidation": "",
+        "features": {
+          "RET1": 0.0381,
+          "RET5": 0.0518,
+          "RET20": 0.1065,
+          "REL_VOL20": 5.67,
+          "REL_TURN20": 6.1,
+          "BREAK20": 1,
+          "CLOSE_LOCATION": 0.6263440860215065,
+          "VOL_NORM_MOM": 4.285950686744994,
+          "VOLATILITY20": 0.012086
+        },
+        "entryOpportunityRank": 15,
+        "entryOpportunityScore": 42.0854,
+        "entryStatus": "awaiting_intraday_confirmation",
+        "auditFlags": [
+          "Source focus file did not assign candidateTier; retained as research-only."
+        ]
       },
       {
         "rank": 2,
-        "symbol": "WOCKPHARMA",
+        "symbol": "ASAHIINDIA",
         "series": "EQ",
-        "isin": "INE049B01025",
+        "isin": "INE439A01020",
         "marketCapClass": "Small Cap",
-        "consensusScore": 63.3777,
+        "consensusScore": 37.7704,
         "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 36,
-          "V2": 40,
-          "V3": 33
+          "Precision-first": 58,
+          "V3": 39
         },
-        "rankerSupport": 3,
+        "rankerSupport": 2,
         "evidenceFamilyCount": 3,
-        "evidenceFamilies": [
-          "Breakout structure",
-          "Participation",
-          "Price trend"
-        ],
-        "candidateTier": "Tier 2 · Speculative",
+        "evidenceFamilies": [],
+        "candidateTier": null,
         "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
         "paperTradeEligible": false,
-        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
-        "rationale": []
+        "tradeabilityStatus": "research_only",
+        "rationale": [
+          "RET1 +4.58%; RET5 3.91%; RET20 19.84%.",
+          "REL_VOL20 1.91x; REL_TURN20 2.05x; BREAK20 1; close location 0.843."
+        ],
+        "catalyst": "",
+        "entryConditions": "",
+        "invalidation": "",
+        "features": {
+          "RET1": 0.0458,
+          "RET5": 0.0391,
+          "RET20": 0.1984,
+          "REL_VOL20": 1.91,
+          "REL_TURN20": 2.05,
+          "BREAK20": 1,
+          "CLOSE_LOCATION": 0.8431677018633551,
+          "VOL_NORM_MOM": 2.139886164623468,
+          "VOLATILITY20": 0.018272
+        },
+        "entryOpportunityRank": 20,
+        "entryOpportunityScore": 37.7704,
+        "entryStatus": "awaiting_intraday_confirmation",
+        "auditFlags": [
+          "Source focus file did not assign candidateTier; retained as research-only."
+        ]
       },
       {
         "rank": 3,
-        "symbol": "HATSUN",
+        "symbol": "CARERATING",
         "series": "EQ",
-        "isin": "INE473B01035",
+        "isin": "INE752H01013",
         "marketCapClass": "Small Cap",
-        "consensusScore": 56.3916,
+        "consensusScore": 36.0899,
         "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 56,
-          "V2": 34,
-          "V3": 58
+          "Precision-first": 59,
+          "V3": 47
         },
-        "rankerSupport": 3,
+        "rankerSupport": 2,
         "evidenceFamilyCount": 3,
-        "evidenceFamilies": [
-          "Participation",
-          "Price trend"
-        ],
-        "candidateTier": "Tier 2 · Speculative",
+        "evidenceFamilies": [],
+        "candidateTier": null,
         "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
         "paperTradeEligible": false,
-        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
-        "rationale": []
+        "tradeabilityStatus": "research_only",
+        "rationale": [
+          "RET1 +2.16%; RET5 4.91%; RET20 4.58%.",
+          "REL_VOL20 2.94x; REL_TURN20 3.03x; BREAK20 1; close location 0.870."
+        ],
+        "catalyst": "",
+        "entryConditions": "",
+        "invalidation": "",
+        "features": {
+          "RET1": 0.0216,
+          "RET5": 0.049100000000000005,
+          "RET20": 0.0458,
+          "REL_VOL20": 2.94,
+          "REL_TURN20": 3.03,
+          "BREAK20": 1,
+          "CLOSE_LOCATION": 0.8697829716193666,
+          "VOL_NORM_MOM": 2.745624335961528,
+          "VOLATILITY20": 0.017883
+        },
+        "entryOpportunityRank": 23,
+        "entryOpportunityScore": 36.0899,
+        "entryStatus": "awaiting_intraday_confirmation",
+        "auditFlags": [
+          "Source focus file did not assign candidateTier; retained as research-only."
+        ]
       },
       {
         "rank": 4,
@@ -88995,61 +89050,101 @@
         "series": "EQ",
         "isin": "INE01BK01022",
         "marketCapClass": "Small Cap",
-        "consensusScore": 52.525,
+        "consensusScore": 35.373,
         "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 68,
-          "V2": 50,
-          "V3": 52
+          "Precision-first": 57,
+          "V3": 53
         },
-        "rankerSupport": 3,
+        "rankerSupport": 2,
         "evidenceFamilyCount": 3,
-        "evidenceFamilies": [
-          "Participation",
-          "Price trend"
-        ],
-        "candidateTier": "Tier 2 · Speculative",
+        "evidenceFamilies": [],
+        "candidateTier": null,
         "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
         "paperTradeEligible": false,
-        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
-        "rationale": []
+        "tradeabilityStatus": "research_only",
+        "rationale": [
+          "RET1 +2.09%; RET5 5.33%; RET20 8.36%.",
+          "REL_VOL20 3.34x; REL_TURN20 3.53x; BREAK20 1; close location 0.619."
+        ],
+        "catalyst": "",
+        "entryConditions": "",
+        "invalidation": "",
+        "features": {
+          "RET1": 0.0209,
+          "RET5": 0.0533,
+          "RET20": 0.0836,
+          "REL_VOL20": 3.34,
+          "REL_TURN20": 3.53,
+          "BREAK20": 1,
+          "CLOSE_LOCATION": 0.6187499999999986,
+          "VOL_NORM_MOM": 2.2369580727745833,
+          "VOLATILITY20": 0.023827
+        },
+        "entryOpportunityRank": 24,
+        "entryOpportunityScore": 35.373,
+        "entryStatus": "awaiting_intraday_confirmation",
+        "auditFlags": [
+          "Source focus file did not assign candidateTier; retained as research-only."
+        ]
       },
       {
         "rank": 5,
-        "symbol": "GMMPFAUDLR",
+        "symbol": "IFCI",
         "series": "EQ",
-        "isin": "INE541A01023",
+        "isin": "INE039A01010",
         "marketCapClass": "Small Cap",
-        "consensusScore": 51.7564,
+        "consensusScore": 34.2883,
         "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
         "engineRanks": {
-          "Precision-first": 58,
-          "V2": 47,
-          "V3": 71
+          "Precision-first": 314,
+          "V2": 35,
+          "V3": 213
         },
         "rankerSupport": 3,
         "evidenceFamilyCount": 3,
         "evidenceFamilies": [
-          "Participation",
-          "Price trend"
+          "Participation"
         ],
-        "candidateTier": "Tier 2 · Speculative",
+        "candidateTier": "Tier 3 · Radar only",
         "riskFlags": [],
         "predictedReturnPct": null,
         "predictedClosePrice": null,
         "probTop10Pct": null,
         "probTop20Pct": null,
         "paperTradeEligible": false,
-        "tradeabilityStatus": "Research only · no fresh Upstox quote/order-book validation or paper-trade admission",
-        "rationale": []
+        "tradeabilityStatus": "research_only",
+        "rationale": [
+          "Relative volume 7.04x and relative turnover 6.82x, but the 5/20/60/120-session trend is negative and BREAK20=0."
+        ],
+        "catalyst": "",
+        "entryConditions": "",
+        "invalidation": "",
+        "features": {
+          "RET1": 0.0385,
+          "RET5": -0.0152,
+          "RET20": -0.0814,
+          "REL_VOL20": 7.04,
+          "REL_TURN20": 6.82,
+          "BREAK20": 0,
+          "CLOSE_LOCATION": 0.4236252545824847,
+          "VOL_NORM_MOM": -0.9363641963900695,
+          "VOLATILITY20": 0.016233
+        },
+        "entryOpportunityRank": 29,
+        "entryOpportunityScore": 34.2883,
+        "entryStatus": "awaiting_intraday_confirmation",
+        "auditFlags": [
+          "Participation-only labelled evidence; negative medium-term returns; no breakout; weak close location."
+        ]
       }
     ],
     "candidates": [],
-    "message": "Five corroborated Small-cap NSE EQ research discoveries are retained from the fresh 2026-12-07 focus run (asOf matches shadow). No executable paper candidates admitted: fresh Upstox quote/last-trade and two-sided depth were not retrieved for this run, so spread, impact, circuit and net-cost gates cannot be certified. The shadow snapshot reports no predicted returns or probabilities and historical validation remains blocked. The NSE archive manifest records 509 sessions through 2026-12-07, but NSE archive data is reference material only and is not substituted for the authorised Upstox training corpus."
+    "message": "Five Small/Mid-cap NSE EQ research discoveries retained from the fresh 8-Dec focus snapshot. No paper-trade candidates admitted: Upstox live quote/last-trade and two-sided depth observations are absent; spread, impact, price-band, circuit, surveillance, corporate-action and net-cost gates are not certified. The challenger is not promoted and all numerical forecast fields remain null. IFCI is retained as a Tier-3 participation anomaly, not a primary focus pick."
   },
   "method": {
     "score": "The suggestion list uses an uncalibrated 0–100 cross-sectional ensemble score: average percentile score across triggered independent agents. It is not a probability or expected return. The general Radar browse table retains the legacy indicator score and should not be confused with the suggestion ensemble.",
@@ -89060,7 +89155,7 @@
   },
   "tradeFilter": {
     "status": "available",
-    "asOf": "2026-12-09T01:47:55.113249+00:00",
+    "asOf": "2026-12-09T04:14:21.099989+00:00",
     "mode": "fail_closed",
     "candidateCount": 50,
     "conditionalPaperEligible": 0,
