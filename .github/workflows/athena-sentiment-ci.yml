@@ -1,6 +1,19 @@
 name: Athena Sentiment Isolated CI
 
 on:
+  push:
+    branches: [feature/full-universe-stock-sentiment]
+    paths:
+      - "scripts/catalyst_intelligence.py"
+      - "scripts/stock_sentiment_engine.py"
+      - "scripts/gdelt_gkg_sentiment.py"
+      - "scripts/sentiment_discovery.py"
+      - "tests/test_catalyst_intelligence.py"
+      - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_gdelt_gkg_sentiment.py"
+      - "tests/test_sentiment_discovery.py"
+      - "requirements.txt"
+      - ".github/workflows/athena-sentiment-ci.yml"
   pull_request:
     branches: [main]
     paths:
