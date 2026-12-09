@@ -104,6 +104,18 @@ class SentimentDiscoveryTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked_misaligned_universes")
         self.assertEqual(result["candidates"], [])
 
+    def test_matching_but_truncated_source_universes_are_blocked(self):
+        vader, gdelt = source_payloads()
+        vader["rows"].pop()
+        gdelt["rows"].pop()
+        result = build_payload(
+            vader, gdelt, min_cross_sectional_coverage=2
+        )
+        self.assertEqual(result["status"], "blocked_incomplete_sources")
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["collection"]["dailySnapshotEligible"])
+        self.assertTrue(any("complete declared" in item for item in result["blockers"]))
+
     def test_stale_or_partial_source_does_not_publish_candidate_list(self):
         vader, gdelt = source_payloads()
         gdelt["collection"]["dailySnapshotEligible"] = False
