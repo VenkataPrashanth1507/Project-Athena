@@ -161,7 +161,11 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         manifest = {
             "updatedAt": "2026-12-09T15:05:00+00:00",
             "streamStatus": {
-                "english": {"status": "ok", "downloadedSlots": 1},
+                "english": {
+                    "status": "ok",
+                    "downloadedSlots": 1,
+                    "coverageStartBatch": "20261203150000",
+                },
                 "translation": {"status": "partial", "downloadedSlots": 1},
             },
         }
@@ -198,24 +202,52 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         self.assertEqual(aaa["articleCount5d"], 0)
         self.assertIsNone(aaa["meanDocumentTone5d"])
 
-    def test_daily_snapshot_requires_complete_fresh_english_stream(self):
+    def test_daily_snapshot_requires_fresh_complete_english_stream_and_six_day_warmup(self):
         row = parse_gkg_line(make_gkg_fields(), "english", self.alias_map)
         assert row is not None
         cutoff = datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc)
         stale = build_payload(
             [row], self.universe, cutoff,
             {"updatedAt": "2026-12-08T15:00:00+00:00", "streamStatus": {
-                "english": {"status": "ok", "downloadedSlots": 1}
+                "english": {
+                    "status": "ok", "downloadedSlots": 1,
+                    "coverageStartBatch": "20261201150000",
+                }
             }},
         )
         partial = build_payload(
             [row], self.universe, cutoff,
             {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
-                "english": {"status": "partial", "downloadedSlots": 1}
+                "english": {
+                    "status": "partial", "downloadedSlots": 1,
+                    "coverageStartBatch": "20261201150000",
+                }
+            }},
+        )
+        fresh_but_warming_up = build_payload(
+            [row], self.universe, cutoff,
+            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+                "english": {
+                    "status": "ok", "downloadedSlots": 1,
+                    "coverageStartBatch": "20261209150000",
+                }
+            }},
+        )
+        warmed_up = build_payload(
+            [row], self.universe, cutoff,
+            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+                "english": {
+                    "status": "ok", "downloadedSlots": 1,
+                    "coverageStartBatch": "20261203150000",
+                }
             }},
         )
         self.assertFalse(stale["collection"]["dailySnapshotEligible"])
         self.assertFalse(partial["collection"]["dailySnapshotEligible"])
+        self.assertFalse(fresh_but_warming_up["collection"]["dailySnapshotEligible"])
+        self.assertFalse(fresh_but_warming_up["collection"]["sixDayLookbackComplete"])
+        self.assertTrue(warmed_up["collection"]["dailySnapshotEligible"])
+        self.assertTrue(warmed_up["collection"]["sixDayLookbackComplete"])
 
     def test_url_canonicalization_removes_tracking_parameters_only(self):
         canonical = canonical_url(
