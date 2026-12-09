@@ -340,6 +340,16 @@ def build_payload(
     feed_status = (feed_manifest or {}).get("feedStatus", {})
     feed_ok = sum(1 for item in feed_status.values() if item.get("status") == "ok")
     feed_failed = sum(1 for item in feed_status.values() if item.get("status") != "ok")
+    available_scored_events = [
+        row for row in scored_events
+        if (parse_timestamp(row.get("availableAt")) is not None
+            and parse_timestamp(row.get("availableAt")) <= as_of)
+    ]
+    unresolved_events = sum(1 for row in available_scored_events if not row.get("companySymbol"))
+    outside_universe_events = sum(
+        1 for row in available_scored_events
+        if row.get("companySymbol") and row.get("companySymbol") not in universe
+    )
     company_rows = [row for row in stock_rows if row["coverageStatus"] == "active_company_news"]
     local_date = as_of.astimezone(IST).date().isoformat()
     return {
@@ -359,6 +369,9 @@ def build_payload(
             "symbolsWithCompanyNews5d": len(company_rows),
             "symbolsWithoutConfidentCompanyNews5d": len(stock_rows) - len(company_rows),
             "coveragePct5d": _rounded(100 * len(company_rows) / max(1, len(stock_rows)), 2),
+            "scoredEventsAvailableByCutoff": len(available_scored_events),
+            "unresolvedOrAmbiguousIssuerEvents": unresolved_events,
+            "matchedOutsideSmallMidUniverseEvents": outside_universe_events,
             "deduplicatedCompanyLinkedArticlesInLedger": len(linked),
             "nseFeedsOk": feed_ok,
             "nseFeedsFailed": feed_failed,
