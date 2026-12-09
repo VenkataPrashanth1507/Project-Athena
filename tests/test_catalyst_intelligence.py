@@ -62,17 +62,17 @@ class CatalystIssuerMatchTests(unittest.TestCase):
 
     def test_overlapping_company_names_are_not_resolved_by_iteration_order(self):
         by_name = {
-            "ALPHA": {
+            "ALPHALIMITED": {
                 "symbol": "AAA", "series": "EQ", "isin": "INE123A01010",
                 "companyName": "Alpha Limited",
             },
-            "ALPHATECH": {
+            "ALPHALIMITEDTECHNOLOGIES": {
                 "symbol": "BBB", "series": "EQ", "isin": "INE123B01010",
-                "companyName": "Alpha Technologies Limited",
+                "companyName": "Alpha Limited Technologies",
             },
         }
         issuers, status = match_issuer(
-            "Alpha Technologies Limited announces results", "", by_name, {"AAA", "BBB"}
+            "Alpha Limited Technologies announces results", "", by_name, {"AAA", "BBB"}
         )
         self.assertEqual(len(issuers), 2)
         self.assertEqual(status, "multiple_company_name_matches_review")
