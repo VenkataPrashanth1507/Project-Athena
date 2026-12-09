@@ -249,6 +249,8 @@ def build_payload(
         else "blocked_incomplete_sources" if blockers
         else "no_rankable_sentiment_evidence"
     )
+    publish_candidates = bullish if not blockers and ranked else []
+    publish_confluence = confluence if not blockers and ranked else []
     return {
         "schemaVersion": 1,
         "featureVersion": FEATURE_VERSION,
@@ -286,8 +288,8 @@ def build_payload(
             "productionRankingChanged": False,
         },
         "blockers": blockers,
-        "candidates": bullish[:20],
-        "confluenceCandidates": confluence[:20],
+        "candidates": publish_candidates[:20],
+        "confluenceCandidates": publish_confluence[:20],
         "rows": rows,
     }
 
