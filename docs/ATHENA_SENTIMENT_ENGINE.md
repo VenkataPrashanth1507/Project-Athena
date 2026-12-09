@@ -75,6 +75,27 @@ GDELT source coverage and entity extraction are automated and imperfect. The GDE
 
 The v1 engine does not scrape commercial publisher article bodies. Economic Times RSS terms limit use to personal use and prohibit transformation, redistribution or commercial use without express consent. Livemint's RSS terms limit feed use to personal, noncommercial newsreader use, and its current website terms prohibit automated crawling and use of its content or metadata to train, evaluate or improve AI/ML systems without written licence. Those feeds are therefore not integrated into the automated model pipeline without a suitable licence. Official NSE disclosures and GDELT's open structured data are used instead. RBI/SEBI/PIB releases may be evaluated as separate macro/regulatory event sources, with source-specific policies respected.
 
+## Sentiment-only discovery screen
+
+`scripts/sentiment_discovery.py` combines the NSE VADER disclosure features and GDELT GKG document-tone features into an immutable, research-only cross-sectional screen.
+
+- Both source payloads must have the same forecast date and the exact same ticker universe.
+- Both source manifests must mark the daily snapshots eligible. If either source is stale/partial or the universe is mismatched, the candidate arrays are empty.
+- Each feature is transformed to an ascending cross-sectional percentile rank within the same forecast-date universe. Ties receive average ranks.
+- A feature is not ranked at all when fewer than 25 tickers have that feature available. This avoids treating one or two news-covered stocks as automatic percentile leaders.
+- Level percentile is the mean of VADER 5-day compound level, VADER positive share, GDELT 5-day document tone and GDELT positive-tone share, using whichever components passed the coverage gate.
+- Momentum percentile is the mean of VADER 24-hour-versus-prior-5-day change and the equivalent GDELT document-tone change.
+- The discovery score combines level percentile (60%) and momentum percentile (40%). It is a heuristic research rank, not a trained probability or expected-return estimate.
+- Sentiment direction is bullish only when every available source-level mean is positive, bearish only when every available source-level mean is negative, mixed when available source means disagree, neutral when a mean is zero, and unavailable when no source has a valid feature.
+- A provisional bullish candidate must have bullish direction and a discovery score of at least 0.60. The separate confluence list contains candidates with both NSE-disclosure and GDELT company news.
+- The output retains all 2,001 Small/Mid Cap tickers, source coverage, component percentiles, article counts and evidence records. No-news tickers remain unranked rather than neutral.
+
+Outputs:
+- `data/sentiment/sentiment_discovery_current.json`
+- `data/sentiment/sentiment_discovery_daily/YYYY-MM-DD.json` (only when both source snapshots are eligible)
+
+The candidate list is for research inspection only. It does not alter Athena's production rankings, predictions, paper-trade eligibility or release gates, and must not be described as a proven winner prediction.
+
 ## How to judge whether it works
 
 Do not treat a positive sentiment score as a winner prediction. After enough forward data accumulates:
@@ -91,6 +112,8 @@ Do not treat a positive sentiment score as a winner prediction. After enough for
 python scripts/catalyst_intelligence.py
 python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
 python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
+python scripts/sentiment_discovery.py --vader data/sentiment/current.json --gdelt data/sentiment/gdelt_current.json --output-dir data/sentiment
 python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
 python -m unittest discover -s tests -p "test_gdelt_gkg_sentiment.py" -v
+python -m unittest discover -s tests -p "test_sentiment_discovery.py" -v
 ```
