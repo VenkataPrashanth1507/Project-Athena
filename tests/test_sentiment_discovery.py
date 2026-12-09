@@ -57,6 +57,7 @@ class SentimentDiscoveryTests(unittest.TestCase):
             vader,
             gdelt,
             datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            min_cross_sectional_coverage=2,
         )
         self.assertEqual(result["status"], "research_only_available")
         self.assertEqual(result["coverage"]["tickerCount"], 2)
@@ -80,7 +81,7 @@ class SentimentDiscoveryTests(unittest.TestCase):
         gdelt["rows"][1]["positiveToneShare5d"] = None
         gdelt["rows"][1]["articleCount5d"] = 0
 
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         bbb = next(row for row in result["rows"] if row["symbol"] == "BBB")
 
         self.assertEqual(bbb["coverageStatus"], "no_confident_sentiment")
@@ -91,7 +92,7 @@ class SentimentDiscoveryTests(unittest.TestCase):
     def test_misaligned_dates_block_all_candidates(self):
         vader, gdelt = source_payloads()
         gdelt["forecastDate"] = "2026-12-08"
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         self.assertEqual(result["status"], "blocked_misaligned_source_dates")
         self.assertEqual(result["candidates"], [])
         self.assertEqual(result["rows"], [])
@@ -99,14 +100,14 @@ class SentimentDiscoveryTests(unittest.TestCase):
     def test_misaligned_universes_block_all_candidates(self):
         vader, gdelt = source_payloads()
         gdelt["rows"].pop()
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         self.assertEqual(result["status"], "blocked_misaligned_universes")
         self.assertEqual(result["candidates"], [])
 
     def test_stale_or_partial_source_does_not_publish_candidate_list(self):
         vader, gdelt = source_payloads()
         gdelt["collection"]["dailySnapshotEligible"] = False
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         self.assertEqual(result["status"], "blocked_incomplete_sources")
         self.assertFalse(result["collection"]["dailySnapshotEligible"])
         self.assertEqual(result["candidates"], [])
@@ -116,16 +117,28 @@ class SentimentDiscoveryTests(unittest.TestCase):
         vader, gdelt = source_payloads()
         vader["rows"][0]["sentimentMean5d"] = 0.5
         gdelt["rows"][0]["meanDocumentTone5d"] = -2.0
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         aaa = next(row for row in result["rows"] if row["symbol"] == "AAA")
         self.assertEqual(aaa["sentimentDirection"], "mixed")
         self.assertNotIn(aaa, result["candidates"])
+
+    def test_thin_cross_section_is_not_percentile_ranked(self):
+        vader, gdelt = source_payloads()
+        result = build_payload(
+            vader,
+            gdelt,
+            min_cross_sectional_coverage=25,
+        )
+        self.assertEqual(result["status"], "no_rankable_sentiment_evidence")
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["confluenceCandidates"], [])
+        self.assertTrue(all(row["discoveryScore"] is None for row in result["rows"]))
 
     def test_tied_values_get_same_average_percentile_score(self):
         vader, gdelt = source_payloads()
         vader["rows"][0]["sentimentMean5d"] = 0.1
         vader["rows"][1]["sentimentMean5d"] = 0.1
-        result = build_payload(vader, gdelt)
+        result = build_payload(vader, gdelt, min_cross_sectional_coverage=2)
         rows = {row["symbol"]: row for row in result["rows"]}
         self.assertEqual(
             rows["AAA"]["componentPercentiles"]["vaderLevel"],
