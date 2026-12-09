@@ -203,7 +203,9 @@ def _dedupe_key(row: dict[str, Any]) -> str:
             ))
     text = re.sub(r"\s+", " ", f"{row.get('title', '')} {row.get('description', '')}".lower()).strip()
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    return f"{row.get('sourceHost', 'unknown')}:{digest}"
+    # Identical boilerplate disclosure text from different issuers is not a
+    # syndicated duplicate; keep the issuer identity in the fallback key.
+    return f"{row.get('sourceHost', 'unknown')}:{row.get('companySymbol', '')}:{digest}"
 
 
 def deduplicate_company_events(
@@ -353,6 +355,7 @@ def build_payload(
     manifest_matches_forecast_date = bool(
         manifest_updated_at
         and manifest_updated_at <= as_of
+        and as_of - manifest_updated_at <= timedelta(hours=6)
         and manifest_updated_at.astimezone(IST).date().isoformat() == local_date
     )
     available_scored_events = [
@@ -369,7 +372,7 @@ def build_payload(
     return {
         "schemaVersion": 1,
         "featureVersion": FEATURE_VERSION,
-        "status": "available" if linked else "no_confident_company_news",
+        "status": "available" if company_rows else "no_confident_company_news",
         "researchOnly": True,
         "forecastCutoff": as_of.isoformat(),
         "forecastDate": local_date,
