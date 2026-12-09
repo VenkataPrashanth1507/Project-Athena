@@ -1,0 +1,137 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from sentiment_discovery import build_payload
+
+
+def source_payloads():
+    universe = {"smallMidCapSymbols": 2, "smallCapSymbols": 1, "midCapSymbols": 1}
+    vader = {
+        "forecastDate": "2026-12-09",
+        "universe": universe,
+        "collection": {"dailySnapshotEligible": True},
+        "rows": [
+            {
+                "symbol": "AAA", "marketCapClass": "Small Cap",
+                "sentimentMean5d": 0.65, "sentimentDelta24hVsPrior5d": 0.40,
+                "positiveShare5d": 0.8, "articleCount5d": 4, "distinctSources5d": 3,
+            },
+            {
+                "symbol": "BBB", "marketCapClass": "Mid Cap",
+                "sentimentMean5d": -0.30, "sentimentDelta24hVsPrior5d": -0.20,
+                "positiveShare5d": 0.1, "articleCount5d": 3, "distinctSources5d": 2,
+            },
+        ],
+    }
+    gdelt = {
+        "forecastDate": "2026-12-09",
+        "universe": universe,
+        "collection": {"dailySnapshotEligible": True},
+        "rows": [
+            {
+                "symbol": "AAA", "marketCapClass": "Small Cap",
+                "meanDocumentTone5d": 5.0, "documentToneDelta24hVsPrior5d": 1.5,
+                "positiveToneShare5d": 0.75, "articleCount5d": 6, "distinctSources5d": 4,
+            },
+            {
+                "symbol": "BBB", "marketCapClass": "Mid Cap",
+                "meanDocumentTone5d": -3.0, "documentToneDelta24hVsPrior5d": -1.0,
+                "positiveToneShare5d": 0.1, "articleCount5d": 2, "distinctSources5d": 1,
+            },
+        ],
+    }
+    return vader, gdelt
+
+
+class SentimentDiscoveryTests(unittest.TestCase):
+    def test_positive_confluence_candidate_is_ranked_without_forecast_claims(self):
+        vader, gdelt = source_payloads()
+        result = build_payload(
+            vader,
+            gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(result["status"], "research_only_available")
+        self.assertEqual(result["coverage"]["tickerCount"], 2)
+        self.assertEqual(result["coverage"]["twoSourceConfluenceCount"], 2)
+        self.assertEqual(result["candidates"][0]["symbol"], "AAA")
+        self.assertEqual(result["confluenceCandidates"][0]["symbol"], "AAA")
+        self.assertGreaterEqual(result["candidates"][0]["discoveryScore"], 0.60)
+        self.assertEqual(result["candidates"][0]["sentimentDirection"], "bullish")
+        self.assertIsNone(result["releaseControls"]["probabilities"])
+        self.assertIsNone(result["releaseControls"]["predictedReturns"])
+        self.assertFalse(result["releaseControls"]["paperTradeEligible"])
+
+    def test_no_news_ticker_remains_unranked_not_neutral(self):
+        vader, gdelt = source_payloads()
+        vader["rows"][1]["sentimentMean5d"] = None
+        vader["rows"][1]["sentimentDelta24hVsPrior5d"] = None
+        vader["rows"][1]["positiveShare5d"] = None
+        vader["rows"][1]["articleCount5d"] = 0
+        gdelt["rows"][1]["meanDocumentTone5d"] = None
+        gdelt["rows"][1]["documentToneDelta24hVsPrior5d"] = None
+        gdelt["rows"][1]["positiveToneShare5d"] = None
+        gdelt["rows"][1]["articleCount5d"] = 0
+
+        result = build_payload(vader, gdelt)
+        bbb = next(row for row in result["rows"] if row["symbol"] == "BBB")
+
+        self.assertEqual(bbb["coverageStatus"], "no_confident_sentiment")
+        self.assertEqual(bbb["sentimentDirection"], "unavailable")
+        self.assertIsNone(bbb["discoveryScore"])
+        self.assertIsNone(bbb["sentimentRank"])
+
+    def test_misaligned_dates_block_all_candidates(self):
+        vader, gdelt = source_payloads()
+        gdelt["forecastDate"] = "2026-12-08"
+        result = build_payload(vader, gdelt)
+        self.assertEqual(result["status"], "blocked_misaligned_source_dates")
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["rows"], [])
+
+    def test_misaligned_universes_block_all_candidates(self):
+        vader, gdelt = source_payloads()
+        gdelt["rows"].pop()
+        result = build_payload(vader, gdelt)
+        self.assertEqual(result["status"], "blocked_misaligned_universes")
+        self.assertEqual(result["candidates"], [])
+
+    def test_stale_or_partial_source_does_not_publish_candidate_list(self):
+        vader, gdelt = source_payloads()
+        gdelt["collection"]["dailySnapshotEligible"] = False
+        result = build_payload(vader, gdelt)
+        self.assertEqual(result["status"], "blocked_incomplete_sources")
+        self.assertFalse(result["collection"]["dailySnapshotEligible"])
+        self.assertEqual(result["candidates"], [])
+        self.assertEqual(result["confluenceCandidates"], [])
+
+    def test_conflicting_source_directions_are_flagged_as_mixed(self):
+        vader, gdelt = source_payloads()
+        vader["rows"][0]["sentimentMean5d"] = 0.5
+        gdelt["rows"][0]["meanDocumentTone5d"] = -2.0
+        result = build_payload(vader, gdelt)
+        aaa = next(row for row in result["rows"] if row["symbol"] == "AAA")
+        self.assertEqual(aaa["sentimentDirection"], "mixed")
+        self.assertNotIn(aaa, result["candidates"])
+
+    def test_tied_values_get_same_average_percentile_score(self):
+        vader, gdelt = source_payloads()
+        vader["rows"][0]["sentimentMean5d"] = 0.1
+        vader["rows"][1]["sentimentMean5d"] = 0.1
+        result = build_payload(vader, gdelt)
+        rows = {row["symbol"]: row for row in result["rows"]}
+        self.assertEqual(
+            rows["AAA"]["componentPercentiles"]["vaderLevel"],
+            rows["BBB"]["componentPercentiles"]["vaderLevel"],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
