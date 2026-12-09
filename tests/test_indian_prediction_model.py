@@ -8,8 +8,8 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import (
-    FEATURES, ModelPolicy, _metric, fit_latest_ensemble, release_gate,
-    validate_panel, walk_forward_validate,
+    FEATURES, ModelPolicy, _metric, fit_latest_ensemble, high_activity_pullback_score,
+    release_gate, validate_panel, walk_forward_validate,
 )
 
 
@@ -98,10 +98,24 @@ class ModelTests(unittest.TestCase):
         self.assertAlmostEqual(result["top_1pct_recall_at_k"], 1.0)
         self.assertNotIn("precision_at_k", result)
 
+    def test_high_activity_pullback_benchmark_captures_quickheal_like_setup(self):
+        day = pd.DataFrame({
+            "RET1": [-0.0461, -0.02, 0.03],
+            "RET5": [0.1309, 0.02, 0.08],
+            "RET20": [0.086, 0.05, 0.12],
+            "REL_VOL20": [26.65, 3.0, 4.0],
+            "REL_TURN20": [31.34, 3.2, 5.0],
+        }, index=["QUICKHEAL", "weak_trend", "positive_day"])
+        scores = high_activity_pullback_score(day)
+        self.assertGreater(scores["QUICKHEAL"], 0.0)
+        self.assertEqual(scores["weak_trend"], 0.0)
+        self.assertEqual(scores["positive_day"], 0.0)
+
     def test_walk_forward_is_chronological_and_benchmarked(self):
         result = walk_forward_validate(make_panel(), ModelPolicy(80, 20, 5, 5))
         self.assertEqual(result["status"], "evaluated")
         self.assertIn("ensemble", result["methods"])
+        self.assertIn("high_activity_pullback", result["methods"])
         self.assertIn("beats_best_baseline_gross", result["methods"]["ensemble"])
         for split in result["splits"]:
             self.assertLess(split["train_end"], split["test_start"])
