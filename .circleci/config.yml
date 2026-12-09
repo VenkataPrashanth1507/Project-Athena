@@ -1,0 +1,56 @@
+version: 2.1
+
+jobs:
+  athena-read-only-validation:
+    docker:
+      - image: cimg/python:3.12-node
+    resource_class: small
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Verify toolchain
+          command: |
+            python --version
+            node --version
+            npm --version
+      - run:
+          name: Install Python analytical dependencies
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install -r requirements.txt
+      - run:
+          name: Install Node dependencies without lifecycle scripts
+          command: npm install --ignore-scripts --no-audit --no-fund
+      - run:
+          name: Compile all Python modules
+          command: python -m compileall -q scripts tests
+      - run:
+          name: Validate server JavaScript syntax
+          command: |
+            node --check server/index.js
+            node --check server/technical_analysis.js
+            node --check server/upstox_intraday.js
+      - run:
+          name: Validate dashboard JavaScript syntax
+          command: |
+            node --check dashboard/live_platform.js
+            node --check dashboard/theme.js
+            node --check dashboard/dashboard_app.js
+            node --check dashboard/watchlist.js
+            node --check dashboard/model_performance.js
+      - run:
+          name: Run JavaScript regression tests
+          command: npm test
+      - run:
+          name: Run full Python regression suite
+          command: python -m unittest discover -s tests -v
+
+workflows:
+  athena-feature-branch-validation:
+    jobs:
+      - athena-read-only-validation:
+          filters:
+            branches:
+              only:
+                - feature/full-universe-stock-sentiment
