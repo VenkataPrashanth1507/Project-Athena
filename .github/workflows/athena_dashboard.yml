@@ -7,7 +7,9 @@ on:
       - "scripts/build_dashboard.py"
       - "scripts/catalyst_intelligence.py"
       - "scripts/stock_sentiment_engine.py"
+      - "scripts/gdelt_gkg_sentiment.py"
       - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_gdelt_gkg_sentiment.py"
       - "tests/test_catalyst_intelligence.py"
       - "scripts/build_trade_filter.py"
       - "scripts/trade_filter.py"
@@ -128,6 +130,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_collector.py" -v
       - name: Test full-universe sentiment feature builder
         run: python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
+      - name: Test GDELT GKG company-level media tone
+        run: python -m unittest discover -s tests -p "test_gdelt_gkg_sentiment.py" -v
       - name: Test EQ-only issuer attribution for disclosures
         run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
       - name: Test point-in-time AMFI history parser and security reconstruction
@@ -183,6 +187,9 @@ jobs:
       - name: Collect official NSE issuer disclosures for sentiment research
         continue-on-error: true # A temporary RSS outage must not block the core dashboard/model pipeline.
         run: python scripts/catalyst_intelligence.py
+      - name: Collect point-in-time GDELT media tone for all Small/Mid Cap issuers
+        continue-on-error: true # GDELT feed outages must not block the core forecast/dashboard pipeline.
+        run: python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
       - name: Build point-in-time sentiment features for every Small/Mid Cap ticker
         run: python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
       - name: Build provenance-checked audit-only NSE EQ price panel
@@ -301,7 +308,16 @@ jobs:
               print(f"- Breadth: **{a['breadth']['advancers']:,} advancers / {a['breadth']['decliners']:,} decliners**")
               print(f"- Momentum watchlist: **{len(a['momentumWatch'])}**")
               print(f"- Breakout watchlist: **{len(a['breakoutWatch'])}**")
-          sentiment_path = Path("data/sentiment/current.json")
+          gdelt_path = Path("data/sentiment/gdelt_current.json")
+          if gdelt_path.exists():
+              gdelt = json.loads(gdelt_path.read_text(encoding="utf-8"))
+              coverage = gdelt.get("coverage", {})
+              print("## GDELT Media Tone (Research Only)")
+              print(f"- Small/Mid-cap universe: **{gdelt.get('universe', {}).get('smallMidCapSymbols', 0):,}**")
+              print(f"- Stocks with media coverage in 5 days: **{coverage.get('symbolsWithMediaNews5d', 0):,}**")
+              print(f"- Media coverage: **{coverage.get('coveragePct5d', 0)}%**")
+              print(f"- GDELT English / translation batches: **{coverage.get('englishBatchesDownloaded', 0)} / {coverage.get('translationBatchesDownloaded', 0)}**")
+                    sentiment_path = Path("data/sentiment/current.json")
           if sentiment_path.exists():
               sentiment = json.loads(sentiment_path.read_text(encoding="utf-8"))
               coverage = sentiment.get("coverage", {})
