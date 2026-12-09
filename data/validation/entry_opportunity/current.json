@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-08T21:53:15+05:30",
-  "latestSession": "2026-12-08",
+  "updatedAt": "2026-12-09T21:09:59+05:30",
+  "latestSession": "2026-12-09",
   "status": "DATA_BLOCKED",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-08.json",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-09.json",
   "latestScoringVersion": 2,
   "validChronologicalOosSessions": null,
   "requiredChronologicalOosSessions": 60,
   "latestOutcomeSource": "Upstox Historical Candle V3 plus corporate actions",
-  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified",
+  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified_for_2026-12-09_outcomes",
   "latestMaturedHorizonCounts": {
     "1": 0,
     "2": 0,
     "3": 0,
     "5": 0
   },
-  "currentFinding": "No valid Upstox-backed forward-test outcomes or same-cutoff complete universe were available for this session. Do not calculate hit rates, precision/recall, ranking metrics, or net returns.",
+  "currentFinding": "2026-12-09 pre-open forecast frozen against the 2026-12-08 point-in-time Small/Mid EQ cohort: 1,971 eligible rows, 1,030 entry-qualified, 941 risk-blocked, 5 research shortlist names, 0 paper-trade admissions. V2 score/penalty arithmetic reconciled across all 1,971 archived rows. The 1-session horizon has matured by session count but is DATA_BLOCKED because the authorized Upstox adjusted outcome panel currently ends 2026-12-08; 2/3/5-session horizons remain pending. No precision/recall or realized ranking comparison is claimed.",
   "productionScoringChanged": false,
   "releaseReady": false,
-  "dashboardBlocker": "The legacy dashboard aggregate uses raw NSE outcomes, unadjusted prices and gross returns. Preserve it as historical context, but do not represent it as the authorized Upstox forward test."
+  "dashboardBlocker": "Entry Opportunity forward-test results remain unavailable: 2026-12-09 adjusted outcomes are missing from the authorized Upstox corpus; net costs and complete eligible-universe outcome coverage are unverified. Legacy dashboard metrics use raw/unadjusted NSE data and must not be substituted."
 }
