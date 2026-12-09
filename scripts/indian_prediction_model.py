@@ -197,6 +197,35 @@ def _metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
     }
 
 
+def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
+    """Score a fixed, research-only high-activity pullback hypothesis.
+
+    The signal looks for a non-positive prior session inside a positive
+    5/20-session trend, with both relative volume and relative turnover at
+    least 2x. It is a deliberately separate benchmark, not an order-entry
+    signal: daily OHLCV cannot distinguish absorption from distribution.
+    """
+    ret1 = pd.to_numeric(day["RET1"], errors="coerce")
+    ret5 = pd.to_numeric(day["RET5"], errors="coerce")
+    ret20 = pd.to_numeric(day["RET20"], errors="coerce")
+    rel_volume = pd.to_numeric(day["REL_VOL20"], errors="coerce")
+    rel_turnover = pd.to_numeric(day["REL_TURN20"], errors="coerce")
+
+    qualifies = (
+        ret1.le(0.0)
+        & ret5.ge(0.05)
+        & ret20.gt(0.0)
+        & rel_volume.ge(2.0)
+        & rel_turnover.ge(2.0)
+    )
+    components = pd.DataFrame({
+        "five_session_trend": ret5.rank(method="average", pct=True),
+        "relative_volume": np.log1p(rel_volume.clip(lower=0)).rank(method="average", pct=True),
+        "relative_turnover": np.log1p(rel_turnover.clip(lower=0)).rank(method="average", pct=True),
+    }, index=day.index)
+    score = components.mean(axis=1, skipna=False)
+    return score.where(qualifies, 0.0).fillna(0.0)
+
 def walk_forward_validate(
     panel: pd.DataFrame, policy: ModelPolicy = ModelPolicy()
 ) -> dict[str, Any]:
@@ -217,8 +246,9 @@ def walk_forward_validate(
 
     names = [
         "previous_session_momentum", "five_session_momentum",
-        "volume_surprise", "breakout_only", "ridge", "extra_trees",
-        "random_forest", "hist_gradient_boosting", "ensemble",
+        "volume_surprise", "breakout_only", "high_activity_pullback",
+        "ridge", "extra_trees", "random_forest", "hist_gradient_boosting",
+        "ensemble",
     ]
     rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
     splits = []
@@ -255,6 +285,7 @@ def walk_forward_validate(
             "five_session_momentum": test.RET5,
             "volume_surprise": test.REL_VOL20,
             "breakout_only": test.BREAK20,
+            "high_activity_pullback": high_activity_pullback_score(test),
         })
         for date, day in test.groupby("DATE", sort=True):
             for name, score in predictions.items():
@@ -287,9 +318,12 @@ def walk_forward_validate(
                 float(np.mean(metric_values)) if metric_values else None
             )
 
+    # Include every simple, fixed research baseline before comparing the ML
+    # ensemble. This prevents a new heuristic from being ignored by the gate.
+    baseline_names = names[:5]
     baselines = [
         summary[name]["mean_forward_return_pct_gross"]
-        for name in names[:4]
+        for name in baseline_names
         if summary[name]["mean_forward_return_pct_gross"] is not None
     ]
     ensemble_gross = summary["ensemble"]["mean_forward_return_pct_gross"]
@@ -299,7 +333,7 @@ def walk_forward_validate(
     summary["ensemble"]["beats_best_baseline_gross"] = beats_gross
     top5_baselines = [
         summary[name]["top_5pct_recall_at_k"]
-        for name in names[:4]
+        for name in baseline_names
         if summary[name]["top_5pct_recall_at_k"] is not None
     ]
     ensemble_top5_recall = summary["ensemble"]["top_5pct_recall_at_k"]
