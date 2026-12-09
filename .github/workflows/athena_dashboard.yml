@@ -193,7 +193,7 @@ jobs:
         run: python scripts/catalyst_intelligence.py
       - name: Collect point-in-time GDELT media tone for all Small/Mid Cap issuers
         continue-on-error: true # GDELT feed outages must not block the core forecast/dashboard pipeline.
-        run: python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
+        run: python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8 --max-slots-per-stream 320
       - name: Build point-in-time sentiment features for every Small/Mid Cap ticker
         run: python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
       - name: Build research-only sentiment discovery candidates
