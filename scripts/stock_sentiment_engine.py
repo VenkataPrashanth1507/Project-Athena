@@ -15,7 +15,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean, pstdev
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 try:
@@ -192,7 +192,15 @@ def _dedupe_key(row: dict[str, Any]) -> str:
     if url:
         parsed = urlsplit(url)
         if parsed.scheme in {"http", "https"} and parsed.netloc:
-            return urlunsplit((parsed.scheme.lower(), parsed.netloc.lower(), parsed.path, "", ""))
+            tracking_keys = {"fbclid", "gclid", "mc_cid", "mc_eid"}
+            query = [
+                (key, value) for key, value in parse_qsl(parsed.query, keep_blank_values=True)
+                if not key.lower().startswith("utm_") and key.lower() not in tracking_keys
+            ]
+            return urlunsplit((
+                parsed.scheme.lower(), parsed.netloc.lower(), parsed.path,
+                urlencode(sorted(query)), ""
+            ))
     text = re.sub(r"\s+", " ", f"{row.get('title', '')} {row.get('description', '')}".lower()).strip()
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     return f"{row.get('sourceHost', 'unknown')}:{digest}"
