@@ -20,6 +20,7 @@ DEFAULT_VADER = ROOT / "data" / "sentiment" / "current.json"
 DEFAULT_GDELT = ROOT / "data" / "sentiment" / "gdelt_current.json"
 DEFAULT_OUTPUT = ROOT / "data" / "sentiment_discovery"
 FEATURE_VERSION = "sentiment_discovery_v1"
+MIN_CROSS_SECTIONAL_COVERAGE = 25
 
 
 def _number(value: Any) -> float | None:
@@ -32,15 +33,17 @@ def _number(value: Any) -> float | None:
     return number if math.isfinite(number) else None
 
 
-def _percentile_ranks(values: dict[str, float | None]) -> dict[str, float | None]:
-    """Average-tie ascending percentile ranks; nulls remain unranked."""
+def _percentile_ranks(
+    values: dict[str, float | None], min_coverage: int = MIN_CROSS_SECTIONAL_COVERAGE
+) -> dict[str, float | None]:
+    """Average-tie ascending ranks; suppress unstable ranks on thin coverage."""
     available = sorted(
         ((symbol, value) for symbol, value in values.items() if value is not None),
         key=lambda item: item[1],
     )
     count = len(available)
     ranks: dict[str, float | None] = {symbol: None for symbol in values}
-    if count == 0:
+    if count < min_coverage:
         return ranks
     start = 0
     while start < count:
@@ -81,7 +84,10 @@ def build_payload(
     vader_payload: dict[str, Any],
     gdelt_payload: dict[str, Any],
     generated_at: datetime | None = None,
+    min_cross_sectional_coverage: int = MIN_CROSS_SECTIONAL_COVERAGE,
 ) -> dict[str, Any]:
+    if min_cross_sectional_coverage < 2:
+        raise ValueError("min_cross_sectional_coverage must be at least 2")
     vader_date = vader_payload.get("forecastDate")
     gdelt_date = gdelt_payload.get("forecastDate")
     vader_rows = _index_rows(vader_payload, "VADER")
@@ -140,9 +146,10 @@ def build_payload(
     rank_names = tuple(next(iter(features.values())).keys()) if features else ()
     ranks: dict[str, dict[str, float | None]] = {}
     for name in rank_names:
-        ranks[name] = _percentile_ranks({
-            symbol: features[symbol][name] for symbol in symbols
-        })
+        ranks[name] = _percentile_ranks(
+            {symbol: features[symbol][name] for symbol in symbols},
+            min_coverage=min_cross_sectional_coverage,
+        )
 
     rows = []
     for symbol in symbols:
@@ -271,7 +278,8 @@ def build_payload(
             "momentumWeight": 0.40,
             "levelComponents": ["vaderLevel", "vaderPositiveShare", "gdeltLevel", "gdeltPositiveShare"],
             "momentumComponents": ["vaderMomentum", "gdeltMomentum"],
-            "componentScaling": "Cross-sectional percentile ranks within the same forecast-date universe.",
+            "componentScaling": "Cross-sectional percentile ranks within the same forecast-date universe; a component is suppressed when fewer than the minimum coverage count of tickers have that feature.",
+            "minimumCrossSectionalCoverage": min_cross_sectional_coverage,
             "missingValuePolicy": "Unavailable components are omitted; a ticker with no sentiment evidence remains unranked.",
             "directionRule": "Bullish only when every available source-level mean is positive; bearish only when every available source-level mean is negative; conflicting signs are mixed.",
             "candidateRule": "Bullish direction and discoveryScore >= 0.60. This is a research screen, not a validated winner prediction.",
