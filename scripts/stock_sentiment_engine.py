@@ -257,6 +257,7 @@ def build_payload(
     if as_of.tzinfo is None:
         raise ValueError("as_of must be timezone-aware")
     as_of = as_of.astimezone(timezone.utc)
+    local_date = as_of.astimezone(IST).date().isoformat()
     linked = deduplicate_company_events(scored_events, universe, as_of)
     window_24h = as_of - timedelta(hours=24)
     window_5d = as_of - timedelta(days=5)
@@ -364,7 +365,6 @@ def build_payload(
         if row.get("companySymbol") and row.get("companySymbol") not in universe
     )
     company_rows = [row for row in stock_rows if row["coverageStatus"] == "active_company_news"]
-    local_date = as_of.astimezone(IST).date().isoformat()
     return {
         "schemaVersion": 1,
         "featureVersion": FEATURE_VERSION,
