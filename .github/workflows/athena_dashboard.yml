@@ -8,6 +8,7 @@ on:
       - "scripts/catalyst_intelligence.py"
       - "scripts/stock_sentiment_engine.py"
       - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_catalyst_intelligence.py"
       - "scripts/build_trade_filter.py"
       - "scripts/trade_filter.py"
       - "dashboard/trade_filter.js"
@@ -127,6 +128,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_collector.py" -v
       - name: Test full-universe sentiment feature builder
         run: python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
+      - name: Test EQ-only issuer attribution for disclosures
+        run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
       - name: Test point-in-time AMFI history parser and security reconstruction
         run: |
           python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
