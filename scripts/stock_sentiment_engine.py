@@ -352,6 +352,7 @@ def build_payload(
     manifest_updated_at = parse_timestamp((feed_manifest or {}).get("updatedAt"))
     manifest_matches_forecast_date = bool(
         manifest_updated_at
+        and manifest_updated_at <= as_of
         and manifest_updated_at.astimezone(IST).date().isoformat() == local_date
     )
     available_scored_events = [
