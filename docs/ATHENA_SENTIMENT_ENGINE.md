@@ -21,7 +21,7 @@ It is intentionally a shadow feature set. It does not alter V2/V3/Precision-firs
 6. It builds 24-hour and 5-calendar-day signals, sentiment change, sentiment dispersion, positive/negative/neutral shares, source count and a 20-day prior-news-intensity baseline.
 7. It writes `data/sentiment/current.json`, `data/sentiment/daily/YYYY-MM-DD.json`, and the derived `data/sentiment/scored_events.jsonl`.
 
-The daily file is immutable after its first creation for that forecast date. Re-runs refresh `current.json`, not the frozen daily snapshot.
+The daily file is frozen only when the NSE collector manifest was refreshed for the same Asia/Kolkata forecast date and at least one feed succeeded. Once written, it is immutable for that date. A stale or failed collector can refresh `current.json` with an explicit ineligible-archive status but cannot freeze a daily snapshot. Re-runs refresh `current.json`, not the frozen daily snapshot.
 
 ## Point-in-time contract
 
