@@ -152,8 +152,14 @@ def build_payload(
         blockers.append("NSE disclosure feed snapshot is not eligible for a frozen daily ranking.")
     if not gdelt_eligible:
         blockers.append("GDELT English-stream snapshot is not eligible for a frozen daily ranking.")
-    if universe_meta.get("smallMidCapSymbols") != gdelt_universe_meta.get("smallMidCapSymbols"):
+    expected_vader_count = universe_meta.get("smallMidCapSymbols")
+    expected_gdelt_count = gdelt_universe_meta.get("smallMidCapSymbols")
+    if expected_vader_count != expected_gdelt_count:
         blockers.append("Source universe counts do not match.")
+    if expected_vader_count != len(vader_rows):
+        blockers.append("VADER rows do not cover the complete declared Small/Mid Cap universe.")
+    if expected_gdelt_count != len(gdelt_rows):
+        blockers.append("GDELT rows do not cover the complete declared Small/Mid Cap universe.")
 
     symbols = sorted(vader_rows)
     features: dict[str, dict[str, float | None]] = {}
