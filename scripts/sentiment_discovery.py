@@ -218,8 +218,19 @@ def build_payload(
         else:
             direction = "neutral"
 
+        ranked_sources = {
+            "nse_disclosure": any(
+                ranks[name][symbol] is not None
+                for name in ("vaderLevel", "vaderPositiveShare", "vaderMomentum")
+            ),
+            "gdelt_media": any(
+                ranks[name][symbol] is not None
+                for name in ("gdeltLevel", "gdeltPositiveShare", "gdeltMomentum")
+            ),
+        }
+        ranked_source_count = sum(ranked_sources.values())
         coverage_status = (
-            "two_source_confluence" if source_count == 2
+            "two_source_evidence" if source_count == 2
             else "nse_disclosure_only" if f["vaderLevel"] is not None
             else "gdelt_media_only" if f["gdeltLevel"] is not None
             else "no_confident_sentiment"
@@ -229,6 +240,8 @@ def build_payload(
             "marketCapClass": v.get("marketCapClass", g.get("marketCapClass")),
             "coverageStatus": coverage_status,
             "sourceCount": source_count,
+            "rankedSources": ranked_sources,
+            "rankedSourceCount": ranked_source_count,
             "sentimentDirection": direction,
             "levelPercentile": round(level_rank, 6) if level_rank is not None else None,
             "momentumPercentile": round(momentum_rank, 6) if momentum_rank is not None else None,
@@ -269,7 +282,7 @@ def build_payload(
         and row["discoveryScore"] >= 0.60
     ]
     confluence = [
-        row for row in bullish if row["coverageStatus"] == "two_source_confluence"
+        row for row in bullish if row["rankedSourceCount"] == 2
     ]
     generated = generated_at or datetime.now(timezone.utc)
     if generated.tzinfo is None:
@@ -293,7 +306,8 @@ def build_payload(
         "coverage": {
             "tickerCount": len(rows),
             "tickersWithAnySentimentEvidence": sum(row["sourceCount"] > 0 for row in rows),
-            "twoSourceConfluenceCount": sum(row["coverageStatus"] == "two_source_confluence" for row in rows),
+            "twoSourceEvidenceCount": sum(row["sourceCount"] == 2 for row in rows),
+            "twoSourceRankedConfluenceCount": sum(row["rankedSourceCount"] == 2 for row in rows),
             "bullishCandidateCount": len(bullish),
             "confluenceBullishCandidateCount": len(confluence),
         },
