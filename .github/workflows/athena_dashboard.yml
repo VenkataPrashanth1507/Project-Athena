@@ -8,7 +8,9 @@ on:
       - "scripts/catalyst_intelligence.py"
       - "scripts/stock_sentiment_engine.py"
       - "scripts/gdelt_gkg_sentiment.py"
+      - "scripts/sentiment_discovery.py"
       - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_sentiment_discovery.py"
       - "tests/test_gdelt_gkg_sentiment.py"
       - "tests/test_catalyst_intelligence.py"
       - "scripts/build_trade_filter.py"
@@ -132,6 +134,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
       - name: Test GDELT GKG company-level media tone
         run: python -m unittest discover -s tests -p "test_gdelt_gkg_sentiment.py" -v
+      - name: Test sentiment-only discovery ranking and source confluence gates
+        run: python -m unittest discover -s tests -p "test_sentiment_discovery.py" -v
       - name: Test EQ-only issuer attribution for disclosures
         run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
       - name: Test point-in-time AMFI history parser and security reconstruction
@@ -192,6 +196,9 @@ jobs:
         run: python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
       - name: Build point-in-time sentiment features for every Small/Mid Cap ticker
         run: python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
+      - name: Build research-only sentiment discovery candidates
+        continue-on-error: true # Missing or stale sentiment source snapshots must not block core model runs.
+        run: python scripts/sentiment_discovery.py --vader data/sentiment/current.json --gdelt data/sentiment/gdelt_current.json --output-dir data/sentiment
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
       - name: Build private Upstox-only point-in-time adjusted training panel
@@ -317,7 +324,16 @@ jobs:
               print(f"- Stocks with media coverage in 5 days: **{coverage.get('symbolsWithMediaNews5d', 0):,}**")
               print(f"- Media coverage: **{coverage.get('coveragePct5d', 0)}%**")
               print(f"- GDELT English / translation batches: **{coverage.get('englishBatchesDownloaded', 0)} / {coverage.get('translationBatchesDownloaded', 0)}**")
-          sentiment_path = Path("data/sentiment/current.json")
+          discovery_path = Path("data/sentiment/sentiment_discovery_current.json")
+          if discovery_path.exists():
+              discovery = json.loads(discovery_path.read_text(encoding="utf-8"))
+              coverage = discovery.get("coverage", {})
+              print("## Sentiment Discovery (Research Only)")
+              print(f"- Status: **{discovery.get('status')}**")
+              print(f"- Tickers with evidence: **{coverage.get('tickersWithAnySentimentEvidence', 0):,}**")
+              print(f"- Bullish sentiment candidates: **{coverage.get('bullishCandidateCount', 0):,}**")
+              print(f"- Two-source confluence candidates: **{coverage.get('confluenceBullishCandidateCount', 0):,}**")
+                    sentiment_path = Path("data/sentiment/current.json")
           if sentiment_path.exists():
               sentiment = json.loads(sentiment_path.read_text(encoding="utf-8"))
               coverage = sentiment.get("coverage", {})
