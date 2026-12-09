@@ -1,0 +1,75 @@
+# Athena Stock Sentiment Engine
+
+**Status:** Research-only, forward-capture baseline  
+**Feature version:** `sentiment_v1`  
+**Scope:** Current NSE Small Cap and Mid Cap ticker universe  
+**Source:** Official NSE-hosted RSS disclosure feeds collected by `scripts/catalyst_intelligence.py`
+
+## What is built
+
+The engine runs a reproducible VADER sentiment pass over the text currently available in NSE RSS events and creates one feature row for every ticker classified as Small Cap or Mid Cap in `dashboard/market_cap_universe.json`.
+
+It is intentionally a shadow feature set. It does not alter V2/V3/Precision-first rankings, candidate shortlists, forecast probabilities, predicted returns, paper-trade eligibility or release gates.
+
+## Daily pipeline
+
+1. `scripts/catalyst_intelligence.py` collects the official NSE issuer-disclosure RSS feeds and appends unseen event IDs to `data/catalysts/events.jsonl`.
+2. The collector resolves issuer names/symbols against the NSE security master and now restricts the symbol master to EQ series.
+3. `scripts/stock_sentiment_engine.py` scores available title and description text with VADER.
+4. The engine only attributes a company score when there is exactly one issuer and the match status is one of `exact_company_name`, `company_name_in_title`, or `single_symbol_token`.
+5. It deduplicates syndicated entries by canonical source URL (or normalized text and source host when no URL exists).
+6. It builds 24-hour and 5-calendar-day signals, sentiment change, sentiment dispersion, positive/negative/neutral shares, source count and a 20-day prior-news-intensity baseline.
+7. It writes `data/sentiment/current.json`, `data/sentiment/daily/YYYY-MM-DD.json`, and the derived `data/sentiment/scored_events.jsonl`.
+
+The daily file is immutable after its first creation for that forecast date. Re-runs refresh `current.json`, not the frozen daily snapshot.
+
+## Point-in-time contract
+
+- Both `publishedAt` and `collectedAt` must be parseable timezone-aware timestamps.
+- `availableAt = max(publishedAt, collectedAt)`. A news item discovered by today's collector cannot be backdated into a historical forecast merely because its publication date is old.
+- Features for a forecast cutoff only include events with `availableAt <= forecastCutoff`.
+- Company features only use issuer matches that pass the single-issuer policy.
+- Missing or ambiguous news remains explicitly unavailable. A stock with no eligible company news gets `null` sentiment values and `coverageStatus = no_confident_company_news`, never a fabricated neutral score.
+- Every row includes the issuer-match confidence, latest evidence timestamps and up to three evidence links.
+
+## Current feature fields
+
+| Field | Meaning |
+|---|---|
+| `articleCount24h`, `articleCount5d` | Deduplicated company-linked disclosure count |
+| `distinctSources5d` | Number of source hosts in the five-day window |
+| `sentimentMean24h`, `sentimentMean5d` | Mean VADER compound score, in [-1, 1] |
+| `sentimentDelta24hVsPrior5d` | 24-hour mean minus the prior five-day mean, when both exist |
+| `sentimentDispersion5d` | Population standard deviation of five-day compound scores |
+| `positiveShare5d`, `negativeShare5d`, `neutralShare5d` | Share of labelled articles in the five-day window |
+| `newsIntensityRatio24hVsPrior20dDailyAvg` | 24-hour article count divided by the previous 20-day average daily count, where baseline exists |
+
+Standard VADER thresholds are used: compound >= 0.05 positive; <= -0.05 negative; otherwise neutral.
+
+## Important limitations
+
+1. The current NSE RSS collector captures RSS titles and descriptions, not the complete article body or full filing attachment. The feature payload labels this as `rss_title_and_description`.
+2. NSE RSS is an issuer-disclosure source, not a complete archive of financial journalism, social media or all market commentary.
+3. Ambiguous multi-company items are deliberately not assigned to every ticker mentioned.
+4. The current small-/mid-cap universe is sourced from the dashboard's current market-cap classification. These snapshots are not a substitute for the historical point-in-time universe used by the prediction engine's audited backtest.
+5. Company-level scores are being collected prospectively. Historical sentiment must not be reconstructed from today's web pages or RSS items without an independently verified historical availability timestamp.
+6. Market-wide and sector sentiment are not yet implemented. They require separately sourced, timestamped data and a validated historical sector mapping.
+7. VADER measures lexical polarity; it does not determine whether a disclosure is economically good or bad. For example, a negative word in a risk disclosure may be material, while a positive-sounding order announcement may have weak economic impact.
+
+## How to judge whether it works
+
+Do not treat a positive sentiment score as a winner prediction. After enough forward data accumulates:
+
+- Join immutable sentiment snapshots to the exact forecast-date stock universe and subsequent realised outcomes.
+- Compare OHLCV-only, sentiment-only and OHLCV-plus-sentiment models on identical dates and eligible securities.
+- Evaluate top-5% winner recall and precision, NDCG, net-of-cost selected returns, drawdown and coverage by market-cap/sector/news-volume cohorts.
+- Use a locked chronological holdout and paired date-block uncertainty analysis.
+- Keep the sentiment layer out of the production ensemble unless it demonstrates repeatable incremental value over the existing model and simple baselines.
+
+## Operator command
+
+```bash
+python scripts/catalyst_intelligence.py
+python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
+python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
+```
