@@ -123,7 +123,19 @@ def load_security_master(session: requests.Session) -> tuple[dict[str, dict], se
         symbols.add(symbol)
         if name:
             key = re.sub(r"[^A-Z0-9]", "", name.upper())
-            by_name[key] = {"symbol": symbol, "series": series, "isin": isin, "companyName": name}
+            candidate = {"symbol": symbol, "series": series, "isin": isin, "companyName": name}
+            existing = by_name.get(key)
+            if existing is None:
+                by_name[key] = candidate
+            elif existing.get("ambiguousIssuerName"):
+                # Once a normalized legal name maps to multiple securities,
+                # never let a later row silently restore one arbitrary mapping.
+                continue
+            elif str(existing.get("isin") or "") != isin:
+                by_name[key] = {
+                    "symbol": "", "series": "AMBIGUOUS", "isin": "",
+                    "companyName": name, "ambiguousIssuerName": True,
+                }
     return by_name, symbols
 
 
@@ -131,11 +143,24 @@ def match_issuer(title: str, description: str, by_name: dict, symbols: set[str])
     title_key = re.sub(r"[^A-Z0-9]", "", title.upper())
     exact = by_name.get(title_key)
     if exact:
+        if exact.get("ambiguousIssuerName"):
+            return [], "ambiguous_company_name"
         return [exact], "exact_company_name"
     # Some feed items include the issuer name followed by a separator and details.
-    for name_key, security in by_name.items():
-        if len(name_key) >= 8 and (title_key.startswith(name_key) or name_key in title_key):
-            return [security], "company_name_in_title"
+    # Collect every substring match before deciding; overlapping company names
+    # must not be resolved by whichever NSE master row happens to be iterated first.
+    name_matches = [
+        security for name_key, security in by_name.items()
+        if len(name_key) >= 8 and (title_key.startswith(name_key) or name_key in title_key)
+    ]
+    if name_matches:
+        if any(security.get("ambiguousIssuerName") for security in name_matches):
+            return [], "ambiguous_company_name"
+        unique = {str(security.get("isin") or security.get("symbol") or ""): security
+                  for security in name_matches}
+        if len(unique) == 1:
+            return [next(iter(unique.values()))], "company_name_in_title"
+        return list(unique.values()), "multiple_company_name_matches_review"
     text = f"{title} {description}".upper()
     candidates = sorted({token for token in SYMBOL_RE.findall(text) if token in symbols})
     if len(candidates) == 1:
