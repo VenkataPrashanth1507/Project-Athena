@@ -66,6 +66,7 @@ A second, separately measured company-media layer is collected by `scripts/gdelt
 - The collector maps extracted organizations to a single exact normalized current NSE EQ issuer name. If more than one unique Small/Mid Cap issuer is detected in one article, the article is excluded rather than assigning the same whole-document tone to multiple stocks.
 - The collector stores only GDELT record ID, source name/domain, publisher URL, timestamps, issuer match, GDELT tone and numeric document measures. It does not store publisher article text or headlines.
 - The scheduled collector allows up to 320 15-minute batches per stream (about 80 hours) to catch up over the normal Friday-to-Monday gap. Larger backlogs fail closed rather than silently skipping data.
+- The first run bootstraps only the most recent eight hours. The collector tracks its earliest provable contiguous batch in `coverageStartBatch`; GDELT features and sentiment discovery cannot be frozen as eligible until that coverage begins at least six calendar days before the forecast cutoff. The six-day warm-up is needed because the feature set compares the last five days with the preceding five-day window. During warm-up, current coverage diagnostics can be written, but daily sentiment snapshots and candidate arrays remain ineligible/empty.
 - When the optional translingual stream is enabled, GKG records are deduplicated by canonical URL, preferring the English record when both streams identify the same article.
 - It writes `data/sentiment/gdelt_events.jsonl`, `data/sentiment/gdelt_current.json`, and immutable `data/sentiment/gdelt_daily/YYYY-MM-DD.json` snapshots. The daily GDELT snapshot is frozen only when the English stream is fully refreshed without missing batches, the manifest is fresh for the same India-local date and the collection precedes the forecast cutoff.
 - GDELT tone remains a separate signal from VADER compound sentiment. Do not concatenate their raw values or assume their numeric scales are interchangeable.
@@ -81,7 +82,7 @@ The v1 engine does not scrape commercial publisher article bodies. Economic Time
 `scripts/sentiment_discovery.py` combines the NSE VADER disclosure features and GDELT GKG document-tone features into an immutable, research-only cross-sectional screen.
 
 - Both source payloads must have the same forecast date and the exact same ticker universe.
-- Both source manifests must mark the daily snapshots eligible. If either source is stale/partial or the universe is mismatched, the candidate arrays are empty.
+- Both source manifests must mark the daily snapshots eligible. GDELT must have completed its six-day warm-up. If either source is stale/partial, warming up, or the universe is mismatched/truncated, the candidate arrays are empty.
 - Each feature is transformed to an ascending cross-sectional percentile rank within the same forecast-date universe. Ties receive average ranks.
 - A feature is not ranked at all when fewer than 25 tickers have that feature available. This avoids treating one or two news-covered stocks as automatic percentile leaders.
 - Level percentile is the mean of VADER 5-day compound level, VADER positive share, GDELT 5-day document tone and GDELT positive-tone share, using whichever components passed the coverage gate.
