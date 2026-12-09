@@ -6,10 +6,37 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from opportunity_intelligence import analyze_session, attach_feature_sidecar, summarize_feature_diagnostics
+from opportunity_intelligence import _price_records, analyze_session, attach_feature_sidecar, summarize_feature_diagnostics
 
 
 class OpportunityIntelligenceTests(unittest.TestCase):
+    def test_price_record_builder_preserves_target_open_for_open_to_close_returns(self):
+        import pandas as pd
+
+        frame = pd.DataFrame([{
+            "DATE": "2026-12-08",
+            "SYMBOL": "ALPHA",
+            "SERIES": "EQ",
+            "ISIN": "INE000A01011",
+            "MARKET_CAP_CLASS": "Small Cap",
+            "PIT_ELIGIBLE": True,
+            "OPEN_PRICE": 110.0,
+            "CLOSE_PRICE": 121.0,
+        }])
+        records = _price_records(frame)
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["open"], 110.0)
+        self.assertEqual(records[0]["close"], 121.0)
+
+        shadow = {
+            "status": "shadow_rankings_only", "asOf": "2026-12-07",
+            "predictedReturns": False, "probabilities": False,
+            "v2Top50": [], "v3Top50": [], "precisionFirstTop50": [],
+        }
+        prior = dict(records[0], date="2026-12-07", open=100.0, close=100.0)
+        report = analyze_session("2026-12-07", "2026-12-08", [prior, *records], shadow, top_n=1)
+        self.assertEqual(report["status"], "available")
+        self.assertAlmostEqual(report["actualTopGainers"][0]["returnPct"], 10.0)
     def test_feature_sidecar_is_attached_only_to_matching_session(self):
         shadow = {"asOf": "2026-12-01", "v2Top50": []}
         sidecar = {"asOf": "2026-12-01", "rowCount": 1, "rows": [{"SYMBOL": "ALPHA"}]}
