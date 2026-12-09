@@ -579,6 +579,9 @@ def build_payload(
         and english.get("status") == "ok"
         and int(english.get("downloadedSlots", 0)) > 0
         and latest_batch_fresh
+        and latest_batch is not None
+        and manifest_time is not None
+        and latest_batch <= manifest_time
         and six_day_lookback_complete
     )
     covered = [row for row in stock_rows if row["coverageStatus"] == "media_news_available"]

@@ -17,7 +17,10 @@ def source_payloads():
         "forecastDate": "2026-12-09",
         "generatedAt": "2026-12-09T15:30:00+00:00",
         "universe": universe,
-        "collection": {"dailySnapshotEligible": True},
+        "collection": {
+            "dailySnapshotEligible": True,
+            "nseFeedManifestUpdatedAt": "2026-12-09T15:30:00+00:00",
+        },
         "rows": [
             {
                 "symbol": "AAA", "marketCapClass": "Small Cap",
@@ -35,7 +38,11 @@ def source_payloads():
         "forecastDate": "2026-12-09",
         "generatedAt": "2026-12-09T15:30:00+00:00",
         "universe": universe,
-        "collection": {"dailySnapshotEligible": True},
+        "collection": {
+            "dailySnapshotEligible": True,
+            "latestAvailableBatchAt": "2026-12-09T15:30:00+00:00",
+            "latestBatchFresh": True,
+        },
         "rows": [
             {
                 "symbol": "AAA", "marketCapClass": "Small Cap",
@@ -157,6 +164,30 @@ class SentimentDiscoveryTests(unittest.TestCase):
             self.assertEqual(result["status"], "blocked_incomplete_sources")
             self.assertEqual(result["candidates"], [])
             self.assertFalse(result["collection"]["dailySnapshotEligible"])
+
+    def test_stale_gdelt_batch_blocks_even_when_snapshot_itself_is_recent(self):
+        vader, gdelt = source_payloads()
+        gdelt["collection"]["latestAvailableBatchAt"] = "2026-12-09T14:00:00+00:00"
+        result = build_payload(
+            vader, gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            min_cross_sectional_coverage=2,
+        )
+        self.assertEqual(result["status"], "blocked_incomplete_sources")
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["collection"]["dailySnapshotEligible"])
+
+    def test_stale_nse_collector_manifest_blocks_even_when_snapshot_is_recent(self):
+        vader, gdelt = source_payloads()
+        vader["collection"]["nseFeedManifestUpdatedAt"] = "2026-12-09T08:00:00+00:00"
+        result = build_payload(
+            vader, gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            min_cross_sectional_coverage=2,
+        )
+        self.assertEqual(result["status"], "blocked_incomplete_sources")
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["collection"]["dailySnapshotEligible"])
 
     def test_out_of_range_or_non_finite_source_values_are_ignored(self):
         vader, gdelt = source_payloads()

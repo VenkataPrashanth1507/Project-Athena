@@ -22,6 +22,8 @@ DEFAULT_OUTPUT = ROOT / "data" / "sentiment_discovery"
 FEATURE_VERSION = "sentiment_discovery_v1"
 MIN_CROSS_SECTIONAL_COVERAGE = 25
 MAX_SOURCE_SNAPSHOT_AGE = timedelta(hours=6)
+MAX_GDELT_BATCH_AGE = timedelta(minutes=60)
+MAX_NSE_MANIFEST_AGE = timedelta(hours=6)
 IST = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -103,6 +105,31 @@ def _source_snapshot_freshness(
     if generated_at.astimezone(IST).date().isoformat() != forecast_date:
         return False, details, f"{label} source snapshot generation date does not match its forecast date."
     details["fresh"] = True
+    collection = payload.get("collection", {})
+    if label == "GDELT":
+        latest_batch = _timestamp(collection.get("latestAvailableBatchAt"))
+        if latest_batch is None:
+            return False, details, "GDELT snapshot is missing its latest available batch timestamp."
+        batch_age = evaluated_at - latest_batch
+        if batch_age < timedelta(0):
+            return False, details, "GDELT latest available batch is future-dated."
+        if batch_age > MAX_GDELT_BATCH_AGE:
+            return False, details, "GDELT latest available batch is stale (older than 60 minutes)."
+        if latest_batch > generated_at:
+            return False, details, "GDELT latest available batch is later than its snapshot generation time."
+        details["latestBatchAgeSeconds"] = int(batch_age.total_seconds())
+    elif label == "NSE disclosure":
+        manifest_time = _timestamp(collection.get("nseFeedManifestUpdatedAt"))
+        if manifest_time is None:
+            return False, details, "NSE disclosure snapshot is missing its collector-manifest timestamp."
+        manifest_age = evaluated_at - manifest_time
+        if manifest_age < timedelta(0):
+            return False, details, "NSE disclosure collector manifest is future-dated."
+        if manifest_age > MAX_NSE_MANIFEST_AGE:
+            return False, details, "NSE disclosure collector manifest is stale (older than six hours)."
+        if manifest_time.astimezone(IST).date().isoformat() != forecast_date:
+            return False, details, "NSE disclosure collector-manifest date does not match its forecast date."
+        details["collectorManifestAgeSeconds"] = int(manifest_age.total_seconds())
     return True, details, None
 
 

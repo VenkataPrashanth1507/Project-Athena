@@ -159,7 +159,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         row = parse_gkg_line(make_gkg_fields(), "english", self.alias_map)
         assert row is not None
         manifest = {
-            "updatedAt": "2026-12-09T15:05:00+00:00",
+            "updatedAt": "2026-12-09T15:55:00+00:00",
             "streamStatus": {
                 "english": {
                     "status": "ok",
@@ -195,7 +195,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             [row],
             self.universe,
             datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
-            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+            {"updatedAt": "2026-12-09T15:55:00+00:00", "streamStatus": {
                 "english": {"status": "ok", "downloadedSlots": 1, "latestAvailableBatch": "20261209154500"}
             }},
         )
@@ -219,7 +219,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         )
         partial = build_payload(
             [row], self.universe, cutoff,
-            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+            {"updatedAt": "2026-12-09T15:55:00+00:00", "streamStatus": {
                 "english": {
                     "status": "partial", "downloadedSlots": 1,
                     "latestAvailableBatch": "20261209154500",
@@ -229,7 +229,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         )
         fresh_but_warming_up = build_payload(
             [row], self.universe, cutoff,
-            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+            {"updatedAt": "2026-12-09T15:55:00+00:00", "streamStatus": {
                 "english": {
                     "status": "ok", "downloadedSlots": 1,
                     "latestAvailableBatch": "20261209154500",
@@ -239,7 +239,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         )
         warmed_up = build_payload(
             [row], self.universe, cutoff,
-            {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
+            {"updatedAt": "2026-12-09T15:55:00+00:00", "streamStatus": {
                 "english": {
                     "status": "ok", "downloadedSlots": 1,
                     "latestAvailableBatch": "20261209154500",
