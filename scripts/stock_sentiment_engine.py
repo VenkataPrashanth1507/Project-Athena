@@ -348,6 +348,11 @@ def build_payload(
     feed_status = (feed_manifest or {}).get("feedStatus", {})
     feed_ok = sum(1 for item in feed_status.values() if item.get("status") == "ok")
     feed_failed = sum(1 for item in feed_status.values() if item.get("status") != "ok")
+    manifest_updated_at = parse_timestamp((feed_manifest or {}).get("updatedAt"))
+    manifest_matches_forecast_date = bool(
+        manifest_updated_at
+        and manifest_updated_at.astimezone(IST).date().isoformat() == local_date
+    )
     available_scored_events = [
         row for row in scored_events
         if (parse_timestamp(row.get("availableAt")) is not None
@@ -383,6 +388,13 @@ def build_payload(
             "deduplicatedCompanyLinkedArticlesInLedger": len(linked),
             "nseFeedsOk": feed_ok,
             "nseFeedsFailed": feed_failed,
+        },
+        "collection": {
+            "nseFeedManifestUpdatedAt": (
+                manifest_updated_at.isoformat() if manifest_updated_at else None
+            ),
+            "manifestMatchesForecastDate": manifest_matches_forecast_date,
+            "dailySnapshotEligible": bool(manifest_matches_forecast_date and feed_ok > 0),
         },
         "methodology": {
             "scorer": "VADER",
@@ -435,7 +447,7 @@ def build(
     # Freeze the first after-close snapshot for the date. Re-runs may refresh
     # current.json, but cannot silently rewrite the historical observation.
     daily_path = output_dir / "daily" / f"{payload['forecastDate']}.json"
-    if not daily_path.exists():
+    if payload["collection"]["dailySnapshotEligible"] and not daily_path.exists():
         _atomic_write(daily_path, serialized)
     return payload
 
