@@ -115,7 +115,10 @@ def load_security_master(session: requests.Session) -> tuple[dict[str, dict], se
         series = str(row.get(series_col, "")).strip().upper()
         isin = str(row.get(isin_col, "")).strip().upper()
         name = str(row.get(name_col, "")).strip() if name_col else ""
-        if not symbol or not series or not isin.startswith("INE"):
+        # Athena's sentiment universe is NSE main-board EQ only. Excluding
+        # other series here prevents a non-EQ listing from winning a duplicate
+        # company-name match in the current security master.
+        if not symbol or series != "EQ" or not isin.startswith("INE"):
             continue
         symbols.add(symbol)
         if name:
