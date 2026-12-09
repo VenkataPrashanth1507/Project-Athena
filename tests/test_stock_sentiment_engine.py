@@ -180,6 +180,35 @@ class StockSentimentEngineTests(unittest.TestCase):
                 {"AAA": "Small Cap", "BBB": "Mid Cap"},
             )
 
+    def test_stale_collector_manifest_does_not_freeze_daily_snapshot(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            events_path = root / "events.jsonl"
+            events_path.write_text("", encoding="utf-8")
+            universe_path = root / "universe.json"
+            universe_path.write_text(json.dumps(self.universe), encoding="utf-8")
+            manifest_path = root / "manifest.json"
+            manifest_path.write_text(json.dumps({
+                "updatedAt": "2026-12-08T15:00:00+00:00",
+                "feedStatus": {"announcements": {"status": "ok"}},
+            }), encoding="utf-8")
+            output_dir = root / "sentiment"
+            cutoff = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
+
+            result = build(events_path, universe_path, output_dir, cutoff, self.analyzer)
+
+            daily = output_dir / "daily" / "2026-12-09.json"
+            self.assertFalse(daily.exists())
+            self.assertFalse(result["collection"]["dailySnapshotEligible"])
+
+            manifest_path.write_text(json.dumps({
+                "updatedAt": "2026-12-09T15:05:00+00:00",
+                "feedStatus": {"announcements": {"status": "ok"}},
+            }), encoding="utf-8")
+            result = build(events_path, universe_path, output_dir, cutoff, self.analyzer)
+            self.assertTrue(daily.exists())
+            self.assertTrue(result["collection"]["dailySnapshotEligible"])
+
     def test_build_writes_current_and_immutable_daily_snapshot(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -191,6 +220,10 @@ class StockSentimentEngineTests(unittest.TestCase):
             universe_path.write_text(
                 json.dumps(self.universe), encoding="utf-8"
             )
+            (root / "manifest.json").write_text(json.dumps({
+                "updatedAt": "2026-12-09T15:00:00+00:00",
+                "feedStatus": {"announcements": {"status": "ok"}},
+            }), encoding="utf-8")
             output_dir = root / "sentiment"
             cutoff = datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
 
