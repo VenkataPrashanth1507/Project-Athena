@@ -8,7 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import (
-    FEATURES, ModelPolicy, _metric, fit_latest_ensemble, high_activity_pullback_score,
+    FEATURES, ModelPolicy, _metric, _sparse_rule_metric, fit_latest_ensemble, high_activity_pullback_score,
     release_gate, validate_panel, walk_forward_validate,
 )
 
@@ -108,8 +108,21 @@ class ModelTests(unittest.TestCase):
         }, index=["QUICKHEAL", "weak_trend", "positive_day"])
         scores = high_activity_pullback_score(day)
         self.assertGreater(scores["QUICKHEAL"], 0.0)
-        self.assertEqual(scores["weak_trend"], 0.0)
-        self.assertEqual(scores["positive_day"], 0.0)
+        self.assertTrue(pd.isna(scores["weak_trend"]))
+        self.assertTrue(pd.isna(scores["positive_day"]))
+
+    def test_sparse_pullback_recall_uses_the_full_eligible_universe(self):
+        day = pd.DataFrame({
+            "FWD1_OPEN_TO_CLOSE": [0.20] + [0.10 - i * 0.003 for i in range(1, 20)],
+        }, index=range(20))
+        # The sole signal is a moderate winner, not the actual universe top-5% winner.
+        signal = pd.Series([float("nan")] * 20, index=day.index)
+        signal.loc[10] = 0.95
+        result = _sparse_rule_metric(day, signal, 5)
+        self.assertEqual(result["n"], 20)
+        self.assertEqual(result["selected_count"], 1)
+        self.assertEqual(result["top_5pct_recall_at_k"], 0.0)
+
 
     def test_walk_forward_is_chronological_and_benchmarked(self):
         result = walk_forward_validate(make_panel(), ModelPolicy(80, 20, 5, 5))
