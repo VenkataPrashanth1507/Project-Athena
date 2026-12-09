@@ -65,6 +65,7 @@ A second, separately measured company-media layer is collected by `scripts/gdelt
 - `GKGRECORDID` contains the GDELT batch timestamp. Athena uses that as the first-observed/available time and sets `availableAt = max(publishedAt, seenAt)`.
 - The collector maps extracted organizations to a single exact normalized current NSE EQ issuer name. If more than one unique Small/Mid Cap issuer is detected in one article, the article is excluded rather than assigning the same whole-document tone to multiple stocks.
 - The collector stores only GDELT record ID, source name/domain, publisher URL, timestamps, issuer match, GDELT tone and numeric document measures. It does not store publisher article text or headlines.
+- The scheduled collector allows up to 320 15-minute batches per stream (about 80 hours) to catch up over the normal Friday-to-Monday gap. Larger backlogs fail closed rather than silently skipping data.
 - English and translingual GKG records are deduplicated by canonical URL, preferring the English record when both streams identify the same article.
 - It writes `data/sentiment/gdelt_events.jsonl`, `data/sentiment/gdelt_current.json`, and immutable `data/sentiment/gdelt_daily/YYYY-MM-DD.json` snapshots. The daily GDELT snapshot is frozen only when the English stream is fully refreshed without missing batches, the manifest is fresh for the same India-local date and the collection precedes the forecast cutoff.
 - GDELT tone remains a separate signal from VADER compound sentiment. Do not concatenate their raw values or assume their numeric scales are interchangeable.
@@ -87,8 +88,8 @@ The v1 engine does not scrape commercial publisher article bodies. Economic Time
 - Momentum percentile is the mean of VADER 24-hour-versus-prior-5-day change and the equivalent GDELT document-tone change.
 - The discovery score combines level percentile (60%) and momentum percentile (40%). It is a heuristic research rank, not a trained probability or expected-return estimate.
 - Sentiment direction is bullish only when every available source-level mean is positive, bearish only when every available source-level mean is negative, mixed when available source means disagree, neutral when a mean is zero, and unavailable when no source has a valid feature.
-- A provisional bullish candidate must have bullish direction and a discovery score of at least 0.60. The separate confluence list contains candidates with both NSE-disclosure and GDELT company news.
-- The output retains all 2,001 Small/Mid Cap tickers, source coverage, component percentiles, article counts and evidence records. No-news tickers remain unranked rather than neutral.
+- A provisional bullish candidate must have bullish direction and a discovery score of at least 0.60. The separate confluence list requires both NSE-disclosure and GDELT features to have contributed rankable components, not merely to have one article from each source.
+- The output retains all 2,001 Small/Mid Cap tickers, source coverage, component percentiles, article counts and evidence records. No-news tickers remain unranked rather than neutral. Source coverage and ranked-source participation are reported separately so one sparse channel cannot create a false confluence label.
 
 Outputs:
 - `data/sentiment/sentiment_discovery_current.json`
