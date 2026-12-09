@@ -2,71 +2,2002 @@
   "schemaVersion": 1,
   "forecastDate": "2026-11-30",
   "actualSession": "2026-12-01",
-  "generatedAt": "2026-12-09T05:28:28.077751+00:00",
-  "status": "no_matched_pit_outcomes",
+  "generatedAt": "2026-12-09T06:16:44.458316+00:00",
+  "status": "available",
   "universe": {
     "eligibleForecastSessionRows": 1987,
-    "matchedTargetSessionRows": 0,
-    "coveragePct": 0.0,
+    "matchedTargetSessionRows": 1986,
+    "coveragePct": 99.95,
     "eligibility": "Small/Mid Cap main-board EQ with conservative PIT AMFI mapping and exact ISIN"
   },
-  "actualTopGainers": [],
-  "actualTopLosers": [],
+  "actualTopGainers": [
+    {
+      "symbol": "TTL",
+      "series": "EQ",
+      "isin": "INE592B01024",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 6.38,
+      "actualOpen": 6.41,
+      "actualClose": 7.51,
+      "overnightGapPct": 0.4702194357366851,
+      "closeToCloseReturnPct": 17.711598746081503,
+      "returnPct": 17.160686427457094,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1594,
+        "Precision-first": 1460
+      },
+      "featureSnapshot": {
+        "RET1": -0.03039513677811556,
+        "RET5": -0.0015649452269169695,
+        "RET20": 0.019169329073482455,
+        "REL_VOL20": 0.9215622068102798,
+        "REL_TURN20": 0.9124372559955382,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.056603773584906106,
+        "VOL_NORM_MOM": -0.04451479071818817,
+        "VOLATILITY20": 0.03515562359540765,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "RATNAVEER",
+      "series": "EQ",
+      "isin": "INE05CZ01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 388.1,
+      "actualOpen": 389.55,
+      "actualClose": 444.75,
+      "overnightGapPct": 0.3736150476681299,
+      "closeToCloseReturnPct": 14.59675341406854,
+      "returnPct": 14.17019638043897,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1097,
+        "Precision-first": 973
+      },
+      "featureSnapshot": {
+        "RET1": -0.025608837559628395,
+        "RET5": 0.04821066846725186,
+        "RET20": 0.09990080770865806,
+        "REL_VOL20": 1.0309975326538923,
+        "REL_TURN20": 1.085747329996205,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.06470588235294251,
+        "VOL_NORM_MOM": 1.7930046011243737,
+        "VOLATILITY20": 0.026888201199829313,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DHANBANK",
+      "series": "EQ",
+      "isin": "INE680A01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 38.23,
+      "actualOpen": 38.38,
+      "actualClose": 43.44,
+      "overnightGapPct": 0.39236201935655135,
+      "closeToCloseReturnPct": 13.62804080565001,
+      "returnPct": 13.183949973944742,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1076,
+        "Precision-first": 896
+      },
+      "featureSnapshot": {
+        "RET1": -0.017980991523246947,
+        "RET5": -0.032641700404858476,
+        "RET20": 0.18948350964530158,
+        "REL_VOL20": 1.4595997125600522,
+        "REL_TURN20": 1.5718113048959865,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.16836734693877456,
+        "VOL_NORM_MOM": -0.7246574189656255,
+        "VOLATILITY20": 0.04504431963375352,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "MTARTECH",
+      "series": "EQ",
+      "isin": "INE864I01014",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 5873.0,
+      "actualOpen": 6252.0,
+      "actualClose": 7047.5,
+      "overnightGapPct": 6.453260684488327,
+      "closeToCloseReturnPct": 19.998297292695376,
+      "returnPct": 12.723928342930257,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1260,
+        "Precision-first": 1423
+      },
+      "featureSnapshot": {
+        "RET1": 0.012498922506680499,
+        "RET5": 0.04604149968830695,
+        "RET20": -0.17957672696794025,
+        "REL_VOL20": 0.6190603310197544,
+        "REL_TURN20": 0.5683519296991109,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.25333333333333335,
+        "VOL_NORM_MOM": 1.3814242973428348,
+        "VOLATILITY20": 0.033329006719273455,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DENTA",
+      "series": "EQ",
+      "isin": "INE0R4L01018",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 222.6,
+      "actualOpen": 222.6,
+      "actualClose": 249.81,
+      "overnightGapPct": 0.0,
+      "closeToCloseReturnPct": 12.223719676549871,
+      "returnPct": 12.223719676549871,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1770,
+        "Precision-first": 1698
+      },
+      "featureSnapshot": {
+        "RET1": -0.01959920722307873,
+        "RET5": -0.013385338179239481,
+        "RET20": -0.030276628185580523,
+        "REL_VOL20": 0.7287084861062305,
+        "REL_TURN20": 0.7003917560892523,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.2525252525252524,
+        "VOL_NORM_MOM": -0.5092024704094218,
+        "VOLATILITY20": 0.02628686810666308,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SYNCOMF",
+      "series": "EQ",
+      "isin": "INE312C01025",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 24.3,
+      "actualOpen": 24.66,
+      "actualClose": 27.63,
+      "overnightGapPct": 1.4814814814814836,
+      "closeToCloseReturnPct": 13.703703703703706,
+      "returnPct": 12.043795620437958,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 419,
+        "Precision-first": 234
+      },
+      "featureSnapshot": {
+        "RET1": 0.012499999999999956,
+        "RET5": 0.1095890410958904,
+        "RET20": 0.19059284664380205,
+        "REL_VOL20": 2.138325811717481,
+        "REL_TURN20": 2.5091299986353484,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.23188405797101486,
+        "VOL_NORM_MOM": 3.3844338767073885,
+        "VOLATILITY20": 0.03238031679392898,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "TOKYOPLAST",
+      "series": "EQ",
+      "isin": "INE932C01012",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 72.99,
+      "actualOpen": 71.55,
+      "actualClose": 80.05,
+      "overnightGapPct": -1.9728729963008562,
+      "closeToCloseReturnPct": 9.67255788464174,
+      "returnPct": 11.879804332634514,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1600,
+        "Precision-first": 1578
+      },
+      "featureSnapshot": {
+        "RET1": 0.0013719303059402943,
+        "RET5": 0.0020593080724875534,
+        "RET20": 0.028607666290868083,
+        "REL_VOL20": 0.34299138606108065,
+        "REL_TURN20": 0.32820512820512815,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.3936507936507913,
+        "VOL_NORM_MOM": 0.07701706031331083,
+        "VOLATILITY20": 0.026738336468701128,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "GMMPFAUDLR",
+      "series": "EQ",
+      "isin": "INE541A01023",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 1275.4,
+      "actualOpen": 1274.5,
+      "actualClose": 1424.0,
+      "overnightGapPct": -0.07056609691078464,
+      "closeToCloseReturnPct": 11.65124666771209,
+      "returnPct": 11.730090231463318,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 409,
+        "Precision-first": 467
+      },
+      "featureSnapshot": {
+        "RET1": 0.026478873239436762,
+        "RET5": 0.0843393980615541,
+        "RET20": -0.016046906341613876,
+        "REL_VOL20": 1.303650437019517,
+        "REL_TURN20": 1.3882692853865815,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5184563758389285,
+        "VOL_NORM_MOM": 2.19804140322087,
+        "VOLATILITY20": 0.0383702499588809,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "APEX",
+      "series": "EQ",
+      "isin": "INE346W01013",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 279.2,
+      "actualOpen": 280.4,
+      "actualClose": 311.1,
+      "overnightGapPct": 0.42979942693408546,
+      "closeToCloseReturnPct": 11.425501432664763,
+      "returnPct": 10.948644793152651,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1769,
+        "Precision-first": 1773
+      },
+      "featureSnapshot": {
+        "RET1": -0.014298323036187166,
+        "RET5": -0.01586182587240037,
+        "RET20": -0.08951573455079076,
+        "REL_VOL20": 0.7697110357315923,
+        "REL_TURN20": 0.7502951073838512,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.17187499999999897,
+        "VOL_NORM_MOM": -0.5111766651095555,
+        "VOLATILITY20": 0.031030027297902694,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DCAL",
+      "series": "EQ",
+      "isin": "INE385W01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 104.55,
+      "actualOpen": 104.0,
+      "actualClose": 115.0,
+      "overnightGapPct": -0.5260640841702524,
+      "closeToCloseReturnPct": 9.995217599234829,
+      "returnPct": 10.576923076923084,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1220,
+        "Precision-first": 1136
+      },
+      "featureSnapshot": {
+        "RET1": -0.0640945304807089,
+        "RET5": -0.09535346543220558,
+        "RET20": -0.30029447195823844,
+        "REL_VOL20": 4.199169093330445,
+        "REL_TURN20": 3.8455412058314122,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.19806338028169015,
+        "VOL_NORM_MOM": -1.8856911944375343,
+        "VOLATILITY20": 0.050566850878596636,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "TEJASNET",
+      "series": "EQ",
+      "isin": "INE010J01012",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 400.8,
+      "actualOpen": 408.4,
+      "actualClose": 450.35,
+      "overnightGapPct": 1.896207584830334,
+      "closeToCloseReturnPct": 12.362774451097813,
+      "returnPct": 10.271792360430965,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1149,
+        "Precision-first": 1207
+      },
+      "featureSnapshot": {
+        "RET1": -0.0042236024844720665,
+        "RET5": 0.001374141161773812,
+        "RET20": -0.03838771593090207,
+        "REL_VOL20": 1.0458481079581783,
+        "REL_TURN20": 1.0246905000331692,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.2000000000000009,
+        "VOL_NORM_MOM": 0.08065112367894853,
+        "VOLATILITY20": 0.017038090718288268,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DWARKESH",
+      "series": "EQ",
+      "isin": "INE366A01041",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 47.19,
+      "actualOpen": 47.18,
+      "actualClose": 51.99,
+      "overnightGapPct": -0.02119093028183361,
+      "closeToCloseReturnPct": 10.171646535282907,
+      "returnPct": 10.194997880457834,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 511,
+        "Precision-first": 418
+      },
+      "featureSnapshot": {
+        "RET1": -0.04512343180898426,
+        "RET5": 0.09948741845293552,
+        "RET20": 0.09871944121070997,
+        "REL_VOL20": 3.091015324698832,
+        "REL_TURN20": 3.35776214253291,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.22146118721461147,
+        "VOL_NORM_MOM": 2.5762102917213663,
+        "VOLATILITY20": 0.038617739697973275,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "RESPONIND",
+      "series": "EQ",
+      "isin": "INE688D01026",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 133.67,
+      "actualOpen": 133.95,
+      "actualClose": 146.87,
+      "overnightGapPct": 0.2094710855090831,
+      "closeToCloseReturnPct": 9.87506545971424,
+      "returnPct": 9.645390070922,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1328,
+        "Precision-first": 1329
+      },
+      "featureSnapshot": {
+        "RET1": -0.013869420877904992,
+        "RET5": -0.026722003786224136,
+        "RET20": -0.09810404156264774,
+        "REL_VOL20": 1.403889400921659,
+        "REL_TURN20": 1.3125139700482167,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.22756410256410023,
+        "VOL_NORM_MOM": -1.3399826085067967,
+        "VOLATILITY20": 0.019942052692759702,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "AARON",
+      "series": "EQ",
+      "isin": "INE721Z01010",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 131.39,
+      "actualOpen": 131.39,
+      "actualClose": 143.69,
+      "overnightGapPct": 0.0,
+      "closeToCloseReturnPct": 9.361443032194238,
+      "returnPct": 9.361443032194238,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 352,
+        "Precision-first": 432
+      },
+      "featureSnapshot": {
+        "RET1": 0.019950318273559864,
+        "RET5": 0.015692640692640536,
+        "RET20": 0.008287928785204457,
+        "REL_VOL20": 1.8870786887408482,
+        "REL_TURN20": 1.8777335984095427,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.34805194805194206,
+        "VOL_NORM_MOM": 0.7113811834568251,
+        "VOLATILITY20": 0.022059398052089396,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "ARVSMART",
+      "series": "EQ",
+      "isin": "INE034S01021",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 623.05,
+      "actualOpen": 629.8,
+      "actualClose": 687.2,
+      "overnightGapPct": 1.0833801460556902,
+      "closeToCloseReturnPct": 10.296123906588562,
+      "returnPct": 9.114004445855839,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1369,
+        "Precision-first": 1185
+      },
+      "featureSnapshot": {
+        "RET1": -0.014784946236559127,
+        "RET5": -0.014784946236559127,
+        "RET20": 0.06259060288223739,
+        "REL_VOL20": 1.044962257958648,
+        "REL_TURN20": 1.0990131178166755,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.14325842696628996,
+        "VOL_NORM_MOM": -0.8148559589414569,
+        "VOLATILITY20": 0.018144245095495885,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "MAGADSUGAR",
+      "series": "EQ",
+      "isin": "INE347W01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 546.9,
+      "actualOpen": 552.8,
+      "actualClose": 598.05,
+      "overnightGapPct": 1.078807825927952,
+      "closeToCloseReturnPct": 9.352715304443215,
+      "returnPct": 8.18560057887121,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 949,
+        "Precision-first": 836
+      },
+      "featureSnapshot": {
+        "RET1": -0.038079324597660724,
+        "RET5": 0.029168234851336017,
+        "RET20": 0.058550275815348884,
+        "REL_VOL20": 1.3624127055643163,
+        "REL_TURN20": 1.3877487722925819,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.166666666666665,
+        "VOL_NORM_MOM": 1.0521913542135635,
+        "VOLATILITY20": 0.027721416579341837,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DREDGECORP",
+      "series": "EQ",
+      "isin": "INE506A01018",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 772.1,
+      "actualOpen": 781.95,
+      "actualClose": 845.15,
+      "overnightGapPct": 1.2757414842637038,
+      "closeToCloseReturnPct": 9.461209687864258,
+      "returnPct": 8.08235820704648,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1518,
+        "Precision-first": 1666
+      },
+      "featureSnapshot": {
+        "RET1": -0.00476927043052322,
+        "RET5": -0.05657380254154443,
+        "RET20": -0.08159866777685265,
+        "REL_VOL20": 0.8669778093932717,
+        "REL_TURN20": 0.8204861148013135,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.2687074829931995,
+        "VOL_NORM_MOM": -3.1860469320192677,
+        "VOLATILITY20": 0.017756738600736437,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "DYNPRO",
+      "series": "EQ",
+      "isin": "INE256H01015",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 216.7,
+      "actualOpen": 213.3,
+      "actualClose": 230.15,
+      "overnightGapPct": -1.568989386248254,
+      "closeToCloseReturnPct": 6.206737425011544,
+      "returnPct": 7.899671823722443,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1490,
+        "Precision-first": 1669
+      },
+      "featureSnapshot": {
+        "RET1": 0.022555681389203386,
+        "RET5": -0.015984015984015998,
+        "RET20": -0.07182935709084681,
+        "REL_VOL20": 0.34131380178530557,
+        "REL_TURN20": 0.3227227227227228,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5725388601036254,
+        "VOL_NORM_MOM": -1.15118990901294,
+        "VOLATILITY20": 0.01388477770598346,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "PFOCUS",
+      "series": "EQ",
+      "isin": "INE367G01038",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 226.25,
+      "actualOpen": 222.2,
+      "actualClose": 239.47,
+      "overnightGapPct": -1.7900552486187937,
+      "closeToCloseReturnPct": 5.843093922651943,
+      "returnPct": 7.772277227722779,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1958,
+        "Precision-first": 1951
+      },
+      "featureSnapshot": {
+        "RET1": -0.04796970334525563,
+        "RET5": -0.10466956865848831,
+        "RET20": -0.22689219203827093,
+        "REL_VOL20": 0.841459784846957,
+        "REL_TURN20": 0.7119398182959065,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.12275449101796462,
+        "VOL_NORM_MOM": -3.195083629577065,
+        "VOLATILITY20": 0.0327595708887105,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "BALAJEE",
+      "series": "EQ",
+      "isin": "INE0S2G01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 21.51,
+      "actualOpen": 21.51,
+      "actualClose": 23.16,
+      "overnightGapPct": 0.0,
+      "closeToCloseReturnPct": 7.670850767085069,
+      "returnPct": 7.670850767085069,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1476,
+        "Precision-first": 1292
+      },
+      "featureSnapshot": {
+        "RET1": -0.002319109461966451,
+        "RET5": 0.017502365184484336,
+        "RET20": 0.09633027522935778,
+        "REL_VOL20": 0.26398926285360313,
+        "REL_TURN20": 0.24167036872501113,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.9468085106383007,
+        "VOL_NORM_MOM": 0.3917459417553037,
+        "VOLATILITY20": 0.04467784683629688,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    }
+  ],
+  "actualTopLosers": [
+    {
+      "symbol": "PHOENIXLTD",
+      "series": "EQ",
+      "isin": "INE211B01039",
+      "marketCapClass": "Mid Cap",
+      "forecastClose": 2331.6,
+      "actualOpen": 2564.7,
+      "actualClose": 2247.3,
+      "overnightGapPct": 9.997426659804432,
+      "closeToCloseReturnPct": -3.6155429747812495,
+      "returnPct": -12.375716458065256,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 64,
+        "Precision-first": 57
+      },
+      "featureSnapshot": {
+        "RET1": 0.045701215410144824,
+        "RET5": 0.020259922110882567,
+        "RET20": 0.18361338138991812,
+        "REL_VOL20": 3.113008633706299,
+        "REL_TURN20": 3.195550498973773,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 1.0,
+        "VOL_NORM_MOM": 1.0284415916623462,
+        "VOLATILITY20": 0.019699633187855576,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SSWL",
+      "series": "EQ",
+      "isin": "INE802C01033",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 505.5,
+      "actualOpen": 505.9,
+      "actualClose": 448.6,
+      "overnightGapPct": 0.07912957467852699,
+      "closeToCloseReturnPct": -11.256181998021752,
+      "returnPct": -11.32634908084601,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 870,
+        "Precision-first": 1013
+      },
+      "featureSnapshot": {
+        "RET1": 0.03427109974424547,
+        "RET5": -0.03677591463414631,
+        "RET20": -0.03860783567896531,
+        "REL_VOL20": 0.9362867661140263,
+        "REL_TURN20": 0.8776394602846244,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.717391304347826,
+        "VOL_NORM_MOM": -1.1065580826957717,
+        "VOLATILITY20": 0.03323450906847444,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "LEXUS",
+      "series": "EQ",
+      "isin": "INE500X01013",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 10.95,
+      "actualOpen": 11.7,
+      "actualClose": 10.4,
+      "overnightGapPct": 6.849315068493156,
+      "closeToCloseReturnPct": -5.022831050228305,
+      "returnPct": -11.111111111111105,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1946,
+        "Precision-first": 1894
+      },
+      "featureSnapshot": {
+        "RET1": -0.03268551236749129,
+        "RET5": -0.06569965870307182,
+        "RET20": -0.0009124087591242391,
+        "REL_VOL20": 0.6953163926258097,
+        "REL_TURN20": 0.6865203761755486,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.12745098039215594,
+        "VOL_NORM_MOM": -2.509761914250013,
+        "VOLATILITY20": 0.026177645907382696,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SHANTI",
+      "series": "EQ",
+      "isin": "INE933X01016",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 5.55,
+      "actualOpen": 5.96,
+      "actualClose": 5.35,
+      "overnightGapPct": 7.387387387387401,
+      "closeToCloseReturnPct": -3.603603603603611,
+      "returnPct": -10.23489932885907,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 745,
+        "Precision-first": 745
+      },
+      "featureSnapshot": {
+        "RET1": -0.008928571428571397,
+        "RET5": 0.029684601113172615,
+        "RET20": -0.13145539906103287,
+        "REL_VOL20": 1.9415429767374726,
+        "REL_TURN20": 1.8122448979591836,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.3999999999999997,
+        "VOL_NORM_MOM": 0.7092339919367286,
+        "VOLATILITY20": 0.041854453467623426,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "INTENTECH",
+      "series": "EQ",
+      "isin": "INE781A01025",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 59.2,
+      "actualOpen": 60.5,
+      "actualClose": 54.49,
+      "overnightGapPct": 2.195945945945943,
+      "closeToCloseReturnPct": -7.956081081081079,
+      "returnPct": -9.933884297520656,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1188,
+        "Precision-first": 1059
+      },
+      "featureSnapshot": {
+        "RET1": -0.14685113128692895,
+        "RET5": -0.2070720600053575,
+        "RET20": -0.274331944103947,
+        "REL_VOL20": 23.712326272986587,
+        "REL_TURN20": 18.433460076045627,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.11462450592885393,
+        "VOL_NORM_MOM": -10.105571092040377,
+        "VOLATILITY20": 0.020490881526572722,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "AGARWALEYE",
+      "series": "EQ",
+      "isin": "INE943P01029",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 611.45,
+      "actualOpen": 616.5,
+      "actualClose": 559.9,
+      "overnightGapPct": 0.8259056341483273,
+      "closeToCloseReturnPct": -8.430779295118175,
+      "returnPct": -9.180859691808596,
+      "modelRanks": {
+        "V2": null,
+        "V3": 31,
+        "Precision-first": 29,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 33,
+        "Precision-first": 30
+      },
+      "featureSnapshot": {
+        "RET1": 0.05177603853100554,
+        "RET5": 0.10489700036140226,
+        "RET20": 0.2511765909555965,
+        "REL_VOL20": 4.578098319403253,
+        "REL_TURN20": 5.202668742146621,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7997076023391836,
+        "VOL_NORM_MOM": 5.367962165968223,
+        "VOLATILITY20": 0.019541307691478844,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "SAMBHAAV",
+      "series": "EQ",
+      "isin": "INE699B01027",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 5.36,
+      "actualOpen": 5.52,
+      "actualClose": 5.08,
+      "overnightGapPct": 2.985074626865658,
+      "closeToCloseReturnPct": -5.223880597014929,
+      "returnPct": -7.971014492753614,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1658,
+        "Precision-first": 1815
+      },
+      "featureSnapshot": {
+        "RET1": 0.01132075471698113,
+        "RET5": -0.0629370629370628,
+        "RET20": -0.0629370629370628,
+        "REL_VOL20": 0.2778361669242658,
+        "REL_TURN20": 0.26277372262773724,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.8,
+        "VOL_NORM_MOM": -2.4045915229741297,
+        "VOLATILITY20": 0.026173702408806142,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "MERCURYEV",
+      "series": "EQ",
+      "isin": "INE763M01028",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 37.34,
+      "actualOpen": 38.99,
+      "actualClose": 36.11,
+      "overnightGapPct": 4.418853776111398,
+      "closeToCloseReturnPct": -3.29405463310124,
+      "returnPct": -7.386509361374715,
+      "modelRanks": {
+        "V2": 21,
+        "V3": 12,
+        "Precision-first": 17,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 13,
+        "Precision-first": 17
+      },
+      "featureSnapshot": {
+        "RET1": 0.09855839952927337,
+        "RET5": 0.16505460218408752,
+        "RET20": 0.12503766194636956,
+        "REL_VOL20": 10.38352122158399,
+        "REL_TURN20": 12.21925380009212,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8475750577367213,
+        "VOL_NORM_MOM": 5.33514175898631,
+        "VOLATILITY20": 0.03093724771344188,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "MADHUCON",
+      "series": "EQ",
+      "isin": "INE378D01032",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 4.08,
+      "actualOpen": 4.36,
+      "actualClose": 4.04,
+      "overnightGapPct": 6.8627450980392135,
+      "closeToCloseReturnPct": -0.9803921568627416,
+      "returnPct": -7.339449541284415,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 587,
+        "Precision-first": 586
+      },
+      "featureSnapshot": {
+        "RET1": 0.002457002457002311,
+        "RET5": -0.01686746987951815,
+        "RET20": 0.017456359102244523,
+        "REL_VOL20": 1.943174215890756,
+        "REL_TURN20": 1.8666666666666667,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5066666666666665,
+        "VOL_NORM_MOM": -0.7796189191631977,
+        "VOLATILITY20": 0.021635531751362333,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SUVIDHAA",
+      "series": "EQ",
+      "isin": "INE018401013",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 1.72,
+      "actualOpen": 1.5,
+      "actualClose": 1.39,
+      "overnightGapPct": -12.790697674418606,
+      "closeToCloseReturnPct": -19.186046511627907,
+      "returnPct": -7.333333333333336,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 570,
+        "Precision-first": 822
+      },
+      "featureSnapshot": {
+        "RET1": -0.005780346820809301,
+        "RET5": -0.10880829015544036,
+        "RET20": -0.16504854368932043,
+        "REL_VOL20": 3.7166473283173245,
+        "REL_TURN20": 3.1696606786427144,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6153846153846154,
+        "VOL_NORM_MOM": -4.795092010382876,
+        "VOLATILITY20": 0.02269159589009686,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "HILTON",
+      "series": "EQ",
+      "isin": "INE788H01017",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 14.99,
+      "actualOpen": 16.15,
+      "actualClose": 14.97,
+      "overnightGapPct": 7.738492328218793,
+      "closeToCloseReturnPct": -0.13342228152101177,
+      "returnPct": -7.30650154798761,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1581,
+        "Precision-first": 1663
+      },
+      "featureSnapshot": {
+        "RET1": 0.0026755852842810235,
+        "RET5": 0.005365526492287165,
+        "RET20": -0.04461440407903117,
+        "REL_VOL20": 0.5527887962438274,
+        "REL_TURN20": 0.5295023088763468,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.14999999999999986,
+        "VOL_NORM_MOM": 0.33602454231031803,
+        "VOLATILITY20": 0.01596766252666185,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "GKENERGY",
+      "series": "EQ",
+      "isin": "INE1AG301022",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 96.87,
+      "actualOpen": 97.1,
+      "actualClose": 90.56,
+      "overnightGapPct": 0.23743160937337304,
+      "closeToCloseReturnPct": -6.5138845875916225,
+      "returnPct": -6.735324407826971,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1412,
+        "Precision-first": 1510
+      },
+      "featureSnapshot": {
+        "RET1": 0.0070693419274352465,
+        "RET5": 0.0148768988999477,
+        "RET20": -0.010318757662443723,
+        "REL_VOL20": 0.45614461039622184,
+        "REL_TURN20": 0.4626538595449239,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.26623376623377215,
+        "VOL_NORM_MOM": 0.8444997476427488,
+        "VOLATILITY20": 0.017616226578484565,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SUPERSPIN",
+      "series": "EQ",
+      "isin": "INE662A01027",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 6.53,
+      "actualOpen": 6.82,
+      "actualClose": 6.38,
+      "overnightGapPct": 4.441041347626351,
+      "closeToCloseReturnPct": -2.297090352220521,
+      "returnPct": -6.451612903225811,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1610,
+        "Precision-first": 1596
+      },
+      "featureSnapshot": {
+        "RET1": -0.03687315634218291,
+        "RET5": -0.060431654676258995,
+        "RET20": null,
+        "REL_VOL20": 1.419347037484885,
+        "REL_TURN20": 1.4444444444444442,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.08000000000000007,
+        "VOL_NORM_MOM": -2.343481984569276,
+        "VOLATILITY20": 0.025787121503033923,
+        "V3_FEATURE_COVERAGE": 0.94,
+        "V3_MISSING_FEATURES": [
+          "RET20"
+        ],
+        "PRECISION_FEATURE_COVERAGE": 0.875,
+        "PRECISION_MISSING_FEATURES": [
+          "RET20"
+        ]
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SUMIT",
+      "series": "EQ",
+      "isin": "INE748Z01013",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 40.87,
+      "actualOpen": 43.99,
+      "actualClose": 41.16,
+      "overnightGapPct": 7.6339613408368034,
+      "closeToCloseReturnPct": 0.7095669195008592,
+      "returnPct": -6.43328029097523,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1854,
+        "Precision-first": 1741
+      },
+      "featureSnapshot": {
+        "RET1": -0.05261937876680578,
+        "RET5": -0.06859617137648144,
+        "RET20": -0.05959502991256338,
+        "REL_VOL20": 1.0625377440783734,
+        "REL_TURN20": 0.9830007390983001,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.17263157894736847,
+        "VOL_NORM_MOM": -1.910845794073124,
+        "VOLATILITY20": 0.03589832920544734,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "HMAAGRO",
+      "series": "EQ",
+      "isin": "INE0ECP01024",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 42.04,
+      "actualOpen": 43.8,
+      "actualClose": 40.99,
+      "overnightGapPct": 4.186489058039955,
+      "closeToCloseReturnPct": -2.497621313035203,
+      "returnPct": -6.4155251141552405,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 258,
+        "Precision-first": 60
+      },
+      "featureSnapshot": {
+        "RET1": 0.012524084778420042,
+        "RET5": 0.23975228546151595,
+        "RET20": 0.7208350388866147,
+        "REL_VOL20": 76.1683064815063,
+        "REL_TURN20": 116.8567064704249,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6546112115732363,
+        "VOL_NORM_MOM": 3.479569693785138,
+        "VOLATILITY20": 0.06890285482418636,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "KELLTONTEC",
+      "series": "EQ",
+      "isin": "INE164B01030",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 12.89,
+      "actualOpen": 13.4,
+      "actualClose": 12.55,
+      "overnightGapPct": 3.9565554693560934,
+      "closeToCloseReturnPct": -2.637703646237388,
+      "returnPct": -6.343283582089554,
+      "modelRanks": {
+        "V2": 6,
+        "V3": 6,
+        "Precision-first": 9,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 7,
+        "Precision-first": 8
+      },
+      "featureSnapshot": {
+        "RET1": 0.14577777777777778,
+        "RET5": 0.11505190311418678,
+        "RET20": 0.14679715302491103,
+        "REL_VOL20": 38.858649072994886,
+        "REL_TURN20": 43.50552403702597,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8325123152709362,
+        "VOL_NORM_MOM": 5.162540259853008,
+        "VOLATILITY20": 0.022285909130607462,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "ELECTHERM",
+      "series": "EQ",
+      "isin": "INE822G01016",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 641.15,
+      "actualOpen": 674.0,
+      "actualClose": 631.4,
+      "overnightGapPct": 5.123606020432048,
+      "closeToCloseReturnPct": -1.5207049832332564,
+      "returnPct": -6.320474777448071,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1473,
+        "Precision-first": 1306
+      },
+      "featureSnapshot": {
+        "RET1": -0.002799595613967032,
+        "RET5": 0.02929844276769944,
+        "RET20": 0.06858333333333322,
+        "REL_VOL20": 0.4525663016229054,
+        "REL_TURN20": 0.46103260109136696,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.47071129707113013,
+        "VOL_NORM_MOM": 0.8080873722521438,
+        "VOLATILITY20": 0.036256528407373236,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "RVHL",
+      "series": "EQ",
+      "isin": "INE09E501017",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 42.33,
+      "actualOpen": 43.38,
+      "actualClose": 40.67,
+      "overnightGapPct": 2.4805102763997278,
+      "closeToCloseReturnPct": -3.9215686274509776,
+      "returnPct": -6.247118487782388,
+      "modelRanks": {
+        "V2": 28,
+        "V3": 18,
+        "Precision-first": 20,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": false,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 31,
+        "Precision-first": 34
+      },
+      "featureSnapshot": {
+        "RET1": 0.11044071353620155,
+        "RET5": 0.04647713226205186,
+        "RET20": 0.1638713225185593,
+        "REL_VOL20": 15.912082574377656,
+        "REL_TURN20": 18.426229508196723,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.5796519410977241,
+        "VOL_NORM_MOM": 1.7213932796894902,
+        "VOLATILITY20": 0.026999717502345272,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "ranked_by_at_least_one_model"
+    },
+    {
+      "symbol": "PAVNAIND",
+      "series": "EQ",
+      "isin": "INE07S101038",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 12.8,
+      "actualOpen": 13.48,
+      "actualClose": 12.64,
+      "overnightGapPct": 5.312499999999987,
+      "closeToCloseReturnPct": -1.2499999999999956,
+      "returnPct": -6.231454005934722,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 776,
+        "Precision-first": 951
+      },
+      "featureSnapshot": {
+        "RET1": 0.012658227848101333,
+        "RET5": -0.03686982693754692,
+        "RET20": -0.06909090909090909,
+        "REL_VOL20": 1.7099529485056641,
+        "REL_TURN20": 1.6409638554216865,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.15909090909090992,
+        "VOL_NORM_MOM": -1.428490861505162,
+        "VOLATILITY20": 0.025810334480332757,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    },
+    {
+      "symbol": "SUPREMEINF",
+      "series": "EQ",
+      "isin": "INE550H01011",
+      "marketCapClass": "Small Cap",
+      "forecastClose": 55.37,
+      "actualOpen": 56.4,
+      "actualClose": 52.9,
+      "overnightGapPct": 1.860213111793385,
+      "closeToCloseReturnPct": -4.460899404009389,
+      "returnPct": -6.205673758865249,
+      "modelRanks": {
+        "V2": null,
+        "V3": null,
+        "Precision-first": null,
+        "Mean-rank consensus": null,
+        "RRF Top-5": null,
+        "Raw RRF Discovery": null,
+        "Entry Opportunity V2": null
+      },
+      "missedByAllPublishedLists": true,
+      "rankComparableToPublished": false,
+      "rankSource": "historical_reconstruction_current_ranker_code",
+      "fullUniverseRanks": {
+        "V3": 1453,
+        "Precision-first": 1640
+      },
+      "featureSnapshot": {
+        "RET1": 0.007826720058245362,
+        "RET5": -0.10592604553528184,
+        "RET20": -0.004315770544866093,
+        "REL_VOL20": 0.6094372480259548,
+        "REL_TURN20": 0.5579968329374506,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.37891737891737864,
+        "VOL_NORM_MOM": -2.175118990143627,
+        "VOLATILITY20": 0.04869896590268257,
+        "V3_FEATURE_COVERAGE": 1.0,
+        "V3_MISSING_FEATURES": [],
+        "PRECISION_FEATURE_COVERAGE": 1.0,
+        "PRECISION_MISSING_FEATURES": []
+      },
+      "fullUniverseRankConsistency": {
+        "V3": "not_comparable_historical_reconstruction",
+        "Precision-first": "not_comparable_historical_reconstruction"
+      },
+      "diagnosisStatus": "reconstructed_ranked_outside_top50"
+    }
+  ],
   "gainerFeatureDiagnostics": {
-    "candidateCount": 0,
-    "featureDiagnosedCount": 0,
-    "diagnosticCoveragePct": 0.0,
+    "candidateCount": 20,
+    "featureDiagnosedCount": 20,
+    "diagnosticCoveragePct": 100.0,
     "rankComparability": {
       "basis": "historical_reconstruction_current_ranker_code",
       "exactComparableCount": 0,
-      "historicallyReconstructedCount": 0
+      "historicallyReconstructedCount": 20
     },
     "medianFeatureValues": {
-      "RET1": null,
-      "RET5": null,
-      "RET20": null,
-      "REL_VOL20": null,
-      "REL_TURN20": null,
-      "CLOSE_LOCATION": null,
-      "VOL_NORM_MOM": null,
-      "VOLATILITY20": null,
-      "V3_FEATURE_COVERAGE": null,
-      "PRECISION_FEATURE_COVERAGE": null
+      "RET1": -0.014083871957046079,
+      "RET5": -9.540203257157875e-05,
+      "RET20": -0.0038794887782047094,
+      "REL_VOL20": 1.03797989530627,
+      "REL_TURN20": 1.0552189150146871,
+      "CLOSE_LOCATION": 0.22451264488935585,
+      "VOL_NORM_MOM": 0.016251134797561333,
+      "VOLATILITY20": 0.029375721938622264,
+      "V3_FEATURE_COVERAGE": 1.0,
+      "PRECISION_FEATURE_COVERAGE": 1.0
     },
     "medianFullUniverseRanks": {
-      "V3": null,
-      "Precision-first": null
+      "V3": 1294.0,
+      "Precision-first": 1249.5
     },
-    "diagnosisStatusCounts": {}
+    "diagnosisStatusCounts": {
+      "reconstructed_ranked_outside_top50": 20
+    }
   },
   "loserFeatureDiagnostics": {
-    "candidateCount": 0,
-    "featureDiagnosedCount": 0,
-    "diagnosticCoveragePct": 0.0,
+    "candidateCount": 20,
+    "featureDiagnosedCount": 20,
+    "diagnosticCoveragePct": 100.0,
     "rankComparability": {
       "basis": "historical_reconstruction_current_ranker_code",
       "exactComparableCount": 0,
-      "historicallyReconstructedCount": 0
+      "historicallyReconstructedCount": 20
     },
     "medianFeatureValues": {
-      "RET1": null,
-      "RET5": null,
-      "RET20": null,
-      "REL_VOL20": null,
-      "REL_TURN20": null,
-      "CLOSE_LOCATION": null,
-      "VOL_NORM_MOM": null,
-      "VOLATILITY20": null,
-      "V3_FEATURE_COVERAGE": null,
-      "PRECISION_FEATURE_COVERAGE": null
+      "RET1": 0.007448030992840304,
+      "RET5": -0.005750971693615492,
+      "RET20": -0.004315770544866093,
+      "REL_VOL20": 1.8257479626215685,
+      "REL_TURN20": 1.726604376690435,
+      "CLOSE_LOCATION": 0.4886889818688983,
+      "VOL_NORM_MOM": -0.22179718842643983,
+      "VOLATILITY20": 0.02599201844456945,
+      "V3_FEATURE_COVERAGE": 1.0,
+      "PRECISION_FEATURE_COVERAGE": 1.0
     },
     "medianFullUniverseRanks": {
-      "V3": null,
-      "Precision-first": null
+      "V3": 823.0,
+      "Precision-first": 982.0
     },
-    "diagnosisStatusCounts": {}
+    "diagnosisStatusCounts": {
+      "reconstructed_ranked_outside_top50": 16,
+      "ranked_by_at_least_one_model": 4
+    }
   },
-  "missedTopGainersCount": 0,
+  "missedTopGainersCount": 20,
   "modelsCompared": [
     "V2",
     "V3",
