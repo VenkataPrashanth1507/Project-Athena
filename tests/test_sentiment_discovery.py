@@ -61,7 +61,7 @@ class SentimentDiscoveryTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "research_only_available")
         self.assertEqual(result["coverage"]["tickerCount"], 2)
-        self.assertEqual(result["coverage"]["twoSourceConfluenceCount"], 2)
+        self.assertEqual(result["coverage"]["twoSourceRankedConfluenceCount"], 2)
         self.assertEqual(result["candidates"][0]["symbol"], "AAA")
         self.assertEqual(result["confluenceCandidates"][0]["symbol"], "AAA")
         self.assertGreaterEqual(result["candidates"][0]["discoveryScore"], 0.60)
@@ -121,6 +121,21 @@ class SentimentDiscoveryTests(unittest.TestCase):
         aaa = next(row for row in result["rows"] if row["symbol"] == "AAA")
         self.assertEqual(aaa["sentimentDirection"], "mixed")
         self.assertNotIn(aaa, result["candidates"])
+
+    def test_confluence_requires_both_sources_to_participate_in_the_rank(self):
+        vader, gdelt = source_payloads()
+        # One VADER-covered ticker is not a meaningful cross-section; GDELT has
+        # enough coverage to rank, but the ticker must not be called confluence.
+        for row in vader["rows"][1:]:
+            row["sentimentMean5d"] = None
+            row["sentimentDelta24hVsPrior5d"] = None
+            row["positiveShare5d"] = None
+        result = build_payload(
+            vader, gdelt, min_cross_sectional_coverage=2
+        )
+        self.assertEqual(result["coverage"]["twoSourceEvidenceCount"], 1)
+        self.assertEqual(result["coverage"]["twoSourceRankedConfluenceCount"], 0)
+        self.assertEqual(result["confluenceCandidates"], [])
 
     def test_thin_cross_section_is_not_percentile_ranked(self):
         vader, gdelt = source_payloads()
