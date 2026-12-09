@@ -5,6 +5,10 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/athena-daily-model-performance.yml"
+      - "scripts/daily_model_performance.py"
+      - "scripts/opportunity_intelligence.py"
+      - "tests/test_daily_model_performance.py"
+      - "tests/test_opportunity_intelligence.py"
   workflow_run:
     workflows: ["Athena Parallel Shadow Rankings"]
     types: [completed]
