@@ -311,6 +311,7 @@ def collect(
     output_dir: Path = DEFAULT_OUTPUT,
     bootstrap_hours: int = 8,
     max_slots_per_stream: int = 320,
+    include_translation: bool = False,
     timeout: int = 60,
     session: requests.Session | None = None,
     now: datetime | None = None,
@@ -349,7 +350,8 @@ def collect(
     stream_state = prior_manifest.get("streams", {})
     status: dict[str, Any] = {}
     fresh_rows: list[dict[str, Any]] = []
-    for stream in ("english", "translation"):
+    streams = ("english", "translation") if include_translation else ("english",)
+    for stream in streams:
         try:
             latest = latest_gkg_batch(client, stream, timeout=30)
         except (requests.RequestException, ValueError) as exc:
@@ -630,6 +632,11 @@ def main() -> int:
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--bootstrap-hours", type=int, default=8)
     parser.add_argument("--max-slots-per-stream", type=int, default=320)
+    parser.add_argument(
+        "--include-translation",
+        action="store_true",
+        help="Also ingest the separate GDELT translingual stream; increases download volume.",
+    )
     parser.add_argument("--skip-collect", action="store_true")
     args = parser.parse_args()
 
@@ -638,6 +645,7 @@ def main() -> int:
             args.universe, args.output_dir,
             bootstrap_hours=args.bootstrap_hours,
             max_slots_per_stream=args.max_slots_per_stream,
+            include_translation=args.include_translation,
         )
     else:
         manifest = None
