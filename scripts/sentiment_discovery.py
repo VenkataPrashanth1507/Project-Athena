@@ -105,7 +105,8 @@ def build_payload(
             "coverage": {
                 "tickerCount": 0,
                 "tickersWithAnySentimentEvidence": 0,
-                "twoSourceConfluenceCount": 0,
+                "twoSourceEvidenceCount": 0,
+                "twoSourceRankedConfluenceCount": 0,
                 "bullishCandidateCount": 0,
                 "confluenceBullishCandidateCount": 0,
             },
