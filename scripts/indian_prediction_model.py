@@ -94,8 +94,13 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     if out.duplicated(IDENTITY).any():
         raise ValueError("Duplicate DATE/SYMBOL/SERIES/ISIN rows")
 
+    # A valid ISIN is not enough to publish a usable candidate: the ticker
+    # must also be known on that session. Empty/stale identity rows are excluded
+    # before fitting and cannot leak into the latest research ranking.
+    symbol_ok = out["SYMBOL"].notna() & out["SYMBOL"].str.len().gt(0)
     eligible = (
-        _strict_bool(out["PIT_ELIGIBLE"])
+        symbol_ok
+        & _strict_bool(out["PIT_ELIGIBLE"])
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
         & out["SERIES"].eq("EQ")
         & out["ASSET_CLASS"].eq("Equity")

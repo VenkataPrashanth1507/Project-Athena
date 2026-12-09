@@ -53,6 +53,14 @@ class ModelTests(unittest.TestCase):
         validated = validate_panel(panel)
         self.assertEqual(set(validated.SYMBOL), {"S002"})
 
+    def test_blank_or_missing_symbol_is_excluded_even_with_valid_isin(self):
+        panel = make_panel(1, 4)
+        panel.loc[panel.SYMBOL.eq("S000"), "SYMBOL"] = ""
+        panel.loc[panel.SYMBOL.eq("S001"), "SYMBOL"] = None
+        validated = validate_panel(panel)
+        self.assertEqual(set(validated.SYMBOL), {"S002", "S003"})
+        self.assertEqual(len(validated), 2)
+
     def test_unknown_boolean_string_fails_closed(self):
         panel = make_panel(1, 2)
         panel.loc[panel.SYMBOL.eq("S000"), "PIT_ELIGIBLE"] = "maybe"
