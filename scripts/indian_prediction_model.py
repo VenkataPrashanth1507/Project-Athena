@@ -350,6 +350,18 @@ def walk_forward_validate(
         "max_train_sessions": policy.max_train_sessions,
         "max_folds": policy.max_folds,
         "target": "next-session corporate-action-adjusted open-to-close return",
+        "baseline_definitions": {
+            "simple_baselines": baseline_names,
+            "high_activity_pullback": {
+                "prior_session_return_max_inclusive": 0.0,
+                "five_session_return_min_inclusive": 0.05,
+                "twenty_session_return_min_exclusive": 0.0,
+                "relative_volume_min_inclusive": 2.0,
+                "relative_turnover_min_inclusive": 2.0,
+                "ranking": "mean of cross-sectional percentile ranks for 5-session return, log relative volume and log relative turnover",
+                "scope": "walk-forward research benchmark only; not a trade-entry signal",
+            },
+        },
         "feature_columns": FEATURES,
         "methods": summary,
         "splits": splits,
