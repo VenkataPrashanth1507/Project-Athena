@@ -102,6 +102,18 @@ def build_payload(
             "rows": [],
             "candidates": [],
             "confluenceCandidates": [],
+            "coverage": {
+                "tickerCount": 0,
+                "tickersWithAnySentimentEvidence": 0,
+                "twoSourceConfluenceCount": 0,
+                "bullishCandidateCount": 0,
+                "confluenceBullishCandidateCount": 0,
+            },
+            "collection": {"dailySnapshotEligible": False},
+            "releaseControls": {
+                "probabilities": None, "predictedReturns": None,
+                "paperTradeEligible": False, "productionRankingChanged": False,
+            },
             "blockers": ["VADER and GDELT snapshots do not refer to the same forecast date."],
         }
     if set(vader_rows) != set(gdelt_rows):
@@ -114,6 +126,18 @@ def build_payload(
             "rows": [],
             "candidates": [],
             "confluenceCandidates": [],
+            "coverage": {
+                "tickerCount": 0,
+                "tickersWithAnySentimentEvidence": 0,
+                "twoSourceConfluenceCount": 0,
+                "bullishCandidateCount": 0,
+                "confluenceBullishCandidateCount": 0,
+            },
+            "collection": {"dailySnapshotEligible": False},
+            "releaseControls": {
+                "probabilities": None, "predictedReturns": None,
+                "paperTradeEligible": False, "productionRankingChanged": False,
+            },
             "blockers": ["VADER and GDELT ticker universes do not match exactly."],
         }
 
@@ -287,7 +311,7 @@ def build_payload(
         "collection": {
             "vaderSnapshotEligible": vader_eligible,
             "gdeltSnapshotEligible": gdelt_eligible,
-            "dailySnapshotEligible": not blockers and bool(ranked),
+            "dailySnapshotEligible": not blockers,
         },
         "releaseControls": {
             "probabilities": None,
