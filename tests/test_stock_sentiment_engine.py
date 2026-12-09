@@ -205,7 +205,11 @@ class StockSentimentEngineTests(unittest.TestCase):
                 "updatedAt": "2026-12-09T15:05:00+00:00",
                 "feedStatus": {"announcements": {"status": "ok"}},
             }), encoding="utf-8")
-            result = build(events_path, universe_path, output_dir, cutoff, self.analyzer)
+            result = build(
+                events_path, universe_path, output_dir,
+                datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+                self.analyzer,
+            )
             self.assertTrue(daily.exists())
             self.assertTrue(result["collection"]["dailySnapshotEligible"])
 
