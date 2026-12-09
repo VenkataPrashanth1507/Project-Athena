@@ -7,6 +7,8 @@ Primary returns are raw target-session open-to-close and remain gross of executi
 from __future__ import annotations
 
 import json
+
+import pandas as pd
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -113,6 +115,23 @@ def summarize_feature_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]
         "medianFullUniverseRanks": rank_medians,
         "diagnosisStatusCounts": status_counts,
     }
+
+
+def _price_records(prices: pd.DataFrame) -> list[dict[str, Any]]:
+    """Convert verified normalized price rows without dropping required OHLC fields."""
+    records: list[dict[str, Any]] = []
+    for row in prices.itertuples(index=False):
+        records.append({
+            "date": str(row.DATE),
+            "symbol": str(row.SYMBOL).upper(),
+            "series": str(row.SERIES).upper(),
+            "isin": "" if pd.isna(row.ISIN) else str(row.ISIN).upper(),
+            "marketCapClass": str(row.MARKET_CAP_CLASS),
+            "pitEligible": bool(row.PIT_ELIGIBLE),
+            "open": None if pd.isna(row.OPEN_PRICE) else float(row.OPEN_PRICE),
+            "close": None if pd.isna(row.CLOSE_PRICE) else float(row.CLOSE_PRICE),
+        })
+    return records
 
 
 def analyze_session(
@@ -290,16 +309,7 @@ def analyze_session(
 def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
     root = Path(root).resolve()
     prices, sessions, source_meta = load_verified_prices(root)
-    rows = []
-    for row in prices.itertuples(index=False):
-        rows.append({
-            "date": str(row.DATE), "symbol": str(row.SYMBOL).upper(),
-            "series": str(row.SERIES).upper(),
-            "isin": "" if row.ISIN is None else str(row.ISIN).upper(),
-            "marketCapClass": str(row.MARKET_CAP_CLASS),
-            "pitEligible": bool(row.PIT_ELIGIBLE),
-            "close": None if row.CLOSE_PRICE is None else float(row.CLOSE_PRICE),
-        })
+    rows = _price_records(prices)
     output = root / "data" / "opportunity_intelligence" / "daily"
     output.mkdir(parents=True, exist_ok=True)
     shadow_dir = root / "data" / "shadow" / "daily"
