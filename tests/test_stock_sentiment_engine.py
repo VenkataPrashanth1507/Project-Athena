@@ -145,7 +145,7 @@ class StockSentimentEngineTests(unittest.TestCase):
         self.assertEqual(rows["AAA"]["articleCount5d"], 0)
 
     def test_syndicated_duplicate_url_is_counted_once(self):
-        first = event(event_id="first", url="https://nse.example/shared?id=1")
+        first = event(event_id="first", url="https://nse.example/shared?utm_source=feed")
         duplicate = event(
             event_id="duplicate",
             title="Company reports record profit growth (copy)",
