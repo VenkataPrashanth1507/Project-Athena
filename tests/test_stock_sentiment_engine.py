@@ -133,6 +133,30 @@ class StockSentimentEngineTests(unittest.TestCase):
         self.assertEqual(rows["AAA"]["articleCount5d"], 0)
         self.assertIsNone(rows["AAA"]["sentimentMean5d"])
 
+    def test_old_company_news_does_not_mark_current_five_day_coverage_available(self):
+        old = event(
+            published="2026-12-02T08:00:00+00:00",
+            collected="2026-12-02T09:00:00+00:00",
+        )
+        payload = build_payload(
+            score_events([old], self.analyzer),
+            self.universe,
+            datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc),
+        )
+        self.assertEqual(payload["status"], "no_confident_company_news")
+        self.assertEqual(payload["coverage"]["symbolsWithCompanyNews5d"], 0)
+        self.assertEqual(payload["coverage"]["deduplicatedCompanyLinkedArticlesInLedger"], 1)
+
+    def test_same_boilerplate_without_url_is_not_deduplicated_across_issuers(self):
+        first = event(symbol="AAA", url="", event_id="aaa")
+        second = event(symbol="BBB", url="", event_id="bbb")
+        scored = score_events([first, second], self.analyzer)
+        deduplicated = deduplicate_company_events(
+            scored, self.universe, datetime(2026, 12, 9, 15, 0, tzinfo=timezone.utc)
+        )
+        self.assertEqual(len(deduplicated), 2)
+        self.assertEqual({row["companySymbol"] for row in deduplicated}, {"AAA", "BBB"})
+
     def test_future_available_news_is_excluded_until_cutoff(self):
         future = event(collected="2026-12-09T16:00:00+00:00")
         scored = score_events([future], self.analyzer)
