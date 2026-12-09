@@ -56,6 +56,25 @@ Standard VADER thresholds are used: compound >= 0.05 positive; <= -0.05 negative
 6. Market-wide and sector sentiment are not yet implemented. They require separately sourced, timestamped data and a validated historical sector mapping.
 7. VADER measures lexical polarity; it does not determine whether a disclosure is economically good or bad. For example, a negative word in a risk disclosure may be material, while a positive-sounding order announcement may have weak economic impact.
 
+## Additional media-tone layer: GDELT GKG
+
+A second, separately measured company-media layer is collected by `scripts/gdelt_gkg_sentiment.py`.
+
+- Source: the GDELT Project's open Global Knowledge Graph (GKG) 2.1 English and translingual 15-minute exports.
+- The GKG carries publisher document URLs, publication timestamps, extracted organization names and `V1.5TONE`, GDELT's document-level tone measure calculated from the article text. Tone ranges from -100 to +100; typical values are much closer to zero.
+- `GKGRECORDID` contains the GDELT batch timestamp. Athena uses that as the first-observed/available time and sets `availableAt = max(publishedAt, seenAt)`.
+- The collector maps extracted organizations to a single exact normalized current NSE EQ issuer name. If more than one unique Small/Mid Cap issuer is detected in one article, the article is excluded rather than assigning the same whole-document tone to multiple stocks.
+- The collector stores only GDELT record ID, source name/domain, publisher URL, timestamps, issuer match, GDELT tone and numeric document measures. It does not store publisher article text or headlines.
+- English and translingual GKG records are deduplicated by canonical URL, preferring the English record when both streams identify the same article.
+- It writes `data/sentiment/gdelt_events.jsonl`, `data/sentiment/gdelt_current.json`, and immutable `data/sentiment/gdelt_daily/YYYY-MM-DD.json` snapshots. The daily GDELT snapshot is frozen only when the English stream is fully refreshed without missing batches, the manifest is fresh for the same India-local date and the collection precedes the forecast cutoff.
+- GDELT tone remains a separate signal from VADER compound sentiment. Do not concatenate their raw values or assume their numeric scales are interchangeable.
+
+GDELT source coverage and entity extraction are automated and imperfect. The GDELT documentation notes that organization extraction may miss smaller companies or misclassify names; Athena therefore uses an exact issuer match and excludes ambiguous multi-issuer documents. Coverage is measured per stock and no-news values remain null. Attribution is preserved as: **Data from the GDELT Project (https://www.gdeltproject.org/).**
+
+### Publisher-source rights policy
+
+The v1 engine does not scrape commercial publisher article bodies. Economic Times RSS terms limit use to personal use and prohibit transformation, redistribution or commercial use without express consent. Livemint's RSS terms limit feed use to personal, noncommercial newsreader use, and its current website terms prohibit automated crawling and use of its content or metadata to train, evaluate or improve AI/ML systems without written licence. Those feeds are therefore not integrated into the automated model pipeline without a suitable licence. Official NSE disclosures and GDELT's open structured data are used instead. RBI/SEBI/PIB releases may be evaluated as separate macro/regulatory event sources, with source-specific policies respected.
+
 ## How to judge whether it works
 
 Do not treat a positive sentiment score as a winner prediction. After enough forward data accumulates:
