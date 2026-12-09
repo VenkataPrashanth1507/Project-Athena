@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from statistics import mean
 from typing import Any
@@ -21,6 +21,8 @@ DEFAULT_GDELT = ROOT / "data" / "sentiment" / "gdelt_current.json"
 DEFAULT_OUTPUT = ROOT / "data" / "sentiment_discovery"
 FEATURE_VERSION = "sentiment_discovery_v1"
 MIN_CROSS_SECTIONAL_COVERAGE = 25
+MAX_SOURCE_SNAPSHOT_AGE = timedelta(hours=6)
+IST = timezone(timedelta(hours=5, minutes=30))
 
 
 def _number(value: Any) -> float | None:
@@ -58,6 +60,52 @@ def _percentile_ranks(
     return ranks
 
 
+def _bounded_number(value: Any, lower: float, upper: float) -> float | None:
+    number = _number(value)
+    if number is None or not lower <= number <= upper:
+        return None
+    return number
+
+
+def _timestamp(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
+def _source_snapshot_freshness(
+    payload: dict[str, Any],
+    label: str,
+    forecast_date: str,
+    evaluated_at: datetime,
+) -> tuple[bool, dict[str, Any], str | None]:
+    generated_at = _timestamp(payload.get("generatedAt"))
+    if generated_at is None:
+        return False, {"generatedAt": None, "ageSeconds": None, "fresh": False}, (
+            f"{label} source snapshot has no valid timezone-aware generatedAt timestamp."
+        )
+    age = evaluated_at - generated_at
+    details = {
+        "generatedAt": generated_at.isoformat(),
+        "ageSeconds": int(age.total_seconds()),
+        "fresh": False,
+    }
+    if age < timedelta(0):
+        return False, details, f"{label} source snapshot is future-dated."
+    if age > MAX_SOURCE_SNAPSHOT_AGE:
+        return False, details, f"{label} source snapshot is stale (older than six hours)."
+    if generated_at.astimezone(IST).date().isoformat() != forecast_date:
+        return False, details, f"{label} source snapshot generation date does not match its forecast date."
+    details["fresh"] = True
+    return True, details, None
+
+
 def _load_payload(path: Path, label: str) -> dict[str, Any]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
@@ -88,6 +136,10 @@ def build_payload(
 ) -> dict[str, Any]:
     if min_cross_sectional_coverage < 2:
         raise ValueError("min_cross_sectional_coverage must be at least 2")
+    generated = generated_at or datetime.now(timezone.utc)
+    if generated.tzinfo is None:
+        raise ValueError("generated_at must be timezone-aware")
+    generated = generated.astimezone(timezone.utc)
     vader_date = vader_payload.get("forecastDate")
     gdelt_date = gdelt_payload.get("forecastDate")
     vader_rows = _index_rows(vader_payload, "VADER")
@@ -148,6 +200,14 @@ def build_payload(
     vader_eligible = vader_payload.get("collection", {}).get("dailySnapshotEligible") is True
     gdelt_eligible = gdelt_payload.get("collection", {}).get("dailySnapshotEligible") is True
     blockers = []
+    snapshot_freshness = {}
+    for label, source_payload in (("NSE disclosure", vader_payload), ("GDELT", gdelt_payload)):
+        is_fresh, details, reason = _source_snapshot_freshness(
+            source_payload, label, str(vader_date), generated
+        )
+        snapshot_freshness[label] = details
+        if not is_fresh and reason:
+            blockers.append(reason)
     if not vader_eligible:
         blockers.append("NSE disclosure feed snapshot is not eligible for a frozen daily ranking.")
     if not gdelt_eligible:
@@ -167,12 +227,12 @@ def build_payload(
         v = vader_rows[symbol]
         g = gdelt_rows[symbol]
         features[symbol] = {
-            "vaderLevel": _number(v.get("sentimentMean5d")),
-            "vaderMomentum": _number(v.get("sentimentDelta24hVsPrior5d")),
-            "vaderPositiveShare": _number(v.get("positiveShare5d")),
-            "gdeltLevel": _number(g.get("meanDocumentTone5d")),
-            "gdeltMomentum": _number(g.get("documentToneDelta24hVsPrior5d")),
-            "gdeltPositiveShare": _number(g.get("positiveToneShare5d")),
+            "vaderLevel": _bounded_number(v.get("sentimentMean5d"), -1.0, 1.0),
+            "vaderMomentum": _bounded_number(v.get("sentimentDelta24hVsPrior5d"), -2.0, 2.0),
+            "vaderPositiveShare": _bounded_number(v.get("positiveShare5d"), 0.0, 1.0),
+            "gdeltLevel": _bounded_number(g.get("meanDocumentTone5d"), -100.0, 100.0),
+            "gdeltMomentum": _bounded_number(g.get("documentToneDelta24hVsPrior5d"), -200.0, 200.0),
+            "gdeltPositiveShare": _bounded_number(g.get("positiveToneShare5d"), 0.0, 1.0),
         }
 
     rank_names = tuple(next(iter(features.values())).keys()) if features else ()
@@ -292,10 +352,6 @@ def build_payload(
     confluence = [
         row for row in bullish if row["rankedSourceCount"] == 2
     ]
-    generated = generated_at or datetime.now(timezone.utc)
-    if generated.tzinfo is None:
-        raise ValueError("generated_at must be timezone-aware")
-
     status = (
         "research_only_available" if not blockers and ranked
         else "blocked_incomplete_sources" if blockers
@@ -333,6 +389,7 @@ def build_payload(
         "collection": {
             "vaderSnapshotEligible": vader_eligible,
             "gdeltSnapshotEligible": gdelt_eligible,
+            "sourceSnapshotFreshness": snapshot_freshness,
             "dailySnapshotEligible": not blockers,
         },
         "releaseControls": {

@@ -15,6 +15,7 @@ def source_payloads():
     universe = {"smallMidCapSymbols": 2, "smallCapSymbols": 1, "midCapSymbols": 1}
     vader = {
         "forecastDate": "2026-12-09",
+        "generatedAt": "2026-12-09T15:30:00+00:00",
         "universe": universe,
         "collection": {"dailySnapshotEligible": True},
         "rows": [
@@ -32,6 +33,7 @@ def source_payloads():
     }
     gdelt = {
         "forecastDate": "2026-12-09",
+        "generatedAt": "2026-12-09T15:30:00+00:00",
         "universe": universe,
         "collection": {"dailySnapshotEligible": True},
         "rows": [
@@ -124,6 +126,52 @@ class SentimentDiscoveryTests(unittest.TestCase):
         self.assertFalse(result["collection"]["dailySnapshotEligible"])
         self.assertEqual(result["candidates"], [])
         self.assertEqual(result["confluenceCandidates"], [])
+
+    def test_stale_source_snapshot_blocks_candidates_even_when_eligibility_flag_is_true(self):
+        vader, gdelt = source_payloads()
+        vader["generatedAt"] = "2026-12-09T08:00:00+00:00"
+        result = build_payload(
+            vader,
+            gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            min_cross_sectional_coverage=2,
+        )
+        self.assertEqual(result["status"], "blocked_incomplete_sources")
+        self.assertEqual(result["candidates"], [])
+        self.assertFalse(result["collection"]["dailySnapshotEligible"])
+        self.assertFalse(result["collection"]["sourceSnapshotFreshness"]["NSE disclosure"]["fresh"])
+
+    def test_future_or_missing_source_generation_timestamp_blocks_candidates(self):
+        for generated_at in ("2026-12-09T16:05:00+00:00", None):
+            vader, gdelt = source_payloads()
+            if generated_at is None:
+                vader.pop("generatedAt")
+            else:
+                vader["generatedAt"] = generated_at
+            result = build_payload(
+                vader,
+                gdelt,
+                datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+                min_cross_sectional_coverage=2,
+            )
+            self.assertEqual(result["status"], "blocked_incomplete_sources")
+            self.assertEqual(result["candidates"], [])
+            self.assertFalse(result["collection"]["dailySnapshotEligible"])
+
+    def test_out_of_range_or_non_finite_source_values_are_ignored(self):
+        vader, gdelt = source_payloads()
+        gdelt["rows"][0]["meanDocumentTone5d"] = 1000.0
+        gdelt["rows"][1]["positiveToneShare5d"] = float("nan")
+        result = build_payload(
+            vader,
+            gdelt,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            min_cross_sectional_coverage=2,
+        )
+        rows = {row["symbol"]: row for row in result["rows"]}
+        self.assertIsNone(rows["AAA"]["gdeltEvidence"]["meanDocumentTone5d"])
+        self.assertIsNone(rows["BBB"]["gdeltEvidence"]["positiveToneShare5d"])
+        self.assertIsNone(rows["AAA"]["componentPercentiles"]["gdeltLevel"])
 
     def test_conflicting_source_directions_are_flagged_as_mixed(self):
         vader, gdelt = source_payloads()

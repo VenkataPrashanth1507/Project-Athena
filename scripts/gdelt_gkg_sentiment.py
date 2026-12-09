@@ -44,6 +44,7 @@ LEGAL_SUFFIXES = {
 STAMP_RE = re.compile(r"(\d{14})(?:\.translation)?\.gkg\.csv\.zip$", re.I)
 FEATURE_VERSION = "gdelt_gkg_tone_v1"
 SOURCE_ATTRIBUTION = "Data from the GDELT Project (https://www.gdeltproject.org/)."
+MAX_GDELT_BATCH_AGE = timedelta(minutes=60)
 
 
 def parse_gdelt_stamp(value: str) -> datetime | None:
@@ -565,12 +566,19 @@ def build_payload(
     six_day_lookback_complete = bool(
         coverage_start and coverage_start <= cutoff - timedelta(days=6)
     )
+    latest_batch = parse_gdelt_stamp(str(english.get("latestAvailableBatch") or ""))
+    latest_batch_age = cutoff - latest_batch if latest_batch else None
+    latest_batch_fresh = bool(
+        latest_batch_age is not None
+        and timedelta(0) <= latest_batch_age <= MAX_GDELT_BATCH_AGE
+    )
     fresh_manifest = bool(
         manifest_time and manifest_time <= cutoff
         and cutoff - manifest_time <= timedelta(hours=6)
         and manifest_time.astimezone(IST_OFFSET).date().isoformat() == local_date
         and english.get("status") == "ok"
         and int(english.get("downloadedSlots", 0)) > 0
+        and latest_batch_fresh
         and six_day_lookback_complete
     )
     covered = [row for row in stock_rows if row["coverageStatus"] == "media_news_available"]
@@ -604,6 +612,12 @@ def build_payload(
                 and manifest_time.astimezone(IST_OFFSET).date().isoformat() == local_date
             ),
             "historyCoverageStartAt": coverage_start.isoformat() if coverage_start else None,
+            "latestAvailableBatchAt": latest_batch.isoformat() if latest_batch else None,
+            "latestBatchAgeSeconds": (
+                int(latest_batch_age.total_seconds()) if latest_batch_age is not None else None
+            ),
+            "latestBatchFresh": latest_batch_fresh,
+            "latestBatchMaxAgeSeconds": int(MAX_GDELT_BATCH_AGE.total_seconds()),
             "sixDayLookbackComplete": six_day_lookback_complete,
             "dailySnapshotEligible": fresh_manifest,
         },

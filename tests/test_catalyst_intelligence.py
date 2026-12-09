@@ -47,9 +47,9 @@ class CatalystIssuerMatchTests(unittest.TestCase):
 
     def test_duplicate_company_name_mapping_is_marked_ambiguous(self):
         csv = (
-            "SYMBOL,SERIES,ISIN,NAME OF COMPANY\\n"
-            "AAA,EQ,INE123A01010,Alpha Limited\\n"
-            "AAB,EQ,INE123A01011,Alpha Limited\\n"
+            "SYMBOL,SERIES,ISIN,NAME OF COMPANY\n"
+            "AAA,EQ,INE123A01010,Alpha Limited\n"
+            "AAB,EQ,INE123A01011,Alpha Limited\n"
         ).encode("utf-8")
         by_name, symbols = load_security_master(FakeSession(csv))
 

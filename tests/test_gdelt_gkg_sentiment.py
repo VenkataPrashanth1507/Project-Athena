@@ -164,6 +164,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
                 "english": {
                     "status": "ok",
                     "downloadedSlots": 1,
+                    "latestAvailableBatch": "20261209154500",
                     "coverageStartBatch": "20261203150000",
                 },
                 "translation": {"status": "partial", "downloadedSlots": 1},
@@ -195,7 +196,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             self.universe,
             datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
             {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
-                "english": {"status": "ok", "downloadedSlots": 1}
+                "english": {"status": "ok", "downloadedSlots": 1, "latestAvailableBatch": "20261209154500"}
             }},
         )
         aaa = next(item for item in payload["rows"] if item["symbol"] == "AAA")
@@ -211,6 +212,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             {"updatedAt": "2026-12-08T15:00:00+00:00", "streamStatus": {
                 "english": {
                     "status": "ok", "downloadedSlots": 1,
+                    "latestAvailableBatch": "20261209154500",
                     "coverageStartBatch": "20261201150000",
                 }
             }},
@@ -220,6 +222,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
                 "english": {
                     "status": "partial", "downloadedSlots": 1,
+                    "latestAvailableBatch": "20261209154500",
                     "coverageStartBatch": "20261201150000",
                 }
             }},
@@ -229,6 +232,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
                 "english": {
                     "status": "ok", "downloadedSlots": 1,
+                    "latestAvailableBatch": "20261209154500",
                     "coverageStartBatch": "20261209150000",
                 }
             }},
@@ -238,6 +242,7 @@ class GdeltGkgSentimentTests(unittest.TestCase):
             {"updatedAt": "2026-12-09T15:00:00+00:00", "streamStatus": {
                 "english": {
                     "status": "ok", "downloadedSlots": 1,
+                    "latestAvailableBatch": "20261209154500",
                     "coverageStartBatch": "20261203150000",
                 }
             }},
@@ -248,6 +253,57 @@ class GdeltGkgSentimentTests(unittest.TestCase):
         self.assertFalse(fresh_but_warming_up["collection"]["sixDayLookbackComplete"])
         self.assertTrue(warmed_up["collection"]["dailySnapshotEligible"])
         self.assertTrue(warmed_up["collection"]["sixDayLookbackComplete"])
+
+    def test_latest_gdelt_batch_must_be_recent_and_not_future_dated(self):
+        row = parse_gkg_line(make_gkg_fields(), "english", self.alias_map)
+        assert row is not None
+        cutoff = datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc)
+
+        def payload_for(latest_batch):
+            return build_payload(
+                [row],
+                self.universe,
+                cutoff,
+                {
+                    "updatedAt": "2026-12-09T15:55:00+00:00",
+                    "streamStatus": {
+                        "english": {
+                            "status": "ok",
+                            "downloadedSlots": 1,
+                            "latestAvailableBatch": latest_batch,
+                            "coverageStartBatch": "20261203000000",
+                        }
+                    },
+                },
+            )
+
+        stale = payload_for("20261209134500")
+        future = payload_for("20261209161500")
+        fresh = payload_for("20261209154500")
+
+        self.assertFalse(stale["collection"]["latestBatchFresh"])
+        self.assertFalse(stale["collection"]["dailySnapshotEligible"])
+        self.assertFalse(future["collection"]["latestBatchFresh"])
+        self.assertFalse(future["collection"]["dailySnapshotEligible"])
+        self.assertTrue(fresh["collection"]["latestBatchFresh"])
+        self.assertTrue(fresh["collection"]["dailySnapshotEligible"])
+
+    def test_missing_latest_gdelt_batch_fails_closed(self):
+        row = parse_gkg_line(make_gkg_fields(), "english", self.alias_map)
+        assert row is not None
+        payload = build_payload(
+            [row],
+            self.universe,
+            datetime(2026, 12, 9, 16, 0, tzinfo=timezone.utc),
+            {"updatedAt": "2026-12-09T15:55:00+00:00", "streamStatus": {
+                "english": {
+                    "status": "ok", "downloadedSlots": 1,
+                    "coverageStartBatch": "20261203000000",
+                }
+            }},
+        )
+        self.assertFalse(payload["collection"]["latestBatchFresh"])
+        self.assertFalse(payload["collection"]["dailySnapshotEligible"])
 
     def test_url_canonicalization_removes_tracking_parameters_only(self):
         canonical = canonical_url(
