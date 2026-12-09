@@ -16,6 +16,7 @@ from stock_sentiment_engine import (
     deduplicate_company_events,
     load_universe,
     score_events,
+    SentimentIntensityAnalyzer,
 )
 
 
@@ -90,6 +91,16 @@ class StockSentimentEngineTests(unittest.TestCase):
         self.assertIsNone(unresolved["companySymbol"])
         self.assertEqual(unresolved["issuerMatchConfidence"], "unresolved")
 
+    @unittest.skipIf(SentimentIntensityAnalyzer is None, "VADER package is not installed")
+    def test_installed_vader_returns_bounded_compound_scores(self):
+        from stock_sentiment_engine import create_analyzer
+        analyzer = create_analyzer()
+        scored = score_events([event()], analyzer)
+        self.assertEqual(len(scored), 1)
+        self.assertGreaterEqual(scored[0]["compound"], -1.0)
+        self.assertLessEqual(scored[0]["compound"], 1.0)
+        self.assertIn(scored[0]["sentimentLabel"], {"positive", "negative", "neutral"})
+
     def test_full_universe_rows_keep_no_news_as_null_not_neutral(self):
         scored = score_events([event()], self.analyzer)
         payload = build_payload(
@@ -138,7 +149,7 @@ class StockSentimentEngineTests(unittest.TestCase):
         duplicate = event(
             event_id="duplicate",
             title="Company reports record profit growth (copy)",
-            url="https://nse.example/shared?id=2",
+            url="https://nse.example/shared?utm_source=copy",
             match_status="single_symbol_token",
         )
         scored = score_events([first, duplicate], self.analyzer)
