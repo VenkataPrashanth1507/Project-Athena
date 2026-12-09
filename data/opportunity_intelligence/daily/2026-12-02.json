@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "forecastDate": "2026-12-01",
   "actualSession": "2026-12-02",
-  "generatedAt": "2026-12-08T22:58:10.532984+00:00",
+  "generatedAt": "2026-12-09T01:51:35.145042+00:00",
   "status": "no_matched_pit_outcomes",
   "universe": {
     "eligibleForecastSessionRows": 1986,
