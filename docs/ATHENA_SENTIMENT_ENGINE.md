@@ -60,13 +60,13 @@ Standard VADER thresholds are used: compound >= 0.05 positive; <= -0.05 negative
 
 A second, separately measured company-media layer is collected by `scripts/gdelt_gkg_sentiment.py`.
 
-- Source: the GDELT Project's open Global Knowledge Graph (GKG) 2.1 English and translingual 15-minute exports.
+- Source: the GDELT Project's open Global Knowledge Graph (GKG) 2.1 English 15-minute export. The separate translingual stream is supported but opt-in because it materially increases scheduled download volume.
 - The GKG carries publisher document URLs, publication timestamps, extracted organization names and `V1.5TONE`, GDELT's document-level tone measure calculated from the article text. Tone ranges from -100 to +100; typical values are much closer to zero.
 - `GKGRECORDID` contains the GDELT batch timestamp. Athena uses that as the first-observed/available time and sets `availableAt = max(publishedAt, seenAt)`.
 - The collector maps extracted organizations to a single exact normalized current NSE EQ issuer name. If more than one unique Small/Mid Cap issuer is detected in one article, the article is excluded rather than assigning the same whole-document tone to multiple stocks.
 - The collector stores only GDELT record ID, source name/domain, publisher URL, timestamps, issuer match, GDELT tone and numeric document measures. It does not store publisher article text or headlines.
 - The scheduled collector allows up to 320 15-minute batches per stream (about 80 hours) to catch up over the normal Friday-to-Monday gap. Larger backlogs fail closed rather than silently skipping data.
-- English and translingual GKG records are deduplicated by canonical URL, preferring the English record when both streams identify the same article.
+- When the optional translingual stream is enabled, GKG records are deduplicated by canonical URL, preferring the English record when both streams identify the same article.
 - It writes `data/sentiment/gdelt_events.jsonl`, `data/sentiment/gdelt_current.json`, and immutable `data/sentiment/gdelt_daily/YYYY-MM-DD.json` snapshots. The daily GDELT snapshot is frozen only when the English stream is fully refreshed without missing batches, the manifest is fresh for the same India-local date and the collection precedes the forecast cutoff.
 - GDELT tone remains a separate signal from VADER compound sentiment. Do not concatenate their raw values or assume their numeric scales are interchangeable.
 
@@ -111,7 +111,8 @@ Do not treat a positive sentiment score as a winner prediction. After enough for
 
 ```bash
 python scripts/catalyst_intelligence.py
-python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8
+python scripts/gdelt_gkg_sentiment.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment --bootstrap-hours 8 --max-slots-per-stream 320
+# Optional additional non-English coverage (higher download volume): add --include-translation
 python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
 python scripts/sentiment_discovery.py --vader data/sentiment/current.json --gdelt data/sentiment/gdelt_current.json --output-dir data/sentiment
 python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
