@@ -333,7 +333,7 @@ jobs:
               print(f"- Tickers with evidence: **{coverage.get('tickersWithAnySentimentEvidence', 0):,}**")
               print(f"- Bullish sentiment candidates: **{coverage.get('bullishCandidateCount', 0):,}**")
               print(f"- Two-source confluence candidates: **{coverage.get('confluenceBullishCandidateCount', 0):,}**")
-                    sentiment_path = Path("data/sentiment/current.json")
+          sentiment_path = Path("data/sentiment/current.json")
           if sentiment_path.exists():
               sentiment = json.loads(sentiment_path.read_text(encoding="utf-8"))
               coverage = sentiment.get("coverage", {})
