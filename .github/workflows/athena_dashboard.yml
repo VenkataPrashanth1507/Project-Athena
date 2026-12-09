@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "scripts/build_dashboard.py"
+      - "scripts/catalyst_intelligence.py"
+      - "scripts/stock_sentiment_engine.py"
+      - "tests/test_stock_sentiment_engine.py"
       - "scripts/build_trade_filter.py"
       - "scripts/trade_filter.py"
       - "dashboard/trade_filter.js"
@@ -122,6 +125,8 @@ jobs:
         run: node --check server/index.js
       - name: Test NSE collector
         run: python -m unittest discover -s tests -p "test_collector.py" -v
+      - name: Test full-universe sentiment feature builder
+        run: python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
       - name: Test point-in-time AMFI history parser and security reconstruction
         run: |
           python -m unittest discover -s tests -p "test_dashboard_amfi_history.py" -v
@@ -172,6 +177,11 @@ jobs:
         run: python scripts/collect_amfi_history.py
       - name: Build the research dashboard from verified history
         run: python scripts/build_dashboard.py
+      - name: Collect official NSE issuer disclosures for sentiment research
+        continue-on-error: true # A temporary RSS outage must not block the core dashboard/model pipeline.
+        run: python scripts/catalyst_intelligence.py
+      - name: Build point-in-time sentiment features for every Small/Mid Cap ticker
+        run: python scripts/stock_sentiment_engine.py --universe dashboard/market_cap_universe.json --output-dir data/sentiment
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
       - name: Build private Upstox-only point-in-time adjusted training panel
@@ -288,6 +298,16 @@ jobs:
               print(f"- Breadth: **{a['breadth']['advancers']:,} advancers / {a['breadth']['decliners']:,} decliners**")
               print(f"- Momentum watchlist: **{len(a['momentumWatch'])}**")
               print(f"- Breakout watchlist: **{len(a['breakoutWatch'])}**")
+          sentiment_path = Path("data/sentiment/current.json")
+          if sentiment_path.exists():
+              sentiment = json.loads(sentiment_path.read_text(encoding="utf-8"))
+              coverage = sentiment.get("coverage", {})
+              universe = sentiment.get("universe", {})
+              print("## Point-in-Time Stock Sentiment (Research Only)")
+              print(f"- Small/Mid-cap universe: **{universe.get('smallMidCapSymbols', 0):,}**")
+              print(f"- Stocks with company news in 5 days: **{coverage.get('symbolsWithCompanyNews5d', 0):,}**")
+              print(f"- News coverage: **{coverage.get('coveragePct5d', 0)}%**")
+              print(f"- NSE feeds OK / failed: **{coverage.get('nseFeedsOk', 0)} / {coverage.get('nseFeedsFailed', 0)}**")
           PY
       - name: Mark the run failed if NSE refresh did not complete
         if: ${{ always() && (steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure') }}
