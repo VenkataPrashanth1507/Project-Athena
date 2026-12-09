@@ -45,6 +45,38 @@ class CatalystIssuerMatchTests(unittest.TestCase):
         self.assertNotIn("BETALIMITED", by_name)
         self.assertNotIn("BBB", symbols)
 
+    def test_duplicate_company_name_mapping_is_marked_ambiguous(self):
+        csv = (
+            "SYMBOL,SERIES,ISIN,NAME OF COMPANY\\n"
+            "AAA,EQ,INE123A01010,Alpha Limited\\n"
+            "AAB,EQ,INE123A01011,Alpha Limited\\n"
+        ).encode("utf-8")
+        by_name, symbols = load_security_master(FakeSession(csv))
+
+        self.assertTrue(by_name["ALPHALIMITED"]["ambiguousIssuerName"])
+        issuers, status = match_issuer(
+            "Alpha Limited announces quarterly results", "", by_name, symbols
+        )
+        self.assertEqual(issuers, [])
+        self.assertEqual(status, "ambiguous_company_name")
+
+    def test_overlapping_company_names_are_not_resolved_by_iteration_order(self):
+        by_name = {
+            "ALPHA": {
+                "symbol": "AAA", "series": "EQ", "isin": "INE123A01010",
+                "companyName": "Alpha Limited",
+            },
+            "ALPHATECH": {
+                "symbol": "BBB", "series": "EQ", "isin": "INE123B01010",
+                "companyName": "Alpha Technologies Limited",
+            },
+        }
+        issuers, status = match_issuer(
+            "Alpha Technologies Limited announces results", "", by_name, {"AAA", "BBB"}
+        )
+        self.assertEqual(len(issuers), 2)
+        self.assertEqual(status, "multiple_company_name_matches_review")
+
     def test_issuer_match_returns_only_the_eq_company_identity(self):
         csv = (
             "SYMBOL,SERIES,ISIN,NAME OF COMPANY\n"
