@@ -317,7 +317,7 @@ jobs:
               print(f"- Stocks with media coverage in 5 days: **{coverage.get('symbolsWithMediaNews5d', 0):,}**")
               print(f"- Media coverage: **{coverage.get('coveragePct5d', 0)}%**")
               print(f"- GDELT English / translation batches: **{coverage.get('englishBatchesDownloaded', 0)} / {coverage.get('translationBatchesDownloaded', 0)}**")
-                    sentiment_path = Path("data/sentiment/current.json")
+          sentiment_path = Path("data/sentiment/current.json")
           if sentiment_path.exists():
               sentiment = json.loads(sentiment_path.read_text(encoding="utf-8"))
               coverage = sentiment.get("coverage", {})
