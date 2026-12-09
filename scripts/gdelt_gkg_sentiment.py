@@ -310,7 +310,7 @@ def collect(
     universe_path: Path = DEFAULT_UNIVERSE,
     output_dir: Path = DEFAULT_OUTPUT,
     bootstrap_hours: int = 8,
-    max_slots_per_stream: int = 128,
+    max_slots_per_stream: int = 320,
     timeout: int = 60,
     session: requests.Session | None = None,
     now: datetime | None = None,
@@ -629,7 +629,7 @@ def main() -> int:
     parser.add_argument("--universe", type=Path, default=DEFAULT_UNIVERSE)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--bootstrap-hours", type=int, default=8)
-    parser.add_argument("--max-slots-per-stream", type=int, default=128)
+    parser.add_argument("--max-slots-per-stream", type=int, default=320)
     parser.add_argument("--skip-collect", action="store_true")
     args = parser.parse_args()
 
