@@ -365,6 +365,13 @@ def collect(
         last_processed = parse_gdelt_stamp(
             str(stream_state.get(stream, {}).get("lastProcessedBatch") or "")
         )
+        coverage_start = parse_gdelt_stamp(
+            str(stream_state.get(stream, {}).get("coverageStartBatch") or "")
+        )
+        if coverage_start is None and last_processed is not None:
+            # Older manifests did not track contiguous lookback. Fail closed
+            # by treating the earliest provable point as the warm-up start.
+            coverage_start = last_processed
         if last_processed is None:
             start = _floor_15m(latest - timedelta(hours=bootstrap_hours))
         else:
@@ -401,6 +408,8 @@ def collect(
                 stream_rows += len(fresh)
                 downloaded_slots += 1
                 last_good = slot
+                if coverage_start is None:
+                    coverage_start = slot
                 # GDELT publishes at 15-minute cadence; keep downloads polite.
                 time.sleep(0.1)
             except (requests.RequestException, zipfile.BadZipFile, ValueError) as exc:
@@ -411,6 +420,7 @@ def collect(
         status[stream] = {
             "latestAvailableBatch": latest.strftime("%Y%m%d%H%M%S"),
             "lastProcessedBatch": last_good.strftime("%Y%m%d%H%M%S") if last_good else None,
+            "coverageStartBatch": coverage_start.strftime("%Y%m%d%H%M%S") if coverage_start else None,
             "downloadedSlots": downloaded_slots,
             "matchedCompanyArticles": stream_rows,
             "firstUnavailableOrFailedBatch": missing_slot,
@@ -418,7 +428,8 @@ def collect(
             "status": "partial" if errors else "ok",
         }
         stream_state[stream] = {
-            "lastProcessedBatch": last_good.strftime("%Y%m%d%H%M%S") if last_good else None
+            "lastProcessedBatch": last_good.strftime("%Y%m%d%H%M%S") if last_good else None,
+            "coverageStartBatch": coverage_start.strftime("%Y%m%d%H%M%S") if coverage_start else None,
         }
 
     if fresh_rows:
@@ -546,12 +557,21 @@ def build_payload(
     english = stream_status.get("english", {})
     translated = stream_status.get("translation", {})
     manifest_time = parse_iso(manifest.get("updatedAt"))
+    coverage_start = parse_gdelt_stamp(
+        str(english.get("coverageStartBatch")
+            or manifest.get("streams", {}).get("english", {}).get("coverageStartBatch")
+            or "")
+    )
+    six_day_lookback_complete = bool(
+        coverage_start and coverage_start <= cutoff - timedelta(days=6)
+    )
     fresh_manifest = bool(
         manifest_time and manifest_time <= cutoff
         and cutoff - manifest_time <= timedelta(hours=6)
         and manifest_time.astimezone(IST_OFFSET).date().isoformat() == local_date
         and english.get("status") == "ok"
         and int(english.get("downloadedSlots", 0)) > 0
+        and six_day_lookback_complete
     )
     covered = [row for row in stock_rows if row["coverageStatus"] == "media_news_available"]
     return {
@@ -578,7 +598,13 @@ def build_payload(
         },
         "collection": {
             "manifestUpdatedAt": manifest_time.isoformat() if manifest_time else None,
-            "manifestFreshForForecastDate": fresh_manifest,
+            "manifestFreshForForecastDate": bool(
+                manifest_time and manifest_time <= cutoff
+                and cutoff - manifest_time <= timedelta(hours=6)
+                and manifest_time.astimezone(IST_OFFSET).date().isoformat() == local_date
+            ),
+            "historyCoverageStartAt": coverage_start.isoformat() if coverage_start else None,
+            "sixDayLookbackComplete": six_day_lookback_complete,
             "dailySnapshotEligible": fresh_manifest,
         },
         "methodology": {
@@ -659,6 +685,8 @@ def main() -> int:
         "englishBatchesDownloaded": payload["coverage"]["englishBatchesDownloaded"],
         "translationBatchesDownloaded": payload["coverage"]["translationBatchesDownloaded"],
         "dailySnapshotEligible": payload["collection"]["dailySnapshotEligible"],
+        "sixDayLookbackComplete": payload["collection"]["sixDayLookbackComplete"],
+        "historyCoverageStartAt": payload["collection"]["historyCoverageStartAt"],
         "sourceAttribution": payload["sourceAttribution"],
     }, indent=2))
     return 0 if manifest is not None and payload["collection"]["dailySnapshotEligible"] else 1
