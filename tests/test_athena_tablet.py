@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from athena_tablet import parse_utc, select_active_run, select_dispatched_run
+from athena_tablet import parse_utc, select_active_run, select_dispatched_run, select_followup_run
 
 
 class AthenaTabletControllerTests(unittest.TestCase):
@@ -48,6 +48,29 @@ class AthenaTabletControllerTests(unittest.TestCase):
         ]
         selected = select_active_run(runs)
         self.assertEqual(selected["databaseId"], 9)
+
+    def test_selects_only_new_upstox_workflow_run_after_eod(self):
+        start = datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc)
+        runs = [
+            {"databaseId": 10, "event": "schedule", "headBranch": "main",
+             "createdAt": "2026-12-11T10:05:00Z"},
+            {"databaseId": 11, "event": "workflow_run", "headBranch": "feature/x",
+             "createdAt": "2026-12-11T10:06:00Z"},
+            {"databaseId": 12, "event": "workflow_run", "headBranch": "main",
+             "createdAt": "2026-12-11T09:59:00Z"},
+            {"databaseId": 13, "event": "workflow_run", "headBranch": "main",
+             "createdAt": "2026-12-11T10:07:00Z"},
+            {"databaseId": 14, "event": "workflow_run", "headBranch": "main",
+             "createdAt": "2026-12-11T10:08:00Z"},
+        ]
+        selected = select_followup_run(runs, start)
+        self.assertEqual(selected["databaseId"], 14)
+
+    def test_no_upstox_followup_returns_none(self):
+        self.assertIsNone(select_followup_run([
+            {"databaseId": 10, "event": "schedule", "headBranch": "main",
+             "createdAt": "2026-12-11T10:05:00Z"}
+        ], datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc)))
 
     def test_no_active_run_returns_none(self):
         self.assertIsNone(select_active_run([
