@@ -20,7 +20,7 @@ DASHBOARD_WORKFLOW = "athena_dashboard.yml"
 UPSTOX_WORKFLOW = "athena-upstox-daily-refresh.yml"
 DASHBOARD_URL = "https://project-athena-dashboard.onrender.com"
 ACTIONS_URL = f"https://github.com/{REPOSITORY}/actions"
-ACTIVE_STATUSES = {"queued", "in_progress", "inprogress", "waiting", "requested", "pending"}
+ACTIVE_STATUSES = {"queued", "in_progress", "inprogress", "waiting", "requested", "pending", "action_required"}
 
 
 def parse_utc(value: Any) -> datetime | None:
@@ -48,13 +48,20 @@ def select_active_run(runs: Sequence[dict[str, Any]]) -> dict[str, Any] | None:
     )
 
 
-def select_dispatched_run(runs: Sequence[dict[str, Any]], started_at: datetime) -> dict[str, Any] | None:
-    """Select only a new manual run on main, never an older schedule or PR run."""
+def select_dispatched_run(
+    runs: Sequence[dict[str, Any]],
+    started_at: datetime,
+    previously_seen_ids: set[str] | None = None,
+) -> dict[str, Any] | None:
+    """Select only a new manual run on main, excluding IDs seen before dispatch."""
+    previously_seen_ids = previously_seen_ids or set()
     candidates = []
     for item in runs:
         created = parse_utc(item.get("createdAt"))
+        run_id = str(item.get("databaseId", ""))
         if (
-            item.get("headBranch") == MAIN_BRANCH
+            run_id not in previously_seen_ids
+            and item.get("headBranch") == MAIN_BRANCH
             and item.get("event") == "workflow_dispatch"
             and created is not None
             and created >= started_at
@@ -144,7 +151,8 @@ def _print_run(label: str, run: dict[str, Any], note: str | None = None) -> None
 
 def _dispatch_dashboard() -> dict[str, Any]:
     require_github_cli()
-    active = select_active_run(_list_runs(DASHBOARD_WORKFLOW))
+    runs_before = _list_runs(DASHBOARD_WORKFLOW)
+    active = select_active_run(runs_before)
     if active:
         _print_run(
             "Dashboard refresh", active,
@@ -152,6 +160,11 @@ def _dispatch_dashboard() -> dict[str, Any]:
         )
         return active
 
+    previously_seen_ids = {
+        str(item.get("databaseId"))
+        for item in runs_before
+        if item.get("databaseId") is not None
+    }
     started_at = datetime.now(timezone.utc) - timedelta(seconds=5)
     _command([
         "gh", "workflow", "run", DASHBOARD_WORKFLOW,
@@ -159,7 +172,11 @@ def _dispatch_dashboard() -> dict[str, Any]:
         "-f", "mode=incremental", "-f", "sessions=500",
     ])
     for _ in range(30):
-        dispatched = select_dispatched_run(_list_runs(DASHBOARD_WORKFLOW), started_at)
+        dispatched = select_dispatched_run(
+            _list_runs(DASHBOARD_WORKFLOW),
+            started_at,
+            previously_seen_ids,
+        )
         if dispatched:
             _print_run(
                 "Dashboard refresh", dispatched,
@@ -314,6 +331,22 @@ def setup() -> int:
             raise RuntimeError("GitHub CLI disappeared before authentication began.") from exc
         if result.returncode != 0:
             return result.returncode
+    # A pre-existing gh login can lack the workflow OAuth scope even though
+    # auth status succeeds. Refresh scopes interactively before declaring setup done.
+    try:
+        scope_result = subprocess.run(
+            [
+                "gh", "auth", "refresh", "--hostname", "github.com",
+                "--scopes", "repo,workflow",
+            ],
+            cwd=ROOT,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError("GitHub CLI is unavailable while refreshing permissions.") from exc
+    if scope_result.returncode != 0:
+        return scope_result.returncode
     require_github_cli()
     print("Setup complete. GitHub Actions can now be dispatched from the tablet.")
     return 0
