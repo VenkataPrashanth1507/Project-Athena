@@ -15,6 +15,7 @@ if ! command -v proot-distro >/dev/null 2>&1; then
 fi
 
 mkdir -p "${SHORTCUTS}"
+chmod 700 "${SHORTCUTS}"
 cat > "${TARGET}" <<'WIDGET'
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
