@@ -14,7 +14,7 @@ The prediction/scoring implementation is not changed by tablet mode. No local mo
    
        proot-distro login debian
        cd /data/data/com.termux/files/home/Project-Athena
-       /opt/athena-venv/bin/python scripts/athena_tablet.py setup
+       python3 scripts/athena_tablet.py setup
 
    The setup command installs gh with Debian's package manager if missing, then starts GitHub's one-time device-code sign-in. Authorize the displayed code in your browser. The account needs access to the private repository and permission to run GitHub Actions workflows. The token is stored by GitHub CLI inside Debian; it is never written to the repository or printed by Athena.
 
