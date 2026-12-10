@@ -117,7 +117,7 @@ def require_github_cli() -> None:
     if shutil.which("gh") is None:
         raise RuntimeError(
             "GitHub CLI is missing inside Debian. Run: apt-get update && apt-get install -y gh\n"
-            "Then authenticate once with: python scripts/athena_tablet.py setup"
+            "Then authenticate once with: python3 scripts/athena_tablet.py setup"
         )
     auth = _command(["gh", "auth", "status", "--hostname", "github.com"], check=False)
     if auth.returncode != 0:
