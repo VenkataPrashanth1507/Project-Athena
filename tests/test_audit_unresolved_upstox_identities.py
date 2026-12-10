@@ -73,7 +73,9 @@ class UpstoxIdentityAuditTests(unittest.TestCase):
             self._fixture(root)
             archive = root / "data" / "normalized" / "sec_bhavdata_full_2026_02.parquet"
             frame = pd.read_parquet(archive)
-            frame["EXCHANGE_DATE"] = "2025-12-31"
+            frame.loc[frame["SYMBOL"].eq("ALPHA"), "EXCHANGE_DATE"] = [
+                "2025-12-31", "2026-01-01"
+            ]
             frame.to_parquet(archive, index=False)
             report = build_identity_audit(root)
             by_isin = {item["isin"]: item for item in report["results"]}
