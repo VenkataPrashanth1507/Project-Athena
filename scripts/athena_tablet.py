@@ -342,7 +342,7 @@ def install_or_update_github_cli() -> None:
 
     source_file = Path("/etc/apt/sources.list.d/github-cli.list")
     source_file.write_text(
-        f"deb [arch={architecture} signed-by={keyring_path}] https://cli.github.com/packages stable main\\n",
+        f"deb [arch={architecture} signed-by={keyring_path}] https://cli.github.com/packages stable main" + chr(10),
         encoding="utf-8",
     )
     _command(["apt-get", "update"], timeout=None)
