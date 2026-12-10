@@ -66,9 +66,10 @@ jobs:
           bash -n scripts/install_termux_widget.sh
           python - <<'PY'
           from pathlib import Path
-          source = Path("scripts/install_termux_widget.sh").read_text(encoding="utf-8")
-          start = source.index("<<'WIDGET'\\n") + len("<<'WIDGET'\\n")
-          end = source.index("\\nWIDGET\\n", start)
-          Path("/tmp/athena-widget.sh").write_text(source[start:end] + "\\n", encoding="utf-8")
+          lines = Path("scripts/install_termux_widget.sh").read_text(encoding="utf-8").splitlines()
+          start_marker = 'cat > "${TARGET}" <<\'WIDGET\''
+          start = lines.index(start_marker) + 1
+          end = lines.index("WIDGET", start)
+          Path("/tmp/athena-widget.sh").write_text(chr(10).join(lines[start:end]) + chr(10), encoding="utf-8")
           PY
           bash -n /tmp/athena-widget.sh
