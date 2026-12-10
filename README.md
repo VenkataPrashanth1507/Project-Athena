@@ -122,7 +122,11 @@ The repository is private and GitHub Pages is not enabled, so the Actions artifa
 - This endpoint supports research discovery and regime context only. It does not supply verified Level 1/2 order-book depth, executable spread, market impact or trading permissions. Trade Filter remains fail-closed until separately authorised observations are available.
 - The CM Market tab displays universe coverage, selected broad/sectoral indices and the strongest retrieved equity movers; it refreshes once per minute. Server tests cover prefix scanning, source payload parsing, grouped-index flattening and explicit partial-universe reporting. They run through the existing `npm test` command and the Actions workflow path trigger for `server/**`.
 
-### Deploy on Render Free
+### Android tablet one-tap operation
+
+Use [Tablet quick start](docs/TABLET_QUICKSTART.md) to install the Termux home-screen refresh shortcut. The tablet is a thin controller: GitHub Actions performs the established collection and dashboard build; the Upstox incremental refresh follows a successful EOD run. The prediction/scoring implementation is unchanged by this tablet workflow.
+
+## Deploy on Render Free
 
 1. Sign in to Render and connect your GitHub account with access to this private repository.
 2. Choose **New → Blueprint** and select this repository on the `main` branch. Render reads `render.yaml`.
