@@ -155,14 +155,19 @@ def _watch(run: dict[str, Any]) -> int:
     run_id = str(run.get("databaseId", "")).strip()
     if not run_id.isdigit():
         raise RuntimeError("Cannot watch this workflow run: its numeric ID is missing.")
-    result = _command([
-        "gh", "run", "watch", run_id, "--repo", REPOSITORY,
-        "--interval", "30", "--exit-status",
-    ], check=False, timeout=None)
-    if result.stdout:
-        print(result.stdout.rstrip())
-    if result.stderr:
-        print(result.stderr.rstrip(), file=sys.stderr)
+    try:
+        # Stream GitHub's live job progress directly into the Termux widget.
+        result = subprocess.run(
+            [
+                "gh", "run", "watch", run_id, "--repo", REPOSITORY,
+                "--interval", "30", "--exit-status",
+            ],
+            cwd=ROOT,
+            text=True,
+            check=False,
+        )
+    except FileNotFoundError as exc:
+        raise RuntimeError("GitHub CLI is unavailable while watching the workflow.") from exc
     if result.returncode == 0:
         print(f"\nDashboard: {DASHBOARD_URL}")
         print("The Upstox incremental refresh is chained after a successful EOD pipeline on main.")
