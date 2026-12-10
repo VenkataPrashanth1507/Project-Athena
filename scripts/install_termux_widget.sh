@@ -38,4 +38,4 @@ chmod 700 "${TARGET}"
 
 echo "Installed Termux:Widget shortcut: ${TARGET}"
 echo "Add the Termux:Widget to the Android home screen and select Athena-Refresh."
-echo "One-time prerequisite inside Debian: python scripts/athena_tablet.py setup"
+echo "One-time prerequisite inside Debian: python3 scripts/athena_tablet.py setup"
