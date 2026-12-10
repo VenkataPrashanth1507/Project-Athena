@@ -216,8 +216,14 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
                 "provider": "Upstox", "rights_mode": "private_personal_use_only",
                 "status": "complete", "training_started": False,
                 "selected_isins": 2, "corporate_action_request_success_isins": 2,
+                "candle_request_success_isins": 2, "nse_candle_target_isins": 2,
+                "unresolved_selected_isin_count": 0, "unresolved_selected_isins": [],
+                "resolved_nse_candle_coverage_pct": 100.0,
+                "training_blockers": ["Historical identity reconciliation remains required."],
+                "training_warnings": ["Synthetic fixture warning."],
                 "corporate_action_error_count": 0, "candle_rows": len(candles),
-                "candle_coverage_pct": 100.0, "candle_api_error_count": 0,
+                "candle_coverage_pct": 100.0, "selected_universe_candle_coverage_pct": 100.0,
+                "candle_api_error_count": 0,
                 "candles_files": [{
                     "path": "candles/year=2026/part-000.parquet", "rows": len(candles),
                     "sha256": sha256(shard),
@@ -234,6 +240,15 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             self.assertEqual(report["uniqueIsins"], 2)
             self.assertEqual(report["sessionCount"], 129)
             self.assertGreater(report["forwardLabelCoveragePct"], 90.0)
+            self.assertEqual(report["sourceUniverseCoverage"]["selectedIsins"], 2)
+            self.assertEqual(report["sourceUniverseCoverage"]["candleRequestSuccessIsins"], 2)
+            self.assertEqual(report["sourceUniverseCoverage"]["selectedUniverseCandleCoveragePct"], 100.0)
+            self.assertEqual(report["sourceUniverseCoverage"]["resolvedNseCandleCoveragePct"], 100.0)
+            self.assertEqual(
+                report["sourceTrainingBlockers"],
+                ["Historical identity reconciliation remains required."],
+            )
+            self.assertEqual(report["sourceTrainingWarnings"], ["Synthetic fixture warning."])
             panel = pd.read_parquet(output_dir / "training_panel.parquet")
             self.assertTrue((panel["DATA_PROVIDER"] == "Upstox").all())
             self.assertTrue(panel["DATA_RIGHTS_VERIFIED"].all())

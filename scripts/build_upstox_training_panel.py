@@ -629,6 +629,29 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             for name in FEATURES
         }
         sessions = sorted(pd.to_datetime(panel["DATE"]).dt.strftime("%Y-%m-%d").unique().tolist())
+        source_training_blockers = [
+            str(item) for item in manifest.get("training_blockers", [])
+        ]
+        source_training_warnings = [
+            str(item) for item in manifest.get("training_warnings", [])
+        ]
+        source_universe_coverage = {
+            "selectedIsins": int(manifest.get("selected_isins", 0)),
+            "candleRequestSuccessIsins": int(manifest.get("candle_request_success_isins", 0)),
+            "selectedUniverseCandleCoveragePct": float(
+                manifest.get(
+                    "selected_universe_candle_coverage_pct",
+                    manifest.get("candle_coverage_pct", 0.0),
+                )
+            ),
+            "resolvedNseCandleTargetIsins": int(manifest.get("nse_candle_target_isins", 0)),
+            "resolvedNseCandleCoveragePct": float(
+                manifest.get("resolved_nse_candle_coverage_pct", 0.0)
+            ),
+            "unresolvedSelectedIsinCount": int(
+                manifest.get("unresolved_selected_isin_count", 0)
+            ),
+        }
         report = {
             "status": "panel_built_pending_model_preflight",
             "training_ready": False,
@@ -659,6 +682,9 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "sourceUnresolvedHistoricalIsinCount": int(manifest.get("unresolved_selected_isin_count", 0)),
             "sourceUnresolvedHistoricalIsins": manifest.get("unresolved_selected_isins", []),
             "sourceCandleCoveragePct": float(manifest.get("candle_coverage_pct", 0.0)),
+            "sourceUniverseCoverage": source_universe_coverage,
+            "sourceTrainingBlockers": source_training_blockers,
+            "sourceTrainingWarnings": source_training_warnings,
             "featureCoveragePct": feature_coverage,
             "missingSupplementarySources": [
                 "DELIVERY_PREMIUM: not supplied by Upstox daily candles",

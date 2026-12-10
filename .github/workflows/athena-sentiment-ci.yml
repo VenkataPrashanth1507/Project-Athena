@@ -1,0 +1,68 @@
+name: Athena Sentiment Isolated CI
+
+on:
+  push:
+    branches: [feature/full-universe-stock-sentiment]
+    paths:
+      - "scripts/catalyst_intelligence.py"
+      - "scripts/stock_sentiment_engine.py"
+      - "scripts/gdelt_gkg_sentiment.py"
+      - "scripts/sentiment_discovery.py"
+      - "tests/test_catalyst_intelligence.py"
+      - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_gdelt_gkg_sentiment.py"
+      - "tests/test_sentiment_discovery.py"
+      - "requirements.txt"
+      - ".github/workflows/athena-sentiment-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/catalyst_intelligence.py"
+      - "scripts/stock_sentiment_engine.py"
+      - "scripts/gdelt_gkg_sentiment.py"
+      - "scripts/sentiment_discovery.py"
+      - "tests/test_catalyst_intelligence.py"
+      - "tests/test_stock_sentiment_engine.py"
+      - "tests/test_gdelt_gkg_sentiment.py"
+      - "tests/test_sentiment_discovery.py"
+      - "requirements.txt"
+      - ".github/workflows/athena-sentiment-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-sentiment-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sentiment-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out the pull-request revision
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install only the sentiment test dependencies
+        run: python -m pip install "pandas>=2.2,<3" "requests>=2.32,<3" "vaderSentiment>=3.3.2,<4"
+      - name: Compile the sentiment implementation
+        run: |
+          python -m py_compile scripts/catalyst_intelligence.py
+          python -m py_compile scripts/stock_sentiment_engine.py
+          python -m py_compile scripts/gdelt_gkg_sentiment.py
+          python -m py_compile scripts/sentiment_discovery.py
+      - name: Test EQ-only disclosure attribution
+        run: python -m unittest discover -s tests -p "test_catalyst_intelligence.py" -v
+      - name: Test point-in-time NSE VADER features
+        run: python -m unittest discover -s tests -p "test_stock_sentiment_engine.py" -v
+      - name: Test GDELT parsing, freshness and lookback gates
+        run: python -m unittest discover -s tests -p "test_gdelt_gkg_sentiment.py" -v
+      - name: Test sentiment discovery, source freshness and confluence gates
+        run: python -m unittest discover -s tests -p "test_sentiment_discovery.py" -v
+      - name: Run the existing NSE collector regression suite
+        run: python -m unittest discover -s tests -p "test_collector.py" -v
