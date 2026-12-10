@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test_addendum",
+  "sessionDate": "2026-12-10",
+  "version": 2,
+  "createdAt": "2026-12-10T21:56:04+05:30",
+  "reason": "Append retry and deployment evidence discovered after the original daily record was committed. The original record remains unchanged.",
+  "originalRecord": "data/validation/entry_opportunity/daily/2026-12-10.json",
+  "pipelineRetries": [
+    {
+      "workflow": "Athena Historical Research Pipeline",
+      "runId": 48471423248,
+      "jobId": 149318108006,
+      "conclusion": "failure",
+      "stepsRecorded": 0,
+      "logsAvailable": false
+    },
+    {
+      "workflow": "Athena Daily Upstox Historical Refresh",
+      "runId": 48482847302,
+      "jobId": 149318100737,
+      "conclusion": "failure",
+      "stepsRecorded": 0,
+      "logsAvailable": false
+    }
+  ],
+  "dependentWorkflows": {
+    "parallelShadow": {
+      "runIds": [
+        48471439867,
+        48456497506,
+        48456490982
+      ],
+      "conclusion": "skipped"
+    },
+    "dailyModelPerformance": {
+      "runIds": [
+        48471447603,
+        48456506665,
+        48456501713
+      ],
+      "conclusion": "skipped"
+    }
+  },
+  "diagnosis": "Both retried scheduled jobs failed before any workflow step was recorded. GitHub job-log retrieval returned BlobNotFound. This points to a pre-step runner/workflow execution failure, but the exact cause cannot be confirmed from available evidence. No code-level defect is asserted.",
+  "render": {
+    "service": "project-athena-dashboard",
+    "latestCommit": "9704ca56191e1ddb12ac9021b0552e7ec0565a32",
+    "deployId": "dep-dcdd5p0k8p4c73a0f520",
+    "statusAtCheck": "queued",
+    "productionHealthVerified": false
+  },
+  "unchangedPolicies": [
+    "No scoring weights changed.",
+    "No forecast or outcome data was fabricated.",
+    "No live broker orders; paper/research only."
+  ]
+}
