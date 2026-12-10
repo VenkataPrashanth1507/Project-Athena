@@ -241,14 +241,20 @@ def setup() -> int:
         _command(["apt-get", "install", "-y", "gh"], timeout=None)
     if _command(["gh", "auth", "status", "--hostname", "github.com"], check=False).returncode != 0:
         print("Starting one-time GitHub device sign-in. Authorize the displayed code in your browser.")
-        result = _command([
-            "gh", "auth", "login", "--hostname", "github.com",
-            "--git-protocol", "ssh", "--web", "--scopes", "repo,workflow",
-        ], check=False, timeout=None)
-        if result.stdout:
-            print(result.stdout.rstrip())
-        if result.stderr:
-            print(result.stderr.rstrip(), file=sys.stderr)
+        try:
+            # Do not capture this process: GitHub's one-time device code and
+            # browser URL must remain visible and interactive in the Termux widget.
+            result = subprocess.run(
+                [
+                    "gh", "auth", "login", "--hostname", "github.com",
+                    "--git-protocol", "ssh", "--web", "--scopes", "repo,workflow",
+                ],
+                cwd=ROOT,
+                text=True,
+                check=False,
+            )
+        except FileNotFoundError as exc:
+            raise RuntimeError("GitHub CLI disappeared before authentication began.") from exc
         if result.returncode != 0:
             return result.returncode
     require_github_cli()
