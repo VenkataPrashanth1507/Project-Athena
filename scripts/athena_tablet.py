@@ -20,7 +20,7 @@ DASHBOARD_WORKFLOW = "athena_dashboard.yml"
 UPSTOX_WORKFLOW = "athena-upstox-daily-refresh.yml"
 DASHBOARD_URL = "https://project-athena-dashboard.onrender.com"
 ACTIONS_URL = f"https://github.com/{REPOSITORY}/actions"
-ACTIVE_STATUSES = {"queued", "in_progress", "waiting", "requested", "pending"}
+ACTIVE_STATUSES = {"queued", "in_progress", "inprogress", "waiting", "requested", "pending"}
 
 
 def parse_utc(value: Any) -> datetime | None:
@@ -79,7 +79,7 @@ def _command(args: Sequence[str], *, check: bool = True, timeout: int | None = 6
         raise RuntimeError(f"Command timed out: {' '.join(args)}") from exc
     if check and result.returncode != 0:
         detail = (result.stderr or result.stdout or "No command output").strip()
-        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\\n{detail[-1800:]}")
+        raise RuntimeError(f"Command failed ({result.returncode}): {' '.join(args)}\n{detail[-1800:]}")
     return result
 
 
@@ -164,10 +164,10 @@ def _watch(run: dict[str, Any]) -> int:
     if result.stderr:
         print(result.stderr.rstrip(), file=sys.stderr)
     if result.returncode == 0:
-        print(f"\\nDashboard: {DASHBOARD_URL}")
+        print(f"\nDashboard: {DASHBOARD_URL}")
         print("The Upstox incremental refresh is chained after a successful EOD pipeline on main.")
         return 0
-    print(f"\\nWorkflow failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
+    print(f"\nWorkflow failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
     return result.returncode or 1
 
 
@@ -207,10 +207,10 @@ def status() -> int:
     print("ATHENA TABLET STATUS")
     print(json.dumps(local_data_summary(), indent=2, ensure_ascii=False))
     if shutil.which("gh") is None:
-        print("\\nGitHub CLI: NOT INSTALLED")
+        print("\nGitHub CLI: NOT INSTALLED")
         return 0
     auth = _command(["gh", "auth", "status", "--hostname", "github.com"], check=False)
-    print(f"\\nGitHub authentication: {'OK' if auth.returncode == 0 else 'NOT AUTHENTICATED'}")
+    print(f"\nGitHub authentication: {'OK' if auth.returncode == 0 else 'NOT AUTHENTICATED'}")
     if auth.returncode == 0:
         for label, workflow in (
             ("Latest dashboard pipeline", DASHBOARD_WORKFLOW),
