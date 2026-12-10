@@ -361,7 +361,7 @@ def setup() -> int:
             result = subprocess.run(
                 [
                     "gh", "auth", "login", "--hostname", "github.com",
-                    "--git-protocol", "ssh", "--web", "--scopes", "repo,workflow",
+                    "--git-protocol", "https", "--web", "--scopes", "repo,workflow",
                 ],
                 cwd=ROOT,
                 text=True,
