@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -309,13 +310,49 @@ def status() -> int:
     return 0
 
 
+def install_or_update_github_cli() -> None:
+    """Install the current, checksum-verified GitHub CLI package from its official APT repo."""
+    if shutil.which("apt-get") is None or os.geteuid() != 0:
+        raise RuntimeError("Run setup as root inside Debian so the official GitHub CLI package can be installed.")
+
+    _command(["apt-get", "update"], timeout=None)
+    _command(
+        ["apt-get", "install", "-y", "ca-certificates", "curl", "gnupg"],
+        timeout=None,
+    )
+
+    keyring_path = Path("/etc/apt/keyrings/githubcli-archive-keyring.gpg")
+    download_path = Path("/tmp/githubcli-archive-keyring.gpg")
+    _command(["mkdir", "-p", "-m", "755", "/etc/apt/keyrings"])
+    _command([
+        "curl", "-fsSL", "-o", str(download_path),
+        "https://cli.github.com/packages/githubcli-archive-keyring.gpg",
+    ], timeout=None)
+
+    keyring_digest = hashlib.sha256(download_path.read_bytes()).hexdigest()
+    expected_digest = "6084d5d7bd8e288441e0e94fc6275570895da18e6751f70f057485dc2d1a811b"
+    if keyring_digest != expected_digest:
+        raise RuntimeError("GitHub CLI signing-key checksum did not match the official published SHA-256.")
+
+    keyring_path.write_bytes(download_path.read_bytes())
+    _command(["chmod", "go+r", str(keyring_path)])
+    architecture = _command(["dpkg", "--print-architecture"]).stdout.strip()
+    if not architecture:
+        raise RuntimeError("Could not determine Debian package architecture.")
+
+    source_file = Path("/etc/apt/sources.list.d/github-cli.list")
+    source_file.write_text(
+        f"deb [arch={architecture} signed-by={keyring_path}] https://cli.github.com/packages stable main\\n",
+        encoding="utf-8",
+    )
+    _command(["apt-get", "update"], timeout=None)
+    _command(["apt-get", "install", "-y", "gh"], timeout=None)
+
+
 def setup() -> int:
-    if shutil.which("gh") is None:
-        if shutil.which("apt-get") is None or os.geteuid() != 0:
-            print("Install GitHub CLI inside Debian: apt-get update && apt-get install -y gh", file=sys.stderr)
-            return 2
-        _command(["apt-get", "update"], timeout=None)
-        _command(["apt-get", "install", "-y", "gh"], timeout=None)
+    # Debian's community gh package has had API compatibility problems.
+    # Always prefer the official, signed GitHub CLI repository.
+    install_or_update_github_cli()
     if _command(["gh", "auth", "status", "--hostname", "github.com"], check=False).returncode != 0:
         print("Starting one-time GitHub device sign-in. Authorize the displayed code in your browser.")
         try:
