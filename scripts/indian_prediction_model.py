@@ -146,6 +146,18 @@ def _models(seed: int) -> dict[str, Any]:
     }
 
 
+def _cross_sectional_percentile_ranks(
+    scores: pd.DataFrame, dates: pd.Series
+) -> pd.DataFrame:
+    """Rank model scores independently within each forecast date."""
+    date_keys = dates.reindex(scores.index)
+    if date_keys.isna().any():
+        raise ValueError("Missing forecast date for cross-sectional ranking")
+    return scores.groupby(date_keys, sort=False).rank(
+        method="average", pct=True
+    )
+
+
 def _ndcg_at_k(day: pd.DataFrame, score: pd.Series, k: int) -> float | None:
     """NDCG using positive realised return as gain, discounted by predicted rank."""
     aligned = day[TARGET].notna() & score.reindex(day.index).notna()
@@ -163,48 +175,81 @@ def _ndcg_at_k(day: pd.DataFrame, score: pd.Series, k: int) -> float | None:
 
 
 def _metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
-    aligned = day[TARGET].notna() & score.reindex(day.index).notna()
-    sample = day.loc[aligned].copy()
-    sample["_score"] = score.reindex(sample.index)
-    if sample.empty:
+    """Evaluate scored names against the full target-eligible universe."""
+    return _sparse_rule_metric(day, score, k)
+
+
+def _sparse_rule_metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
+    """Keep missing-score securities in the actual-winner denominator.
+
+    Only non-null signal rows may be selected. Actual top-1% and top-5% winners
+    are defined from every target-eligible security, so a sparse screen cannot
+    appear stronger by silently shrinking the comparison universe.
+    """
+    universe = day.loc[day[TARGET].notna()].copy()
+    if universe.empty:
         return {"n": 0}
-    k = min(k, len(sample))
-    chosen = sample.nlargest(k, "_score")
-    actual_top_k = set(sample.nlargest(k, TARGET).index)
-    overlap = len(actual_top_k.intersection(chosen.index)) / k
-    returns = chosen[TARGET]
-    rank_ic = sample["_score"].corr(sample[TARGET], method="spearman")
-    top_1pct_n = max(1, int(np.ceil(len(sample) * 0.01)))
-    top_5pct_n = max(1, int(np.ceil(len(sample) * 0.05)))
-    actual_top_1pct = set(sample.nlargest(top_1pct_n, TARGET).index)
-    actual_top_5pct = set(sample.nlargest(top_5pct_n, TARGET).index)
+
+    signal = score.reindex(universe.index)
+    qualified = universe.loc[signal.notna()].copy()
+    qualified["_score"] = signal.loc[qualified.index]
+    k = min(int(k), len(universe))
+    chosen = qualified.nlargest(k, "_score") if not qualified.empty else qualified
+    selected_count = len(chosen)
+
+    actual_top_k = set(universe.nlargest(k, TARGET).index)
+    top_1pct_n = max(1, int(np.ceil(len(universe) * 0.01)))
+    top_5pct_n = max(1, int(np.ceil(len(universe) * 0.05)))
+    actual_top_1pct = set(universe.nlargest(top_1pct_n, TARGET).index)
+    actual_top_5pct = set(universe.nlargest(top_5pct_n, TARGET).index)
+
+    top_k_hits = len(actual_top_k.intersection(chosen.index))
     top_1pct_hits = len(actual_top_1pct.intersection(chosen.index))
     top_5pct_hits = len(actual_top_5pct.intersection(chosen.index))
+
+    if selected_count:
+        returns = chosen[TARGET]
+        rank_ic = qualified["_score"].corr(qualified[TARGET], method="spearman")
+        gains = universe[TARGET].clip(lower=0.0)
+        ideal_order = gains.sort_values(ascending=False).index[:k]
+        discounts = 1.0 / np.log2(np.arange(2, selected_count + 2))
+        predicted_dcg = float(np.dot(gains.loc[chosen.index].to_numpy(), discounts))
+        ideal_dcg = float(
+            np.dot(gains.loc[ideal_order[:selected_count]].to_numpy(), discounts)
+        )
+        ndcg = predicted_dcg / ideal_dcg if ideal_dcg > 0 else 0.0
+        mean_return = float(returns.mean() * 100)
+        positive_hit_rate = float((returns > 0).mean())
+        gt3_hit_rate = float((returns > 0.03).mean())
+        gt5_hit_rate = float((returns > 0.05).mean())
+        rank_ic_value = None if pd.isna(rank_ic) else float(rank_ic)
+    else:
+        ndcg = 0.0
+        mean_return = None
+        positive_hit_rate = None
+        gt3_hit_rate = None
+        gt5_hit_rate = None
+        rank_ic_value = None
+
     return {
-        "n": len(sample),
-        "selected_count": k,
-        "top_k_overlap_rate": float(overlap),
-        "top_1pct_precision_at_k": float(top_1pct_hits / k),
+        "n": len(universe),
+        "selected_count": selected_count,
+        "top_k_overlap_rate": float(top_k_hits / max(1, k)),
+        "top_1pct_precision_at_k": float(top_1pct_hits / max(1, selected_count)),
         "top_1pct_recall_at_k": float(top_1pct_hits / len(actual_top_1pct)),
-        "top_5pct_precision_at_k": float(top_5pct_hits / k),
+        "top_5pct_precision_at_k": float(top_5pct_hits / max(1, selected_count)),
         "top_5pct_recall_at_k": float(top_5pct_hits / len(actual_top_5pct)),
-        "ndcg_at_k": _ndcg_at_k(sample, sample["_score"], k),
-        "rank_ic_spearman": None if pd.isna(rank_ic) else float(rank_ic),
-        "mean_forward_return_pct_gross": float(returns.mean() * 100),
-        "positive_hit_rate": float((returns > 0).mean()),
-        "gt3_hit_rate": float((returns > 0.03).mean()),
-        "gt5_hit_rate": float((returns > 0.05).mean()),
+        "ndcg_at_k": float(ndcg),
+        "rank_ic_spearman": rank_ic_value,
+        "mean_forward_return_pct_gross": mean_return,
+        "positive_hit_rate": positive_hit_rate,
+        "gt3_hit_rate": gt3_hit_rate,
+        "gt5_hit_rate": gt5_hit_rate,
     }
 
 
-def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
-    """Score a fixed, research-only high-activity pullback hypothesis.
-
-    The signal looks for a non-positive prior session inside a positive
-    5/20-session trend, with both relative volume and relative turnover at
-    least 2x. It is a deliberately separate benchmark, not an order-entry
-    signal: daily OHLCV cannot distinguish absorption from distribution.
-    """
+def _high_activity_pullback_score_one_date(day: pd.DataFrame) -> pd.Series:
+    """Score one forecast-date cross-section for a fixed pullback hypothesis."""
     ret1 = pd.to_numeric(day["RET1"], errors="coerce")
     ret5 = pd.to_numeric(day["RET5"], errors="coerce")
     ret20 = pd.to_numeric(day["RET20"], errors="coerce")
@@ -224,7 +269,26 @@ def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
         "relative_turnover": np.log1p(rel_turnover.clip(lower=0)).rank(method="average", pct=True),
     }, index=day.index)
     score = components.mean(axis=1, skipna=False)
-    return score.where(qualifies, 0.0).fillna(0.0)
+    return score.where(qualifies)
+
+
+def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
+    """Score pullbacks using percentiles local to each forecast date.
+
+    Non-qualifying securities remain unscored. If several forecast dates are
+    supplied together, each date is ranked independently.
+    """
+    if "DATE" not in day.columns:
+        return _high_activity_pullback_score_one_date(day)
+
+    scores = pd.Series(np.nan, index=day.index, dtype="float64")
+    for positions in day.groupby("DATE", sort=False, dropna=False).indices.values():
+        cross_section = day.iloc[positions]
+        scores.iloc[positions] = _high_activity_pullback_score_one_date(
+            cross_section
+        ).to_numpy()
+    return scores
+
 
 def walk_forward_validate(
     panel: pd.DataFrame, policy: ModelPolicy = ModelPolicy()
@@ -276,8 +340,9 @@ def walk_forward_validate(
         for name, model in _models(policy.random_state).items():
             model.fit(train[FEATURES], train[TARGET])
             predictions[name] = pd.Series(model.predict(test[FEATURES]), index=test.index)
-        percentile_ranks = pd.DataFrame(
-            {name: values.rank(pct=True) for name, values in predictions.items()}
+        model_scores = pd.DataFrame(predictions)
+        percentile_ranks = _cross_sectional_percentile_ranks(
+            model_scores, test["DATE"]
         )
         predictions["ensemble"] = percentile_ranks.mean(axis=1)
         predictions.update({
@@ -396,12 +461,17 @@ def fit_latest_ensemble(
             "candidates": [],
         }
 
-    ranked_predictions = []
-    for model in _models(policy.random_state).values():
+    model_predictions = {}
+    for name, model in _models(policy.random_state).items():
         model.fit(train[FEATURES], train[TARGET])
-        scores = pd.Series(model.predict(current[FEATURES]), index=current.index)
-        ranked_predictions.append(scores.rank(pct=True))
-    current["RANK_SCORE"] = pd.concat(ranked_predictions, axis=1).mean(axis=1)
+        model_predictions[name] = pd.Series(
+            model.predict(current[FEATURES]), index=current.index
+        )
+    model_scores = pd.DataFrame(model_predictions)
+    percentile_ranks = _cross_sectional_percentile_ranks(
+        model_scores, current["DATE"]
+    )
+    current["RANK_SCORE"] = percentile_ranks.mean(axis=1)
     current["RANK"] = current.RANK_SCORE.rank(
         ascending=False, method="first"
     ).astype(int)
