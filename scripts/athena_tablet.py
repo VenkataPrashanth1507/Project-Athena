@@ -67,6 +67,28 @@ def select_dispatched_run(runs: Sequence[dict[str, Any]], started_at: datetime) 
     )
 
 
+def select_followup_run(
+    runs: Sequence[dict[str, Any]],
+    upstream_created_at: datetime | None,
+) -> dict[str, Any] | None:
+    """Select the Upstox workflow_run started by this EOD run, not a scheduled run."""
+    candidates = []
+    for item in runs:
+        created = parse_utc(item.get("createdAt"))
+        if (
+            item.get("headBranch") == MAIN_BRANCH
+            and item.get("event") == "workflow_run"
+            and created is not None
+            and (upstream_created_at is None or created >= upstream_created_at)
+        ):
+            candidates.append(item)
+    return max(
+        candidates,
+        key=lambda item: parse_utc(item.get("createdAt")) or datetime.min.replace(tzinfo=timezone.utc),
+        default=None,
+    )
+
+
 def _command(args: Sequence[str], *, check: bool = True, timeout: int | None = 60) -> subprocess.CompletedProcess[str]:
     try:
         result = subprocess.run(
@@ -151,10 +173,10 @@ def _dispatch_dashboard() -> dict[str, Any]:
     )
 
 
-def _watch(run: dict[str, Any]) -> int:
+def _watch_one(run: dict[str, Any], label: str) -> int:
     run_id = str(run.get("databaseId", "")).strip()
     if not run_id.isdigit():
-        raise RuntimeError("Cannot watch this workflow run: its numeric ID is missing.")
+        raise RuntimeError(f"Cannot watch {label}: its numeric run ID is missing.")
     try:
         # Stream GitHub's live job progress directly into the Termux widget.
         result = subprocess.run(
@@ -168,12 +190,42 @@ def _watch(run: dict[str, Any]) -> int:
         )
     except FileNotFoundError as exc:
         raise RuntimeError("GitHub CLI is unavailable while watching the workflow.") from exc
-    if result.returncode == 0:
-        print(f"\nDashboard: {DASHBOARD_URL}")
-        print("The Upstox incremental refresh is chained after a successful EOD pipeline on main.")
-        return 0
-    print(f"\nWorkflow failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
-    return result.returncode or 1
+    if result.returncode != 0:
+        print(f"\\n{label} failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
+        return result.returncode or 1
+    return 0
+
+
+def _watch(run: dict[str, Any]) -> int:
+    result = _watch_one(run, "NSE dashboard refresh")
+    if result != 0:
+        return result
+
+    upstream_created = parse_utc(run.get("createdAt"))
+    print("\\nWaiting for the dependent Upstox refresh to start...")
+    followup = None
+    for _ in range(60):
+        followup = select_followup_run(_list_runs(UPSTOX_WORKFLOW), upstream_created)
+        if followup:
+            break
+        time.sleep(5)
+
+    if followup is None:
+        print(
+            "The NSE dashboard pipeline succeeded, but the dependent Upstox workflow "
+            f"has not appeared yet. Check {ACTIONS_URL}",
+            file=sys.stderr,
+        )
+        return 3
+
+    _print_run("Upstox incremental refresh", followup)
+    result = _watch_one(followup, "Upstox incremental refresh")
+    if result != 0:
+        return result
+
+    print(f"\\nDashboard: {DASHBOARD_URL}")
+    print("Both the NSE dashboard pipeline and its dependent Upstox refresh completed successfully.")
+    return 0
 
 
 def _read_json(path: Path) -> dict[str, Any] | None:
