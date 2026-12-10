@@ -64,6 +64,7 @@ class ModelTests(unittest.TestCase):
 
     def test_unknown_boolean_string_fails_closed(self):
         panel = make_panel(1, 2)
+        panel["PIT_ELIGIBLE"] = panel["PIT_ELIGIBLE"].astype("object")
         panel.loc[panel.SYMBOL.eq("S000"), "PIT_ELIGIBLE"] = "maybe"
         self.assertNotIn("S000", set(validate_panel(panel).SYMBOL))
 
