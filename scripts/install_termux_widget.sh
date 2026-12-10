@@ -19,7 +19,7 @@ cat > "${TARGET}" <<'WIDGET'
 #!/data/data/com.termux/files/usr/bin/bash
 set -Eeuo pipefail
 REPO="/data/data/com.termux/files/home/Project-Athena"
-DEBIAN_COMMAND="cd '${REPO}' && /opt/athena-venv/bin/python scripts/athena_tablet.py refresh --watch"
+DEBIAN_COMMAND="cd '${REPO}' && python3 scripts/athena_tablet.py refresh --watch"
 
 if command -v termux-wake-lock >/dev/null 2>&1; then termux-wake-lock || true; fi
 STATUS=0
