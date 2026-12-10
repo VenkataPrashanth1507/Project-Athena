@@ -13883,6 +13883,15 @@
     },
     "blocker": "The 10-Dec suggestions archive carries forward 8-Dec features; exact-date focus/shadow/feature sidecars are absent. Authorized adjusted outcome data ends 8-Dec. This date is unavailable, not a zero-return observation.",
     "dailyRecordPath": "data/validation/entry_opportunity/daily/2026-12-10.json",
-    "updatedAt": "2026-12-10T21:56:04+05:30"
+    "updatedAt": "2026-12-10T21:56:04+05:30",
+    "pipelineStatus": "BLOCKED_PRE_STEP_FAILURE",
+    "pipelineRetryRuns": [
+      48471423248,
+      48482847302
+    ],
+    "dependentShadowPerformanceWorkflows": "skipped",
+    "dashboardDeployStatus": "queued",
+    "productionHealthVerified": false,
+    "addendumPath": "data/validation/entry_opportunity/daily/2026-12-10-v2.json"
   }
 }
