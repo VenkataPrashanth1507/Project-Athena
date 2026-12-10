@@ -8,11 +8,21 @@ on:
       - "tests/test_indian_prediction_model.py"
       - "scripts/audit_unresolved_upstox_identities.py"
       - "tests/test_audit_unresolved_upstox_identities.py"
+      - "scripts/athena_tablet.py"
+      - "tests/test_athena_tablet.py"
+      - "scripts/install_termux_widget.sh"
+      - "docs/TABLET_QUICKSTART.md"
   pull_request:
     branches: [main]
     paths:
       - "scripts/indian_prediction_model.py"
       - "tests/test_indian_prediction_model.py"
+      - "scripts/audit_unresolved_upstox_identities.py"
+      - "tests/test_audit_unresolved_upstox_identities.py"
+      - "scripts/athena_tablet.py"
+      - "tests/test_athena_tablet.py"
+      - "scripts/install_termux_widget.sh"
+      - "docs/TABLET_QUICKSTART.md"
       - "requirements.txt"
       - ".github/workflows/athena-ml-challenger-ci.yml"
 
@@ -43,7 +53,11 @@ jobs:
           python -m py_compile tests/test_indian_prediction_model.py
           python -m py_compile scripts/audit_unresolved_upstox_identities.py
           python -m py_compile tests/test_audit_unresolved_upstox_identities.py
+          python -m py_compile scripts/athena_tablet.py
+          python -m py_compile tests/test_athena_tablet.py
       - name: Run ML challenger regression tests
         run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
       - name: Run historical identity audit regression tests
         run: python -m unittest discover -s tests -p "test_audit_unresolved_upstox_identities.py" -v
+      - name: Run tablet controller regression tests
+        run: python -m unittest discover -s tests -p "test_athena_tablet.py" -v
