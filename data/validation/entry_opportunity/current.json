@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-09T21:09:59+05:30",
-  "latestSession": "2026-12-09",
+  "updatedAt": "2026-12-10T21:56:04+05:30",
+  "latestSession": "2026-12-10",
   "status": "DATA_BLOCKED",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-09.json",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-10.json",
   "latestScoringVersion": 2,
   "validChronologicalOosSessions": null,
   "requiredChronologicalOosSessions": 60,
   "latestOutcomeSource": "Upstox Historical Candle V3 plus corporate actions",
-  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified_for_2026-12-09_outcomes",
+  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified_through_2026-12-08",
   "latestMaturedHorizonCounts": {
     "1": 0,
     "2": 0,
     "3": 0,
     "5": 0
   },
-  "currentFinding": "2026-12-09 pre-open forecast frozen against the 2026-12-08 point-in-time Small/Mid EQ cohort: 1,971 eligible rows, 1,030 entry-qualified, 941 risk-blocked, 5 research shortlist names, 0 paper-trade admissions. V2 score/penalty arithmetic reconciled across all 1,971 archived rows. The 1-session horizon has matured by session count but is DATA_BLOCKED because the authorized Upstox adjusted outcome panel currently ends 2026-12-08; 2/3/5-session horizons remain pending. No precision/recall or realized ranking comparison is claimed.",
+  "currentFinding": "2026-12-10 has no valid fresh production signal: the dated suggestions archive was published pre-open but carries forward 2026-12-08 focus/shadow/features; exact-date focus, shadow and feature sidecars are absent. No 10-Dec ranking or outcome metrics are computed. The verified Upstox corpus ends 2026-12-08. The daily record explicitly preserves this as DATA_BLOCKED.",
   "productionScoringChanged": false,
   "releaseReady": false,
-  "dashboardBlocker": "Entry Opportunity forward-test results remain unavailable: 2026-12-09 adjusted outcomes are missing from the authorized Upstox corpus; net costs and complete eligible-universe outcome coverage are unverified. Legacy dashboard metrics use raw/unadjusted NSE data and must not be substituted."
+  "dashboardBlocker": "10-Dec forecast archive reuses 8-Dec features; exact-date frozen focus/shadow/feature sidecars absent. Authorized adjusted Upstox outcome panel ends 8-Dec. Keep prior dashboard results, label this date unavailable."
 }
