@@ -208,7 +208,8 @@ def _watch_one(run: dict[str, Any], label: str) -> int:
     except FileNotFoundError as exc:
         raise RuntimeError("GitHub CLI is unavailable while watching the workflow.") from exc
     if result.returncode != 0:
-        print(f"\\n{label} failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
+        print()
+        print(f"{label} failed. Inspect: {run.get('url') or ACTIONS_URL}", file=sys.stderr)
         return result.returncode or 1
     return 0
 
@@ -219,7 +220,8 @@ def _watch(run: dict[str, Any]) -> int:
         return result
 
     upstream_created = parse_utc(run.get("createdAt"))
-    print("\\nWaiting for the dependent Upstox refresh to start...")
+    print()
+    print("Waiting for the dependent Upstox refresh to start...")
     followup = None
     for _ in range(60):
         followup = select_followup_run(_list_runs(UPSTOX_WORKFLOW), upstream_created)
@@ -240,7 +242,8 @@ def _watch(run: dict[str, Any]) -> int:
     if result != 0:
         return result
 
-    print(f"\\nDashboard: {DASHBOARD_URL}")
+    print()
+    print(f"Dashboard: {DASHBOARD_URL}")
     print("Both the NSE dashboard pipeline and its dependent Upstox refresh completed successfully.")
     return 0
 
