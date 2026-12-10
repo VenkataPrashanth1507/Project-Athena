@@ -34,8 +34,18 @@ class AthenaTabletControllerTests(unittest.TestCase):
             {"databaseId": 5, "event": "workflow_dispatch", "headBranch": "main",
              "createdAt": "2026-12-11T10:04:00Z"},
         ]
-        selected = select_dispatched_run(runs, start)
+        # A recently completed run seen before dispatch must never be mistaken
+        # for the new run merely because its timestamp is inside the clock window.
+        selected = select_dispatched_run(runs, start, previously_seen_ids={"4"})
         self.assertEqual(selected["databaseId"], 5)
+
+    def test_excludes_every_previously_seen_dispatch(self):
+        start = datetime(2026, 12, 11, 10, 0, tzinfo=timezone.utc)
+        runs = [
+            {"databaseId": 4, "event": "workflow_dispatch", "headBranch": "main",
+             "createdAt": "2026-12-11T10:01:00Z"}
+        ]
+        self.assertIsNone(select_dispatched_run(runs, start, previously_seen_ids={"4"}))
 
     def test_reuses_existing_active_main_run_without_duplicate_dispatch(self):
         runs = [
@@ -77,6 +87,14 @@ class AthenaTabletControllerTests(unittest.TestCase):
             {"databaseId": 1, "headBranch": "main", "status": "completed",
              "createdAt": "2026-12-11T10:07:00Z"}
         ]))
+ 
+    def test_recognizes_both_github_in_progress_spellings(self):
+        for status in ("in_progress", "inProgress"):
+            selected = select_active_run([
+                {"databaseId": status, "headBranch": "main", "status": status,
+                 "createdAt": "2026-12-11T10:07:00Z"}
+            ])
+            self.assertIsNotNone(selected)
 
 
 if __name__ == "__main__":
