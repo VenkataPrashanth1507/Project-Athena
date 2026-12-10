@@ -6,8 +6,8 @@ on:
     paths:
       - "scripts/indian_prediction_model.py"
       - "tests/test_indian_prediction_model.py"
-      - "requirements.txt"
-      - ".github/workflows/athena-ml-challenger-ci.yml"
+      - "scripts/audit_unresolved_upstox_identities.py"
+      - "tests/test_audit_unresolved_upstox_identities.py"
   pull_request:
     branches: [main]
     paths:
@@ -41,5 +41,9 @@ jobs:
         run: |
           python -m py_compile scripts/indian_prediction_model.py
           python -m py_compile tests/test_indian_prediction_model.py
+          python -m py_compile scripts/audit_unresolved_upstox_identities.py
+          python -m py_compile tests/test_audit_unresolved_upstox_identities.py
       - name: Run ML challenger regression tests
         run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
+      - name: Run historical identity audit regression tests
+        run: python -m unittest discover -s tests -p "test_audit_unresolved_upstox_identities.py" -v

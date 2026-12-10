@@ -35,33 +35,50 @@ def _normalize_symbol(value: Any) -> str:
     return "" if symbol in {"", "-", "NAN", "NONE", "<NA>"} else symbol
 
 
-def _load_nse_identity_index(root: Path) -> pd.DataFrame:
+def _load_nse_identity_index(
+    root: Path, target_symbols: set[str]
+) -> tuple[pd.DataFrame, int, int]:
+    """Read only identity columns and retain only symbols relevant to unresolved ISINs."""
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
     if not paths:
         raise FileNotFoundError("No normalized NSE bhavcopy partitions found")
     frames = []
+    archive_rows_scanned = 0
     for path in paths:
         frame = pd.read_parquet(path, columns=NSE_IDENTITY_COLUMNS)
         missing = set(NSE_IDENTITY_COLUMNS) - set(frame.columns)
         if missing:
             raise ValueError(f"{path.name} is missing identity columns: {sorted(missing)}")
-        frames.append(frame)
-    index = pd.concat(frames, ignore_index=True)
-    index["DATE"] = pd.to_datetime(index["EXCHANGE_DATE"], errors="coerce").dt.normalize()
-    if index["DATE"].isna().any():
-        raise ValueError("NSE identity index contains invalid exchange dates")
-    index["SYMBOL"] = index["SYMBOL"].map(_normalize_symbol)
-    index["SERIES"] = index["SERIES"].astype("string").str.strip().str.upper()
-    if index[["SYMBOL", "SERIES"]].isna().any().any() or index["SYMBOL"].eq("").any():
-        raise ValueError("NSE identity index contains blank symbol or series values")
+        archive_rows_scanned += len(frame)
+        frame["SYMBOL"] = frame["SYMBOL"].map(_normalize_symbol)
+        frame = frame.loc[frame["SYMBOL"].isin(target_symbols)].copy()
+        if frame.empty:
+            continue
+        frame["DATE"] = pd.to_datetime(frame["EXCHANGE_DATE"], errors="coerce").dt.normalize()
+        if frame["DATE"].isna().any():
+            raise ValueError(f"{path.name} has invalid dates for a target symbol")
+        frame["SERIES"] = frame["SERIES"].astype("string").str.strip().str.upper()
+        if frame["SERIES"].isna().any():
+            raise ValueError(f"{path.name} has missing series for a target symbol")
+        frames.append(frame[["DATE", "SYMBOL", "SERIES"]])
+    if frames:
+        index = pd.concat(frames, ignore_index=True)
+    else:
+        index = pd.DataFrame({
+            "DATE": pd.Series(dtype="datetime64[ns]"),
+            "SYMBOL": pd.Series(dtype="string"),
+            "SERIES": pd.Series(dtype="string"),
+        })
     duplicate = index.duplicated(["DATE", "SYMBOL", "SERIES"])
     if duplicate.any():
         raise ValueError(
             f"NSE identity index contains {int(duplicate.sum())} duplicate date/symbol/series rows"
         )
-    return index[["DATE", "SYMBOL", "SERIES"]].sort_values(
-        ["DATE", "SYMBOL", "SERIES"]
-    ).reset_index(drop=True)
+    return (
+        index.sort_values(["DATE", "SYMBOL", "SERIES"]).reset_index(drop=True),
+        len(paths),
+        archive_rows_scanned,
+    )
 
 
 def build_identity_audit(root: Path = ROOT, output_dir: Path | None = None) -> dict[str, Any]:
@@ -99,7 +116,19 @@ def build_identity_audit(root: Path = ROOT, output_dir: Path | None = None) -> d
     if (membership["valid_from"] > membership["valid_to"]).any():
         raise ValueError("AMFI membership contains reversed validity windows")
 
-    nse = _load_nse_identity_index(root)
+    target_membership = membership.loc[membership["isin"].isin(unresolved)]
+    target_symbols = {
+        symbol for symbol in target_membership["nse_symbol"].map(_normalize_symbol)
+        if symbol
+    }
+    nse, nse_partitions, archive_rows_scanned = _load_nse_identity_index(
+        root, target_symbols
+    )
+    nse_by_symbol = {
+        symbol: group
+        for symbol, group in nse.groupby("SYMBOL", sort=False)
+    }
+    empty_observations = nse.iloc[0:0]
     bse_only = {
         str(item.get("isin", "")).strip().upper()
         for item in manifest.get("instrument_search_bse_only_isins", [])
@@ -131,9 +160,9 @@ def build_identity_audit(root: Path = ROOT, output_dir: Path | None = None) -> d
             }
             if symbol:
                 symbols.add(symbol)
-                observed = nse.loc[
-                    nse["SYMBOL"].eq(symbol)
-                    & nse["DATE"].between(member.valid_from, member.valid_to)
+                observed = nse_by_symbol.get(symbol, empty_observations)
+                observed = observed.loc[
+                    observed["DATE"].between(member.valid_from, member.valid_to)
                 ]
                 eq = observed.loc[observed["SERIES"].eq("EQ"), "DATE"]
                 others = observed.loc[~observed["SERIES"].eq("EQ")]
@@ -181,10 +210,12 @@ def build_identity_audit(root: Path = ROOT, output_dir: Path | None = None) -> d
         "upstox_bse_only_matches": len(bse_only.intersection(unresolved)),
         "suspended_master_matches_total_from_source_manifest": int(manifest.get("suspended_instrument_matches", 0)),
         "nse_identity_archive": {
-            "partitions": len(list((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))),
-            "first_date": nse["DATE"].min().date().isoformat(),
-            "last_date": nse["DATE"].max().date().isoformat(),
-            "rows_indexed": int(len(nse)),
+            "partitions": nse_partitions,
+            "archive_rows_scanned_identity_columns_only": archive_rows_scanned,
+            "target_symbol_rows_indexed": int(len(nse)),
+            "target_symbol_count": len(target_symbols),
+            "first_date": nse["DATE"].min().date().isoformat() if not nse.empty else None,
+            "last_date": nse["DATE"].max().date().isoformat() if not nse.empty else None,
             "columns_read": NSE_IDENTITY_COLUMNS,
         },
         "amfi_membership_sha256_verified": True,
