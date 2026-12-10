@@ -49,10 +49,10 @@ After a successful EOD pipeline, the Upstox incremental refresh is chained throu
 
 From Debian at the repository root:
 
-- python scripts/athena_tablet.py setup — one-time GitHub CLI setup.
-- python scripts/athena_tablet.py status — local data ages and remote workflow status.
-- python scripts/athena_tablet.py refresh — dispatch the EOD refresh and return its run link.
-- python scripts/athena_tablet.py refresh --watch — dispatch or attach to the EOD run and wait for completion.
+- python3 scripts/athena_tablet.py setup — one-time GitHub CLI setup.
+- python3 scripts/athena_tablet.py status — local data ages and remote workflow status.
+- python3 scripts/athena_tablet.py refresh — dispatch the EOD refresh and return its run link.
+- python3 scripts/athena_tablet.py refresh --watch — dispatch or attach to the EOD run and wait for completion.
 
 ## Data freshness caveat
 
