@@ -2,7 +2,7 @@
 
 ## Read-only validation
 
-`.github/workflows/athena-weekend-readiness.yml` runs the Python and Node regression suites, verifies the public-core staging boundary and checks the current market-data manifest, source hashes, normalized partitions, AMFI archive, shadow snapshot and focus shortlist. It is scheduled for Saturday/Sunday 09:30 IST and Monday 09:00 IST, and can also be started manually.
+`.github/workflows/athena-weekend-readiness.yml` runs the Python and Node regression suites, verifies the public-core staging boundary and checks the current market-data manifest, source hashes, normalized partitions, AMFI archive, shadow snapshot and focus shortlist. It is scheduled for Saturday/Sunday 09:30 IST and Monday 08:33 IST, and can also be started manually.
 
 The readiness script is read-only. A stale market snapshot or a date mismatch blocks the research shortlist. A fresh rank-only shortlist is not an execution approval, a calibrated probability or a predicted return.
 
@@ -14,7 +14,8 @@ If the Sunday historical pipeline or downstream ranking workflow fails, the Mond
 
 ## Monday schedule
 
-- 09:00 IST: run data freshness, provenance and full regression gate.
+- 08:15 IST: hosted-runner allocation probe.
+- 08:33 IST: data freshness, provenance and full regression gate, after the 08:00 forecast and before the 09:15 open.
 - 09:15 IST: NSE cash-market open.
 - Monday 19:00 IST: normal end-of-day historical refresh after the completed session.
 
