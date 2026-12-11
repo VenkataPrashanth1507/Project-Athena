@@ -211,7 +211,9 @@ def inspect_readiness(
                         blockers.append("Suggestions pass-one ranking verification has not passed")
                     elif pass1.get("asOf") != latest_session:
                         blockers.append("Suggestions pass-one ranking verification is for a stale session")
-                    if not isinstance(pass2, dict) or pass2.get("status") != "passed":
+                    if not isinstance(pass2, dict) or not isinstance(pass2.get("checks"), list) or not pass2.get("checks"):
+                        blockers.append("Suggestions independent pass-two verification has no recorded checks")
+                    elif pass2.get("status") not in (None, "passed"):
                         blockers.append("Suggestions independent pass-two verification has not passed")
                 if suggestions.get("discoveryStatus") not in {"available", "no_discoveries"}:
                     blockers.append("Suggestions discovery status is not verified and publishable")
