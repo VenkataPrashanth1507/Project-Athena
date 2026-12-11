@@ -198,3 +198,14 @@ Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, norm
 
 The prediction module is a benchmark/evaluation harness, not yet a trained model and not a forecast generator. The feature branch adds a daily Top-5 research-focus layer that fuses V2, V3 and Precision-first ordinal rankings using Reciprocal Rank Fusion; it requires at least two rankers and two evidence families, and only allows verified Small/Mid-cap main-board EQ instruments. It writes data/focus/current.json and an immutable data/focus/daily/YYYY-MM-DD.json archive. This is a prioritised research watchlist, not a probability model or an executable trade list. A green CI run does not authorize fitted-model forecasts.
 
+
+
+## Lightweight development checkout
+
+For fast source review and weekend regression testing, use the private `athena-lite-runtime` branch. It excludes production market data and generated dashboard snapshots while preserving the prediction code and tests. Clone it shallowly:
+
+```bash
+git clone --depth 1 --single-branch --branch athena-lite-runtime https://github.com/VenkataPrashanth1507/Project-Athena.git
+```
+
+Use the full private `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
