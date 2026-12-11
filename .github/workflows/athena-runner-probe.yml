@@ -1,0 +1,23 @@
+name: Athena Hosted Runner Allocation Probe
+
+on:
+  schedule:
+    - cron: "0 3 * * 6,0"  # 08:30 IST on Saturday/Sunday
+    - cron: "15 3 * * 1"   # 08:45 IST on Monday
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: athena-runner-allocation-probe
+  cancel-in-progress: true
+
+jobs:
+  runner-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm a hosted runner can be assigned
+        run: |
+          echo "ATHENA_RUNNER_ALLOCATION_OK"
+          date -u
