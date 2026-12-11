@@ -176,19 +176,49 @@ def inspect_readiness(
     if suggestions_path.is_file():
         try:
             suggestions = _read_json(suggestions_path)
-            research_count = int(suggestions.get("researchCandidateCount", 0) or 0)
-            executable_count = int(suggestions.get("executableCandidateCount", 0) or 0)
+            research_count = int(suggestions.get("researchCandidateCount", len(suggestions.get("researchCandidates", []))) or 0)
+            executable_count = int(suggestions.get("executableCandidateCount", len(suggestions.get("candidates", []))) or 0)
             evidence["suggestion_research_candidate_count"] = research_count
             evidence["suggestion_executable_candidate_count"] = executable_count
+            evidence["suggestion_forecast_date"] = suggestions.get("forecastDate")
+            evidence["suggestion_target_session"] = suggestions.get("targetSession")
+            evidence["suggestion_discovery_as_of"] = suggestions.get("discoveryAsOf")
             if research_count == 0:
                 warnings.append("Latest Suggestions batch contains no research candidates")
             if executable_count == 0:
                 warnings.append("No executable trade setup is published; paper-trading remains disabled")
+            if latest_session:
+                try:
+                    forecast_date = date.fromisoformat(str(suggestions.get("forecastDate") or ""))
+                    target_session = date.fromisoformat(str(suggestions.get("targetSession") or ""))
+                    discovery_as_of = date.fromisoformat(str(suggestions.get("discoveryAsOf") or ""))
+                    verified_session = date.fromisoformat(latest_session)
+                    if forecast_date != target_session:
+                        blockers.append("Suggestions forecastDate and targetSession do not match")
+                    if target_session <= verified_session:
+                        blockers.append("Suggestions target session is not after the latest verified market session")
+                    if discovery_as_of.isoformat() != latest_session:
+                        blockers.append("Suggestions discovery snapshot does not match the latest verified market session")
+                except ValueError:
+                    blockers.append("Suggestions forecastDate, targetSession or discoveryAsOf is missing or invalid")
+                verification = suggestions.get("twoPassVerification")
+                if not isinstance(verification, dict) or verification.get("status") != "passed":
+                    blockers.append("Suggestions two-pass verification has not passed")
+                else:
+                    pass1 = verification.get("pass1")
+                    pass2 = verification.get("pass2")
+                    if not isinstance(pass1, dict) or pass1.get("status") != "passed":
+                        blockers.append("Suggestions pass-one ranking verification has not passed")
+                    elif pass1.get("asOf") != latest_session:
+                        blockers.append("Suggestions pass-one ranking verification is for a stale session")
+                    if not isinstance(pass2, dict) or pass2.get("status") != "passed":
+                        blockers.append("Suggestions independent pass-two verification has not passed")
+                if suggestions.get("discoveryStatus") not in {"available", "no_discoveries"}:
+                    blockers.append("Suggestions discovery status is not verified and publishable")
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
-            warnings.append("Suggestions snapshot is unreadable")
+            blockers.append("Suggestions snapshot is unreadable or has an invalid schema")
     else:
-        warnings.append("Suggestions snapshot is missing")
-
+        blockers.append("Suggestions snapshot is missing")
     upstox_path = root / "data" / "upstox" / "manifest.json"
     if upstox_path.is_file():
         try:
