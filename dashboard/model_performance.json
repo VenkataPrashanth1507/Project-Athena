@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "status": "available",
+  "status": "stale_data_blocked",
   "maturedForecastDateCount": 6,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-09T06:16:25.001767+00:00",
+  "updatedAt": "2026-12-11T15:51:26Z",
   "marketData": {
     "verified_sessions": 510,
     "first_session": "2024-11-12",
@@ -13893,5 +13893,23 @@
     "dashboardDeployStatus": "queued",
     "productionHealthVerified": false,
     "addendumPath": "data/validation/entry_opportunity/daily/2026-12-10-v2.json"
+  },
+  "forwardTest": {
+    "status": "DATA_BLOCKED",
+    "forecastDate": "2026-12-11",
+    "latestVerifiedMarketSession": "2026-12-08",
+    "scoringVersion": null,
+    "maturedHorizons": {
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "5": 0
+    },
+    "top10Capture": "UNAVAILABLE",
+    "top20Capture": "UNAVAILABLE",
+    "missedWinners": "UNAVAILABLE",
+    "rankingMetrics": "UNAVAILABLE",
+    "sourceIdentityCoverage": "STALE_UPSTOX_CORPUS_THROUGH_2026-12-08",
+    "blocker": "No exact-date 2026-12-11 focus/shadow/features/forecast archive. Historical pipeline and Upstox refresh failed; dependent shadow/performance jobs skipped. Historical scorecard retained; no current performance row shown."
   }
 }
