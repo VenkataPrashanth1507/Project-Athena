@@ -4,7 +4,7 @@ on:
   # Weekend regression and Monday pre-market readiness.
   schedule:
     - cron: "0 4 * * 6,0" # Saturday/Sunday 09:30 IST
-    - cron: "30 3 * * 1"  # Monday 09:00 IST, before the cash-market open
+    - cron: "3 3 * * 1"   # Monday 08:33 IST, after the 08:00 forecast and before the open
   workflow_dispatch:
 
 permissions:
