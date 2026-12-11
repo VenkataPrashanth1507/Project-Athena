@@ -86,3 +86,18 @@ Public Core CI must never be used as a worker for private Athena production data
 ## Current implementation status
 
 This private branch establishes the architecture and a CI boundary check for the proposed export directory. The connected GitHub actions available in this session can edit this repository, but do not expose a repository-creation operation. Therefore the separate public repository and its visibility cannot be created here. No visibility change has been made, and no production model or workflow has been changed.
+
+
+## Lightweight development and test branch
+
+The private branch `athena-lite-runtime` is the source-only development view. It keeps the prediction modules, application source, tests and documentation, but omits the 243 MB of committed market-data/research state and generated dashboard snapshots. A shallow, single-branch checkout is approximately 1.3 MB.
+
+Use:
+
+```bash
+git clone --depth 1 --single-branch --branch athena-lite-runtime https://github.com/VenkataPrashanth1507/Project-Athena.git
+```
+
+This branch is for source review and regression testing only. It does not contain the production dataset and cannot produce current market rankings independently. `main` remains the sole production data branch.
+
+The separate public repository has not been created: the connected GitHub integration in this environment does not provide a repository-creation operation. Do not expose this repository by changing its visibility.
