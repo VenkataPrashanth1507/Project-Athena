@@ -25,6 +25,6 @@ The readiness workflow does not collect market data itself. The Sunday historica
 
 ## Runner-allocation diagnostic
 
-`.github/workflows/athena-runner-probe.yml` runs a single no-dependency command at 08:30 IST on Saturday/Sunday and 08:45 IST on Monday, with a manual dispatch option. It separates hosted-runner availability from Python/Node setup. If this job fails with `runner_id=0` and zero steps, inspect the job annotation for an account billing, spending-budget or Actions-policy reason before changing project code.
+`.github/workflows/athena-runner-probe.yml` runs a single no-dependency command at 08:30 IST on Saturday/Sunday and 08:15 IST on Monday, with a manual dispatch option. It separates hosted-runner availability from Python/Node setup. If this job fails with `runner_id=0` and zero steps, inspect the job annotation for an account billing, spending-budget or Actions-policy reason before changing project code.
 
 The gate also validates the Daily Equity Setups feed independently: its discovery session must match the latest verified market session, its forecast/target date must still be in the future and match, and both verification passes must be recorded as passed. A stale shortlist or an unverified two-pass result is blocked even when the older shadow/focus files look structurally valid.
