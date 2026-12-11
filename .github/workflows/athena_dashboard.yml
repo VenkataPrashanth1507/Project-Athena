@@ -63,6 +63,8 @@ on:
   schedule:
     # 19:00 Asia/Kolkata, after the NSE cash-market close and archive publication window.
     - cron: "30 13 * * 1-5"
+    # Sunday 19:00 IST catch-up before Monday; recover missed exchange sessions.
+    - cron: "30 13 * * 0"
   workflow_dispatch:
     inputs:
       mode:
@@ -163,7 +165,7 @@ jobs:
           else
             END_DATE="$(TZ=Asia/Kolkata date +%F)"
             START_DATE="$(TZ=Asia/Kolkata date -d '10 days ago' +%F)"
-            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 1 --incremental --max-calendar-days 14
+            python scripts/nse_historical_collector.py collect --date "$END_DATE" --start-date "$START_DATE" --sessions 5 --incremental --max-calendar-days 14
           fi
       - name: Discard incomplete data after an unsuccessful NSE refresh
         if: ${{ steps.nse_smoke.outcome == 'failure' || steps.collect.outcome == 'failure' }}
