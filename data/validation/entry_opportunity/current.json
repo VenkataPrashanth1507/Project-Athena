@@ -1,28 +1,28 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T21:56:04+05:30",
-  "latestSession": "2026-12-10",
+  "updatedAt": "2026-12-11T21:21:26+05:30",
+  "latestSession": "2026-12-11",
   "status": "DATA_BLOCKED",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-10.json",
-  "latestScoringVersion": 2,
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-11.json",
+  "latestScoringVersion": null,
   "validChronologicalOosSessions": null,
   "requiredChronologicalOosSessions": 60,
   "latestOutcomeSource": "Upstox Historical Candle V3 plus corporate actions",
-  "latestOutcomeSourceStatus": "not_accessible_or_rights_unverified_through_2026-12-08",
+  "latestOutcomeSourceStatus": "stale_through_2026-12-08",
   "latestMaturedHorizonCounts": {
     "1": 0,
     "2": 0,
     "3": 0,
     "5": 0
   },
-  "currentFinding": "2026-12-10 has no valid fresh production signal: the dated suggestions archive was published pre-open but carries forward 2026-12-08 focus/shadow/features; exact-date focus, shadow and feature sidecars are absent. No 10-Dec ranking or outcome metrics are computed. The verified Upstox corpus ends 2026-12-08. The daily record explicitly preserves this as DATA_BLOCKED. A retry of the scheduled historical pipeline and Upstox refresh also failed before any step was recorded; dependent shadow/performance workflows were skipped. Diagnosis remains infrastructure/pre-step unresolved.",
+  "currentFinding": "2026-12-11 was an NSE cash-equity trading day, but no valid fresh production signal exists. focus/current.json and shadow/current.json remain asOf 2026-12-08; suggestions/current.json is forecastDate 2026-12-10 and exact-date 11-Dec archive/sidecars are absent. Historical pipeline and Upstox refresh failed; logs unavailable (BlobNotFound). No cohort or realised ranking metrics computed.",
   "productionScoringChanged": false,
   "releaseReady": false,
-  "dashboardBlocker": "10-Dec forecast archive reuses 8-Dec features; exact-date frozen focus/shadow/feature sidecars absent. Authorized adjusted Upstox outcome panel ends 8-Dec. Keep prior dashboard results, label this date unavailable.",
+  "dashboardBlocker": "No exact-date 11-Dec focus/shadow/features/forecast archive; Upstox outcomes stale through 8-Dec. Preserve historical scorecard and mark current forward-test row unavailable.",
   "latestDailyAddendum": "data/validation/entry_opportunity/daily/2026-12-10-v2.json",
-  "pipelineStatus": "BLOCKED_PRE_STEP_FAILURE",
+  "pipelineStatus": "FAILED_NO_STEP_EVIDENCE",
   "pipelineRetryRuns": [
-    48471423248,
-    48482847302
+    48730481269,
+    48738831024
   ]
 }
