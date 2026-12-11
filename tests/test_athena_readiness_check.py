@@ -3,12 +3,15 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+import sys
 from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
 
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 import athena_readiness_check as readiness
 
 
