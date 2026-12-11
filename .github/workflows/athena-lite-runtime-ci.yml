@@ -1,0 +1,72 @@
+name: Athena Lightweight Runtime CI
+
+on:
+  push:
+    branches: [athena-lite-runtime]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-lite-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source-only branch
+        uses: actions/checkout@v4
+        with:
+          ref: athena-lite-runtime
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          npm install --ignore-scripts --no-audit --no-fund
+      - name: Compile all Python source and tests
+        run: python -m compileall -q scripts tests
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do node --check "$file"; done < <(find server dashboard -type f -name '*.js' -print0)
+      - name: Run Node regression suite
+        run: npm test
+      - name: Run model and ranking regression suite
+        run: |
+          python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+          python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+          python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
+          python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+          python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
+          python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
+      - name: Run ingestion, data-gate and risk-control regressions
+        run: |
+          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
+          python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_trade_filter.py" -v
+          python -m unittest discover -s tests -p "test_paper_trading.py" -v
+      - name: Run remaining deterministic tests
+        run: python -m unittest discover -s tests -v
+      - name: Verify no production data or dashboard snapshots are present
+        run: |
+          test ! -d data
+          test ! -f dashboard/index.html
+          test ! -f dashboard/dashboard_data.json
+          python scripts/check_public_core_boundary.py
