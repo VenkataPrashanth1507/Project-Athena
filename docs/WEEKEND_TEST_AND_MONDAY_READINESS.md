@@ -21,3 +21,7 @@ If the Sunday historical pipeline or downstream ranking workflow fails, the Mond
 ## Limitations
 
 The readiness workflow does not collect market data itself. The Sunday historical pipeline owns market-data recovery. Both require GitHub Actions runners to be provisioned. An Actions job that fails before runner assignment has not run its tests or collector steps.
+
+## Runner-allocation diagnostic
+
+`.github/workflows/athena-runner-probe.yml` runs a single no-dependency command at 08:30 IST on Saturday/Sunday and 08:45 IST on Monday, with a manual dispatch option. It separates hosted-runner availability from Python/Node setup. If this job fails with `runner_id=0` and zero steps, inspect the job annotation for an account billing, spending-budget or Actions-policy reason before changing project code.
