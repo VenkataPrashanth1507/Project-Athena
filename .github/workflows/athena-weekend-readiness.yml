@@ -1,0 +1,72 @@
+name: Athena Weekend and Monday Readiness
+
+on:
+  # Weekend regression and Monday pre-market readiness.
+  schedule:
+    - cron: "0 4 * * 6,0" # Saturday/Sunday 09:30 IST
+    - cron: "30 3 * * 1"  # Monday 09:00 IST, before the cash-market open
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-weekend-readiness
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out private production branch
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Compile source and test modules
+        run: python -m compileall -q scripts tests
+
+      - name: Check server and dashboard JavaScript
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check server/index.js
+          for file in dashboard/*.js server/*.js; do node --check "$file"; done
+
+      - name: Run JavaScript regression tests
+        run: npm test
+
+      - name: Run complete Python regression suite
+        run: python -m unittest discover -s tests -v
+
+      - name: Verify public-core staging boundary
+        run: python scripts/check_public_core_boundary.py
+
+      - name: Check market-data freshness, provenance and shortlist alignment
+        env:
+          UPSTOX_TOKEN_CONFIGURED: ${{ secrets.UPSTOX_ANALYTICS_TOKEN != '' }}
+          ATHENA_JOB_SECRET_CONFIGURED: ${{ secrets.ATHENA_JOB_SECRET != '' }}
+        run: python scripts/athena_readiness_check.py --max-age-days 3
+
+      - name: Confirm this workflow did not modify production files
+        run: git diff --exit-code
