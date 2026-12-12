@@ -7,8 +7,9 @@ if [[ "$PREFIX" != *com.termux* ]]; then
   exit 2
 fi
 echo "Athena Tablet Console · checking scientific runtime"
+pkg install -y termux-tools tzdata >/dev/null
 if ! command -v python >/dev/null 2>&1; then
-  pkg install -y python termux-tools tzdata >/dev/null
+  pkg install -y python >/dev/null
 fi
 if ! python -c 'import numpy, pandas' >/dev/null 2>&1; then
   if ! pkg install -y python-numpy python-pandas >/dev/null; then
