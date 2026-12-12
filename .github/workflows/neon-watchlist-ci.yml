@@ -13,6 +13,8 @@ permissions:
 
 jobs:
   validate:
+    # Covered by CircleCI's JavaScript regression job on this certification branch.
+    if: github.head_ref != 'athena-tablet-certification'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
