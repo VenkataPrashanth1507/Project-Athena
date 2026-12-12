@@ -78,6 +78,31 @@ def parse_date(value: str, label: str) -> date:
         raise ValueError(f"{label} must be YYYY-MM-DD") from exc
 
 
+def calculate_collection_coverage_metrics(
+    candle_success: int,
+    selected_isins: int,
+    nse_candle_targets: int,
+) -> dict[str, float | None]:
+    """Keep full selected-universe coverage separate from resolved-key coverage."""
+    values = (candle_success, selected_isins, nse_candle_targets)
+    if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in values):
+        raise ValueError("Candle coverage counts must be non-negative integers")
+    if selected_isins == 0:
+        raise ValueError("Cannot calculate collection coverage for an empty selected universe")
+    if nse_candle_targets > selected_isins:
+        raise ValueError("Resolved NSE candle targets cannot exceed selected ISINs")
+    if candle_success > nse_candle_targets:
+        raise ValueError("Successful candle responses cannot exceed resolved NSE targets")
+
+    return {
+        "candle_coverage_pct": round(100.0 * candle_success / selected_isins, 3),
+        "resolved_nse_candle_coverage_pct": (
+            round(100.0 * candle_success / nse_candle_targets, 3)
+            if nse_candle_targets else None
+        ),
+    }
+
+
 def validate_range(from_date: str, to_date: str) -> tuple[date, date]:
     start = parse_date(from_date, "from_date")
     end = parse_date(to_date, "to_date")
@@ -859,8 +884,13 @@ def collect(
     )
     candles_complete = candle_success == nse_candle_targets and not candle_api_errors
     actions_complete = include_corporate_actions and action_success == len(selected) and not action_errors
-    candle_coverage_pct = round(100.0 * candle_success / max(1, len(selected)), 3)
-    resolved_candle_coverage_pct = round(100.0 * candle_success / max(1, nse_candle_targets), 3)
+    coverage_metrics = calculate_collection_coverage_metrics(
+        candle_success=candle_success,
+        selected_isins=len(selected),
+        nse_candle_targets=nse_candle_targets,
+    )
+    candle_coverage_pct = coverage_metrics["candle_coverage_pct"]
+    resolved_nse_candle_coverage_pct = coverage_metrics["resolved_nse_candle_coverage_pct"]
     unresolved_selected_isins = sorted({
         item.get("isin") for item in (instrument_search_errors + instrument_search_bse_only)
         if item.get("isin")
@@ -892,7 +922,7 @@ def collect(
         "training_ready": False,
         "status": status,
         "candle_coverage_pct": candle_coverage_pct,
-        "resolved_nse_candle_coverage_pct": resolved_candle_coverage_pct,
+        "resolved_nse_candle_coverage_pct": resolved_nse_candle_coverage_pct,
         "candle_api_error_count": len(candle_api_errors),
         "unresolved_selected_isin_count": len(unresolved_selected_isins),
         "unresolved_selected_isins": unresolved_selected_isins,
@@ -958,7 +988,6 @@ def collect(
         "empty_candle_history_count": len(empty_candle_history_isins),
         "empty_candle_history_isins": empty_candle_history_isins,
         "candle_rows": len(candles_df),
-        "candle_coverage_pct": round(100 * candle_success / nse_candle_targets, 3) if nse_candle_targets else None,
         "corporate_actions_requested": include_corporate_actions,
         "corporate_action_request_success_isins": action_success,
         "corporate_action_error_count": len(action_errors),
@@ -972,7 +1001,7 @@ def collect(
         "amfi_membership_file_sha256": sha256(membership_path.read_bytes()),
         "corporate_actions_file": actions_path.name,
         "corporate_actions_file_sha256": sha256(actions_path.read_bytes()),
-        "training_blockers": [
+        "training_limitations": [
             "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
             "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
             "Upstox suspended-list keys are audit-only: standard V3 historical-candle requests reject them. Historical prices for these securities require the separate NSE exchange archive; they are not tradeability evidence.",

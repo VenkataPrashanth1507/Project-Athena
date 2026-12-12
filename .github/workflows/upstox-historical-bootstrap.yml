@@ -295,6 +295,11 @@ jobs:
                   lines.extend(["### Model-training blockers", ""])
                   lines.extend(f"- {item}" for item in blockers)
                   lines.append("")
+              limitations = manifest.get("training_limitations", [])
+              if limitations:
+                  lines.extend(["### Historical-data limitations", ""])
+                  lines.extend(f"- {item}" for item in limitations)
+                  lines.append("")
           Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
           PY
       - name: Summarize unmapped NSE-history resolution diagnostic

@@ -6,8 +6,8 @@
   "training_started": false,
   "training_ready": false,
   "status": "complete_with_exclusions",
-  "candle_coverage_pct": 100.0,
-  "resolved_nse_candle_coverage_pct": 100.0,
+  "candle_coverage_pct": 92.781,
+  "resolved_nse_candle_coverage_pct": 100,
   "candle_api_error_count": 0,
   "unresolved_selected_isin_count": 189,
   "unresolved_selected_isins": [
@@ -201,15 +201,7 @@
     "INE999A01015",
     "INE999B01013"
   ],
-  "training_blockers": [
-    "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
-    "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
-    "Upstox suspended-list keys are audit-only: standard V3 historical-candle requests reject them. Historical prices for these securities require the separate NSE exchange archive; they are not tradeability evidence.",
-    "AMFI membership includes BSE/MSEI-only securities; the NSE historical cohort is restricted to ISINs with an NSE symbol in at least one archived AMFI snapshot or an exact current NSE BOD instrument-master match.",
-    "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
-    "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
-    "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus."
-  ],
+  "training_blockers": [],
   "training_warnings": [
     "189 historical ISINs could not be resolved to a usable NSE instrument and are excluded"
   ],
@@ -2318,5 +2310,33 @@
   "amfi_membership_file_sha256": "fafab0293c46e8414c32831b0b79dea2b9f61ce703805ad6ce065a65ce88f333",
   "corporate_actions_file": "corporate_actions.json",
   "corporate_actions_file_sha256": "bcf25ed939f6206204a5990e261d186f4e9a29f85bf86ce99b8e0b5f98bec73e",
-  "note": "The Upstox dataset contains only ISINs resolved to current BOD or exact provider-returned NSE keys. Suspended-list matches are audit-only because standard V3 candle requests reject those keys. Alternative NSE-archive candles are stored separately with independent provenance and are not eligible for the Upstox-only training gate. This does not prove historical delisted-security completeness, price adjustment, model readiness, prediction accuracy or tradeability."
+  "note": "The Upstox dataset contains only ISINs resolved to current BOD or exact provider-returned NSE keys. Suspended-list matches are audit-only because standard V3 candle requests reject those keys. Alternative NSE-archive candles are stored separately with independent provenance and are not eligible for the Upstox-only training gate. This does not prove historical delisted-security completeness, price adjustment, model readiness, prediction accuracy or tradeability.",
+  "training_limitations": [
+    "No audited corporate-action adjustment factors or FWD1_ADJ labels have been built from the events.",
+    "Historical inactive/delisted instrument coverage and ISIN/symbol continuity require explicit reconciliation.",
+    "Upstox suspended-list keys are audit-only: standard V3 historical-candle requests reject them. Historical prices for these securities require the separate NSE exchange archive; they are not tradeability evidence.",
+    "AMFI membership includes BSE/MSEI-only securities; the NSE historical cohort is restricted to ISINs with an NSE symbol in at least one archived AMFI snapshot or an exact current NSE BOD instrument-master match.",
+    "The current AMFI archive begins in 2024H1; earlier data is not point-in-time classified by this corpus.",
+    "No Upstox historical-candle ingestion has yet passed an end-to-end completeness audit.",
+    "No chronological walk-forward, locked-holdout or probability-calibration evaluation has been run on this corpus."
+  ],
+  "metadata_correction": {
+    "schema_version": 1,
+    "corrected_at": "2026-12-12T04:50:18.454Z",
+    "original_git_blob_sha": "8b1ac1af84f47b32fa673f5f5acb89f612e2b78e",
+    "reason": "The collector manifest contained duplicate dictionary keys. The later candle_coverage_pct assignment overwrote selected-universe coverage with resolved NSE target coverage; the later training_blockers assignment overwrote dynamic blockers with static limitations.",
+    "verified_counts": {
+      "selected_isins": 2618,
+      "candle_request_success_isins": 2429,
+      "nse_candle_target_isins": 2429,
+      "unresolved_selected_isin_count": 189
+    },
+    "corrected_fields": {
+      "candle_coverage_pct": 92.781,
+      "resolved_nse_candle_coverage_pct": 100,
+      "training_blockers": [],
+      "training_limitations_count": 7
+    },
+    "note": "Only manifest metadata is corrected. Raw Upstox candle shards, corporate-action payloads, their hashes, and retrieved_at are unchanged."
+  }
 }

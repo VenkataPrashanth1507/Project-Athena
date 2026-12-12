@@ -1,13 +1,11 @@
 name: Athena Daily Upstox Historical Refresh
 
 on:
-  # 21:00 Asia/Kolkata, after the 19:00 research pipeline, shadow rankings and
-  # their dependent performance workflow have had time to finish.
-  schedule:
-    - cron: "30 15 * * 1-5"
+  # Trigger only after the frozen shadow rankings are successfully published.
+  # The daily chain is: historical pipeline -> shadow -> Upstox refresh -> scorecard.
   workflow_dispatch:
   workflow_run:
-    workflows: ["Athena Historical Research Pipeline"]
+    workflows: ["Athena Parallel Shadow Rankings"]
     types: [completed]
     branches: [main]
 
