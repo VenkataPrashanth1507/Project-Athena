@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101725">
+<title>Athena · Prediction Console</title>
+<style>
+:root{color-scheme:dark;--bg:#0b111b;--panel:#121d2b;--panel2:#172436;--line:#26384d;--text:#e9f0f7;--muted:#9aadc1;--accent:#73d1c2;--warn:#f4c56a;--bad:#f28e8e;--good:#82d7a9}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2a 0,#0b111b 48%,#0b111b 100%);color:var(--text);font:15px/1.48 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:18px 14px 42px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:4px 0 18px}
+.brand{font-size:12px;letter-spacing:.18em;color:var(--accent);font-weight:800}.heading{font-size:27px;line-height:1.12;margin:5px 0 4px;font-weight:800}.sub{color:var(--muted);font-size:13px}
+.status{white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:11px;font-weight:800;letter-spacing:.05em}
+.status.ready{color:var(--good);border-color:#356b59;background:#143127}.status.stale{color:var(--warn);border-color:#705b31;background:#332817}.status.blocked{color:var(--bad);border-color:#75404a;background:#361d26}
+.panel{background:rgba(18,29,43,.95);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0;box-shadow:0 10px 32px rgba(0,0,0,.14)}
+.panel h2{font-size:16px;margin:0 0 10px}.panel h3{font-size:14px;margin:0 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{padding:5px 8px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:11px}
+.notice{border-radius:12px;padding:12px 13px;margin:12px 0;background:#2a2418;border:1px solid #705b31;color:#f8dfaa;font-size:13px}
+.notice.good{background:#142a24;border-color:#356b59;color:#bcebd3}.notice.bad{background:#301d25;border-color:#75404a;color:#ffc4c4}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kpi{background:var(--panel2);border-radius:12px;padding:11px;min-width:0}.kpi .value{font-size:21px;font-weight:800;overflow-wrap:anywhere}.kpi .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.cardlist{display:grid;grid-template-columns:1fr;gap:10px}.stock{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px}.stocktop{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.symbol{font-size:20px;font-weight:850;letter-spacing:.02em}.rank{font-size:11px;color:var(--accent);font-weight:800}.score{font-size:19px;font-weight:800;text-align:right}.small{font-size:11px;color:var(--muted)}.gridstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0}.stat{background:#0e1825;border-radius:8px;padding:7px}.stat b{display:block;font-size:13px}.stat span{display:block;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.flags{font-size:11px;color:#f0d29a;margin-top:8px}.goodtext{color:var(--good)}.badtext{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:530px}th,td{padding:9px 7px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.tablewrap{overflow-x:auto;border-radius:10px}.modelgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.model{background:var(--panel2);padding:10px;border:1px solid var(--line);border-radius:11px}.model strong{display:block;font-size:13px}.model span{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+details{border-top:1px solid var(--line);padding:12px 0}details:first-of-type{border-top:0}summary{font-weight:750;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:"＋";float:right;color:var(--accent)}details[open] summary:after{content:"−"}
+button{background:#214238;border:1px solid #397365;color:#dcfff3;border-radius:10px;padding:10px 13px;font-size:12px;font-weight:750}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.footer{color:var(--muted);font-size:11px;margin:18px 3px}.empty{color:var(--muted);font-size:13px;padding:8px 0}
+@media(min-width:680px){main{padding:28px 22px 50px}.cardlist{grid-template-columns:1fr 1fr}.heading{font-size:32px}.panel{padding:18px}.stock{padding:15px}}
+@media(max-width:390px){.kpis{grid-template-columns:1fr 1fr}.gridstats{grid-template-columns:repeat(2,minmax(0,1fr))}.heading{font-size:24px}.status{font-size:10px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div><div class="brand">ATHENA / MOBILE RESEARCH</div><div class="heading">Prediction Console</div><div class="sub">One window. Every released ranker. No charts.</div></div>
+ <div id="status" class="status blocked">CHECKING</div>
+</header>
+<div id="notice" class="notice">Loading the prediction run…</div>
+<section class="panel">
+ <h2>Run summary</h2>
+ <div class="kpis" id="kpis"></div>
+ <div class="meta" id="meta"></div>
+</section>
+<section class="panel">
+ <h2>Corroborated research shortlist</h2>
+ <div class="sub" style="margin-bottom:11px">Athena RRF Top 5 · at least two active rankers · Small/Mid-cap main-board equity only.</div>
+ <div class="cardlist" id="focus"></div>
+</section>
+<section class="panel">
+ <h2>Model rankings</h2>
+ <div class="sub" style="margin-bottom:8px">Top 10 from each active model, followed by the mean-rank consensus.</div>
+ <div id="rankings"></div>
+</section>
+<section class="panel">
+ <h2>Fitted ML challengers</h2>
+ <div id="mlstatus" class="sub" style="margin-bottom:10px"></div>
+ <div id="mlmodels" class="modelgrid"></div>
+ <div id="mlfit"></div>
+</section>
+<section class="panel">
+ <h2>Risk and execution gate</h2>
+ <div id="safety"></div>
+ <div id="riskreview"></div>
+</section>
+<div class="actions"><button id="download">Export this run as JSON</button></div>
+<div class="footer">Athena scores are research rankings, not probabilities or expected returns. No entry price, stop-loss, target or order approval is generated here. The live Trade Filter remains a separate, fail-closed check.</div>
+</main>
+<script>
+const D=__ATHENA_DATA__;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v===null||v===undefined?"—":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=(v,d=2)=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toFixed(d);
+const pct=(v,d=2)=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":Number(v).toFixed(d)+"%";
+const money=v=>v===null||v===undefined||!Number.isFinite(Number(v))?"—":"₹"+Number(v).toFixed(2);
+function setStatus(){
+ const s=D.status||"BLOCKED",el=$("status"),f=D.freshness||{};
+ el.textContent=s==="READY_RESEARCH_ONLY"?"FRESH · RESEARCH":s==="HISTORICAL_TEST"?"HISTORICAL QA":"BLOCKED";
+ el.className="status "+(s==="READY_RESEARCH_ONLY"?"ready":s==="HISTORICAL_TEST"?"stale":"blocked");
+ if(s==="READY_RESEARCH_ONLY"){$("notice").className="notice good";$("notice").textContent="Rankings recomputed from the latest available snapshot. Research only: no calibrated probabilities, expected returns or trade approvals.";}
+ else if(s==="HISTORICAL_TEST"){$("notice").className="notice";$("notice").textContent="Historical QA run only. Snapshot "+esc(f.asOf)+" is "+esc(f.ageDays)+" days old. Do not use these names as current candidates.";}
+ else{$("notice").className="notice bad";$("notice").textContent="NO CURRENT STOCK LIST. "+esc(f.message||"The model run did not pass its validation gate.")+" Refresh market data and run again.";}
+}
+function renderSummary(){
+ const f=D.freshness||{},q=D.dataQuality||{},r=D.rrfFocus||{};
+ $("kpis").innerHTML=[
+  ["Data session",f.asOf||q.latestSession||"—"],
+  ["Eligible rows",q.eligibleRadarRows??"—"],
+  ["Focus candidates",r.candidates?.length??0],
+  ["Active rankers",Object.keys(D.rankings||{}).length],
+  ["Verified sessions",q.verifiedHistoricalSessions??"—"],
+  ["ML release","Not promoted"]
+ ].map(x=>'<div class="kpi"><div class="value">'+esc(x[1])+'</div><div class="label">'+esc(x[0])+'</div></div>').join("");
+ $("meta").innerHTML=[
+  "Source: "+(D.source||"—"),"Run: "+(D.generatedAt||"—"),
+  "Snapshot age: "+(f.ageDays===null||f.ageDays===undefined?"—":f.ageDays+" days"),
+  "Market-cap map: "+(q.marketCapMapStatus||"—")+" / "+(q.marketCapMapAsOf||"—")
+ ].map(x=>'<span class="chip">'+esc(x)+'</span>').join("");
+}
+function renderStock(row,index){
+ const s=row.marketSnapshot||{},ranks=row.engineRanks||{},rankText=Object.entries(ranks).map(([k,v])=>k+" #"+v).join(" · ");
+ const flags=[...(row.riskFlags||[]),...(row.entryReasons||[])],score=row.entryOpportunityScore;
+ return '<article class="stock"><div class="stocktop"><div><div class="rank">RRF '+(index+1)+' · '+esc(row.marketCapClass)+' · '+esc(row.rankerAgreement)+'</div><div class="symbol">'+esc(row.symbol)+' <span class="small">'+esc(row.series)+'</span></div><div class="small">'+esc(rankText||"Rank agreement data not available")+'</div></div><div class="score">'+num(score,1)+'<div class="small">entry screen /100</div></div></div>'+
+ '<div class="gridstats"><div class="stat"><span>Last close</span><b>'+money(s.close)+'</b></div><div class="stat"><span>1 session</span><b>'+pct(s.ret1)+'</b></div><div class="stat"><span>5 sessions</span><b>'+pct(s.ret5)+'</b></div><div class="stat"><span>Relative volume</span><b>'+num(s.relVol,2)+'×</b></div></div>'+
+ '<div class="small">Consensus score '+num(row.consensusScore,2)+' · ranker support '+esc(row.rankerSupport)+'/3 · evidence families '+esc(row.evidenceFamilyCount)+'</div>'+
+ '<div class="small">Entry status: '+esc(row.entryStatus||"Research only")+' · paper-trade eligible: NO</div>'+
+ (flags.length?'<div class="flags">Review: '+flags.map(esc).join(" · ")+'</div>':'<div class="flags goodtext">No automated risk flag recorded. Not an execution approval.</div>')+
+ '<div class="small">Prices are as of '+esc(row.marketSnapshotAsOf||"—")+'. No entry/SL/target is supplied by the models.</div></article>';
+}
+function renderFocus(){
+ const rows=D.rrfFocus?.candidates||[];
+ if(D.status==="BLOCKED")$("focus").innerHTML='<div class="empty">Blocked. No current candidates are being displayed.</div>';
+ else if(!rows.length)$("focus").innerHTML='<div class="empty">No candidates passed the existing focus-list gate. Athena will not pad the list.</div>';
+ else $("focus").innerHTML=rows.map(renderStock).join("");
+}
+function tableRows(rows){
+ if(!rows||!rows.length)return '<div class="empty">No released ranks available.</div>';
+ return '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Stock</th><th>Cap</th><th>Score</th><th>Evidence / support</th></tr></thead><tbody>'+
+ rows.map(r=>'<tr><td>'+esc(r.rank)+'</td><td><b>'+esc(r.symbol)+'</b> <span class="small">'+esc(r.series)+'</span></td><td>'+esc(r.marketCapClass)+'</td><td>'+num(r.score,2)+'</td><td>'+esc(Array.isArray(r.support)?r.support.join(", "):r.support)+'</td></tr>').join("")+
+ '</tbody></table></div>';
+}
+function renderRankings(){
+ const ranks=D.rankings||{},keys=Object.keys(ranks);
+ if(D.status==="BLOCKED"||!keys.length){$("rankings").innerHTML='<div class="empty">Ranking execution did not run because the data freshness gate is blocked.</div>';return;}
+ let html="";keys.forEach(name=>{html+='<details><summary>'+esc(name)+' · Top 10</summary>'+tableRows(ranks[name])+'</details>';});
+ const cons=D.meanRankConsensus||{};
+ html+='<details><summary>Mean-rank consensus · Top 10</summary>'+tableRows((cons.candidates||[]).map(r=>({rank:r.cumulativeRank,symbol:r.symbol,series:r.series,marketCapClass:r.marketCapClass,score:r.meanRank,support:r.modelSupport+" / 3 rankers"})))+'</details>';
+ $("rankings").innerHTML=html;
+}
+function renderML(){
+ const ml=D.mlChallengers||{};
+ $("mlstatus").textContent="Latest validation: "+(ml.reportAsOf||"not available")+" · "+(ml.reportStatus||"not available")+" · last fit: "+(ml.forecastDate||"—")+" · Upstox training gate: "+(ml.trainingReadyNow?"ready":"BLOCKED");
+ const methods=ml.methods||[];
+ $("mlmodels").innerHTML=methods.map(m=>'<div class="model"><strong>'+esc(m.name)+'</strong><span>Top-5% precision @ 5: '+pct(m.top5PctPrecisionAtK===null?null:Number(m.top5PctPrecisionAtK)*100,1)+'</span><span>Mean gross next-session return: '+pct(m.meanForwardReturnPctGross,2)+'</span><span>Rank IC: '+num(m.rankIcSpearman,3)+'</span><span>Test sessions: '+esc(m.testSessions??"—")+'</span></div>').join("")||'<div class="empty">No challenger report available.</div>';
+ const latest=ml.latestFitCandidates||[],fitLabel=ml.forecastDate?"Last ensemble fit · "+ml.forecastDate:"No latest ensemble fit",release=(ml.releaseReasons||[]).map(esc).join(" · ");
+ $("mlfit").innerHTML='<div style="margin-top:12px"><h3>'+esc(fitLabel)+' · historical research ranks only</h3>'+
+ (latest.length?tableRows(latest.map(r=>({rank:r.RANK,symbol:r.SYMBOL,series:"EQ",marketCapClass:r.MARKET_CAP_CLASS,score:r.RANK_SCORE,support:"ML ensemble"}))):'<div class="empty">No latest ML candidate ranks recorded.</div>')+
+ '<div class="flags">'+(ml.releaseReady?"Release gate passed.":"Not promoted. "+(release||"Locked holdout and/or calibration gates remain open."))+'</div></div>';
+}
+function renderSafety(){
+ const s=D.safety||{},blockers=D.mlChallengers?.trainingBlockers||[];
+ const b=D.blockers||[];
+ $("safety").innerHTML=(b.length?'<div class="notice bad">Validation blockers: '+b.map(esc).join(" · ")+'</div>':'')+
+ '<div class="notice bad">'+esc(s.message||"Research only. Execution is not approved.")+'</div>'+
+ '<div class="small">Probabilities: NOT ALLOWED · Predicted returns: NOT ALLOWED · Paper trades: NOT ELIGIBLE · Order placement: NOT IMPLEMENTED</div>'+
+ (blockers.length?'<details><summary>Upstox training blockers ('+blockers.length+')</summary><ul>'+blockers.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></details>':'');
+ const risk=D.rrfFocus?.riskReview||[];
+ $("riskreview").innerHTML='<details><summary>Separate risk-review queue ('+risk.length+')</summary>'+
+ (risk.length?'<div class="tablewrap"><table><thead><tr><th>Stock</th><th>Rank</th><th>Risk status</th><th>Flags</th></tr></thead><tbody>'+
+ risk.slice(0,10).map(r=>'<tr><td>'+esc(r.symbol)+'</td><td>'+esc(r.riskReviewRank)+'</td><td>'+esc(r.entryStatus)+'</td><td>'+esc((r.riskFlags||[]).join("; "))+'</td></tr>').join("")+
+ '</tbody></table></div>':'<div class="empty">No risk-review rows.</div>')+'</details>';
+}
+setStatus();renderSummary();renderFocus();renderRankings();renderML();renderSafety();
+$("download").addEventListener("click",()=>{
+ const blob=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="athena_predictions_"+(D.freshness?.asOf||"latest")+".json";
+ document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
