@@ -7,7 +7,9 @@ if [[ "$PREFIX" != *com.termux* ]]; then
   exit 2
 fi
 echo "Athena Tablet Console · checking scientific runtime"
-pkg install -y termux-tools tzdata >/dev/null
+pkg install -y termux-tools >/dev/null
+# Android/Termux supplies timezone data through the system; tzdata is not a Termux package.
+export TZ="${TZ:-$(getprop persist.sys.timezone 2>/dev/null || echo UTC)}"
 if ! command -v python >/dev/null 2>&1; then
   pkg install -y python >/dev/null
 fi
