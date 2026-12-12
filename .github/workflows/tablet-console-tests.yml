@@ -11,37 +11,70 @@ permissions:
 
 jobs:
   tablet-source-and-model-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements-tablet.txt
       - name: Install lightweight scientific runtime
         run: python -m pip install --disable-pip-version-check numpy pandas
       - name: Compile all tablet and model modules
         run: python -m compileall -q tablet scripts
+      - name: Validate Termux launcher syntax
+        run: bash -n RUN_ATHENA.sh INSTALL_SHORTCUT.sh
       - name: Verify tablet freshness and fail-closed gates
         run: python -m unittest discover -s tablet -p 'test_*.py' -v
-      - name: Historical model-stack smoke test
+      - name: Historical end-to-end model and UI integration
+        shell: bash
         run: |
-          set +e
+          set -Eeuo pipefail
           python tablet/run_athena_tablet.py --allow-stale --no-refresh --output-dir tablet_output
-          status=$?
-          set -e
           python - <<'PY'
           import json
           from pathlib import Path
-          result=json.loads(Path("tablet_output/athena_predictions.json").read_text())
-          print("Run status:",result["status"])
-          print("Snapshot:",result.get("freshness",{}).get("asOf"))
-          print("Blockers:",result.get("blockers",[]))
-          assert result["status"]=="HISTORICAL_TEST", result
+
+          output = Path("tablet_output")
+          result = json.loads((output / "athena_predictions.json").read_text())
+          assert result["status"] == "HISTORICAL_TEST", result
+          assert result["freshness"]["asOf"], result
           assert result["safety"]["executionApproved"] is False
           assert result["safety"]["paperTradeEligible"] is False
-          assert len(result["rankings"])==3
-          assert len(result["rrfFocus"]["candidates"])<=5
-          assert Path("tablet_output/athena_predictions.html").is_file()
+          assert result["safety"]["probabilitiesAllowed"] is False
+          assert result["safety"]["predictedReturnsAllowed"] is False
+          assert len(result["rankings"]) == 3, result["rankings"]
+          for name, rows in result["rankings"].items():
+              assert 1 <= len(rows) <= 10, (name, rows)
+          assert len(result["rrfFocus"]["candidates"]) <= 5
+          assert result["meanRankConsensus"]["status"] in {
+              "available", "no_qualifying_consensus_candidates"
+          }
+          assert (output / "athena_predictions.html").is_file()
+          html = (output / "athena_predictions.html").read_text()
+          assert "__ATHENA_DATA__" not in html
+          for required in ("Corroborated research shortlist", "Model rankings",
+                           "Fitted ML challengers", "Risk and execution gate"):
+              assert required in html, required
+          print("End-to-end integration passed:", result["freshness"]["asOf"])
+          print("RRF candidates:", [x["symbol"] for x in result["rrfFocus"]["candidates"]])
+          print("Consensus candidates:", len(result["meanRankConsensus"]["candidates"]))
+          PY
+      - name: Verify repeat-run idempotency
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cp tablet_output/athena_predictions.json /tmp/athena_first_run.json
+          python tablet/run_athena_tablet.py --allow-stale --no-refresh --output-dir tablet_output
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          first = json.loads(Path("/tmp/athena_first_run.json").read_text())
+          second = json.loads(Path("tablet_output/athena_predictions.json").read_text())
+          for key in ("status", "freshness", "rankings", "rrfFocus", "meanRankConsensus", "safety"):
+              assert first[key] == second[key], (key, first[key], second[key])
+          print("Repeat-run idempotency passed.")
           PY
