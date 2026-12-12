@@ -38,6 +38,16 @@ Package availability can vary across Termux builds. Prefer Termux native package
 
 The responsive one-window result opens in your browser and is also saved to Download/Athena/athena_predictions.html, with athena_predictions.json beside it.
 
+## Optional one-tap Android home-screen launcher
+
+After the first setup, run:
+
+    bash INSTALL_SHORTCUT.sh
+
+Install the compatible Termux:Widget companion app and add its widget to your home screen. Tap ATHENA to run the same script and open the single-window result. Without Termux:Widget, the one-command launcher above still works.
+
+Every launch runs the local freshness and safety regression tests before attempting the prediction stack. The separate GitHub Actions historical integration test is configured in .github/workflows/tablet-console-tests.yml; a passing CI run is still required before production certification.
+
 ## Weekend historical test
 
     bash RUN_ATHENA.sh --allow-stale
