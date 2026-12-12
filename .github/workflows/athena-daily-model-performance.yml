@@ -1,16 +1,10 @@
 name: Athena Daily Model Performance Scorecard
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/athena-daily-model-performance.yml"
-      - "scripts/daily_model_performance.py"
-      - "scripts/opportunity_intelligence.py"
-      - "tests/test_daily_model_performance.py"
-      - "tests/test_opportunity_intelligence.py"
+  # Run only after the Upstox refresh that follows successful shadow publication.
+  # Manual dispatch remains available for controlled diagnostics.
   workflow_run:
-    workflows: ["Athena Parallel Shadow Rankings"]
+    workflows: ["Athena Daily Upstox Historical Refresh"]
     types: [completed]
     branches: [main]
   workflow_dispatch:
