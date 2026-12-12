@@ -1,0 +1,75 @@
+version: 2.1
+
+jobs:
+  tablet-integration:
+    docker:
+      - image: cimg/python:3.11
+    resource_class: small
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Install scientific runtime
+          command: python -m pip install --disable-pip-version-check numpy pandas
+      - run:
+          name: Compile tablet and model modules
+          command: python -m compileall -q tablet scripts
+      - run:
+          name: Validate Termux launcher syntax
+          command: bash -n RUN_ATHENA.sh INSTALL_SHORTCUT.sh
+      - run:
+          name: Run fail-closed regression suite
+          command: python -m unittest discover -s tablet -p 'test_*.py' -v
+      - run:
+          name: Run historical full model integration
+          command: |
+            python tablet/run_athena_tablet.py --allow-stale --no-refresh --output-dir tablet_output
+            python - <<'PY'
+            import json
+            from pathlib import Path
+
+            output = Path("tablet_output")
+            result = json.loads((output / "athena_predictions.json").read_text())
+            assert result["status"] == "HISTORICAL_TEST", result
+            assert result["freshness"]["asOf"], result
+            assert result["safety"]["executionApproved"] is False
+            assert result["safety"]["paperTradeEligible"] is False
+            assert result["safety"]["probabilitiesAllowed"] is False
+            assert result["safety"]["predictedReturnsAllowed"] is False
+            assert len(result["rankings"]) == 3, result["rankings"]
+            for name, rows in result["rankings"].items():
+                assert 1 <= len(rows) <= 10, (name, rows)
+            assert len(result["rrfFocus"]["candidates"]) <= 5
+            assert result["meanRankConsensus"]["status"] in {
+                "available", "no_qualifying_consensus_candidates"
+            }
+            assert (output / "athena_predictions.html").is_file()
+            html = (output / "athena_predictions.html").read_text()
+            assert "__ATHENA_DATA__" not in html
+            for required in ("Corroborated research shortlist", "Model rankings",
+                             "Fitted ML challengers", "Risk and execution gate"):
+                assert required in html, required
+            print("End-to-end integration passed:", result["freshness"]["asOf"])
+            print("RRF candidates:", [x["symbol"] for x in result["rrfFocus"]["candidates"]])
+            print("Consensus candidates:", len(result["meanRankConsensus"]["candidates"]))
+            PY
+      - run:
+          name: Verify deterministic repeat run
+          command: |
+            cp tablet_output/athena_predictions.json /tmp/athena_first_run.json
+            python tablet/run_athena_tablet.py --allow-stale --no-refresh --output-dir tablet_output
+            python - <<'PY'
+            import json
+            from pathlib import Path
+
+            first = json.loads(Path("/tmp/athena_first_run.json").read_text())
+            second = json.loads(Path("tablet_output/athena_predictions.json").read_text())
+            for key in ("status", "freshness", "rankings", "rrfFocus", "meanRankConsensus", "safety"):
+                assert first[key] == second[key], (key, first[key], second[key])
+            print("Repeat-run determinism passed.")
+            PY
+
+workflows:
+  tablet-certification:
+    jobs:
+      - tablet-integration
