@@ -57,8 +57,6 @@ on:
       - "server/**"
       - "package.json"
       - "render.yaml"
-      - "README.md"
-      - "docs/**"
       - ".github/workflows/athena_dashboard.yml"
   schedule:
     # 19:00 Asia/Kolkata, after the NSE cash-market close and archive publication window.
