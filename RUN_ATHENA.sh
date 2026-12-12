@@ -7,11 +7,15 @@ if [[ "$PREFIX" != *com.termux* ]]; then
   exit 2
 fi
 echo "Athena Tablet Console · checking scientific runtime"
-pkg install -y python termux-tools tzdata >/dev/null
-if ! pkg install -y python-numpy python-pandas >/dev/null; then
-  echo "Scientific packages unavailable in standard repo; trying Termux User Repository..."
-  pkg install -y tur-repo >/dev/null
-  pkg install -y python-numpy python-pandas >/dev/null
+if ! command -v python >/dev/null 2>&1; then
+  pkg install -y python termux-tools tzdata >/dev/null
+fi
+if ! python -c 'import numpy, pandas' >/dev/null 2>&1; then
+  if ! pkg install -y python-numpy python-pandas >/dev/null; then
+    echo "Scientific packages unavailable in standard repo; trying Termux User Repository..."
+    pkg install -y tur-repo >/dev/null
+    pkg install -y python-numpy python-pandas >/dev/null
+  fi
 fi
 python - <<'PY'
 try:
@@ -20,6 +24,8 @@ try:
 except Exception as exc:
     raise SystemExit("NumPy/Pandas missing. Try pkg install tur-repo && pkg install python-numpy python-pandas.") from exc
 PY
+echo "Running fail-closed tablet regression checks..."
+python -m unittest discover -s tablet -p 'test_*.py' -q
 OUTDIR="$HOME/storage/shared/Download/Athena"
 if [[ ! -d "$HOME/storage/shared" ]]; then
   echo "Requesting storage permission..."
