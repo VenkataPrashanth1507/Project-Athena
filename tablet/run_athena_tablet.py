@@ -317,7 +317,7 @@ def build_v2_suggestions(payload: dict):
     return build_discovery_ensemble(eligible, record, limit=50)
 
 
-def run_existing_rankers(payload: dict):
+def run_existing_rankers(payload: dict, allow_stale_for_qa: bool = False):
     """Call the original V2, V3, Precision-first, RRF and mean-rank implementations."""
     if str(SCRIPTS) not in sys.path:
         sys.path.insert(0, str(SCRIPTS))
@@ -332,11 +332,14 @@ def run_existing_rankers(payload: dict):
 
     import run_parallel_shadow
     original = run_parallel_shadow.DASHBOARD_DATA
+    original_qa_override = getattr(run_parallel_shadow, "ALLOW_STALE_FOR_QA", False)
     run_parallel_shadow.DASHBOARD_DATA = temp_dashboard
+    run_parallel_shadow.ALLOW_STALE_FOR_QA = bool(allow_stale_for_qa)
     try:
         rc = run_parallel_shadow.main()
     finally:
         run_parallel_shadow.DASHBOARD_DATA = original
+        run_parallel_shadow.ALLOW_STALE_FOR_QA = original_qa_override
     if rc != 0:
         raise RuntimeError(f"Athena V3/Precision-first runner exited with {rc}.")
 
@@ -452,30 +455,152 @@ def ml_summary(model_payload: dict, upstox_payload: dict):
 
 
 def validate_outputs(as_of: str, shadow: dict, focus: dict, consensus: dict):
+    """Fail closed on stale, malformed, duplicate, ineligible or non-research outputs."""
     blockers = []
+    try:
+        date.fromisoformat(as_of)
+    except (TypeError, ValueError):
+        blockers.append("Market snapshot date is not a valid ISO exchange-session date.")
+
     for name, payload in (("shadow", shadow), ("focus", focus), ("mean-rank consensus", consensus)):
-        if payload.get("asOf") != as_of:
+        if not isinstance(payload, dict):
+            blockers.append(f"{name} output is missing or is not an object.")
+        elif payload.get("asOf") != as_of:
             blockers.append(f"{name} output date does not match market snapshot {as_of}.")
+
+    if not isinstance(shadow, dict):
+        shadow = {}
     if shadow.get("status") != "shadow_rankings_only":
         blockers.append("Shadow output is not a valid research-only ranking snapshot.")
     if shadow.get("predictedReturns") is not False or shadow.get("probabilities") is not False:
         blockers.append("Shadow output violates the rank-only contract.")
-    for key in ("v2Top50", "v3Top50", "precisionFirstTop50"):
-        if not isinstance(shadow.get(key), list) or not shadow[key]:
-            blockers.append(f"Active ranker output missing: {key}.")
-    candidates = focus.get("candidates") or []
+
+    rank_specs = (
+        ("v2Top50", "rank", "symbol", "series", "isin", "marketCapClass"),
+        ("v3Top50", "V3_RANK", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS"),
+        ("precisionFirstTop50", "PRECISION_RANK", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS"),
+    )
+    for array_key, rank_key, symbol_key, series_key, isin_key, cap_key in rank_specs:
+        rows = shadow.get(array_key)
+        if not isinstance(rows, list) or not rows:
+            blockers.append(f"Active ranker output missing or empty: {array_key}.")
+            continue
+        seen_symbols, seen_ranks = set(), set()
+        for row in rows:
+            if not isinstance(row, dict):
+                blockers.append(f"{array_key} contains a non-object row.")
+                break
+            symbol = str(row.get(symbol_key) or "").strip().upper()
+            series = str(row.get(series_key) or "").strip().upper()
+            isin = str(row.get(isin_key) or "").strip().upper()
+            cap_class = str(row.get(cap_key) or "").strip()
+            if (
+                not re.fullmatch(r"[A-Z0-9&._-]{1,32}", symbol)
+                or series not in {"EQ", "BZ"}
+                or not re.fullmatch(r"INE[A-Z0-9]{9}", isin)
+                or cap_class not in {"Small Cap", "Mid Cap"}
+            ):
+                blockers.append(f"{array_key} contains an invalid or ineligible security identity.")
+                break
+            try:
+                rank = int(row.get(rank_key))
+                if float(row.get(rank_key)) != rank or rank < 1:
+                    raise ValueError
+            except (TypeError, ValueError, OverflowError):
+                blockers.append(f"{array_key} contains an invalid rank value.")
+                break
+            identity = (symbol, series)
+            if identity in seen_symbols or rank in seen_ranks:
+                blockers.append(f"{array_key} contains duplicate security or rank entries.")
+                break
+            seen_symbols.add(identity)
+            seen_ranks.add(rank)
+
+    if not isinstance(focus, dict):
+        focus = {}
+    if focus.get("status") not in {"shortlist_ready", "no_qualifying_candidates"}:
+        blockers.append("RRF focus list did not produce a valid completed status.")
+    candidates = focus.get("candidates")
+    if not isinstance(candidates, list):
+        blockers.append("RRF focus candidates are not a valid list.")
+        candidates = []
     if len(candidates) > 5:
         blockers.append("RRF focus list exceeds the five-candidate limit.")
+    focus_ids = set()
     for row in candidates:
-        if row.get("series") != "EQ" or row.get("marketCapClass") not in {"Small Cap", "Mid Cap"}:
-            blockers.append("RRF output contains an ineligible security.")
-            break
+        if not isinstance(row, dict):
+            blockers.append("RRF focus list contains a non-object candidate.")
+            continue
+        symbol = str(row.get("symbol") or "").strip().upper()
+        series = str(row.get("series") or "").strip().upper()
+        isin = str(row.get("isin") or "").strip().upper()
+        cap_class = str(row.get("marketCapClass") or "").strip()
+        identity = (symbol, series)
+        if (
+            not re.fullmatch(r"[A-Z0-9&._-]{1,32}", symbol)
+            or series != "EQ"
+            or not re.fullmatch(r"INE[A-Z0-9]{9}", isin)
+            or cap_class not in {"Small Cap", "Mid Cap"}
+        ):
+            blockers.append("RRF output contains an invalid or ineligible security identity.")
+        if identity in focus_ids:
+            blockers.append("RRF output contains duplicate candidates.")
+        focus_ids.add(identity)
+        try:
+            support = int(row.get("rankerSupport"))
+        except (TypeError, ValueError, OverflowError):
+            support = 0
+        if support < 2 or support > 3:
+            blockers.append("RRF candidate lacks valid multi-ranker corroboration.")
         if row.get("paperTradeEligible") is not False:
             blockers.append("RRF candidate is not explicitly marked research-only.")
-            break
-    if consensus.get("status") not in {"available", "no_qualifying_consensus_candidates"}:
+        if str(row.get("entryStatus") or "").startswith("blocked_"):
+            blockers.append("RRF focus list contains a candidate that failed its entry-quality gate.")
+
+    if not isinstance(consensus, dict):
+        consensus = {}
+    consensus_status = consensus.get("status")
+    if consensus_status not in {"available", "no_qualifying_consensus_candidates"}:
         blockers.append("Mean-rank consensus did not produce a valid result.")
-    return blockers
+    consensus_rows = consensus.get("candidates")
+    if not isinstance(consensus_rows, list):
+        blockers.append("Mean-rank consensus candidates are not a valid list.")
+        consensus_rows = []
+    if consensus_status == "available" and not consensus_rows:
+        blockers.append("Mean-rank consensus claims availability but contains no candidates.")
+    consensus_ids, consensus_ranks = set(), set()
+    for row in consensus_rows:
+        if not isinstance(row, dict):
+            blockers.append("Mean-rank consensus contains a non-object candidate.")
+            continue
+        symbol = str(row.get("symbol") or "").strip().upper()
+        series = str(row.get("series") or "").strip().upper()
+        isin = str(row.get("isin") or "").strip().upper()
+        cap_class = str(row.get("marketCapClass") or "").strip()
+        identity = (symbol, series)
+        if (
+            not re.fullmatch(r"[A-Z0-9&._-]{1,32}", symbol)
+            or series != "EQ"
+            or not re.fullmatch(r"INE[A-Z0-9]{9}", isin)
+            or cap_class not in {"Small Cap", "Mid Cap"}
+        ):
+            blockers.append("Mean-rank consensus contains an invalid or ineligible security identity.")
+        if identity in consensus_ids:
+            blockers.append("Mean-rank consensus contains duplicate candidates.")
+        consensus_ids.add(identity)
+        try:
+            rank = int(row.get("cumulativeRank"))
+            mean_rank = float(row.get("meanRank"))
+            support = int(row.get("modelSupport"))
+            if rank < 1 or support < 2 or support > 3 or not math.isfinite(mean_rank) or mean_rank <= 0:
+                raise ValueError
+        except (TypeError, ValueError, OverflowError):
+            blockers.append("Mean-rank consensus contains invalid rank or support values.")
+            continue
+        if rank in consensus_ranks:
+            blockers.append("Mean-rank consensus contains duplicate cumulative ranks.")
+        consensus_ranks.add(rank)
+    return list(dict.fromkeys(blockers))
 
 
 def assemble_results(payload, shadow, focus, consensus, model_payload, upstox_payload,
@@ -560,10 +685,10 @@ def main():
     try:
         payload, model_payload, upstox_payload, source, warnings = load_inputs(args.no_refresh)
         freshness = snapshot_freshness(payload, args.max_age_days)
-        historical = bool(args.allow_stale and not freshness["fresh"])
+        historical = bool(args.allow_stale)
         shadow = focus = consensus = None
         if freshness["fresh"] or args.allow_stale:
-            shadow, focus, consensus = run_existing_rankers(payload)
+            shadow, focus, consensus = run_existing_rankers(payload, allow_stale_for_qa=args.allow_stale)
         else:
             warnings.append(
                 "Prediction run blocked because the latest market snapshot is stale. "
