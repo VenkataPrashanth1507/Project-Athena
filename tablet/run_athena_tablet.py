@@ -409,10 +409,12 @@ def assemble_results(payload, shadow, focus, consensus, model_payload, upstox_pa
                      source, freshness, warnings, historical_override):
     as_of = str((payload.get("summary") or {}).get("latest") or "")
     blockers = []
+    if not freshness.get("fresh") and not historical_override:
+        blockers.append("Market snapshot is stale or invalid; no live ranking is allowed.")
     if shadow and focus and consensus:
-        blockers = validate_outputs(as_of, shadow, focus, consensus)
-    elif freshness.get("fresh"):
-        blockers = ["One or more ranking layers did not produce a result."]
+        blockers.extend(validate_outputs(as_of, shadow, focus, consensus))
+    else:
+        blockers.append("One or more ranking layers did not produce a result.")
     status = "BLOCKED" if blockers else (
         "HISTORICAL_TEST" if historical_override else "READY_RESEARCH_ONLY"
     )
