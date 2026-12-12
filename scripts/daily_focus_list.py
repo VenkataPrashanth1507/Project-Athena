@@ -283,6 +283,7 @@ def build_focus_list(
                 "featureCoverageSources": dict(item["featureCoverageSources"]),
                 **entry,
                 "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+                "paperTradeEligible": False,
                 "predictedReturnPct": None,
                 "predictedClosePrice": None,
                 "probability": None,
