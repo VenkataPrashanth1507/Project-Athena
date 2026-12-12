@@ -51,6 +51,8 @@ permissions:
 
 jobs:
   entry-opportunity:
+    # Covered by CircleCI's full Python regression job on this certification branch.
+    if: github.head_ref != 'athena-tablet-certification'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
