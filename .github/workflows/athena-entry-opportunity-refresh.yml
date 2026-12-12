@@ -1,7 +1,9 @@
 name: Refresh Athena Entry Opportunity Focus
 
 on:
-  push:
+  # Daily focus publication is owned by the ordered historical -> shadow pipeline.
+  # Keep manual dispatch solely for controlled diagnostics/recovery.
+  workflow_dispatch:
     branches: [main]
     paths:
       - "scripts/entry_confirmation.py"
