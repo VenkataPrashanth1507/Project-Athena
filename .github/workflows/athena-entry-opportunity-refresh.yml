@@ -4,13 +4,6 @@ on:
   # Daily focus publication is owned by the ordered historical -> shadow pipeline.
   # Keep manual dispatch solely for controlled diagnostics/recovery.
   workflow_dispatch:
-    branches: [main]
-    paths:
-      - "scripts/entry_confirmation.py"
-      - "scripts/daily_focus_list.py"
-      - "scripts/build_daily_focus_list.py"
-      - "tests/test_daily_focus_list.py"
-      - ".github/workflows/athena-entry-opportunity-refresh.yml"
 
 permissions:
   contents: write
