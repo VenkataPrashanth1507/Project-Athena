@@ -1,0 +1,2 @@
+# Install Termux native packages: pkg install python-numpy python-pandas
+# No charting, scikit-learn, SciPy or pyarrow required for released rankers.

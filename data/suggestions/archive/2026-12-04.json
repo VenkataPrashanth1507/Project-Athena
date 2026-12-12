@@ -1,9 +1,0 @@
-{
-  "source": "Daily Equity Setups assistant forecast",
-  "forecastDate": "2026-12-04",
-  "batchId": "ATHENA-20261204-075651",
-  "publishedAt": "2026-12-04T07:56:51+05:30",
-  "dataCutoff": "2026-12-04T07:56:51+05:30",
-  "noQualifyingCandidates": true,
-  "message": "No sufficiently supported candidates for the next regular NSE cash session, 07-Dec-2026. Freshness gate failed: main-branch manifest remains at 506 verified sessions through 02-Dec-2026; the 03-Dec collection added zero sessions, and the latest Historical Research Pipeline run #139 failed its NSE archive connectivity check (HTTP 403). NSE live-market caches still report available=false / lastCrawled=never. No verified 03-Dec OHLCV was available by cutoff, so no fresh price-based ranking, numerical return/close estimate, entry/target/stop, or Tier 1/Tier 2 paper candidate is issued. The latest audited training artifact confirms training_started=false and eligible_rows=0; raw unadjusted labels, missing valid per-session ISIN/PIT AMFI joins, missing corporate-action-adjusted targets and required features keep supervised training blocked. TDG PR #22 remains open on a feature branch: its tests passing does not integrate it into main or make the dataset training-ready. No research-only name met a separately revalidated fresh-evidence standard at this cutoff. Friday 04-Dec is a policy-event day; RBI's scheduled policy statement is at 10:00 IST, after the cash open, so no pre-policy sector reaction is assumed. Paper-only; no orders, leverage or F&O recommendations."
-}

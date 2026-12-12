@@ -1,211 +1,67 @@
-# Project Athena — NSE Historical Research Dashboard
+# Project Athena · Tablet Prediction Console
 
-A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
+Private, source-light Android/Termux runner for one-screen Athena stock research rankings.
 
-## Current provider migration — 4 December 2026
+## What runs
+- **V2**: existing six-agent discovery ensemble.
+- **V3**: existing prediction-first feature-percentile ranker.
+- **Precision-first**: existing evidence-family ranker.
+- **RRF focus**: existing corroboration and entry-opportunity gate, up to five candidates.
+- **Mean-rank consensus**: existing equal-weight ordinal-rank aggregator.
 
-- The primary private **Live Monitor** route, `GET /api/live/snapshot`, now uses the Upstox Full Market Quote API v2. Its read-only Analytics Token is read from the server-only `UPSTOX_ANALYTICS_TOKEN` environment secret.
-- The live quote adapter validates current AMFI Small/Mid-cap main-board EQ candidates against symbol and ISIN maps, requests up to 500 ISIN-keyed instruments per batch, and reports source time, last-trade age, spread and top-five bid/ask depth.
-- The browser never receives the Upstox token. A missing token, failed batch, missing timestamp or stale quote is explicit; there is no NSE or historical-price fallback.
-- The live monitor is a REST snapshot refreshed every 30 seconds, not yet a persistent WebSocket stream. The market-data quality flag is not a trade approval.
-- **Historical Upstox ingestion is prepared but has not yet run.** The manual workflow first requires a GitHub Actions secret named `UPSTOX_ANALYTICS_TOKEN`, a 10-ISIN sample pass, and then the full bootstrap. The legacy NSE archive is retained for exchange-record reference only; the challenger now rejects NSE-derived price panels for model fitting. Training and probabilities remain blocked until the Upstox corpus, PIT universe, corporate-action adjustment, walk-forward and calibration gates pass.
-- Upstox policy permits private-use backtesting and ML research on the account holder's own data, but does not permit display or redistribution to other users. Do not share the Upstox-connected dashboard or its credentials. See [Upstox private data setup](docs/UPSTOX_PRIVATE_DATA.md).
+The one-screen HTML report also displays the latest **Ridge, Extra Trees, Random Forest and Histogram Gradient Boosting** walk-forward report and any historical fitted ML candidates. Those fitted challengers are **not retrained or promoted** on the tablet. The complete Upstox history is intentionally absent.
 
+## Android setup (once)
 
-## Data scope
+Install Termux from a trusted Termux distribution. Open Termux and run:
 
-- Target baseline: 500 verified NSE trading sessions.
-- Primary source: official NSE archive endpoints.
-- Retain raw archive responses losslessly with SHA-256 checksums.
-- Normalized Parquet partitions and dashboard exports are derived from validated source files.
+    pkg update -y
+    pkg install -y git gh python termux-tools
+    gh auth login
+    gh repo clone VenkataPrashanth1507/Project-Athena "$HOME/athena-tablet" -- --depth 1 --branch athena-tablet-console
+    cd "$HOME/athena-tablet"
+    pkg install -y python-numpy python-pandas
+    termux-setup-storage
 
-## Automated pipeline
+The repository is private, so gh auth login is necessary. The script reads the locally authenticated GitHub CLI token, but does not print or store it.
 
-There is one primary GitHub Actions workflow: **Athena Historical Research Pipeline**.
+If Termux cannot find the scientific packages, try:
 
-- Runs on weekdays at 19:53 Asia/Kolkata, after the cash-market session and away from the top of the hour.
-- Manual runs support incremental refresh or a 1–1,000-session bootstrap.
-- Collector and feature-engineering tests run before collection.
-- NSE availability is checked before fetching. A failed NSE refresh does not destroy the last verified dataset: the dashboard is still rebuilt from committed data, while the run is marked failed so the refresh problem remains visible.
-- Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
-- A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
+    pkg install -y tur-repo
+    pkg install -y python-numpy python-pandas
 
-## Point-in-time AMFI classification archive
+Package availability can vary across Termux builds. Prefer Termux native packages over compiling Pandas/NumPy via pip.
 
-`scripts/collect_amfi_history.py` archives official AMFI half-year workbooks for the 2024H1 through 2026H1 measurement windows. It preserves the original XLSX files, SHA-256 hashes and normalized ISIN-keyed category snapshots under `data/raw/amfi_market_cap/` and `data/amfi_history/`.
+## One command for every run
 
-The conservative validity policy starts a snapshot six calendar days after its measurement-window end, leaving the first five transition days unclassified because SEBI requires AMFI publication within five calendar days. This avoids using a newly published classification before it could have been available. Monthly newly-listed-stock classifications and historical symbol-change/corporate-action crosswalks still require separate handling; missing or ambiguous mappings must remain excluded.
+    cd "$HOME/athena-tablet" && bash RUN_ATHENA.sh
 
-Historical small/mid-cap backtests stay disabled until the snapshots are collected and audited and the monthly-new-listing / symbol-history gaps are addressed. Having 500 price sessions alone does not establish a leakage-safe 500-session category universe.
-## Athena 2.0 discovery research
+The responsive one-window result opens in your browser and is also saved to Download/Athena/athena_predictions.html, with athena_predictions.json beside it.
 
-The current Radar candidate list uses a transparent six-agent discovery ensemble:
+## Weekend historical test
 
-- Momentum continuation
-- Volume ignition
-- 20-session breakout
-- Turnover ignition
-- Early-reversal price-action proxy
-- Emerging multi-session trend
+    bash RUN_ATHENA.sh --allow-stale
 
-Each agent ranks the eligible current cross-section independently. Candidate discovery is the union of triggered agents; the evidence count counts four deduplicated evidence families (price trend, participation, breakout structure and reversal structure), not non-null columns or correlated sub-signals. The ensemble score is an uncalibrated 0–100 research ranking, **not** a probability, expected return or accuracy estimate.
+This is labelled HISTORICAL QA, not a live prediction. The normal command blocks a market snapshot older than three calendar days or dated in the future.
 
-Catalyst intelligence is not yet connected to a verified corporate-announcement feed. Market regime is contextual, not yet a separately validated per-stock prediction agent. The current operating mode is research-only: all candidates have paper-trade eligibility disabled. BZ trade-to-trade securities may remain visible for discovery but are forced to Tier 3 research-only.
+## Data refresh
 
-The 500-session repository is a data foundation, not proof of 500-session model validation. Historical small/mid-cap backtests remain disabled until point-in-time AMFI snapshots are collected and audited and monthly new listings / symbol changes are handled. No trained ensemble or calibrated Top-10/Top-20 probabilities are claimed.
-## Dashboard analysis
+At each run, if GitHub CLI is authenticated, the runner tries to refresh these private main-branch inputs:
 
-The **Market Analysis** panel adds a deterministic research brief from the latest verified NSE session:
+- dashboard/dashboard_data.json
+- data/model_challenger/current.json
+- data/upstox/manifest.json
 
-- Daily advancers/decliners and 5-/20-session participation.
-- Relative-volume expansion against each security's own preceding 20-session median.
-- Closing breakouts above the prior 20-session high.
-- Thin-liquidity exposure and daily return dispersion.
-- Momentum and volume-confirmed breakout watchlists with an explicit turnover floor.
-- 60- and 120-session returns in each security's detail view.
+If a refresh fails, the bundled snapshot is retained with a warning. A stale snapshot fails the default freshness gate.
 
-The Exceptional Radar remains a discovery heuristic, not a calibrated probability or trading recommendation. Watchlists are screens for further review, not buy/sell signals. Sector rotation is intentionally omitted because the current source data has no dependable industry classification.
+## Safety boundaries
 
-## Dashboard files
+- No source model formula is modified.
+- The app reruns cross-sectional ranking code from the compact verified Radar snapshot, not the complete 500-session historical reconstruction.
+- The fitted ML challengers are reported from their latest validation report, not refitted.
+- Ranking scores are not calibrated probabilities or expected returns.
+- No entry price, stop-loss, target or executable trade signal is generated.
+- All candidates are research-only, paperTradeEligible=false; the live Trade Filter is not bypassed.
+- No order placement is implemented.
 
-- dashboard/index.html — page shell and embedded, snapshot-specific payload.
-- dashboard/dashboard_app.js — interactive browser application.
-- dashboard/dashboard_data.json — readable data and analysis export.
-
-Open the latest pipeline run under Actions and download athena-market-radar-dashboard-<run number>. Extract the ZIP and open index.html, keeping all three files in the same directory.
-
-The repository is private and GitHub Pages is not enabled, so the Actions artifact is the private delivery link; this is not a public hosted site.
-
-## Data integrity and limitations
-
-- Reject weekends, holidays, HTML challenges, schema mismatches, date mismatches and duplicate security/series rows as verified sessions.
-- Recovered dates have stale failure markers cleared from the manifest.
-- Incremental collection commits verified progress without pretending the full baseline is complete; bootstrap still requires its selected target.
-- Keep all source series in the historical store; Radar membership is restricted to classified equity instruments.
-- Price returns use unadjusted close prices. Corporate actions can distort multi-session comparisons and need an adjustment layer.
-- Daily OHLCV does not establish bid-ask spread, market impact or execution feasibility.
-- The separate SME archive feed is not yet complete.
-- No access cookies, session tokens or credentials are stored in the repository.
-
-
-## Live monitor and research suggestions
-
-- The dashboard includes a separate Trade Filter panel showing per-candidate pass/fail/unverified controls, independent of the high-recall Radar. It remains fail-closed when no licensed execution observations are supplied.
-- The dashboard includes a Live Monitor section that polls a server-side `/api/live/snapshot` endpoint every 15 seconds. The static GitHub Actions artifact cannot itself host a persistent feed or WebSocket; until an authorised provider and persistent runtime are configured, the UI explicitly reports that no live feed is connected.
-- The expected live endpoint must return connection status, source, feed mode, quote timestamps and quote rows. Provider credentials must remain server-side; the browser must never receive API secrets.
-- The Suggestions section is a separate end-of-day high-recall discovery shortlist, not a live forecast. Independent positive-momentum, breakout, early relative-volume ignition and turnover-ignition signals are unioned; one missing confirmation does not veto another valid discovery path.
-- The live Radar universe is restricted to AMFI Small Cap and Mid Cap common-equity securities on main-board EQ/BZ series. Large-cap, unclassified, SME-platform, partly-paid, BE-ambiguous and non-equity instruments are excluded from candidate rankings. The AMFI workbook parser locates its header row and reads the published category, with rank bands as a fallback. Candidate membership is cross-checked through AMFI ISINs and the official NSE main-board symbol/series/ISIN security master; mismatches are excluded.
-- Suggestions are separated into Tier 1 Exceptional, Tier 2 Speculative and Tier 3 Radar-only. Tier 1/2 are conditional paper candidates, not real orders: price-band, surveillance, live spread/depth, gap and stop-feasibility checks remain mandatory. Tier 2 requires reduced paper sizing and explicit invalidation.
-- Radar scores are transparent discovery heuristics, never probabilities or expected returns. No Top-10/Top-20 probability is shown until calibrated walk-forward evidence exists. Historical category-specific backtests are disabled until point-in-time AMFI constituent snapshots are available; current membership is not applied retrospectively.
-- Live-feed data licensing must explicitly permit the intended personal dashboard display and any storage or modelling use. No NSE website scraping or undocumented endpoints are used.
-
-- The Suggestions section has two distinct sources: (1) the frozen 08:00 ChatGPT forecast, if the Daily Equity Setups automation has published `data/suggestions/current.json`; and (2) Athena's independent EOD signal screen. Every assistant forecast candidate is revalidated against the official AMFI Small/Mid-cap mapping before display.
-- An update to `data/suggestions/**` triggers a dashboard rebuild so the morning assistant forecast can appear without waiting for the normal end-of-day schedule.
-
-
-## Live dashboard data sources
-
-- The dashboard backend uses NSE's official CM Market MCP via its documented `nse_get_market_movers` tool. It does not scrape NSE HTML or use undocumented endpoints.
-- The feed is approximately 1–3 minutes delayed. The dashboard polls every 60 seconds; NSE's mover cache may update less frequently.
-- The server filters returned movers using the official AMFI market-cap universe exported by the dashboard build. Only Small Cap and Mid Cap are displayed; Large-cap, unclassified and SME-platform series are excluded.
-- NSE MCP is for personal informational viewing only. It is not a real-time execution feed, and its access does not grant commercial-use, model-training or fine-tuning rights. Live quotes are held in short-lived server memory only; they are not committed to GitHub or used to train Athena.
-- ChatGPT morning forecasts and Athena's historical signal screen remain separate from the NSE delayed-price feed.
-
-
-### NSE CM Market ingestion API
-
-- The authenticated dashboard adds a **CM Market** tab and exposes `GET /api/cm-market/snapshot` for the NSE CM Market research snapshot: equity quotes, grouped broad/sectoral/strategy indices, market movers, source timestamps and provider cache status.
-- Because the provider caps each equity request at 500 rows, the server queries 36 alphanumeric symbol prefixes with bounded concurrency, deduplicates symbol/series pairs and compares the retrieved count against the provider's reported EQUITY count (currently 3,157 in the feed status checked during integration).
-- The response reports `universe.coverage` as `complete`, `partial`, `ambiguous` or `unverified`. Athena must not treat a partial scan as a complete universe. A prefix returning 500 rows is flagged as potentially truncated.
-- The response is cached in server memory for 60 seconds. Raw provider timestamps and the server receipt timestamp are retained separately. The data is not committed to GitHub or treated as a historical training archive.
-- The provider's `value` / `turnover` field is preserved as `turnoverValue`; its unit must be confirmed before it is converted into rupee-denominated liquidity thresholds.
-- This endpoint supports research discovery and regime context only. It does not supply verified Level 1/2 order-book depth, executable spread, market impact or trading permissions. Trade Filter remains fail-closed until separately authorised observations are available.
-- The CM Market tab displays universe coverage, selected broad/sectoral indices and the strongest retrieved equity movers; it refreshes once per minute. Server tests cover prefix scanning, source payload parsing, grouped-index flattening and explicit partial-universe reporting. They run through the existing `npm test` command and the Actions workflow path trigger for `server/**`.
-
-### Deploy on Render Free
-
-1. Sign in to Render and connect your GitHub account with access to this private repository.
-2. Choose **New → Blueprint** and select this repository on the `main` branch. Render reads `render.yaml`.
-3. Set the required `ATHENA_DASHBOARD_PASSWORD` environment variable to a strong password. The dashboard uses server-side HTTP Basic Authentication; the password is never embedded in browser JavaScript.
-4. Deploy the Blueprint. Open the HTTPS `onrender.com` URL and enter the password when prompted.
-
-Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
-
-
-## Legacy NSE MCP market-data paths (not the primary live feed)
-
-Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP data services. No broker account, broker API key, TradingView embed or third-party market-data provider is required.
-
-### Live quotes — NSE CM Market MCP
-
-- The authenticated `GET /api/live/free-research?limit=10` endpoint reads the latest frozen `data/suggestions/current.json` `researchCandidates` list, validates each NSE EQ Small-/Mid-cap symbol/ISIN pair against the AMFI maps, and attaches per-symbol NSE CM Market quote snapshots. It does not fall back to the historical EOD Radar list when the forecast is missing, empty or expired.
-- The NSE Monitor shows the forecast date, target session, discovery data-as-of date and batch ID. The consensus score is uncalibrated research ranking, not a probability or expected return; research discoveries remain separate from paper-trade admissions.
-- NSE describes this quote feed as approximately 1–3 minutes delayed and informational/educational only.
-- The quote service depends on NSE's upstream all-stocks cache. When `cm_get_allstocks_status` returns `available:false` or `lastCrawled:"never"`, Athena fails fast and reports the exact cache status. It does not issue repeated calls against an empty cache or reuse an old price as fresh.
-- The browser checks the watchlist snapshot every 10 seconds while the monitor is selected and visible. The server retains a 45-second in-memory cache, so the 10-second browser check is not a promise of a new upstream NSE request or a new tick each time. A successful refresh timestamp proves only that the endpoint was checked; source timestamps and cache age remain visible.
-
-### Daily candlesticks — NSE Bhavcopy MCP
-
-- The authenticated `GET /api/nse/daily-history?symbol=SYMBOL` endpoint uses NSE's public Bhavcopy MCP server at `https://mcp.nseindia.in/bhavcopy/cm/mcp`.
-- It calls NSE's `get_corporate_actions` first, then `get_stock_history` with the schema-required `symbol`, `months=3` and `endDate=today` parameters. Each request is limited to three months; NSE supplies a pagination date for older chunks.
-- The server validates date and OHLCV fields, positive prices, non-negative volume and OHLC consistency. It also checks returned corporate-action ex-dates against single-session price moves over 20%.
-- The dashboard draws an Athena-native, interactive daily (1D) candlestick and volume chart. Smooth fractional drag-pan, cursor-anchored wheel zoom, a right-side price scale, crosshair OHLCV readout, keyboard navigation, quick daily-history ranges, heuristic pattern annotations, a pop-out analysis window and an expanded fullscreen workspace are available. The separate delayed CM Market quote is displayed as a quote snapshot, never converted into a synthetic candle.
-- Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
-- This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data. Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
-
-### Intraday candles and Watchlist — Upstox
-
-- The protected `GET /api/upstox/candles?symbol=SYMBOL&series=EQ&timeframe=1m` route uses Upstox Intraday Candle Data V3 with the server-only `UPSTOX_ANALYTICS_TOKEN`.
-- The NSE Market Monitor supports 1-, 2-, 3-, 5-, 10-, 15- and 30-minute OHLCV intervals. The selected intraday chart refreshes once per minute while the monitor is visible during NSE cash-market hours. This is minute-candle polling, not a tick-by-tick WebSocket stream.
-- Upstox's current-session candle response is validated, sorted and deduplicated. The newest candle is labelled potentially in progress. No NSE quote, stale price or synthetic OHLCV fallback is used.
-- The dedicated Watchlist tab supports browser-local saved stocks, bookmark buttons on recommendation cards and stock tables, and manual NSE instrument-master search. It shows the saved list alongside an interactive Upstox daily/intraday chart.
-- The Watchlist and Upstox market data are for the account holder's private use only. The token stays server-side; do not share the Upstox-connected dashboard or market data with other users.
-
-
-### Private Watchlist monitoring and end-of-day review
-
-- The Watchlist performance service combines fresh Upstox Full Market Quote v2 observations with verified Upstox daily candles for each saved NSE instrument. It reports daily change, change from open, volume, volume versus the prior 20-session average, daily support/resistance and distance to those references.
-- A stale or missing quote is not presented as live: Athena falls back only to the latest completed daily candle and labels the data basis. During the session, volume and the volume multiple are provisional because session-to-date volume is being compared with a full-session historical average.
-- Per-stock analysis exposes EMA20/EMA50, RSI(14), MACD, ATR, breakout/breakdown references, candle patterns and technical evidence. These are descriptive observations, not calibrated forecasts or causal proof.
-- After the NSE cash close, the Watchlist can produce a retrospective for its top positive performers and largest declines. It compares gap, open-to-close move, volume, technical levels, trend/pattern evidence and time-stamped company headlines. Headline search matches are possible context to verify, not proof that news caused the price move.
-- The EOD review refreshes while the authenticated Watchlist is open or on the next visit after close. It is not a background scheduled job when the browser is closed. Use **Refresh performance** to request a fresh report manually.
-
-### Data-use restrictions
-
-NSE states that MCP data is for informational/educational purposes. Its MCP disclaimer does not grant permission to commercially exploit the data or train/fine-tune AI models, algorithms or third-party applications using it. Athena therefore keeps MCP data in the dashboard display path only; it is not used as a model-training dataset or redistributed as a data product.
-
-The monitor remains a research display, not a trading or execution system. NSE quote snapshots and daily candles do not independently approve a trade.
-
-### Hosting and refresh
-
-- Live quote requests: every 60 seconds while the monitor is active and visible.
-- Daily history: loaded on symbol selection and manual **Refresh history**; cached in server memory for six hours.
-- Render Free service: may sleep after 15 minutes without inbound activity and may take time to wake.
-- Render filesystem: ephemeral. Market data caches are transient only.
-
-See `docs/LIVE_INTRADAY_PLATFORM.md` and `docs/INTRADAY_ENTRY_CONFIRMATION.md` for provider boundaries, failure handling and the future release gate for official NSE five-minute data.
-
-
-## Athena 3.0 — prediction-first research and daily focus list
-
-Athena 3.0 is being developed alongside Athena 2.0. Existing raw NSE files, normalized Parquet history, manifests, dashboard artifacts and immutable forecast archives are retained. Fitted ML forecasts and calibrated probabilities remain suspended until the release gate passes. The separately scheduled Daily Equity Setups assistant workflow is a research process; its qualitative shortlist is not a validated ML forecast or an order instruction.
-
-- `scripts/prediction_engine.py` defines strict point-in-time AMFI Small/Mid-cap main-board EQ eligibility, next-session cross-sectional extreme-gainer targets, simple ranking baselines, Top-10/Top-20 precision and recall, NDCG, Top-1% capture and >3%/>5% hit rates.
-- `tests/test_prediction_engine.py` covers universe exclusion, target construction, ranking metrics and the release gate.
-- `docs/ATHENA_3_0.md` documents architecture, known blockers and the definition of done.
-- Forecasts remain suspended until audited point-in-time AMFI snapshots, corporate-action-adjusted labels, at least 60 chronological out-of-sample sessions, baseline superiority and a locked-holdout pass are demonstrated. Probabilities require a separate calibration pass.
-- The AMFI history collector's 2024H1 workbook URL has been corrected, and its CI step now fails visibly instead of silently continuing after a snapshot-collection error.
-
-The prediction module is a benchmark/evaluation harness, not yet a trained model and not a forecast generator. The feature branch adds a daily Top-5 research-focus layer that fuses V2, V3 and Precision-first ordinal rankings using Reciprocal Rank Fusion; it requires at least two rankers and two evidence families, and only allows verified Small/Mid-cap main-board EQ instruments. It writes data/focus/current.json and an immutable data/focus/daily/YYYY-MM-DD.json archive. This is a prioritised research watchlist, not a probability model or an executable trade list. A green CI run does not authorize fitted-model forecasts.
-
-
-
-## Lightweight development checkout
-
-For fast source review and weekend regression testing, use the private `athena-lite-runtime` branch. It excludes production market data and generated dashboard snapshots while preserving the prediction code and tests. Clone it shallowly:
-
-```bash
-git clone --depth 1 --single-branch --branch athena-lite-runtime https://github.com/VenkataPrashanth1507/Project-Athena.git
-```
-
-Use the full private `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
+This branch excludes the full historical-data tree, Upstox raw candles and the full dashboard. The private main branch remains the historical-data source of truth.

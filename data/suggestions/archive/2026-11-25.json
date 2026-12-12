@@ -1,9 +1,0 @@
-{
-  "source": "Daily Equity Setups assistant forecast",
-  "forecastDate": "2026-11-25",
-  "batchId": "ATHENA-20261125-080238",
-  "publishedAt": "2026-11-25T08:02:38+05:30",
-  "dataCutoff": "2026-11-25T08:02:38+05:30",
-  "noQualifyingCandidates": true,
-  "message": "No qualifying executable paper-trading candidates passed the 08:02 IST unusual-gainer evidence gate. Research-only small/mid-cap Radar names from the 23-Nov session include HMAAGRO, PERMAGN, HCL-INSYS, WELSPLSOL, HITECH, THOMASCOOK, ITI, SAMBHV and WINDMACHIN; these were already sharply extended and remain excluded from executable suggestions pending fresh price confirmation, official price-band/surveillance checks and spread/depth validation. The dashboard AMFI map is currently unavailable, so no category-dependent candidate is being promoted. No calibrated Top-10/Top-20 probabilities or reproducible next-close estimates are available. No pre-open or intraday data was used."
-}

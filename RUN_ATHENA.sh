@@ -1,0 +1,35 @@
+#!/data/data/com.termux/files/usr/bin/bash
+set -Eeuo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+if [[ "$PREFIX" != *com.termux* ]]; then
+  echo "This launcher is for Android Termux."
+  exit 2
+fi
+echo "Athena Tablet Console · checking scientific runtime"
+pkg install -y python python-numpy python-pandas termux-tools >/dev/null
+python - <<'PY'
+try:
+    import numpy, pandas
+    print("Runtime:", numpy.__version__, "/", pandas.__version__)
+except Exception as exc:
+    raise SystemExit("NumPy/Pandas missing. Try pkg install tur-repo && pkg install python-numpy python-pandas.") from exc
+PY
+OUTDIR="$HOME/storage/shared/Download/Athena"
+if [[ ! -d "$HOME/storage/shared" ]]; then
+  echo "Requesting storage permission..."
+  termux-setup-storage || true
+fi
+if [[ ! -d "$HOME/storage/shared/Download" ]]; then
+  OUTDIR="$ROOT/tablet_output"
+fi
+mkdir -p "$OUTDIR"
+echo "Running Athena V2, V3, Precision-first, RRF and mean-rank models..."
+CODE=0
+python -u "$ROOT/tablet/run_athena_tablet.py" --output-dir "$OUTDIR" "$@" || CODE=$?
+HTML="$OUTDIR/athena_predictions.html"
+if [[ -f "$HTML" ]] && command -v termux-open >/dev/null 2>&1; then
+  termux-open "$HTML" >/dev/null 2>&1 || true
+fi
+echo "Results: $HTML"
+exit "$CODE"
