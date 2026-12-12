@@ -1,0 +1,27 @@
+name: Athena Runner Allocation Diagnostic
+
+on:
+  push:
+    branches: [athena-runner-diagnostic-20261212]
+    paths:
+      - ".github/workflows/athena-runner-diagnostic.yml"
+
+permissions: {}
+
+concurrency:
+  group: athena-runner-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  runner-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm hosted runner allocation
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "ATHENA_RUNNER_ALLOCATION_OK"
+          echo "UTC_TIME=$(date -u +%FT%TZ)"
+          echo "RUNNER_OS=$RUNNER_OS"
+          echo "RUNNER_ARCH=$RUNNER_ARCH"
