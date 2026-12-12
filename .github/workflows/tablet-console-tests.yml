@@ -1,0 +1,47 @@
+name: Athena Tablet Console Tests
+
+on:
+  push:
+    branches:
+      - athena-tablet-console
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tablet-source-and-model-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install lightweight scientific runtime
+        run: python -m pip install --disable-pip-version-check numpy pandas
+      - name: Compile all tablet and model modules
+        run: python -m compileall -q tablet scripts
+      - name: Verify tablet freshness and fail-closed gates
+        run: python -m unittest discover -s tablet -p 'test_*.py' -v
+      - name: Historical model-stack smoke test
+        run: |
+          set +e
+          python tablet/run_athena_tablet.py --allow-stale --no-refresh --output-dir tablet_output
+          status=$?
+          set -e
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result=json.loads(Path("tablet_output/athena_predictions.json").read_text())
+          print("Run status:",result["status"])
+          print("Snapshot:",result.get("freshness",{}).get("asOf"))
+          print("Blockers:",result.get("blockers",[]))
+          assert result["status"]=="HISTORICAL_TEST", result
+          assert result["safety"]["executionApproved"] is False
+          assert result["safety"]["paperTradeEligible"] is False
+          assert len(result["rankings"])==3
+          assert len(result["rrfFocus"]["candidates"])<=5
+          assert Path("tablet_output/athena_predictions.html").is_file()
+          PY
