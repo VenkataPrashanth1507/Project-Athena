@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import math
+import re
 import shutil
 import subprocess
 import sys
@@ -48,8 +50,26 @@ def gh_token():
     return value if result.returncode == 0 and value else None
 
 
-def fetch_private_file(path: str, token: str):
-    url = f"https://api.github.com/repos/{REPO}/contents/{quote(path, safe='/')}?ref=main"
+def fetch_main_commit(token: str) -> str | None:
+    """Resolve main once so every private input in a run comes from one commit."""
+    url = f"https://api.github.com/repos/{REPO}/commits/main"
+    req = Request(url, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "Athena-Tablet-Console",
+    })
+    try:
+        with urlopen(req, timeout=20) as response:
+            body = response.read(128_000)
+        commit = json.loads(body.decode("utf-8")).get("sha")
+    except (HTTPError, URLError, TimeoutError, OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return None
+    return commit if isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit) else None
+
+
+def fetch_private_file(path: str, token: str, commit: str):
+    url = f"https://api.github.com/repos/{REPO}/contents/{quote(path, safe='/')}?ref={commit}"
     req = Request(url, headers={
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github.raw+json",
@@ -84,30 +104,83 @@ def load_inputs(no_refresh: bool):
     cache = ROOT / ".tablet_cache" / "inputs"
     cache.mkdir(parents=True, exist_ok=True)
     token = None if no_refresh else gh_token()
+    manifest_path = cache / "snapshot.json"
     source = "bundled private snapshot"
 
+    # Refresh the three inputs as one commit-consistent set. Never partially
+    # replace the cache: separate repository revisions can describe different
+    # market sessions and model-readiness states.
     if token:
-        refreshed = 0
-        for remote, local in bundled.items():
-            content = fetch_private_file(remote, token)
-            if content is None:
-                warnings.append(f"Could not refresh {remote} from private main; bundled copy retained.")
-                continue
+        commit = fetch_main_commit(token)
+        if not commit:
+            warnings.append("Could not resolve an immutable private-main commit; existing verified cache or bundled files retained.")
+        else:
+            fetched = {}
+            refresh_error = None
+            for remote in bundled:
+                content = fetch_private_file(remote, token, commit)
+                if content is None:
+                    refresh_error = f"Could not fetch {remote} from private-main commit {commit[:12]}."
+                    break
+                try:
+                    json.loads(content.decode("utf-8"))
+                except (UnicodeDecodeError, json.JSONDecodeError):
+                    refresh_error = f"Invalid JSON received for {remote} at private-main commit {commit[:12]}."
+                    break
+                fetched[remote] = content
+            if refresh_error is None and len(fetched) == len(bundled):
+                file_hashes = {}
+                for remote, content in fetched.items():
+                    destination = cache / Path(remote).name
+                    temporary = destination.with_suffix(destination.suffix + ".tmp")
+                    temporary.write_bytes(content)
+                    temporary.replace(destination)
+                    file_hashes[remote] = hashlib.sha256(content).hexdigest()
+                write_json(manifest_path, {
+                    "schemaVersion": 1,
+                    "commit": commit,
+                    "refreshedAt": datetime.now(IST).isoformat(),
+                    "files": file_hashes,
+                })
+            else:
+                warnings.append((refresh_error or "Private-input refresh was incomplete.") + " No partial refresh was accepted.")
+
+    # A cache is usable only when all three files match the same committed
+    # manifest. Older unmanifested caches are deliberately ignored.
+    cache_manifest = read_json(manifest_path, {})
+    cached_files = cache_manifest.get("files") if isinstance(cache_manifest, dict) else {}
+    cache_valid = isinstance(cached_files, dict) and len(cached_files) == len(bundled)
+    if cache_valid:
+        for remote in bundled:
+            cached = cache / Path(remote).name
+            expected = cached_files.get(remote)
+            if not cached.is_file() or not isinstance(expected, str):
+                cache_valid = False
+                break
             try:
-                json.loads(content.decode("utf-8"))
-            except (UnicodeDecodeError, json.JSONDecodeError):
-                warnings.append(f"Invalid JSON received for {remote}; bundled copy retained.")
-                continue
-            (cache / (Path(remote).name)).write_bytes(content)
-            refreshed += 1
-        if refreshed:
-            source = f"private GitHub main ({refreshed}/3 files refreshed)"
-    elif not no_refresh:
-        warnings.append("GitHub CLI is not authenticated. Using bundled snapshot; run gh auth login to enable refresh.")
+                actual = hashlib.sha256(cached.read_bytes()).hexdigest()
+            except OSError:
+                cache_valid = False
+                break
+            if actual != expected:
+                cache_valid = False
+                break
 
     def choose(remote: str, bundled_path: Path):
         cached = cache / Path(remote).name
-        return cached if cached.is_file() else bundled_path
+        return cached if cache_valid else bundled_path
+
+    if cache_valid:
+        commit_label = str(cache_manifest.get("commit") or "unknown")
+        source = (
+            f"private GitHub snapshot @{commit_label[:12]}"
+            if re.fullmatch(r"[0-9a-f]{40}", commit_label)
+            else "verified cached private snapshot"
+        )
+    elif not no_refresh and not token:
+        warnings.append("GitHub CLI is not authenticated. Bundled snapshot used; private refresh was not available.")
+    elif any((cache / Path(remote).name).exists() for remote in bundled):
+        warnings.append("Unverified or incomplete old cache ignored; bundled snapshot used.")
 
     payload = read_json(choose("dashboard/dashboard_data.json", bundled["dashboard/dashboard_data.json"]))
     model = read_json(choose("data/model_challenger/current.json", bundled["data/model_challenger/current.json"]), {})
