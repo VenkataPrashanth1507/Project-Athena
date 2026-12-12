@@ -1,0 +1,47 @@
+version: 2.1
+
+jobs:
+  python-regression:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install Python dependencies
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install -r requirements.txt
+      - run:
+          name: Compile Python source and tests
+          command: python -m compileall -q scripts tests
+      - run:
+          name: Run complete Python regression suite
+          command: python -m unittest discover -s tests -v
+
+  javascript-regression:
+    docker:
+      - image: cimg/node:22.12
+    resource_class: medium
+    steps:
+      - checkout
+      - run:
+          name: Install Node dependencies
+          command: npm install --ignore-scripts --no-audit --no-fund
+      - run:
+          name: Run Node regression suite
+          command: npm test
+      - run:
+          name: Check server and dashboard JavaScript syntax
+          command: |
+            set -euo pipefail
+            node --check server/index.js
+            while IFS= read -r -d '' file; do
+              node --check "$file"
+            done < <(find server dashboard -type f -name '*.js' -print0)
+
+workflows:
+  athena-regression:
+    jobs:
+      - python-regression
+      - javascript-regression
