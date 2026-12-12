@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import gzip
 import json
 import sys
@@ -16,6 +17,7 @@ from upstox_historical_collector import (
     load_nse_equity_instrument_master,
     load_upstox_suspended_nse_equity_instrument_master,
     choose_nse_instrument_key,
+    calculate_collection_coverage_metrics,
     parse_corporate_actions,
     parse_daily_candles,
     parse_equity_instrument_search,
@@ -27,6 +29,56 @@ from upstox_historical_collector import (
 
 
 class UpstoxHistoricalCollectorTests(unittest.TestCase):
+    def test_collection_coverage_distinguishes_selected_and_resolved_universes(self):
+        metrics = calculate_collection_coverage_metrics(
+            candle_success=2429,
+            selected_isins=2618,
+            nse_candle_targets=2429,
+        )
+        self.assertEqual(metrics["candle_coverage_pct"], 92.781)
+        self.assertEqual(metrics["resolved_nse_candle_coverage_pct"], 100.0)
+
+        partial = calculate_collection_coverage_metrics(
+            candle_success=100,
+            selected_isins=120,
+            nse_candle_targets=110,
+        )
+        self.assertEqual(partial["candle_coverage_pct"], 83.333)
+        self.assertEqual(partial["resolved_nse_candle_coverage_pct"], 90.909)
+
+    def test_collection_coverage_rejects_impossible_counts(self):
+        with self.assertRaisesRegex(ValueError, "empty selected universe"):
+            calculate_collection_coverage_metrics(0, 0, 0)
+        with self.assertRaisesRegex(ValueError, "cannot exceed selected"):
+            calculate_collection_coverage_metrics(1, 10, 11)
+        with self.assertRaisesRegex(ValueError, "cannot exceed resolved"):
+            calculate_collection_coverage_metrics(11, 20, 10)
+        with self.assertRaisesRegex(ValueError, "non-negative"):
+            calculate_collection_coverage_metrics(-1, 20, 10)
+
+    def test_collector_manifest_has_no_duplicate_top_level_fields(self):
+        source = (ROOT / "scripts" / "upstox_historical_collector.py").read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        manifest_dicts = []
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Assign) or not isinstance(node.value, ast.Dict):
+                continue
+            if not any(isinstance(target, ast.Name) and target.id == "manifest" for target in node.targets):
+                continue
+            keys = [
+                key.value for key in node.value.keys
+                if isinstance(key, ast.Constant) and isinstance(key.value, str)
+            ]
+            required = {
+                "candle_coverage_pct", "resolved_nse_candle_coverage_pct",
+                "training_blockers", "training_limitations",
+            }
+            if required.issubset(set(keys)):
+                manifest_dicts.append(keys)
+        self.assertEqual(len(manifest_dicts), 1)
+        keys = manifest_dicts[0]
+        self.assertEqual(len(keys), len(set(keys)), "manifest dict contains duplicate keys")
+
     def test_date_range_is_validated_and_limited_to_one_decade(self):
         self.assertEqual(validate_range("2024-11-12", "2026-12-03"), (date(2024, 11, 12), date(2026, 12, 3)))
         with self.assertRaises(ValueError):
