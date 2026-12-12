@@ -7,7 +7,12 @@ if [[ "$PREFIX" != *com.termux* ]]; then
   exit 2
 fi
 echo "Athena Tablet Console · checking scientific runtime"
-pkg install -y python python-numpy python-pandas termux-tools >/dev/null
+pkg install -y python termux-tools tzdata >/dev/null
+if ! pkg install -y python-numpy python-pandas >/dev/null; then
+  echo "Scientific packages unavailable in standard repo; trying Termux User Repository..."
+  pkg install -y tur-repo >/dev/null
+  pkg install -y python-numpy python-pandas >/dev/null
+fi
 python - <<'PY'
 try:
     import numpy, pandas
