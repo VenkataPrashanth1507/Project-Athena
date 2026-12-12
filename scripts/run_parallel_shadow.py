@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DATA = ROOT / "dashboard" / "dashboard_data.json"
 SHADOW = ROOT / "data" / "shadow"
 IST = ZoneInfo("Asia/Kolkata")
+# Explicit historical QA override. Future-dated sessions remain blocked.
+ALLOW_STALE_FOR_QA = False
 
 
 def parse_binary_feature(value):
@@ -121,7 +123,10 @@ def main() -> int:
     session_age_days = (today - session_date).days
     # Rank the latest verified completed session rather than requiring today's date.
     # Seven calendar days accommodates weekends and ordinary exchange holidays.
-    if not is_recent_verified_session(today, session_date, maximum_age_days=7):
+    if session_date > today or (
+        not ALLOW_STALE_FOR_QA
+        and not is_recent_verified_session(today, session_date, maximum_age_days=7)
+    ):
         print(json.dumps({
             "status": "skipped",
             "reason": "latest verified NSE session is future-dated or stale",
