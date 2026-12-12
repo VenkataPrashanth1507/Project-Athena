@@ -9,7 +9,6 @@ on:
       - "scripts/build_daily_focus_list.py"
       - "tests/test_daily_focus_list.py"
       - "data/shadow/current.json"
-      - "data/shadow/features/daily/**"
       - ".github/workflows/athena-entry-opportunity-refresh.yml"
 
 permissions:
