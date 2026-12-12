@@ -17,7 +17,10 @@ if ! python -c 'import numpy, pandas' >/dev/null 2>&1; then
   if ! pkg install -y python-numpy python-pandas >/dev/null; then
     echo "Scientific packages unavailable in standard repo; trying Termux User Repository..."
     pkg install -y tur-repo >/dev/null
-    pkg install -y python-numpy python-pandas >/dev/null
+    echo "Refreshing package indexes after enabling TUR..."
+    pkg update -y
+    echo "Installing NumPy and Pandas from Termux repositories..."
+    pkg install -y python-numpy python-pandas
   fi
 fi
 python - <<'PY'
