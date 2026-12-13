@@ -40,8 +40,22 @@ jobs:
               node --check "$file"
             done < <(find server dashboard -type f -name '*.js' -print0)
 
+  tablet-integration:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Install tablet scientific runtime
+          command: python -m pip install --disable-pip-version-check numpy pandas
+      - run:
+          name: Complete tablet certification suite
+          command: python tablet/certify.py
+
 workflows:
   athena-regression:
     jobs:
       - python-regression
       - javascript-regression
+      - tablet-integration
