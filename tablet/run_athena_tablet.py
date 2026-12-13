@@ -72,7 +72,10 @@ def fetch_private_file(path: str, token: str, commit: str):
     url = f"https://api.github.com/repos/{REPO}/contents/{quote(path, safe='/')}?ref={commit}"
     req = Request(url, headers={
         "Authorization": f"Bearer {token}",
-        "Accept": "application/vnd.github.raw+json",
+        # GitHub's documented raw media type returns file bytes directly.
+        # The previous raw+json variant could yield a non-file response on
+        # Android's urllib client, which then failed JSON validation.
+        "Accept": "application/vnd.github.raw",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "Athena-Tablet-Console",
     })
@@ -83,6 +86,8 @@ def fetch_private_file(path: str, token: str, commit: str):
         return None
     if len(body) > MAX_FILE_BYTES:
         return None
+    # Remove an optional UTF-8 BOM before JSON validation and caching.
+    body = body.removeprefix(bytes.fromhex("efbbbf"))
     # Contents API may return either raw bytes or a base64 JSON envelope.
     if body.lstrip().startswith(b"{"):
         try:
