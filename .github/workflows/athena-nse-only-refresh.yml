@@ -243,6 +243,8 @@ jobs:
             dashboard/model_performance.json
             build/athena-audit/training_readiness.json
             data/manifest.json
+            data/performance/current.json
+            data/performance/scorecard.csv
             data/focus/current.json
             data/shadow/current.json
 
@@ -253,7 +255,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports \
+          git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports data/performance \
             data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
             dashboard/consensus_rankings.json dashboard/model_performance.json \
             dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
