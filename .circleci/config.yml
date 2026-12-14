@@ -70,6 +70,7 @@ jobs:
                 result=$?
                 if [ "$result" -eq 42 ]; then
                   circleci-agent step halt
+                  exit 0
                 fi
                 exit "$result"
               fi
