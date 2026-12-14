@@ -21,6 +21,11 @@ class ShadowSessionGuardTests(unittest.TestCase):
             is_recent_verified_session(date(2026, 12, 8), date(2026, 12, 4))
         )
 
+    def test_snapshot_six_days_old_is_rejected(self):
+        self.assertFalse(
+            is_recent_verified_session(date(2026, 12, 14), date(2026, 12, 8))
+        )
+
     def test_future_or_stale_sessions_are_rejected(self):
         self.assertFalse(
             is_recent_verified_session(date(2026, 12, 4), date(2026, 12, 5))
