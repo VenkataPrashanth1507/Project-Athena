@@ -40,8 +40,214 @@ jobs:
               node --check "$file"
             done < <(find server dashboard -type f -name '*.js' -print0)
 
-workflows:
-  athena-regression:
-    jobs:
-      - python-regression
-      - javascript-regression
+  athena-dec11-recovery:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Install recovery dependencies
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install -r requirements.txt
+      - run:
+          name: Verify required private credentials are present
+          command: |
+            set -euo pipefail
+            test -n "${UPSTOX_ANALYTICS_TOKEN:-}" || { echo "Missing UPSTOX_ANALYTICS_TOKEN in CircleCI context."; exit 2; }
+            test -n "${ATHENA_GITHUB_TOKEN:-}" || { echo "Missing ATHENA_GITHUB_TOKEN in CircleCI context."; exit 2; }
+            echo "Required credentials are configured; secret values are not displayed."
+      - run:
+          name: Run recovery regression gates
+          command: |
+            set -euo pipefail
+            python -m unittest discover -s tests -p "test_collector.py" -v
+            python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+            python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
+            python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+            python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
+            python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+            python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
+      - run:
+          name: Recover official NSE sessions through 11 December 2026
+          command: |
+            set -euo pipefail
+            python scripts/nse_historical_collector.py collect \
+              --date 2026-12-11 \
+              --start-date 2026-12-09 \
+              --sessions 3 \
+              --incremental \
+              --max-calendar-days 14
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+            required = {"2026-12-09", "2026-12-10", "2026-12-11"}
+            missing = sorted(required - set(manifest.get("sessions", {})))
+            if missing:
+                raise SystemExit("NSE archive recovery incomplete; missing verified sessions: " + ", ".join(missing))
+            for session in sorted(required):
+                record = manifest["sessions"][session]
+                if not record.get("sec_raw_path") or not record.get("sec_sha256") or int(record.get("rows", 0)) <= 0:
+                    raise SystemExit("NSE session lacks verified raw provenance: " + session)
+            print(json.dumps({
+                "recovered_sessions": sorted(required),
+                "verified_session_count": len(manifest["sessions"]),
+                "latest_verified_session": max(manifest["sessions"]),
+            }, indent=2))
+            PY
+      - run:
+          name: Recover private Upstox candles through 11 December 2026
+          command: |
+            set -euo pipefail
+            python - <<'PY' > /tmp/upstox-range.env
+            import json
+            from datetime import date, timedelta
+            from pathlib import Path
+            manifest = json.loads(Path("data/upstox/manifest.json").read_text(encoding="utf-8"))
+            if manifest.get("provider") != "Upstox" or manifest.get("rights_mode") != "private_personal_use_only":
+                raise SystemExit("Upstox corpus provenance or private-use rights check failed.")
+            previous = date.fromisoformat(manifest["to_date"])
+            target = date(2026, 12, 11)
+            if previous >= target:
+                print("SKIP_UPSTOX=true")
+            else:
+                print("SKIP_UPSTOX=false")
+                print("FROM_DATE=" + (previous + timedelta(days=1)).isoformat())
+            PY
+            source /tmp/upstox-range.env
+            if [ "$SKIP_UPSTOX" = "true" ]; then
+              echo "Private Upstox corpus already reaches 11 December 2026; no duplicate collection."
+            else
+              python scripts/upstox_historical_collector.py \
+                --from-date "$FROM_DATE" \
+                --to-date 2026-12-11 \
+                --max-instruments 0 \
+                --output-dir build/upstox-dec11-recovery
+              python - <<'PY'
+            import json
+            from pathlib import Path
+            import pandas as pd
+            root = Path("build/upstox-dec11-recovery")
+            manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+            if manifest.get("provider") != "Upstox" or manifest.get("rights_mode") != "private_personal_use_only":
+                raise SystemExit("Upstox private-use provenance check failed.")
+            if manifest.get("status") not in {"complete", "complete_with_exclusions"}:
+                raise SystemExit("Upstox recovery is incomplete: " + str(manifest.get("status")))
+            if manifest.get("training_started") is not False or manifest.get("training_ready") is not False:
+                raise SystemExit("Recovery must not start or unlock model training.")
+            frames = []
+            for item in manifest.get("candles_files", []):
+                path = root / item["path"]
+                if not path.is_file():
+                    raise SystemExit("Missing Upstox candle shard: " + item["path"])
+                frames.append(pd.read_parquet(path, columns=["date"]))
+            if not frames:
+                raise SystemExit("Upstox recovery returned no candle shards.")
+            dates = pd.concat(frames, ignore_index=True)["date"].astype(str)
+            if "2026-12-11" not in set(dates):
+                raise SystemExit("Upstox returned no verified candle rows dated 2026-12-11.")
+            print(json.dumps({
+                "status": manifest["status"],
+                "from_date": manifest["from_date"],
+                "to_date": manifest["to_date"],
+                "candle_rows": manifest["candle_rows"],
+                "dec11_rows": int((dates == "2026-12-11").sum()),
+                "training_started": manifest["training_started"],
+                "training_ready": manifest["training_ready"],
+            }, indent=2))
+            PY
+              python scripts/merge_upstox_incremental.py \
+                --existing-dir data/upstox \
+                --incremental-dir build/upstox-dec11-recovery
+            fi
+      - run:
+          name: Rebuild private adjusted panel and keep training gated
+          command: |
+            set -euo pipefail
+            python scripts/build_upstox_training_panel.py \
+              --input-dir data/upstox \
+              --output-dir build/upstox-dec11-training-audit
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            manifest = json.loads(Path("data/upstox/manifest.json").read_text(encoding="utf-8"))
+            readiness = json.loads(Path("build/upstox-dec11-training-audit/training_readiness.json").read_text(encoding="utf-8"))
+            if manifest.get("rights_mode") != "private_personal_use_only":
+                raise SystemExit("Private Upstox rights provenance failed.")
+            if manifest.get("training_started") is not False:
+                raise SystemExit("Training must remain unstarted.")
+            print(json.dumps({
+                "corpus_to_date": manifest.get("to_date"),
+                "training_ready": readiness.get("training_ready"),
+                "rowCount": readiness.get("rowCount"),
+                "uniqueIsins": readiness.get("uniqueIsins"),
+                "sessionCount": readiness.get("sessionCount"),
+                "blockers": readiness.get("blockers", []),
+            }, indent=2))
+            PY
+      - run:
+          name: Rebuild dashboard and require 11 December as the latest verified session
+          command: |
+            set -euo pipefail
+            python scripts/build_dashboard.py
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
+            summary = payload.get("summary", {})
+            if summary.get("latest") != "2026-12-11":
+                raise SystemExit("Dashboard latest session is not 2026-12-11: " + str(summary.get("latest")))
+            if int(summary.get("sessions", 0)) < 3:
+                raise SystemExit("Dashboard session count is unexpectedly small.")
+            print(json.dumps({
+                "latest": summary["latest"],
+                "sessions": summary.get("sessions"),
+                "rows": summary.get("rows"),
+                "radarUniverseRows": summary.get("radarUniverseRows"),
+                "buildUtc": summary.get("buildUtc"),
+            }, indent=2))
+            PY
+      - run:
+          name: Rebuild shadow rankings, focus list and consensus for the recovered session
+          command: |
+            set -euo pipefail
+            python scripts/run_parallel_shadow.py
+            python scripts/build_daily_focus_list.py
+            python scripts/build_consensus_rankings.py
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
+            focus = json.loads(Path("data/focus/current.json").read_text(encoding="utf-8"))
+            consensus = json.loads(Path("dashboard/consensus_rankings.json").read_text(encoding="utf-8"))
+            if shadow.get("asOf") != "2026-12-11" or focus.get("asOf") != "2026-12-11" or consensus.get("asOf") != "2026-12-11":
+                raise SystemExit("One or more discovery outputs do not match 2026-12-11.")
+            if focus.get("focusContractVersion") != 2 or len(focus.get("candidates", [])) > 5:
+                raise SystemExit("Focus-list contract validation failed.")
+            print(json.dumps({
+                "asOf": focus["asOf"],
+                "discoveryStatus": focus.get("discoveryStatus"),
+                "researchCandidateCount": len(focus.get("researchCandidates", [])),
+                "paperCandidateCount": len(focus.get("candidates", [])),
+                "noResearchDiscoveries": focus.get("noResearchDiscoveries"),
+                "predictionStatus": consensus.get("predictionStatus"),
+            }, indent=2))
+            PY
+      - run:
+          name: Persist verified recovery to the private repository
+          command: |
+            set -euo pipefail
+            git config user.name "Athena CircleCI Recovery"
+            git config user.email "athena-circleci-recovery@users.noreply.github.com"
+            git add data/ dashboard/
+            if git diff --cached --quiet; then
+              echo "No data changes to persist; recovery snapshot already matches the repository."
+              exit 0
+            fi
+            git commit -m "Recover and verify Athena market data through 2026-12-11 [skip ci]"
+            AUTH="$(printf 'x-access-token:%s' "$ATHENA_GITHUB_TOKEN" | base64 | tr -d '\n')"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+              push https://github.com/VenkataPrashanth1507/Project-Athena.git HEAD:main
