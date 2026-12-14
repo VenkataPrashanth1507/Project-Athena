@@ -178,6 +178,44 @@ jobs:
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
       - name: Build private Upstox-only point-in-time adjusted training panel
         run: python scripts/build_upstox_training_panel.py --input-dir data/upstox --output-dir build/upstox-training
+      - name: Block stale or incomplete model feature sessions
+        run: |
+          python - <<'PY'
+          import json
+          from datetime import date, datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+
+          report = json.loads(Path("build/upstox-training/training_readiness.json").read_text(encoding="utf-8"))
+          if report.get("status") != "panel_built_pending_model_preflight":
+              raise SystemExit(f"Upstox panel was not built: {report.get('status')}")
+          latest_text = report.get("lastSession")
+          if not latest_text:
+              raise SystemExit("Upstox training panel has no latest feature session")
+          latest = date.fromisoformat(latest_text)
+          today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+          age_days = (today - latest).days
+          if age_days < 0 or age_days > 3:
+              raise SystemExit(
+                  f"Refusing stale/future model forecast: feature session {latest} is {age_days} calendar days from {today}"
+              )
+          if int(report.get("latestFeatureSessionRows", 0)) < 1:
+              raise SystemExit("Latest feature session has no eligible Small/Mid EQ rows")
+          if float(report.get("sourceCandleCoveragePct", 0.0)) < 90.0:
+              raise SystemExit("Upstox source candle coverage is below 90%")
+          if float(report.get("forwardLabelCoveragePct", 0.0)) < 90.0:
+              raise SystemExit("Corporate-action-adjusted next-session label coverage is below 90%")
+          print(json.dumps({
+              "status": "fresh_feature_session_validated",
+              "latest_feature_session": latest_text,
+              "latest_labeled_session": report.get("lastLabeledSession"),
+              "age_calendar_days": age_days,
+              "latest_feature_rows": report.get("latestFeatureSessionRows"),
+              "latest_rows_without_outcome": report.get("latestFeatureSessionRowsWithoutOutcome"),
+              "forward_label_coverage_pct": report.get("forwardLabelCoveragePct"),
+              "source_candle_coverage_pct": report.get("sourceCandleCoveragePct"),
+          }, indent=2))
+          PY
       - name: Test Upstox corporate-action adjustment and training-panel gates
         run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
       - name: Run strict Indian model preflight and walk-forward only on verified Upstox panel
