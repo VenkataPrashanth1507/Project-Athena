@@ -73,6 +73,11 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Set up Node.js for NSE dashboard tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
       - name: Compile Python source and tests
         run: python -m compileall -q scripts tests
 
@@ -91,6 +96,7 @@ jobs:
           python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
           python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
           python -m unittest discover -s tests -p "test_trade_filter.py" -v
+          node --test server/live_predictions.test.js
 
       - name: Recover recent NSE sessions and any missing special sessions
         env:
