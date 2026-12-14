@@ -24,6 +24,7 @@ on:
       - "tests/test_consensus_rankings.py"
       - "scripts/build_trade_filter.py"
       - "scripts/build_model_performance_view.py"
+      - "scripts/daily_model_performance.py"
       - "data/manifest.json"
       - "data/raw/sec_bhavdata_full/**"
       - "data/normalized/**"
@@ -191,6 +192,15 @@ jobs:
 
       - name: Build independent mean-rank consensus
         run: python scripts/build_consensus_rankings.py
+
+      - name: Build NSE-only daily outcome scorecard
+        run: |
+          set -euo pipefail
+          if python scripts/daily_model_performance.py; then
+            echo "NSE-only historical outcome scorecard refreshed."
+          else
+            echo "::warning::Historical outcome scorecard did not pass its source/PIT audit; the dashboard will show a fail-closed NSE status instead of reusing stale data."
+          fi
 
       - name: Build fail-closed trade filter and model performance panels
         run: |
