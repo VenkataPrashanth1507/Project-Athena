@@ -7,7 +7,8 @@ to be described as current. It never writes files, calls market APIs or emits se
 from __future__ import annotations
 
 import argparse
-import jsonfrom datetime import date, datetime
+import json
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
