@@ -7,7 +7,7 @@ on:
       - ci/athena-model-core-validation-20261214
     paths:
       - "scripts/indian_prediction_model.py"
-      - "scripts/build_upstox_training_panel.py"
+      - "scripts/build_audited_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
       - "scripts/point_in_time_universe.py"
@@ -15,7 +15,6 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "scripts/daily_focus_list.py"
       - "tests/test_indian_prediction_model.py"
-      - "tests/test_upstox_training_panel.py"
       - "tests/test_training_preflight.py"
       - "tests/test_persist_model_challenger_report.py"
       - "tests/test_point_in_time_universe.py"
@@ -27,7 +26,7 @@ on:
     branches: [main]
     paths:
       - "scripts/indian_prediction_model.py"
-      - "scripts/build_upstox_training_panel.py"
+      - "scripts/build_audited_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
       - "scripts/point_in_time_universe.py"
@@ -35,7 +34,6 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "scripts/daily_focus_list.py"
       - "tests/test_indian_prediction_model.py"
-      - "tests/test_upstox_training_panel.py"
       - "tests/test_training_preflight.py"
       - "tests/test_persist_model_challenger_report.py"
       - "tests/test_point_in_time_universe.py"
@@ -84,12 +82,11 @@ jobs:
       - name: Validate fitted model, chronological evaluation and latest-session inference
         run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
 
-      - name: Validate Upstox feature panel and corporate-action handling
-        run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+      - name: Validate NSE-only training admission and corporate-action gates
+        run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
 
       - name: Validate private-use provider, identity and adjustment gates
         run: |
-          python -m unittest discover -s tests -p "test_training_preflight.py" -v
           python -m unittest discover -s tests -p "test_point_in_time_universe.py" -v
           python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
 
@@ -106,5 +103,5 @@ jobs:
             echo "## Athena model-core CI"
             echo "- Python: $(python --version)"
             echo "- Scope: synthetic/unit fixtures only"
-            echo "- Market-data directories and Upstox credentials: not checked out or used"
+            echo "- Market-data directories and broker credentials: not checked out or used"
           } >> "$GITHUB_STEP_SUMMARY"
