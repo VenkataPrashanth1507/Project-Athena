@@ -210,16 +210,3 @@ workflows:
             branches:
               only: main
 
-  # One-time fallback run at 13:25 IST on 14 December 2026.
-  athena-dec11-recovery-one-shot:
-    triggers:
-      - schedule:
-          cron: "55 7 14 12 *"
-          filters:
-            branches:
-              only: main
-    jobs:
-      - athena-dec11-recovery:
-          filters:
-            branches:
-              only: main
