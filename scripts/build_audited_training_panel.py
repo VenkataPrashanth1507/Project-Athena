@@ -265,7 +265,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     errors, price_meta, panel_rows = [], {}, 0
     panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
     source_audit = {"all_verified": False}
-    actions, action_coverage_complete, action_coverage = load_action_data(root)
+    actions, action_coverage_complete = [], False
+    action_coverage = {
+        "coverage_complete": False,
+        "reason": "An authorised NSE corporate-action export is not present.",
+    }
     amfi = audit_amfi_history(root)
     snapshots = None
     if amfi.get("valid"):
@@ -278,6 +282,12 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         errors.extend(amfi.get("errors", []))
     try:
         manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
+        session_dates = sorted(manifest.get("sessions", {}))
+        if not session_dates:
+            raise RuntimeError("NSE session manifest is empty")
+        actions, action_coverage_complete, action_coverage = load_action_data(
+            root, expected_start=session_dates[0], expected_end=session_dates[-1]
+        )
         source_audit = verify_source_sessions(root, manifest)
         if not source_audit.get("all_verified"):
             errors.append("One or more raw NSE source files failed provenance verification")
