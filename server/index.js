@@ -9,17 +9,9 @@ import { mapMover } from "./normalizers.js";
 import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
 import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
-import { fetchUpstoxLiveSnapshot, fetchUpstoxWatchlistSnapshot, selectUpstoxEligibleUniverse } from "./upstox_market_data.js";
-import { buildUpstoxObservation, evaluateTradeFilterUniverse } from "./trade_filter.js";
 import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
 import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
-import {
-  fetchUpstoxDailyCandles,
-  fetchUpstoxIntradayCandles,
-  resolveUpstoxNseEquity,
-  searchUpstoxNseEquities,
-} from "./upstox_intraday.js";
 import {
   ensureWatchlistSchema,
   listWatchlistItems,
@@ -42,7 +34,6 @@ const NSE_BHAVCOPY_MCP_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp";
 const CACHE_TTL_MS = 60_000;
 const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
-const UPSTOX_LIVE_CACHE_TTL_MS = 60_000;
 
 let nseClientPromise = null;
 let nseBhavcopyClientPromise = null;
@@ -66,17 +57,10 @@ let nseProviderHealthInFlight = null;
 
 const nseDailyHistoryCache = new Map();
 const nseDailyHistoryInFlight = new Map();
-let upstoxLiveCache = null;
-let upstoxLiveCacheAt = 0;
-let upstoxLiveInFlight = null;
 let tradeFilterLiveCache = null;
 let tradeFilterLiveCacheAt = 0;
 let tradeFilterLiveInFlight = null;
 const TRADE_FILTER_LIVE_CACHE_TTL_MS = 20_000;
-const UPSTOX_CANDLE_CACHE_TTL_MS = 45_000;
-const UPSTOX_DAILY_CANDLE_CACHE_TTL_MS = 6 * 60 * 60_000;
-const upstoxCandleCache = new Map();
-const upstoxCandleInFlight = new Map();
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -379,105 +363,10 @@ async function getSnapshot() {
 }
 
 
-async function getUpstoxLiveSnapshot() {
-  const token = process.env.UPSTOX_ANALYTICS_TOKEN;
-  if (!token) {
-    return {
-      status: "not_configured",
-      connected: false,
-      source: "Upstox Full Market Quote API v2",
-      feedMode: "live_snapshot",
-      capturedAt: new Date().toISOString(),
-      asOf: null,
-      candidateCount: 0,
-      quotesReceived: 0,
-      quotes: [],
-      error: "UPSTOX_ANALYTICS_TOKEN is not configured in the hosting environment. No NSE or stale-price fallback is used.",
-    };
-  }
-
-  const now = Date.now();
-  if (upstoxLiveCache && now - upstoxLiveCacheAt < UPSTOX_LIVE_CACHE_TTL_MS) {
-    const cacheAgeSeconds = Math.max(0, (now - upstoxLiveCacheAt) / 1000);
-    const quotes = upstoxLiveCache.quotes.map((quote) => {
-      const quoteAgeSeconds = quote.quoteAgeSeconds === null
-        ? null
-        : quote.quoteAgeSeconds + cacheAgeSeconds;
-      const lastTradeAgeSeconds = quote.lastTradeAgeSeconds === null
-        ? null
-        : quote.lastTradeAgeSeconds + cacheAgeSeconds;
-      // Cache aging may invalidate a fresh quote, but must never rehabilitate
-      // a timestamp that failed validation when the provider response arrived.
-      const quoteFresh = quote.quoteFresh === true &&
-        quoteAgeSeconds !== null && quoteAgeSeconds <= 120;
-      const lastTradeFresh = quote.lastTradeFresh === true &&
-        lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120;
-      const marketDataUsable = quote.last !== null && quote.last > 0 &&
-        quoteFresh && lastTradeFresh && quote.twoSidedBook;
-      return {
-        ...quote,
-        quoteAgeSeconds,
-        lastTradeAgeSeconds,
-        quoteFresh,
-        lastTradeFresh,
-        marketDataUsable,
-        marketDataStatus: marketDataUsable
-          ? "fresh_quote_recent_trade_two_sided_book"
-          : !quoteFresh
-            ? "quote_snapshot_stale_or_timestamp_missing"
-            : !lastTradeFresh
-              ? "last_trade_stale_or_timestamp_missing"
-              : "two_sided_book_unavailable",
-      };
-    });
-    return {
-      ...upstoxLiveCache,
-      quotes,
-      cached: true,
-      cacheAgeSeconds,
-      cacheTtlSeconds: UPSTOX_LIVE_CACHE_TTL_MS / 1000,
-    };
-  }
-  if (upstoxLiveInFlight) return upstoxLiveInFlight;
-
-  upstoxLiveInFlight = (async () => {
-    const [raw, symbolMapRaw, isinMapRaw] = await Promise.all([
-      fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"),
-      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
-      fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
-    ]);
-    const radarPayload = JSON.parse(raw);
-    const candidates = selectUpstoxEligibleUniverse(
-      radarPayload.radar,
-      JSON.parse(symbolMapRaw),
-      JSON.parse(isinMapRaw),
-    );
-    const snapshot = await fetchUpstoxLiveSnapshot({
-      token,
-      candidates,
-      now: new Date(),
-    });
-    snapshot.radarSessionDate = radarPayload.summary?.latest || null;
-    snapshot.radarBuiltAt = radarPayload.summary?.buildUtc || null;
-    snapshot.cacheTtlSeconds = UPSTOX_LIVE_CACHE_TTL_MS / 1000;
-
-    if (snapshot.status === "connected" || snapshot.status === "partial") {
-      upstoxLiveCache = snapshot;
-      upstoxLiveCacheAt = Date.now();
-    }
-    return { ...snapshot, cached: false, cacheAgeSeconds: 0 };
-  })().finally(() => {
-    upstoxLiveInFlight = null;
-  });
-
-  return upstoxLiveInFlight;
-}
-
-
 async function getTradeFilterLiveSnapshot() {
   // NSE-only research mode: delayed CM Market snapshots are display-only and
   // do not provide execution-grade order-book depth or verified private-use rights.
-  // Keep paper-trade admission fail-closed; do not call Upstox or use old quotes.
+  // Keep paper-trade admission fail-closed; delayed exchange snapshots are not execution evidence.
   return {
     status: "not_certified",
     mode: "fail_closed",
@@ -497,7 +386,7 @@ async function getTradeFilterLiveSnapshot() {
     },
     dataLimitations: [
       "NSE CM Market MCP quotes are delayed informational snapshots, not execution-grade order-book depth.",
-      "No Upstox feed is used in NSE-only mode.",
+      "No broker feed is used in NSE-only mode.",
       "Paper-trade admission remains disabled until a rights-verified, execution-grade NSE data source and all trade-filter inputs are available.",
     ],
   };
@@ -646,50 +535,6 @@ async function getNseDailyHistory(symbol, { forceRefresh = false } = {}) {
   }
 }
 
-async function getUpstoxChartCandles(symbol, series, timeframe, { forceRefresh = false } = {}) {
-  const token = process.env.UPSTOX_ANALYTICS_TOKEN;
-  if (!token) throw new Error("UPSTOX_ANALYTICS_TOKEN is not configured on Render.");
-  const selectedTimeframe = String(timeframe || "1D").trim();
-  const interval = selectedTimeframe === "1D" ? null : Number(selectedTimeframe.replace(/m$/i, ""));
-  if (selectedTimeframe !== "1D" && ![1, 2, 3, 5, 10, 15, 30].includes(interval)) {
-    throw new TypeError("Unsupported chart timeframe. Choose 1D, 1m, 2m, 3m, 5m, 10m, 15m or 30m.");
-  }
-  const ticker = String(symbol || "").trim().toUpperCase();
-  const selectedSeries = String(series || "EQ").trim().toUpperCase();
-  const cacheKey = ticker + "|" + selectedSeries + "|" + selectedTimeframe;
-  const now = Date.now();
-  const cached = upstoxCandleCache.get(cacheKey);
-  const cacheTtl = selectedTimeframe === "1D" ? UPSTOX_DAILY_CANDLE_CACHE_TTL_MS : UPSTOX_CANDLE_CACHE_TTL_MS;
-  if (!forceRefresh && cached && now - cached.at < cacheTtl) {
-    return { ...cached.value, cached: true, cacheAgeSeconds: Math.floor((now - cached.at) / 1000) };
-  }
-  const pending = upstoxCandleInFlight.get(cacheKey);
-  if (pending) return pending;
-
-  const request = (async () => {
-    const instrument = await resolveUpstoxNseEquity(ticker, { series: selectedSeries });
-    const value = selectedTimeframe === "1D"
-      ? await fetchUpstoxDailyCandles({ token, instrumentKey: instrument.instrumentKey })
-      : await fetchUpstoxIntradayCandles({ token, instrumentKey: instrument.instrumentKey, interval });
-    const payload = {
-      ...value,
-      symbol: instrument.symbol,
-      series: instrument.series,
-      instrumentKey: instrument.instrumentKey,
-      instrumentName: instrument.name,
-      marketDataStatus: "provider_response_received",
-    };
-    upstoxCandleCache.set(cacheKey, { at: Date.now(), value: payload });
-    return { ...payload, cached: false, cacheAgeSeconds: 0 };
-  })();
-  upstoxCandleInFlight.set(cacheKey, request);
-  try {
-    return await request;
-  } finally {
-    if (upstoxCandleInFlight.get(cacheKey) === request) upstoxCandleInFlight.delete(cacheKey);
-  }
-}
-
 async function serveStatic(res, pathname) {
   const relative = pathname === "/" ? "index.html" : decodeURIComponent(pathname.replace(/^\/+/, ""));
   if (relative.includes("\\") || relative.split("/").some((part) => part === "..")) {
@@ -732,15 +577,6 @@ async function serveStatic(res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
-  if (url.pathname.startsWith("/api/upstox/")) {
-    json(res, 410, {
-      status: "disabled",
-      source: "NSE-only mode",
-      error: "Upstox endpoints are disabled. Use NSE Bhavcopy and NSE CM Market endpoints.",
-    });
-    return;
-  }
-
   if (url.pathname === "/health") {
     json(res, 200, { ok: true, service: "project-athena-dashboard" });
     return;
@@ -1042,238 +878,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/upstox/instruments") {
-    try {
-      const query = String(url.searchParams.get("query") || "");
-      const series = url.searchParams.get("series");
-      const results = await searchUpstoxNseEquities(query, { series, limit: 15 });
-      json(res, 200, {
-        status: "connected",
-        source: "Upstox NSE BOD instrument master",
-        capturedAt: new Date().toISOString(),
-        count: results.length,
-        instruments: results,
-      });
-    } catch (error) {
-      json(res, error instanceof TypeError ? 400 : 503, {
-        status: "instrument_search_unavailable",
-        source: "Upstox NSE BOD instrument master",
-        error: error instanceof Error ? error.message : "Upstox instrument search failed.",
-      });
-    }
-    return;
-  }
-
-  if (req.method === "GET" && url.pathname === "/api/upstox/candles") {
-    const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
-    const series = String(url.searchParams.get("series") || "EQ").trim().toUpperCase();
-    const timeframe = String(url.searchParams.get("timeframe") || "1D").trim();
-    try {
-      const result = await getUpstoxChartCandles(symbol, series, timeframe, {
-        forceRefresh: url.searchParams.get("refresh") === "1",
-      });
-      json(res, 200, result);
-    } catch (error) {
-      const badRequest = error instanceof TypeError;
-      json(res, badRequest ? 400 : 503, {
-        status: "candles_unavailable",
-        source: timeframe === "1D" ? "Upstox Historical Candle Data V3" : "Upstox Intraday Candle Data V3",
-        symbol, series, timeframe, candles: [],
-        error: error instanceof Error ? error.message : "Upstox candle request failed.",
-      });
-    }
-    return;
-  }
-
-  if (req.method === "POST" && url.pathname === "/api/upstox/watchlist-performance") {
-    try {
-      const body = await readJsonBody(req, 65_536);
-      if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 100) {
-        json(res, 400, { status: "invalid_request", error: "Provide between 1 and 100 saved NSE stock entries." });
-        return;
-      }
-      const token = process.env.UPSTOX_ANALYTICS_TOKEN;
-      if (!token) throw new Error("UPSTOX_ANALYTICS_TOKEN is not configured on Render.");
-      const seen = new Set();
-      const requested = body.items.map((item) => ({
-        symbol: String(item?.symbol || "").trim().toUpperCase(),
-        series: String(item?.series || "EQ").trim().toUpperCase(),
-        name: String(item?.name || item?.symbol || "").trim().slice(0, 120),
-      })).filter((item) => {
-        if (!/^[A-Z0-9&.-]{1,30}$/.test(item.symbol) ||
-            !["EQ", "BE", "BZ", "SM", "ST", "SZ"].includes(item.series)) return false;
-        const key = item.symbol + "|" + item.series;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      });
-      if (!requested.length) {
-        json(res, 400, { status: "invalid_request", error: "No valid NSE equity symbols were supplied." });
-        return;
-      }
-
-      const resolution = await Promise.all(requested.map(async (item) => {
-        try {
-          const instrument = await resolveUpstoxNseEquity(item.symbol, { series: item.series });
-          return { ...instrument, name: item.name || instrument.name, resolutionStatus: "verified" };
-        } catch (error) {
-          return { ...item, resolutionStatus: "unavailable", error: error instanceof Error ? error.message : "Instrument resolution failed." };
-        }
-      }));
-      const instruments = resolution.filter((item) => item.resolutionStatus === "verified");
-      if (!instruments.length) {
-        json(res, 503, {
-          status: "data_unavailable",
-          source: "Upstox NSE instrument master",
-          capturedAt: new Date().toISOString(),
-          rows: [],
-          failures: resolution.map((item) => ({ symbol: item.symbol, series: item.series, error: item.error })),
-        });
-        return;
-      }
-
-      const [quoteSnapshot, dailyResults] = await Promise.all([
-        fetchUpstoxWatchlistSnapshot({ token, instruments }),
-        (async () => {
-          const output = [];
-          let cursor = 0;
-          const workers = Array.from({ length: Math.min(4, instruments.length) }, async () => {
-            while (cursor < instruments.length) {
-              const index = cursor++;
-              const instrument = instruments[index];
-              try {
-                const history = await getUpstoxChartCandles(instrument.symbol, instrument.series, "1D", {
-                  forceRefresh: body.refreshDaily === true,
-                });
-                output[index] = { instrument, history, error: null };
-              } catch (error) {
-                output[index] = { instrument, history: null, error: error instanceof Error ? error.message : "Daily candle request failed." };
-              }
-            }
-          });
-          await Promise.all(workers);
-          return output;
-        })(),
-      ]);
-
-      const quoteByKey = new Map((quoteSnapshot.quotes || []).map((quote) => [quote.instrumentKey, quote]));
-      const rows = dailyResults.map((entry) => {
-        if (!entry || entry.error || !entry.history) {
-          return {
-            symbol: entry?.instrument?.symbol || "UNKNOWN",
-            series: entry?.instrument?.series || "EQ",
-            status: "daily_history_unavailable",
-            error: entry?.error || "Daily NSE Bhavcopy history is unavailable.",
-          };
-        }
-        try {
-          const performance = buildWatchlistPerformance({
-            instrument: entry.instrument,
-            quote: quoteByKey.get(entry.instrument.instrumentKey) || null,
-            candles: entry.history.candles,
-          });
-          return { ...performance, name: entry.instrument.name || entry.instrument.symbol };
-        } catch (error) {
-          return {
-            symbol: entry.instrument.symbol,
-            series: entry.instrument.series,
-            status: "analysis_unavailable",
-            error: error instanceof Error ? error.message : "Watchlist analysis failed.",
-          };
-        }
-      });
-
-      const afterClose = isAfterNseClose();
-      const positiveMovers = rows
-        .filter((row) => row.status === "available" && Number.isFinite(row.dailyChangePct) && row.dailyChangePct > 0)
-        .sort((a, b) => b.dailyChangePct - a.dailyChangePct)
-        .slice(0, 5);
-      if (afterClose && body.includeNews === true && positiveMovers.length) {
-        const bySymbol = new Map(instruments.map((item) => [item.symbol, item]));
-        let newsIndex = 0;
-        const newsWorkers = Array.from({ length: Math.min(3, positiveMovers.length) }, async () => {
-          while (newsIndex < positiveMovers.length) {
-            const row = positiveMovers[newsIndex++];
-            const instrument = bySymbol.get(row.symbol);
-            row.news = await fetchCompanyNewsForSession({
-              symbol: row.symbol,
-              companyName: row.name || instrument?.name || row.symbol,
-              sessionDate: row.sessionDate,
-            });
-          }
-        });
-        await Promise.all(newsWorkers);
-      }
-
-      const successfulRows = rows.filter((row) => row.status === "available").length;
-      json(res, successfulRows ? 200 : 503, {
-        status: successfulRows === rows.length && resolution.length === requested.length ? "connected" : "partial",
-        source: "NSE Bhavcopy daily OHLCV",
-        capturedAt: new Date().toISOString(),
-        afterClose,
-        sessionDate: rows.filter((row) => row.status === "available").map((row) => row.sessionDate).sort().at(-1) || null,
-        requestedCount: requested.length,
-        resolvedCount: instruments.length,
-        rows,
-        failures: resolution.filter((item) => item.resolutionStatus !== "verified").map((item) => ({
-          symbol: item.symbol, series: item.series, error: item.error,
-        })),
-        quoteStatus: quoteSnapshot.status,
-        quoteSource: quoteSnapshot.source,
-        quoteCapturedAt: quoteSnapshot.capturedAt,
-        quoteCoveragePct: quoteSnapshot.quoteCoveragePct,
-        quoteFailures: quoteSnapshot.failures,
-        outperformerCount: rows.filter((row) => row.strongMover).length,
-        positiveMoverCount: positiveMovers.length,
-        newsStatus: afterClose && body.includeNews === true ? "requested_for_top_positive_movers" : "not_requested",
-        limitations: [
-          "Daily and intraday returns are derived from the latest completed Upstox daily candle or a fresh Upstox quote, with the source basis shown per row.",
-          "During the cash session, daily technical levels use completed sessions only and exclude the current incomplete daily bar.",
-          "Live session volume is partial until market close; do not compare it with a full-day average as though the session were complete.",
-          "Technical drivers are explanatory observations, not causal attribution or calibrated forecasts.",
-          "News search matches are leads to verify, not proof that an announcement caused a price move.",
-          "NSE-only research mode; no Upstox feed or broker data is used.",
-        ],
-      });
-    } catch (error) {
-      json(res, 503, {
-        status: "data_unavailable",
-        source: "Upstox private Watchlist performance service",
-        capturedAt: new Date().toISOString(),
-        rows: [],
-        error: error instanceof Error ? error.message : "Watchlist performance request failed.",
-      });
-    }
-    return;
-  }
-
-  if (req.method === "POST" && url.pathname === "/api/upstox/analysis/candlestick") {
-    try {
-      const body = await readJsonBody(req);
-      const symbol = String(body?.symbol || "").trim().toUpperCase();
-      const series = String(body?.series || "EQ").trim().toUpperCase();
-      const history = await getUpstoxChartCandles(symbol, series, "1D");
-      const analysisCandles = body?.asOf
-        ? candlesThroughDate(history.candles, String(body.asOf))
-        : history.candles;
-      const report = analyzeCandlesticks(symbol, analysisCandles);
-      report.source = history.source;
-      report.dataMode = history.dataMode;
-      report.sourceTimestamp = history.sourceTimestamp;
-      report.instrumentKey = history.instrumentKey;
-      report.warnings = (report.warnings || []).concat(history.limitations || []);
-      json(res, 200, report);
-    } catch (error) {
-      const statusCode = error?.statusCode ||
-        (error instanceof TypeError || error instanceof RangeError ? 422 : 503);
-      json(res, statusCode, {
-        status: "analysis_unavailable",
-        error: error instanceof Error ? error.message : "Upstox candlestick analysis failed.",
-      });
-    }
-    return;
-  }
-
   if (req.method === "GET" && url.pathname === "/api/nse/instruments") {
     const query = String(url.searchParams.get("query") || "").trim().toUpperCase();
     const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit") || 20)));
@@ -1415,7 +1019,7 @@ const server = http.createServer(async (req, res) => {
           symbol: item.symbol, series: item.series, error: item.error,
         })),
         quoteStatus: "not_used",
-        quoteSource: "NSE Bhavcopy daily OHLCV; no broker or Upstox quotes",
+        quoteSource: "NSE Bhavcopy daily OHLCV; no broker quotes",
         quoteCapturedAt: null,
         quoteCoveragePct: 0,
         outperformerCount: rows.filter((row) => row.strongMover).length,
