@@ -5,10 +5,14 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/athena-dec11-recovery.yml"
+      - "scripts/nse_historical_collector.py"
+      - "tests/test_collector.py"
   pull_request:
     branches: [main]
     paths:
       - ".github/workflows/athena-dec11-recovery.yml"
+      - "scripts/nse_historical_collector.py"
+      - "tests/test_collector.py"
   workflow_dispatch:
 
 permissions:
@@ -63,7 +67,11 @@ jobs:
           import gzip
           import hashlib
           import json
+          import sys
+          from datetime import date
           from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from nse_historical_collector import validate_source_payload
 
           manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
           required = ("2026-12-09", "2026-12-10", "2026-12-11")
@@ -78,8 +86,10 @@ jobs:
               digest = hashlib.sha256(raw).hexdigest()
               if digest != record.get("sec_sha256"):
                   raise SystemExit(f"Raw NSE SHA-256 mismatch for {session}")
-              if int(record.get("rows", 0)) <= 0:
-                  raise SystemExit(f"Invalid row count for {session}")
+              source_format = record.get("sec_source_format", "legacy_csv")
+              _, rows, _ = validate_source_payload(raw, date.fromisoformat(session), source_format)
+              if rows != int(record.get("rows", 0)):
+                  raise SystemExit(f"Raw NSE row-count mismatch for {session}")
           print(json.dumps({
               "verified_sessions": list(required),
               "latest_verified_session": max(manifest["sessions"]),
@@ -146,7 +156,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/ dashboard/
+          # Explicit allowlist: never stage private Upstox corpus or unrelated files.
+          git add data/manifest.json data/raw/sec_bhavdata_full/ data/normalized/sec_bhavdata_full_*.parquet
+          git add data/reports/coverage.csv data/reports/coverage_summary.json
+          git add data/shadow/current.json data/focus/current.json
+          git add dashboard/dashboard_data.json dashboard/consensus_rankings.json
           if git diff --cached --quiet; then
             echo "The verified December 11 snapshot already exists; no commit required."
             exit 0
