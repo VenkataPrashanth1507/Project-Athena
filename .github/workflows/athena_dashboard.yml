@@ -176,6 +176,17 @@ jobs:
         run: python scripts/build_dashboard.py
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
+      - name: Require private repository before training on personal-use Upstox data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          is_private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')"
+          if [ "$is_private" != "true" ]; then
+            echo "::error::Athena will not train or publish a model from personal-use Upstox data while this repository is public."
+            exit 1
+          fi
+          echo "Repository privacy gate passed."
       - name: Build private Upstox-only point-in-time adjusted training panel
         run: python scripts/build_upstox_training_panel.py --input-dir data/upstox --output-dir build/upstox-training
       - name: Block stale or incomplete model feature sessions
