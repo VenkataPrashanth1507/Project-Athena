@@ -44,8 +44,8 @@ test("watchlist refreshes daily performance while visible without intraday candl
   assert.match(script, /}, 60_000\)/);
   assert.match(script, /document\.visibilityState !== "visible"/);
   assert.match(script, /section\.classList\.contains\("active"\)/);
-  assert.match(script, /isNseCashSessionWindow\(\)/);
-  assert.match(script, /refreshPerformance\(\{manual:false\}\)/);
+  assert.match(script, /afterNseClose\(\)/);
+  assert.match(script, /refreshPerformance\(\{manual:false,refreshDaily:true,includeNews:true\}\)/);
   assert.doesNotMatch(script, /timeframe\.value = "1m"/);
   assert.doesNotMatch(script, /api\/upstox\//);
   const livePlatform = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
