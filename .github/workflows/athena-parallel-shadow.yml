@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   shadow-rankings:
+    if: false # Replaced by the consolidated NSE-only refresh workflow.
     # Run after upstream completion even if its final NSE collection step failed.
     # run_parallel_shadow independently rejects stale or absent verified inputs.
     runs-on: ubuntu-latest
