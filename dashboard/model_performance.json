@@ -3,7 +3,7 @@
   "status": "stale_data_blocked",
   "maturedForecastDateCount": 6,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-11T15:51:26Z",
+  "updatedAt": "2026-12-14T15:49:04Z",
   "marketData": {
     "verified_sessions": 510,
     "first_session": "2024-11-12",
@@ -13911,5 +13911,31 @@
     "rankingMetrics": "UNAVAILABLE",
     "sourceIdentityCoverage": "STALE_UPSTOX_CORPUS_THROUGH_2026-12-08",
     "blocker": "No exact-date 2026-12-11 focus/shadow/features/forecast archive. Historical pipeline and Upstox refresh failed; dependent shadow/performance jobs skipped. Historical scorecard retained; no current performance row shown."
-  }
+  },
+  "validationStatus": "DATA_BLOCKED",
+  "latestForecastUnavailableReason": "No exact-date 2026-12-14 immutable ranking archive or matching point-in-time focus/shadow/feature snapshot. Existing 2026-12-08 forecast and earlier performance rows retained as historical only.",
+  "latestVerifiedMarketSession": "2026-12-08",
+  "latestForecastDate": "2026-12-08",
+  "latestScoringVersion": null,
+  "maturedHorizons": {
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "5": 0
+  },
+  "top10Capture": null,
+  "top20Capture": null,
+  "missedWinners": null,
+  "rankingMetrics": null,
+  "sourceIdentityCoverage": {
+    "status": "INCOMPLETE",
+    "unresolvedSelectedIsins": 189,
+    "upstoxCandleCoveragePct": 92.781,
+    "corporateActionAdjustmentAudit": "INCOMPLETE"
+  },
+  "blockers": [
+    "No exact-date 2026-12-14 ranking archive; latest focus/shadow snapshots are 2026-12-08 and suggestions forecastDate is 2026-12-10.",
+    "Upstox Historical Candle V3/corporate-action corpus verified only through 2026-12-08; 189 selected ISINs unresolved.",
+    "No full-universe realised outcome panel; do not display precision/recall or rank metrics for the latest session."
+  ]
 }
