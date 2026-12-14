@@ -172,7 +172,7 @@ test("native focus blocks stale session data and expired target sessions", () =>
       candidates: [forecastResearch()],
     },
     shadow: { status: "shadow_rankings_only", asOf: "2026-12-08" },
-    assistantForecast: { targetSession: "2026-12-14" },
+    calendar: nseCalendar,
     today: "2026-12-14",
   });
   assert.equal(sixCalendarDaysOld.status, "stale_forecast");
