@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload, request_bytes)
+from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload, request_bytes, SPECIAL_TRADING_DATES)
 
 
 HEADER = (
@@ -155,6 +155,9 @@ class SessionBootstrapTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(body, b"SYMBOL,SERIES\nABC,EQ\n")
         self.assertEqual(content_type, "text/csv")
+
+    def test_official_weekend_muhurat_session_is_not_skipped(self):
+        self.assertIn("2026-11-08", SPECIAL_TRADING_DATES)
 
 
 class CollectionRecoveryTests(unittest.TestCase):
