@@ -31,20 +31,20 @@ def shadow_fixture():
         ],
         "v3Top50": [
             {"V3_RANK": 3, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
-             "MARKET_CAP_CLASS": "Small Cap", "V3_SCORE": 90.0},
+             "MARKET_CAP_CLASS": "Small Cap", "V3_SCORE": 90.0, "V3_FEATURE_COVERAGE": 1.0},
             {"V3_RANK": 1, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
-             "MARKET_CAP_CLASS": "Mid Cap", "V3_SCORE": 95.0},
+             "MARKET_CAP_CLASS": "Mid Cap", "V3_SCORE": 95.0, "V3_FEATURE_COVERAGE": 1.0},
             {"V3_RANK": 2, "SYMBOL": "CONFLICT", "SERIES": "EQ", "ISIN": "INE000E01011",
-             "MARKET_CAP_CLASS": "Small Cap"},
+             "MARKET_CAP_CLASS": "Small Cap", "V3_FEATURE_COVERAGE": 1.0},
         ],
         "precisionFirstTop50": [
             {"PRECISION_RANK": 2, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
              "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3,
-             "PRECISION_SCORE": 91.0, "RET1": 0.03},
+             "PRECISION_SCORE": 91.0, "PRECISION_FEATURE_COVERAGE": 1.0, "RET1": 0.03},
             {"PRECISION_RANK": 3, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
-             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2},
+             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 1.0},
             {"PRECISION_RANK": 1, "SYMBOL": "CONFLICT", "SERIES": "EQ", "ISIN": "INE999E01011",
-             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3},
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3, "PRECISION_FEATURE_COVERAGE": 1.0},
         ],
     }
 
@@ -72,6 +72,17 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertNotIn("CONFLICT", symbols)
         self.assertEqual(result["identityConflictsExcluded"], 1)
         self.assertEqual(result["singleRankerOnlyCount"], 1)
+
+    def test_low_coverage_rankers_do_not_contribute_to_consensus(self):
+        data = shadow_fixture()
+        data["v3Top50"][0]["V3_FEATURE_COVERAGE"] = 0.08
+        data["precisionFirstTop50"][0]["PRECISION_FEATURE_COVERAGE"] = 0.25
+        result = build_consensus_rankings(data)
+        symbols = {row["symbol"] for row in result["candidates"]}
+        self.assertNotIn("AAA", symbols)
+        self.assertEqual(result["lowCoverageRankerRowsExcluded"]["V3"], 1)
+        self.assertEqual(result["lowCoverageRankerRowsExcluded"]["Precision-first"], 1)
+        self.assertEqual(result["rankerCoverageThresholds"]["minimumValidRankerSupport"], 2)
 
     def test_requires_existing_evidence_gate_and_reports_ml_models_unavailable(self):
         data = shadow_fixture()
