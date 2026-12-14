@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import sys
 import unittest
+import io
+import zipfile
 from unittest.mock import patch
 from datetime import date
 from pathlib import Path
@@ -9,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy
+from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload)
 
 
 HEADER = (
@@ -48,6 +50,52 @@ class BhavcopyValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "column_count_mismatch"):
             validate_full_bhavcopy((HEADER + malformed).encode(), date(2026, 11, 23))
 
+
+
+class UDiFFCompatibilityTests(unittest.TestCase):
+    HEADER = (
+        "TradDt,TckrSymb,SctySrs,PrvsClsgPric,OpnPric,HghPric,LwPric,"
+        "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\n"
+    )
+    ROW = "2026-12-11,ABC,EQ,100,101,105,99,104,104,1000,1030000,500,INE000A01001\n"
+
+    def make_zip(self, payload):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("BhavCopy_NSE_CM_test.csv", payload)
+        return buffer.getvalue()
+
+    def test_udiff_zip_maps_to_canonical_schema(self):
+        raw_zip = self.make_zip((self.HEADER + self.ROW).encode())
+        csv_bytes = extract_udiff_csv(raw_zip)
+        canonical, fields, count = udiff_to_legacy_csv(csv_bytes, date(2026, 12, 11))
+        self.assertEqual(count, 1)
+        self.assertIn("SYMBOL", fields)
+        self.assertIn("CLOSE_PRICE", fields)
+        self.assertIn("ABC,EQ,11-Dec-2026", canonical.decode())
+        self.assertIn("10.3", canonical.decode())
+
+    def test_udiff_wrong_exchange_date_is_rejected(self):
+        wrong = self.ROW.replace("2026-12-11", "2026-12-10")
+        with self.assertRaisesRegex(ValueError, "exchange_date_mismatch"):
+            udiff_to_legacy_csv((self.HEADER + wrong).encode(), date(2026, 12, 11))
+
+    def test_udiff_zip_must_contain_exactly_one_csv(self):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("one.csv", self.HEADER + self.ROW)
+            archive.writestr("two.csv", self.HEADER + self.ROW)
+        with self.assertRaisesRegex(ValueError, "expected_one_csv"):
+            extract_udiff_csv(buffer.getvalue())
+
+    def test_stored_udiff_archive_revalidates_from_original_bytes(self):
+        raw_zip = self.make_zip((self.HEADER + self.ROW).encode())
+        fields, count, canonical = validate_source_payload(
+            raw_zip, date(2026, 12, 11), "nse_udiff_zip"
+        )
+        self.assertEqual(count, 1)
+        self.assertIn("SYMBOL", fields)
+        self.assertIn("ABC", canonical.decode())
 
 
 class SessionBootstrapTests(unittest.TestCase):
