@@ -1,111 +1,497 @@
 {
+  "calendarAudit": {
+    "actualSessions": 515,
+    "calendarSources": [
+      "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
+      "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf",
+      "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf",
+      "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+      "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+    ],
+    "calendarVersion": 1,
+    "checkedAtIST": "2026-12-15T00:17:00.350444+05:30",
+    "coverageEnd": "2026-12-14",
+    "coverageStart": "2024-11-12",
+    "expectedSessions": 515,
+    "missingSessions": [],
+    "notYetPublishedDates": [
+      "2026-12-15"
+    ],
+    "officialHolidayDatesClassified": [
+      "2024-11-15",
+      "2024-11-20",
+      "2024-12-25",
+      "2025-02-26",
+      "2025-03-14",
+      "2025-03-31",
+      "2025-04-10",
+      "2025-04-14",
+      "2025-04-18",
+      "2025-05-01",
+      "2025-08-15",
+      "2025-08-27",
+      "2025-10-02",
+      "2025-10-22",
+      "2025-11-05",
+      "2025-12-25",
+      "2026-01-15",
+      "2026-01-26",
+      "2026-03-03",
+      "2026-03-26",
+      "2026-03-31",
+      "2026-04-03",
+      "2026-04-14",
+      "2026-05-01",
+      "2026-05-28",
+      "2026-06-26",
+      "2026-09-14",
+      "2026-10-02",
+      "2026-10-20",
+      "2026-11-10",
+      "2026-11-24"
+    ],
+    "segment": "Capital Market cash equities",
+    "specialSessionsExpected": [
+      "2025-10-21",
+      "2026-11-08"
+    ],
+    "specialSessionsPresent": [
+      "2025-10-21",
+      "2026-11-08"
+    ],
+    "status": "complete",
+    "unexpectedSessions": [],
+    "unresolvedFetchDates": []
+  },
   "created_utc": "2026-11-23T17:52:35.275021+00:00",
-  "failed_dates": {
+  "failed_dates": {},
+  "holiday_dates": {
+    "2024-11-15": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
+        "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Guru Nanak Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:05:28.249038+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15112024.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
     "2024-11-20": {
-      "checked_utc": "2026-11-23T18:05:24.852325+00:00",
-      "error": "exchange_date_mismatch:expected=2024-11-20:found=['2024-11-19']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_20112024.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
+        "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Maharashtra Assembly election",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:05:24.852325+00:00",
+        "error": "exchange_date_mismatch:expected=2024-11-20:found=['2024-11-19']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_20112024.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2024-12-25": {
-      "checked_utc": "2026-11-23T18:04:47.553208+00:00",
-      "error": "exchange_date_mismatch:expected=2024-12-25:found=['2024-12-24']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25122024.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
+        "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Christmas",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:04:47.553208+00:00",
+        "error": "exchange_date_mismatch:expected=2024-12-25:found=['2024-12-24']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25122024.csv"
+      },
+      "original_record_type": "failed_dates"
+    },
+    "2025-02-26": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Mahashivratri",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:03:34.374902+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26022025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-03-14": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Holi",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:03:17.737254+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14032025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-03-31": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Id-Ul-Fitr",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:03:02.876489+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_31032025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-04-10": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Shri Mahavir Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:02:52.211193+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_10042025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-04-14": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Dr. Baba Saheb Ambedkar Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:02:49.623783+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14042025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-04-18": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Good Friday",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:02:44.481281+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_18042025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-05-01": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Maharashtra Day",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:02:29.933706+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_01052025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-08-15": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Independence Day",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:00:15.442227+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15082025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-08-27": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Ganesh Chaturthi",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:00:04.735482+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_27082025.csv"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2025-10-02": {
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Mahatma Gandhi Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:59:26.859520+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_02102025.csv"
+      },
+      "original_record_type": "unavailable_dates"
     },
     "2025-10-22": {
-      "checked_utc": "2026-11-23T17:59:08.725747+00:00",
-      "error": "exchange_date_mismatch:expected=2025-10-22:found=['2025-10-21']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_22102025.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Diwali Balipratipada",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:59:08.725747+00:00",
+        "error": "exchange_date_mismatch:expected=2025-10-22:found=['2025-10-21']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_22102025.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2025-11-05": {
-      "checked_utc": "2026-11-23T17:58:55.707317+00:00",
-      "error": "exchange_date_mismatch:expected=2025-11-05:found=['2025-11-04']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_05112025.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Prakash Gurpurb Sri Guru Nanak Dev",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:58:55.707317+00:00",
+        "error": "exchange_date_mismatch:expected=2025-11-05:found=['2025-11-04']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_05112025.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2025-12-25": {
-      "checked_utc": "2026-11-23T17:58:05.147374+00:00",
-      "error": "exchange_date_mismatch:expected=2025-12-25:found=['2025-12-24']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25122025.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Christmas",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:58:05.147374+00:00",
+        "error": "exchange_date_mismatch:expected=2025-12-25:found=['2025-12-24']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_25122025.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-01-15": {
-      "checked_utc": "2026-11-23T17:57:42.696488+00:00",
-      "error": "exchange_date_mismatch:expected=2026-01-15:found=['2026-01-14']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15012026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Municipal Corporation Election (Maharashtra)",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:57:42.696488+00:00",
+        "error": "exchange_date_mismatch:expected=2026-01-15:found=['2026-01-14']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15012026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-01-26": {
-      "checked_utc": "2026-11-23T17:57:33.765883+00:00",
-      "error": "exchange_date_mismatch:expected=2026-01-26:found=['2026-01-23']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26012026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Republic Day",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:57:33.765883+00:00",
+        "error": "exchange_date_mismatch:expected=2026-01-26:found=['2026-01-23']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26012026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-03-03": {
-      "checked_utc": "2026-11-23T17:56:58.082113+00:00",
-      "error": "exchange_date_mismatch:expected=2026-03-03:found=['2026-03-02']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_03032026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Holi",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:56:58.082113+00:00",
+        "error": "exchange_date_mismatch:expected=2026-03-03:found=['2026-03-02']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_03032026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-03-26": {
-      "checked_utc": "2026-11-23T17:56:33.326916+00:00",
-      "error": "exchange_date_mismatch:expected=2026-03-26:found=['2026-03-25']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26032026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Shri Ram Navami",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:56:33.326916+00:00",
+        "error": "exchange_date_mismatch:expected=2026-03-26:found=['2026-03-25']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26032026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-03-31": {
-      "checked_utc": "2026-11-23T17:56:29.695341+00:00",
-      "error": "exchange_date_mismatch:expected=2026-03-31:found=['2026-03-30']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_31032026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Shri Mahavir Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:56:29.695341+00:00",
+        "error": "exchange_date_mismatch:expected=2026-03-31:found=['2026-03-30']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_31032026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-04-03": {
-      "checked_utc": "2026-11-23T17:56:26.295834+00:00",
-      "error": "exchange_date_mismatch:expected=2026-04-03:found=['2026-04-02']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_03042026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Good Friday",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:56:26.295834+00:00",
+        "error": "exchange_date_mismatch:expected=2026-04-03:found=['2026-04-02']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_03042026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-04-14": {
-      "checked_utc": "2026-11-23T17:56:17.488142+00:00",
-      "error": "exchange_date_mismatch:expected=2026-04-14:found=['2026-04-13']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14042026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Dr. Baba Saheb Ambedkar Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:56:17.488142+00:00",
+        "error": "exchange_date_mismatch:expected=2026-04-14:found=['2026-04-13']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14042026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-05-01": {
-      "checked_utc": "2026-11-23T17:55:59.720321+00:00",
-      "error": "exchange_date_mismatch:expected=2026-05-01:found=['2026-04-30']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_01052026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Maharashtra Day",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:55:59.720321+00:00",
+        "error": "exchange_date_mismatch:expected=2026-05-01:found=['2026-04-30']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_01052026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-05-28": {
-      "checked_utc": "2026-11-23T17:55:33.869054+00:00",
-      "error": "exchange_date_mismatch:expected=2026-05-28:found=['2026-05-27']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_28052026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Bakri Id",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:55:33.869054+00:00",
+        "error": "exchange_date_mismatch:expected=2026-05-28:found=['2026-05-27']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_28052026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-06-26": {
-      "checked_utc": "2026-11-23T17:55:03.633015+00:00",
-      "error": "exchange_date_mismatch:expected=2026-06-26:found=['2026-06-25']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26062026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Muharram",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:55:03.633015+00:00",
+        "error": "exchange_date_mismatch:expected=2026-06-26:found=['2026-06-25']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26062026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-09-14": {
-      "checked_utc": "2026-11-23T17:53:45.579960+00:00",
-      "error": "exchange_date_mismatch:expected=2026-09-14:found=['2026-09-11']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14092026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Ganesh Chaturthi",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:53:45.579960+00:00",
+        "error": "exchange_date_mismatch:expected=2026-09-14:found=['2026-09-11']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14092026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-10-02": {
-      "checked_utc": "2026-11-23T17:53:27.880452+00:00",
-      "error": "exchange_date_mismatch:expected=2026-10-02:found=['2026-10-01']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_02102026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Mahatma Gandhi Jayanti",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:53:27.880452+00:00",
+        "error": "exchange_date_mismatch:expected=2026-10-02:found=['2026-10-01']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_02102026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-10-20": {
-      "checked_utc": "2026-11-23T17:53:10.912966+00:00",
-      "error": "exchange_date_mismatch:expected=2026-10-20:found=['2026-10-19']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_20102026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Dussehra",
+      "original_record": {
+        "checked_utc": "2026-11-23T17:53:10.912966+00:00",
+        "error": "exchange_date_mismatch:expected=2026-10-20:found=['2026-10-19']",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_20102026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-11-10": {
-      "checked_utc": "2026-11-23T17:52:49.048458+00:00",
-      "error": "exchange_date_mismatch:expected=2026-11-10:found=['2026-11-09']",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_10112026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Diwali Balipratipada",
+      "original_record": {
+        "checked_utc": "2026-12-14T18:46:45.697647+00:00",
+        "error": "exchange_date_mismatch:line=2:expected=2026-11-10:found=2026-11-09",
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_10112026.csv"
+      },
+      "original_record_type": "failed_dates"
     },
     "2026-11-24": {
-      "checked_utc": "2026-12-04T06:31:00.507708+00:00",
-      "error": "exchange_date_mismatch:line=2:expected=2026-11-24:found=2026-11-23",
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
+      "calendar_source_urls": [
+        "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+        "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
+      ],
+      "classification": "official_nse_non_trading_day",
+      "name": "Prakash Gurpurb Sri Guru Nanak Dev",
+      "original_record": {
+        "checked_utc": "2026-11-23T18:38:05.624195+00:00",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
+      },
+      "original_record_type": "unavailable_dates"
     }
   },
   "last_collection": {
-    "attempted_weekdays": 1,
-    "end_date": "2026-12-15",
-    "newly_added_sessions": 0,
+    "attempted_weekdays": 3,
+    "end_date": "2026-12-14",
+    "newly_added_sessions": 1,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -134,8 +520,22 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-14T18:42:10.472826+00:00",
-    "verified_sessions_total": 514
+    "updated_utc": "2026-12-14T18:46:59.762784+00:00",
+    "verified_sessions_total": 515
+  },
+  "not_yet_published_dates": {
+    "2026-12-15": {
+      "checked_at_ist": "2026-12-15T00:17:00.350444+05:30",
+      "classification": "not_yet_published_or_not_yet_completed",
+      "original_record": {
+        "checked_utc": "2026-12-14T18:42:01.916500+00:00",
+        "fallback_http_status": 404,
+        "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15122026.csv",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261215_F_0000.csv.zip"
+      },
+      "original_record_type": "unavailable_dates"
+    }
   },
   "project": "Project Athena",
   "sessions": {
@@ -15329,6 +15729,39 @@
         "DELIV_PER"
       ]
     },
+    "2026-11-08": {
+      "exchange_date": "2026-11-08",
+      "raw_bytes": 195856,
+      "rows": 3547,
+      "sec_content_type": "application/zip",
+      "sec_raw_path": "data/raw/sec_bhavdata_full/2026/11/20261108.zip.gz",
+      "sec_sha256": "d49e1ed2aca12d887cc4164902bebb968a891b58edabb5f5a5c84e3b0fedcf73",
+      "sec_source_format": "nse_udiff_zip",
+      "sec_status": 200,
+      "sec_url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261108_F_0000.csv.zip",
+      "series_count": 39,
+      "sme_error": "non_csv_response",
+      "symbol_count": 3547,
+      "turnover_lacs": 2327485.9408109,
+      "validated_columns": [
+        "SYMBOL",
+        "SERIES",
+        "DATE1",
+        "PREV_CLOSE",
+        "OPEN_PRICE",
+        "HIGH_PRICE",
+        "LOW_PRICE",
+        "CLOSE_PRICE",
+        "LAST_PRICE",
+        "TTL_TRD_QNTY",
+        "TURNOVER_LACS",
+        "NO_OF_TRADES",
+        "ISIN",
+        "AVG_PRICE",
+        "DELIV_QTY",
+        "DELIV_PER"
+      ]
+    },
     "2026-11-09": {
       "exchange_date": "2026-11-09",
       "raw_bytes": 400839,
@@ -16084,74 +16517,6 @@
   },
   "source_policy": "official NSE archive endpoints only",
   "target_sessions": 500,
-  "unavailable_dates": {
-    "2024-11-15": {
-      "checked_utc": "2026-11-23T18:05:28.249038+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15112024.csv"
-    },
-    "2025-02-26": {
-      "checked_utc": "2026-11-23T18:03:34.374902+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_26022025.csv"
-    },
-    "2025-03-14": {
-      "checked_utc": "2026-11-23T18:03:17.737254+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14032025.csv"
-    },
-    "2025-03-31": {
-      "checked_utc": "2026-11-23T18:03:02.876489+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_31032025.csv"
-    },
-    "2025-04-10": {
-      "checked_utc": "2026-11-23T18:02:52.211193+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_10042025.csv"
-    },
-    "2025-04-14": {
-      "checked_utc": "2026-11-23T18:02:49.623783+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_14042025.csv"
-    },
-    "2025-04-18": {
-      "checked_utc": "2026-11-23T18:02:44.481281+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_18042025.csv"
-    },
-    "2025-05-01": {
-      "checked_utc": "2026-11-23T18:02:29.933706+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_01052025.csv"
-    },
-    "2025-08-15": {
-      "checked_utc": "2026-11-23T18:00:15.442227+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15082025.csv"
-    },
-    "2025-08-27": {
-      "checked_utc": "2026-11-23T18:00:04.735482+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_27082025.csv"
-    },
-    "2025-10-02": {
-      "checked_utc": "2026-11-23T17:59:26.859520+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_02102025.csv"
-    },
-    "2026-11-24": {
-      "checked_utc": "2026-11-23T18:38:05.624195+00:00",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
-    },
-    "2026-12-15": {
-      "checked_utc": "2026-12-14T18:42:01.916500+00:00",
-      "fallback_http_status": 404,
-      "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15122026.csv",
-      "http_status": 404,
-      "url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261215_F_0000.csv.zip"
-    }
-  },
+  "unavailable_dates": {},
   "universe": "all NSE cash market series; SME archive collected separately where available"
 }

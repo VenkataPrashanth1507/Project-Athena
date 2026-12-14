@@ -489,6 +489,7 @@ date,rows,symbol_count,series_count,turnover_lacs,sec_sha256,sme_downloaded,sour
 2026-11-04,3553,3553,11,13072697.61,eba68f9e211dcf5b2e349acdf58240dcb06e2fc92b30dc1aafdc15b1efc3df47,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_04112026.csv
 2026-11-05,3567,3567,11,17096397.77,f9ba221651f4983c539589c0e62138522affb8aa3de7fece7fd1242d802b9147,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_05112026.csv
 2026-11-06,3559,3559,11,15245131.9,e81782933a04f10eb73a23175e364f011cc80296b659ac9498ad9d4bea33c9c8,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_06112026.csv
+2026-11-08,3547,3547,39,2327485.9408109,d49e1ed2aca12d887cc4164902bebb968a891b58edabb5f5a5c84e3b0fedcf73,False,https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261108_F_0000.csv.zip
 2026-11-09,3551,3551,11,11834078.370000001,ed3c764b5a58368d95543146fec96d8534cc29cba6862cebf357a4f7d86c0093,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_09112026.csv
 2026-11-11,3583,3583,12,15466697.93,d83003c4c46a2c9765b2c54d941ab95f5c64e779b3cb20790a4a9ac68d21a85a,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_11112026.csv
 2026-11-12,3566,3566,11,13169884.82,353e958e149f082b915b7f1844a7ba7cf0e535db0d6329c3e0c24d2928974b04,False,https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_12112026.csv
