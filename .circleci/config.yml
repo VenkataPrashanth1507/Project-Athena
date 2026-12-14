@@ -186,19 +186,11 @@ workflows:
       - python-regression
       - javascript-regression
 
-  # Run immediately when the recovery change reaches main.
-  athena-dec11-recovery-on-main:
-    jobs:
-      - athena-dec11-recovery:
-          filters:
-            branches:
-              only: main
-
-  # Scheduled safety net if the initial main-branch run is interrupted.
-  athena-dec11-recovery-scheduled:
+  # One-time fallback run at 14:00 IST on 14 December 2026.
+  athena-dec11-recovery-one-shot:
     triggers:
       - schedule:
-          cron: "0 14 * * 1-5"
+          cron: "30 8 14 12 *"
           filters:
             branches:
               only: main
