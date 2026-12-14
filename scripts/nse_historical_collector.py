@@ -250,9 +250,11 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
     ) / 100000.0
     ordered = [
         "SYMBOL", "SERIES", "DATE1", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE",
-        "LOW_PRICE", "CLOSE_PRICE", "LAST_PRICE", "TTL_TRD_QNTY",
+        "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY",
         "TURNOVER_LACS", "NO_OF_TRADES",
     ]
+    if "LAST_PRICE" in canonical.columns:
+        ordered.insert(8, "LAST_PRICE")
     if "ISIN" in canonical.columns:
         ordered.append("ISIN")
     canonical = canonical[ordered + ["AVG_PRICE", "DELIV_QTY", "DELIV_PER"]]
