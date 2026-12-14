@@ -6,7 +6,7 @@ The active historical research source is the official NSE cash-equity Bhavcopy a
 
 A valid download and matching hash establish provenance and integrity only. They do **not** establish permission to use the data for ML training, fine-tuning, simulation, redistribution, or commercial use. The builder therefore keeps `DATA_RIGHTS_VERIFIED=false` and `DATA_RIGHTS_EVIDENCE=""`. Do not change either field without applicable written permission and a recorded evidence reference.
 
-NSE MCP data is display/research-only under its published disclaimer and must not be used for AI training or fine-tuning. The historical Bhavcopy archive and MCP are distinct source paths; rights for one must not be inferred from the other.
+NSE's website Terms of Use prohibit systematic or automated data collection from the site and state that website data/content may not be used for gaming, virtual trading or simulation. The active workflow therefore no longer schedules NSE website scraping. See [NSE Terms of Use](https://www.nse.in/static/nse-terms-of-use) and the [NSE Data Sharing & Usage Policy](https://www.nseindia.in/static/market-data/nse-data-policy). The historical Bhavcopy archive and any separately licensed data service must be treated according to their own applicable agreements.
 
 ## Current NSE-only panel
 
