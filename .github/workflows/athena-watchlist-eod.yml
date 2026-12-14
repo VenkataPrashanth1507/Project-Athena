@@ -15,6 +15,7 @@ concurrency:
 
 jobs:
   review:
+    if: false # Disabled while Athena operates on NSE-only data.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
