@@ -49,3 +49,7 @@ dist/
 data/corporate_actions/
 # Retired broker-derived corpus; do not re-add to the public repository.
 data/upstox/
+
+# Retired provider-derived outputs and validation records must not be republished.
+data/model_challenger/
+data/validation/entry_opportunity/
