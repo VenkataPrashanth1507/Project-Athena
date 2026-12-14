@@ -21,7 +21,6 @@ class AthenaReadinessCheckTests(unittest.TestCase):
         (root / "data" / "shadow").mkdir(parents=True)
         (root / "data" / "focus").mkdir(parents=True)
         (root / "data" / "suggestions").mkdir(parents=True)
-        (root / "data" / "upstox").mkdir(parents=True)
         (root / "dashboard").mkdir()
         (root / "data" / "manifest.json").write_text(
             json.dumps({"sessions": {session: {}}}), encoding="utf-8"
@@ -60,10 +59,6 @@ class AthenaReadinessCheckTests(unittest.TestCase):
                 "pass2": {"status": "passed", "checks": ["synthetic test check"]},
             },
         }), encoding="utf-8")
-        (root / "data" / "upstox" / "manifest.json").write_text(json.dumps({
-            "status": "complete_with_exclusions",
-            "training_ready": False,
-        }), encoding="utf-8")
         (root / "dashboard" / "index.html").write_text("<html></html>", encoding="utf-8")
         (root / "dashboard" / "dashboard_data.json").write_text("{}", encoding="utf-8")
 
@@ -82,6 +77,8 @@ class AthenaReadinessCheckTests(unittest.TestCase):
             self.assertFalse(report["execution_approved"])
             self.assertFalse(report["probabilities_allowed"])
             self.assertEqual(report["evidence"]["focus_candidate_count"], 1)
+            serialized = json.dumps(report).lower()
+            self.assertNotIn("upstox", serialized)
 
     def test_stale_suggestions_discovery_session_is_blocked(self):
         with tempfile.TemporaryDirectory() as temp:

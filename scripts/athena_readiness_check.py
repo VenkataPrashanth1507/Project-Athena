@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -29,10 +28,6 @@ def _read_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError(f"{path.relative_to(ROOT)} must contain a JSON object")
     return value
-
-
-def _flag(name: str) -> bool:
-    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 def inspect_readiness(
@@ -221,32 +216,9 @@ def inspect_readiness(
             blockers.append("Suggestions snapshot is unreadable or has an invalid schema")
     else:
         blockers.append("Suggestions snapshot is missing")
-    upstox_path = root / "data" / "upstox" / "manifest.json"
-    if upstox_path.is_file():
-        try:
-            upstox = _read_json(upstox_path)
-            evidence["upstox_status"] = upstox.get("status")
-            evidence["upstox_training_ready"] = bool(upstox.get("training_ready"))
-            evidence["upstox_candle_coverage_pct"] = upstox.get("candle_coverage_pct")
-            if not upstox.get("training_ready"):
-                warnings.append("Upstox model-training gate remains closed; no calibrated ML probabilities may be presented")
-        except (OSError, ValueError, json.JSONDecodeError):
-            warnings.append("Upstox manifest is unreadable")
-    else:
-        warnings.append("Upstox historical-data manifest is missing")
-
     for relative in ("dashboard/index.html", "dashboard/dashboard_data.json"):
         if not (root / relative).is_file():
             blockers.append(f"Dashboard build output is missing: {relative}")
-
-    token_configured = _flag("UPSTOX_TOKEN_CONFIGURED")
-    job_secret_configured = _flag("ATHENA_JOB_SECRET_CONFIGURED")
-    evidence["upstox_secret_configured"] = token_configured
-    evidence["render_job_secret_configured"] = job_secret_configured
-    if not token_configured:
-        warnings.append("UPSTOX_ANALYTICS_TOKEN is not configured for the daily historical refresh")
-    if not job_secret_configured:
-        warnings.append("ATHENA_JOB_SECRET is not configured for the Render EOD trigger")
 
     ready = not blockers
     return {

@@ -76,7 +76,7 @@ def persist(
         "schemaVersion": 1,
         "asOf": str(as_of) if as_of else None,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
-        "source": "Upstox private-use, point-in-time AMFI Small/Mid-cap EQ research challenger",
+        "source": "NSE Bhavcopy Small/Mid-cap EQ research challenger; training rights and release gates must be verified",
         "sourceReportSha256": digest,
         "sourceCommit": source_commit,
         "report": report,
@@ -114,9 +114,9 @@ def persist(
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--report", type=Path, default=Path("build/upstox-training/model_training_report.json"))
-    parser.add_argument("--readiness", type=Path, default=Path("build/upstox-training/training_readiness.json"))
-    parser.add_argument("--output-dir", type=Path, default=Path("data/model_challenger"))
+    parser.add_argument("--report", type=Path, default=Path("build/athena-audit/model_training_report.json"))
+    parser.add_argument("--readiness", type=Path, default=Path("build/athena-audit/training_readiness.json"))
+    parser.add_argument("--output-dir", type=Path, default=Path("build/athena-audit/persisted"))
     parser.add_argument("--source-commit", default=None)
     args = parser.parse_args()
     result = persist(args.report, args.output_dir, args.readiness, args.source_commit)
