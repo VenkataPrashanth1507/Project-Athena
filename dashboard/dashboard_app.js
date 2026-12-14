@@ -87,7 +87,7 @@ async function refreshLive(){
   renderLive(payload);
  }catch(error){
   liveState(liveLastSuccess?"NSE CONNECTION FAILED · SNAPSHOT EXPIRED":"NSE FEED NOT CONNECTED","stale");
-  document.getElementById("liveNotice").textContent="NSE refresh failed: "+String(error.message||error)+". No old snapshot or Upstox fallback is used.";
+  document.getElementById("liveNotice").textContent="NSE refresh failed: "+String(error.message||error)+". No cached or fallback quote is used.";
   document.getElementById("liveTable").innerHTML='<div class="fine">Current NSE quote refresh failed. Previous rows are hidden until a new verified snapshot is received.</div>';
  }
 }
