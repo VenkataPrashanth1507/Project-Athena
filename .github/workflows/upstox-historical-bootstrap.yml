@@ -66,6 +66,17 @@ jobs:
         with:
           ref: main
           persist-credentials: true
+      - name: Require private repository before handling personal-use Upstox data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          is_private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')"
+          if [ "$is_private" != "true" ]; then
+            echo "::error::Upstox personal-use data is not fetched or committed while this repository is public. Set repository visibility to Private before running the bootstrap."
+            exit 1
+          fi
+          echo "Repository privacy gate passed."
       - name: Set up Python
         uses: actions/setup-python@v7
         with:

@@ -25,6 +25,18 @@ jobs:
           ref: main
           persist-credentials: true
 
+      - name: Require private repository before handling personal-use Upstox data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          is_private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')"
+          if [ "$is_private" != "true" ]; then
+            echo "::error::Upstox personal-use data is not collected or committed while this repository is public. Set repository visibility to Private before enabling this pipeline."
+            exit 1
+          fi
+          echo "Repository privacy gate passed."
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -79,9 +91,11 @@ jobs:
               print("No verified candles were returned. The private corpus watermark will not advance.")
           PY
 
-      - name: Record empty provider window without advancing the corpus
+      - name: Reject an empty provider response instead of handing off stale data
         if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'false'
-        run: echo "No verified new session candles; retained the prior Upstox corpus watermark." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "No verified new session candles; retained the prior Upstox corpus watermark." >&2
+          exit 1
 
       - name: Append only verified new sessions to the private Upstox corpus
         if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
