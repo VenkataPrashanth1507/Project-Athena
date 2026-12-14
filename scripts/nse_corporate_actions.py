@@ -80,6 +80,8 @@ def import_authorised_export(
     root = Path(root)
     folder = root / "data" / "corporate_actions"
     folder.mkdir(parents=True, exist_ok=True)
+    actions_path = folder / "nse_equity_actions.json"
+    coverage_path = folder / "coverage.json"
     stored = {
         "schema_version": 1,
         "source": SOURCE_ID,
@@ -96,12 +98,12 @@ def import_authorised_export(
         "rows_returned": len(actions),
         "rights_evidence": evidence,
         "input_file_name": Path(input_path).name,
-        "actions_path": str(ACTIONS_PATH.relative_to(root)),
+        "actions_path": str(actions_path.relative_to(root)),
     }
-    (folder / "nse_equity_actions.json").write_text(
+    actions_path.write_text(
         json.dumps(stored, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    (folder / "coverage.json").write_text(
+    coverage_path.write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return report
