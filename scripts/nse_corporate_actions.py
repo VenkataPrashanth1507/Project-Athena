@@ -191,10 +191,14 @@ def apply_corporate_actions(
     out["CORPORATE_ACTION_ADJUSTED"] = False
 
     parsed = [_classify_action(row) for row in actions]
-    symbols = set(out["SYMBOL"].astype(str).str.strip().str.upper())
+    eq_symbols = set(
+        out.loc[
+            out["SERIES"].astype(str).str.strip().str.upper().eq("EQ"), "SYMBOL"
+        ].astype(str).str.strip().str.upper()
+    )
     applicable = [
         event for event in parsed
-        if event["symbol"] in symbols and event["ex_date"] is not None
+        if event["symbol"] in eq_symbols and event["ex_date"] is not None
         and event["series"] == "EQ"
         and out["DATE"].min().date() <= event["ex_date"] <= out["DATE"].max().date()
     ]
