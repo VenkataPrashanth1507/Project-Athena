@@ -64,31 +64,95 @@ jobs:
             python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
             python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
       - run:
-          name: Recover official NSE sessions through 11 December 2026
+          name: Collect NSE data and capture forensic diagnostics
           command: |
-            set -euo pipefail
+            set -eo pipefail
+            mkdir -p /tmp/athena-recovery
+            set +e
             python scripts/nse_historical_collector.py collect \
               --date 2026-12-11 \
               --start-date 2026-12-09 \
               --sessions 3 \
               --incremental \
-              --max-calendar-days 14
+              --max-calendar-days 14 2>&1 | tee /tmp/athena-recovery/collector.log
+            collector_rc=${PIPESTATUS[0]}
+            set -e
+            printf '%s\\n' "$collector_rc" > /tmp/athena-recovery/collector.exit
+            python - \<<'PY'
+            import json
+            from pathlib import Path
+            required = ["2026-12-09", "2026-12-10", "2026-12-11"]
+            manifest_path = Path("data/manifest.json")
+            try:
+                manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+            except Exception as exc:
+                manifest = {"diagnostic_manifest_error": str(exc)}
+            sessions = manifest.get("sessions", {})
+            unavailable = manifest.get("unavailable_dates", {})
+            failed = manifest.get("failed_dates", {})
+            report = {
+                "collector_exit_code": Path("/tmp/athena-recovery/collector.exit").read_text().strip(),
+                "required_dates": {
+                    ds: {
+                        "verified": ds in sessions,
+                        "session_record": sessions.get(ds),
+                        "unavailable_record": unavailable.get(ds),
+                        "failed_record": failed.get(ds),
+                    }
+                    for ds in required
+                },
+                "manifest_latest": max(sessions) if sessions else None,
+                "manifest_session_count": len(sessions),
+                "last_collection": manifest.get("last_collection"),
+                "manifest_error": manifest.get("diagnostic_manifest_error"),
+            }
+            Path("/tmp/athena-recovery/manifest-diagnostic.json").write_text(
+                json.dumps(report, indent=2, default=str), encoding="utf-8"
+            )
+            print(json.dumps(report, indent=2, default=str))
+            PY
+      - store_artifacts:
+          path: /tmp/athena-recovery
+          destination: nse-recovery-diagnostics
+      - run:
+          name: Enforce recovery collection and verified session provenance
+          command: |
+            set -euo pipefail
+            collector_rc="$(cat /tmp/athena-recovery/collector.exit)"
+            if [ "$collector_rc" -ne 0 ]; then
+              echo "NSE collector exited with status $collector_rc. See the nse-recovery-diagnostics artifact."
+              exit "$collector_rc"
+            fi
             python - \<<'PY'
             import json
             from pathlib import Path
             manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-            required = {"2026-12-09", "2026-12-10", "2026-12-11"}
-            missing = sorted(required - set(manifest.get("sessions", {})))
-            if missing:
-                raise SystemExit("NSE archive recovery incomplete; missing verified sessions: " + ", ".join(missing))
-            for session in sorted(required):
-                record = manifest["sessions"][session]
+            required = ["2026-12-09", "2026-12-10", "2026-12-11"]
+            sessions = manifest.get("sessions", {})
+            missing = []
+            for ds in required:
+                record = sessions.get(ds)
+                if not record:
+                    missing.append({
+                        "date": ds,
+                        "unavailable": manifest.get("unavailable_dates", {}).get(ds),
+                        "failed": manifest.get("failed_dates", {}).get(ds),
+                    })
+                    continue
                 if not record.get("sec_raw_path") or not record.get("sec_sha256") or int(record.get("rows", 0)) <= 0:
-                    raise SystemExit("NSE session lacks verified raw provenance: " + session)
+                    missing.append({"date": ds, "error": "missing_raw_provenance_or_rows"})
+            if missing:
+                print(json.dumps({
+                    "error": "NSE archive recovery incomplete",
+                    "missing_or_invalid_dates": missing,
+                    "latest_verified_session": max(sessions) if sessions else None,
+                    "verified_session_count": len(sessions),
+                }, indent=2, default=str))
+                raise SystemExit(1)
             print(json.dumps({
-                "recovered_sessions": sorted(required),
-                "verified_session_count": len(manifest["sessions"]),
-                "latest_verified_session": max(manifest["sessions"]),
+                "recovered_sessions": required,
+                "verified_session_count": len(sessions),
+                "latest_verified_session": max(sessions),
             }, indent=2))
             PY
       - run:
