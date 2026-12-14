@@ -40,6 +40,7 @@ jobs:
           python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
           python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_upstox_refresh_window.py" -v
 
       - name: Resolve the Upstox-only incremental date range
         id: range
@@ -79,7 +80,7 @@ jobs:
           PY
 
       - name: Record empty provider window without advancing the corpus
-        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true' && steps.candle_check.outputs.has_new_candles == 'false'
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'false'
         run: echo "No verified new session candles; retained the prior Upstox corpus watermark." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Append only verified new sessions to the private Upstox corpus
