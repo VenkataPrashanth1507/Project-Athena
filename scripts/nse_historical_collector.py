@@ -204,9 +204,42 @@ def extract_udiff_csv(archive: bytes) -> bytes:
 
 
 def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str], int]:
-    """Validate UDiFF rows and map official field names into Athena's canonical schema."""
+    """Validate NSE UDiFF and retain only identified CM cash-equity stock rows.
+
+    UDiFF archives can contain non-stock/index records with blank ticker or
+    series fields. Those records are not equity securities and must be filtered
+    by the exchange's explicit Sgmt/FinInstrmTp fields, never by dropping
+    arbitrary blank-identity rows.
+    """
     frame = pd.read_csv(io.BytesIO(raw_csv), dtype=str, encoding="utf-8-sig")
     frame.columns = [str(c).strip() for c in frame.columns]
+
+    # Validate the exchange date across the complete source file before applying
+    # the stock-only universe filter. A mixed/stale archive must never pass.
+    date_source = next((name for name in ("TradDt", "BizDt", "DATE1") if name in frame.columns), None)
+    if date_source is None:
+        raise ValueError("udiff_schema_missing:DATE1")
+    parsed_dates = pd.to_datetime(frame[date_source], errors="coerce", dayfirst=False)
+    if parsed_dates.isna().any() or not (parsed_dates.dt.date == expected).all():
+        found = sorted({str(x) for x in parsed_dates.dt.strftime("%Y-%m-%d").dropna().unique()})
+        raise ValueError(f"exchange_date_mismatch:expected={expected}:found={found}")
+
+    # The CM UDiFF file's explicit segment and instrument type identify cash
+    # equity securities. Non-stock rows (e.g. index records) are excluded only
+    # when the source classifies them; missing classifications fail closed.
+    if "Sgmt" in frame.columns:
+        segment = frame["Sgmt"].fillna("").astype(str).str.strip().str.upper()
+        if segment.eq("").any():
+            raise ValueError("udiff_blank_segment_classification")
+        frame = frame.loc[segment.eq("CM")].copy()
+    if "FinInstrmTp" in frame.columns:
+        instrument_type = frame["FinInstrmTp"].fillna("").astype(str).str.strip().str.upper()
+        if instrument_type.eq("").any():
+            raise ValueError("udiff_blank_instrument_type_classification")
+        frame = frame.loc[instrument_type.eq("STK")].copy()
+    if frame.empty:
+        raise ValueError("udiff_no_cash_equity_stock_rows")
+
     aliases = {
         "SYMBOL": ("TckrSymb", "SYMBOL"),
         "SERIES": ("SctySrs", "SERIES"),
@@ -233,8 +266,6 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
     canonical = pd.DataFrame()
     for target, source in selected.items():
         canonical[target] = frame[source]
-    # UDiFF TradDt is ISO YYYY-MM-DD. dayfirst=True misreads ISO dates
-    # (e.g. 2026-12-11 as 2026-11-12), so use unambiguous month/day-first parsing.
     parsed_dates = pd.to_datetime(canonical["DATE1"], errors="coerce", dayfirst=False)
     if parsed_dates.isna().any() or not (parsed_dates.dt.date == expected).all():
         found = sorted({str(x) for x in parsed_dates.dt.strftime("%Y-%m-%d").dropna().unique()})
