@@ -24,6 +24,8 @@ on:
       - "tests/test_merge_upstox_incremental.py"
       - "tests/test_upstox_training_panel.py"
       - "tests/test_training_preflight.py"
+      - "scripts/indian_prediction_model.py"
+      - "tests/test_indian_prediction_model.py"
       - ".github/workflows/upstox-historical-bootstrap.yml"
       - ".github/workflows/athena-upstox-daily-refresh.yml"
       - ".github/workflows/athena_dashboard.yml"
@@ -75,12 +77,14 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
+      - name: Run leakage-aware model and walk-forward regression tests
+        run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
       - name: Check Python syntax
         run: |
           python -m py_compile scripts/entry_confirmation.py scripts/daily_focus_list.py scripts/build_daily_focus_list.py
           python -m py_compile scripts/daily_model_performance.py scripts/opportunity_intelligence.py
           python -m py_compile scripts/upstox_historical_collector.py scripts/merge_upstox_incremental.py
-          python -m py_compile scripts/build_upstox_training_panel.py
+          python -m py_compile scripts/build_upstox_training_panel.py scripts/indian_prediction_model.py
       - name: Check dashboard and server JavaScript syntax
         run: |
           node --check dashboard/live_platform.js
