@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build a provenance-checked, audit-only NSE EQ price/feature panel.
 
-Forward returns are explicitly raw/unadjusted. The output is not eligible for
-model training until historical ISIN mapping, point-in-time AMFI membership and
-corporate-action-adjusted labels are verified.
+The panel creates a next-session open-to-close target and corporate-action-aware
+OHLCV features. It remains audit-only until source coverage, point-in-time identity
+and explicit data-use rights evidence pass the independent training gate.
 """
 from __future__ import annotations
 import argparse
@@ -13,6 +13,7 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
