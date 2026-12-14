@@ -37,8 +37,32 @@ export function selectLiveCandidates(radarRows, symbolMap, isinMap, limit = 10) 
     .slice(0, max);
 }
 
+export function nextNseSession(afterDate, calendar) {
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(String(afterDate || "")) ||
+      !calendar || typeof calendar !== "object" ||
+      !Array.isArray(calendar.holidays) ||
+      !Array.isArray(calendar.specialSessions)) return null;
+
+  const holidays = new Set(calendar.holidays.map((row) => String(row?.date || "")));
+  const specialSessions = new Set(calendar.specialSessions.map((row) => String(row?.date || "")));
+  const coverageEnd = String(calendar.coverageEnd || "");
+  if (!datePattern.test(coverageEnd)) return null;
+
+  const start = Date.parse(afterDate + "T00:00:00Z");
+  for (let offset = 1; offset <= 45; offset += 1) {
+    const date = new Date(start + offset * 86_400_000);
+    const iso = date.toISOString().slice(0, 10);
+    if (iso > coverageEnd) return null;
+    if (specialSessions.has(iso)) return iso;
+    const day = date.getUTCDay();
+    if (day !== 0 && day !== 6 && !holidays.has(iso)) return iso;
+  }
+  return null;
+}
+
 export function buildNativeFocusForecast({
-  focus, shadow, assistantForecast = {}, today,
+  focus, shadow, calendar, today,
 }) {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   if (!focus || typeof focus !== "object" || focus.focusContractVersion !== 2 ||
@@ -69,18 +93,11 @@ export function buildNativeFocusForecast({
       reason: "The latest verified focus session is future-dated or older than four calendar days."
     };
   }
-  const assistantAsOf = String(assistantForecast?.discoveryAsOf || "");
-  if (datePattern.test(assistantAsOf) && assistantAsOf > focus.asOf) {
+  const targetSession = nextNseSession(focus.asOf, calendar);
+  if (!targetSession) {
     return {
       status: "data_blocked",
-      reason: "The assistant forecast references a newer discovery session than the native focus pointer."
-    };
-  }
-  const targetSession = String(assistantForecast?.targetSession || "");
-  if (!datePattern.test(targetSession) || targetSession <= focus.asOf) {
-    return {
-      status: "data_blocked",
-      reason: "No valid future target NSE session is available for the latest focus snapshot."
+      reason: "The official NSE calendar does not provide a verified next trading session. Update the holiday calendar before publishing."
     };
   }
   if (targetSession < currentDate) {
@@ -105,8 +122,8 @@ export function buildNativeFocusForecast({
     noResearchDiscoveries,
     noExecutableCandidates: true,
     paperTradeCandidateCount: 0,
-    modelStatus: assistantForecast.modelStatus || "blocked_untrained",
-    tradeFilterStatus: assistantForecast.tradeFilterStatus || "not_certified",
+    modelStatus: "blocked_untrained",
+    tradeFilterStatus: "not_certified",
     researchCandidates: focus.candidates,
     candidates: [],
     message: "NSE Monitor uses the latest validated native Athena focus list. Scores and risk-adjusted ordering are heuristic research priorities, not fitted-model predictions. Entry confirmation and Trade Filter remain separate."
