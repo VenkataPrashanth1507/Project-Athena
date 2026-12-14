@@ -197,7 +197,7 @@ def collect(root: Path, start: date, end: date) -> dict[str, Any]:
 
 def _classify_action(row: dict[str, Any]) -> dict[str, Any]:
     symbol = str(_first(row, "symbol", "Symbol") or "").strip().upper()
-    series = str(_first(row, "series", "Series") or "EQ").strip().upper()
+    series = str(_first(row, "series", "Series") or "EQ").strip().upper() or "EQ"
     ex_date = _parse_date(_first(row, "exDate", "ex_date", "exdate"))
     purpose = str(_first(row, "purpose", "subject", "Purpose") or "").strip()
     remarks = str(_first(row, "remarks", "Remarks") or "").strip()
@@ -279,7 +279,7 @@ def apply_corporate_actions(
     applicable = [
         event for event in parsed
         if event["symbol"] in symbols and event["ex_date"] is not None
-        and event["series"] in ("", "EQ")
+        and event["series"] == "EQ"
         and out["DATE"].min().date() <= event["ex_date"] <= out["DATE"].max().date()
     ]
     unsupported = []
@@ -289,6 +289,7 @@ def apply_corporate_actions(
             out["SYMBOL"].astype(str).str.strip().str.upper().eq(event["symbol"])
             & out["SERIES"].astype(str).str.strip().str.upper().eq("EQ")
         )
+        ex_date_mask = mask_symbol & out["DATE"].eq(pd.Timestamp(event["ex_date"]))
         pre_mask = mask_symbol & out["DATE"].lt(pd.Timestamp(event["ex_date"]))
         if event["kind"] == "stock_benefit":
             factor = float(event["price_factor"])
@@ -298,6 +299,11 @@ def apply_corporate_actions(
             for col in VOLUME_COLUMNS:
                 if col in out.columns:
                     out.loc[pre_mask, col] = out.loc[pre_mask, col] * float(event["volume_factor"])
+            # Ex-date prior close is quoted in the pre-action share units;
+            # put it on the same post-action basis as the ex-date OHLC values.
+            out.loc[ex_date_mask, "PREV_CLOSE"] = (
+                out.loc[ex_date_mask, "PREV_CLOSE"] * factor
+            )
             applied += 1
         elif event["kind"] == "cash_dividend":
             prior = out.loc[pre_mask].sort_values("DATE")
@@ -308,6 +314,9 @@ def apply_corporate_actions(
                 for col in PRICE_COLUMNS:
                     if col in out.columns:
                         out.loc[pre_mask, col] = out.loc[pre_mask, col] * factor
+                out.loc[ex_date_mask, "PREV_CLOSE"] = (
+                    out.loc[ex_date_mask, "PREV_CLOSE"] * factor
+                )
                 applied += 1
             else:
                 unsupported.append(event)
