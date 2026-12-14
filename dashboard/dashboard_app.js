@@ -10,8 +10,8 @@ document.getElementById("radardate").textContent=S.latest;
 
 document.getElementById("built").textContent=S.buildUtc;
 
-var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/snapshot";
-var LIVE_REFRESH_MS=60000;
+var LIVE_ENDPOINT=(document.querySelector('meta[name="athena-live-endpoint"]')||{}).content||"/api/live/free-research?limit=15";
+var LIVE_REFRESH_MS=45000;
 var liveLastSuccess=null;
 function liveState(label,state){
  var el=document.getElementById("liveState");
@@ -24,72 +24,71 @@ function liveTime(value){
  return Number.isNaN(d.getTime())?"—":d.toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
 }
 function renderLive(payload){
- var quotes=Array.isArray(payload.quotes)?payload.quotes:[];
- quotes=quotes.filter(function(q){return q&&q.symbol&&q.last!==null&&q.last!==undefined&&Number.isFinite(Number(q.last))});
- quotes.sort(function(a,b){
-  var av=a.changePct===null||a.changePct===undefined?-Infinity:Number(a.changePct);
-  var bv=b.changePct===null||b.changePct===undefined?-Infinity:Number(b.changePct);
-  return bv-av;
- });
+ var rows=Array.isArray(payload.rows)?payload.rows:[];
  var status=String(payload.status||"data_unavailable").toLowerCase();
- var connected=status==="connected";
- var partial=status==="partial";
- var source=payload.source||"Upstox Full Market Quote API v2";
- var sourceAsOf=payload.asOf||null;
+ var connected=status==="connected"&&Number(payload.quotesReceived||0)>0;
+ var noCandidates=status==="no_candidates";
+ var source=payload.source||"NSE CM Market MCP";
  var capturedAt=payload.capturedAt||payload.receivedAt||null;
- var freshCount=Number(payload.marketDataUsableCount||0);
- var coverage=payload.quoteCoveragePct===null||payload.quoteCoveragePct===undefined?"—":f(payload.quoteCoveragePct,1)+"%";
- if(connected||partial)liveLastSuccess=Date.now();
- if(connected)liveState("UPSTOX SNAPSHOT CONNECTED","connected");
- else if(partial)liveState("UPSTOX PARTIAL BATCH COVERAGE","stale");
- else if(status==="not_configured")liveState("UPSTOX TOKEN NOT CONFIGURED","");
- else liveState("UPSTOX DATA UNAVAILABLE","");
- var message="Private Upstox request-time exchange snapshots. Newest provider quote timestamp: "+(sourceAsOf||"not supplied")+". API request received: "+(capturedAt||"not supplied")+". "+(payload.batchCount!==undefined?String(payload.successfulBatches||0)+"/"+String(payload.batchCount)+" quote batches succeeded. ":"")+
-  String(payload.error||"")+" This is not a continuous WebSocket stream or trade approval. Stale or untimestamped rows do not pass the market-data usability check.";
+ var targetSession=payload.targetSession||"—";
+ var discoveryAsOf=payload.discoveryAsOf||"—";
+ var quoteCount=Number(payload.quotesReceived||0);
+ if(connected)liveLastSuccess=Date.now();
+ if(connected)liveState("NSE SNAPSHOT CONNECTED","connected");
+ else if(noCandidates)liveState("NO RESEARCH DISCOVERIES","");
+ else liveState("NSE QUOTE DATA UNAVAILABLE","stale");
+ var limitations=Array.isArray(payload.limitations)?payload.limitations.join(" "):"";
+ var message=source+" · "+String(payload.expectedDelay||"Delayed informational snapshot")+
+  ". Target session: "+targetSession+". Research data cutoff: "+discoveryAsOf+
+  ". Snapshot received: "+(capturedAt||"not supplied")+
+  ". Quotes are display-only and never feed back into model scoring. No order-book depth or execution approval is provided. "+
+  String(payload.error||payload.unavailableReason||"")+" "+limitations;
  document.getElementById("liveNotice").textContent=message;
  document.getElementById("liveChecked").textContent="Checked "+liveTime(capturedAt);
  document.getElementById("liveKpis").innerHTML=[
-  card("Eligible Small/Mid EQ",f(payload.candidateCount||0,0),"Verified AMFI + ISIN universe"),
-  card("Quotes received",f(quotes.length,0),coverage+" coverage"),
-  card("Fresh + two-sided",f(freshCount,0),"Market-data quality only"),
-  card("Newest quote time",liveTime(sourceAsOf),"Provider timestamp; may be absent"),
-  card("Refresh cycle","1 min","Upstox REST quote snapshots")
+  card("Small/Mid EQ candidates",f(payload.candidateCount||0,0),"Validated native focus list"),
+  card("NSE quotes received",f(quoteCount,0),f(payload.candidateCount?100*quoteCount/payload.candidateCount:0,1)+"% quote coverage"),
+  card("Target session",targetSession,"Official NSE calendar"),
+  card("Research data cutoff",discoveryAsOf,"Latest validated focus session"),
+  card("Refresh cycle","45 sec","NSE CM Market informational cache")
  ].join("");
- if(!quotes.length){
-  document.getElementById("liveTable").innerHTML='<div class="fine">'+h(payload.error||"No current Upstox quote rows were returned. No fallback prices are used.")+'</div>';
+ if(!rows.length){
+  document.getElementById("liveTable").innerHTML='<div class="fine">'+h(noCandidates?"No research discoveries passed the current NSE focus gates.":payload.error||"No current NSE quote rows were returned. No fallback prices are used.")+'</div>';
   return;
  }
- var html="<div class='tablewrap'><table><thead><tr><th>Symbol</th><th>LTP</th><th>Day %</th><th>Volume</th><th>Spread %</th><th>Best bid</th><th>Best ask</th><th>Bid qty · 5</th><th>Ask qty · 5</th><th>Quote age</th><th>Last trade age</th><th>Data gate</th></tr></thead><tbody>";
- quotes.slice(0,150).forEach(function(q){
-  var age=q.quoteAgeSeconds===null||q.quoteAgeSeconds===undefined?"—":f(q.quoteAgeSeconds,0)+"s";
-  var tradeAge=q.lastTradeAgeSeconds===null||q.lastTradeAgeSeconds===undefined?"—":f(q.lastTradeAgeSeconds,0)+"s";
-  var spread=q.spreadPct===null||q.spreadPct===undefined?"—":f(q.spreadPct,3)+"%";
-  var change=q.changePct===null||q.changePct===undefined?"—":pc(q.changePct);
-  var dataGate=q.marketDataUsable?"FRESH + BOOK":!q.quoteFresh?"QUOTE STALE":!q.lastTradeFresh?"LAST TRADE STALE":"BOOK MISSING";
-  html+="<tr><td><span class='symbol'>"+h(q.symbol)+"</span></td>"+
-   "<td>"+f(q.last)+"</td><td class='"+(q.changePct===null?"":cls(q.changePct))+"'>"+change+"</td>"+
-   "<td>"+f(q.volume,0)+"</td><td>"+spread+"</td><td>"+f(q.bestBid)+"</td><td>"+f(q.bestAsk)+"</td>"+
-   "<td>"+f(q.bidDepthQty5,0)+"</td><td>"+f(q.askDepthQty5,0)+"</td><td>"+age+"</td><td>"+tradeAge+"</td>"+
-   "<td>"+dataGate+"</td></tr>";
+ var html="<div class='tablewrap'><table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Research score</th><th>LTP</th><th>Day %</th><th>Volume</th><th>NSE quote time</th><th>Entry status</th><th>Paper trade</th></tr></thead><tbody>";
+ rows.forEach(function(row){
+  var change=row.changePct===null||row.changePct===undefined?"—":pc(row.changePct);
+  var quoteTime=liveTime(row.sourceTimestamp||row.receivedAt);
+  html+="<tr><td>"+f(row.rank,0)+"</td>"+
+   "<td><span class='symbol'>"+h(row.symbol)+"</span></td>"+
+   "<td>"+h(row.marketCapClass||"—")+"</td>"+
+   "<td>"+f(row.consensusScore)+"</td>"+
+   "<td>"+(row.quoteAvailable?f(row.ltp):"—")+"</td>"+
+   "<td class='"+(row.changePct===null||row.changePct===undefined?"":cls(row.changePct))+"'>"+change+"</td>"+
+   "<td>"+(row.quoteAvailable?f(row.volume,0):"—")+"</td>"+
+   "<td>"+quoteTime+"</td>"+
+   "<td>"+h(row.entryStatus||"research_only")+"</td>"+
+   "<td>"+(row.paperTradeEligible?"Eligible":"Not approved")+"</td></tr>";
  });
  document.getElementById("liveTable").innerHTML=html+"</tbody></table></div>";
 }
 async function refreshLive(){
  document.getElementById("liveChecked").textContent="Checking "+new Date().toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata"});
  if(location.protocol==="file:"){
-  liveState("HOSTED LIVE ENDPOINT REQUIRED","");
-  document.getElementById("liveNotice").textContent="This downloaded HTML artifact runs locally. The Upstox Analytics Token must remain on the protected server; use the private hosted dashboard for live quotes.";
+  liveState("HOSTED NSE ENDPOINT REQUIRED","");
+  document.getElementById("liveNotice").textContent="This downloaded HTML artifact runs locally. NSE quote snapshots are available through the hosted dashboard; no private broker token is required.";
   return;
  }
  try{
   var response=await fetch(LIVE_ENDPOINT,{cache:"no-store",headers:{"Accept":"application/json"}});
   var payload=await response.json();
-  if(!payload||!Array.isArray(payload.quotes)||!payload.status)throw new Error("Upstox response schema is invalid");
+  if(!payload||!Array.isArray(payload.rows)||!payload.status)throw new Error("NSE research snapshot schema is invalid");
   renderLive(payload);
  }catch(error){
-  liveState(liveLastSuccess?"CONNECTION FAILED · PREVIOUS SNAPSHOT EXPIRED":"UPSTOX FEED NOT CONNECTED","stale");
-  document.getElementById("liveNotice").textContent="Upstox refresh failed: "+String(error.message||error)+". No old snapshot should be used for a trade assessment.";
-  document.getElementById("liveTable").innerHTML='<div class="fine">Current quote refresh failed. Previous rows are hidden until a new verified Upstox snapshot is received.</div>';
+  liveState(liveLastSuccess?"NSE CONNECTION FAILED · SNAPSHOT EXPIRED":"NSE FEED NOT CONNECTED","stale");
+  document.getElementById("liveNotice").textContent="NSE refresh failed: "+String(error.message||error)+". No old snapshot or Upstox fallback is used.";
+  document.getElementById("liveTable").innerHTML='<div class="fine">Current NSE quote refresh failed. Previous rows are hidden until a new verified snapshot is received.</div>';
  }
 }
 document.getElementById("refreshLive").addEventListener("click",refreshLive);
