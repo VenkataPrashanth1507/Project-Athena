@@ -231,11 +231,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: |
-            dashboard/index.html
-            dashboard/dashboard_app.js
-            dashboard/dashboard_data.json
-            dashboard/consensus_rankings.json
-            dashboard/model_performance.json
+            dashboard/
             build/athena-audit/training_readiness.json
             build/athena-audit/model_training_report.json
             data/manifest.json
