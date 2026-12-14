@@ -1328,10 +1328,11 @@
   async function loadChart(symbol, force) {
     if (!symbol) return;
     var intervalSelect = document.getElementById("lp-timeframe-select");
-    var selectedMode = intervalSelect ? intervalSelect.value : "AUTO";
-    var autoMode = selectedMode === "AUTO";
-    var interval = autoMode ? (isNseCashSessionWindow() ? "1m" : "1D") : selectedMode;
-    var chartKey = symbol + "|" + selectedMode + "|" + interval;
+    var selectedMode = "1D";
+    if (intervalSelect) intervalSelect.value = "1D";
+    var autoMode = false;
+    var interval = "1D";
+    var chartKey = symbol + "|1D|1D";
     if (!force && state.chartSymbol === chartKey) return;
     state.chartSymbol = chartKey;
     state.chartInterval = interval;
@@ -1342,24 +1343,15 @@
     var root = document.getElementById("lp-chart-container");
     var note = document.getElementById("lp-chart-note");
     var sourceBadge = document.getElementById("lp-chart-source-badge");
-    var intraday = interval !== "1D";
-    if (sourceBadge) {
-      sourceBadge.textContent = autoMode
-        ? (intraday ? "AUTO · UPSTOX · 1m" : "AUTO · NSE EOD · 1D")
-        : (intraday ? "UPSTOX · " + interval : "NSE BHAVCOPY · 1D");
-    }
-    title.textContent = symbol + " · " + (intraday ? interval + " Upstox intraday candles" : "NSE daily candles");
-    subtitle.textContent = intraday
-      ? (autoMode ? "Auto mode: current-session 1-minute OHLCV from Upstox…" : "Fetching current-session " + interval + " OHLCV from Upstox…")
-      : (autoMode ? "Auto mode: latest completed NSE daily candle. It will switch to 1-minute bars when the regular cash session opens at 09:15 IST." : "Fetching official NSE Bhavcopy daily OHLCV history…");
-    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting ' + interval + ' candles…</div>';
-    note.textContent = intraday
-      ? "Source: Upstox Intraday Candle Data V3. Auto mode refreshes current-session 1-minute OHLCV every 60 seconds while this monitor is visible. This is time-bucketed data, not a tick stream. No NSE/quote fallback is substituted."
-      : "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Before/after the session this shows the latest completed trading day, not today's unfinished daily candle. Raw daily prices are not automatically adjusted for corporate actions.";
+    var intraday = false;
+    if (sourceBadge) sourceBadge.textContent = "NSE BHAVCOPY · 1D";
+    title.textContent = symbol + " · NSE daily candles";
+    subtitle.textContent = "Fetching official NSE Bhavcopy daily OHLCV history…";
+    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting NSE daily candles…</div>';
+    note.textContent = "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Intraday broker candles are disabled in NSE-only mode. Raw daily prices are not automatically adjusted for corporate actions.";
     try {
-      var url = intraday
-        ? "/api/upstox/candles?symbol=" + encodeURIComponent(symbol) + "&series=" + encodeURIComponent(state.chartSeries || "EQ") + "&timeframe=" + encodeURIComponent(interval) + (force ? "&refresh=1" : "") + "&_=" + Date.now()
-        : "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) + "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now();
+      var url = "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) +
+        "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now();
       var response = await fetch(url, {
         cache: "no-store",
         credentials: "same-origin",
