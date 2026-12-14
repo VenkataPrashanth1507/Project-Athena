@@ -199,7 +199,7 @@ workflows:
   # The branch push triggers this workflow; ordinary main/feature runs do not.
   athena-dec11-recovery-manual:
     jobs:
-      - athena-dec11-recovery:
+      - python-regression:
           filters:
             branches:
               only: recovery/dec11-nse-data
