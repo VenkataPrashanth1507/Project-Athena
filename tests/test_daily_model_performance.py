@@ -78,7 +78,7 @@ def entry_ranking_archive():
 
 
 class DailyModelPerformanceTests(unittest.TestCase):
-    def test_model_challenger_is_reported_separately_and_stays_research_only(self):
+    def test_legacy_model_challenger_artifact_is_not_loaded_in_nse_only_mode(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             path = root / "data" / "model_challenger" / "current.json"
@@ -104,17 +104,17 @@ class DailyModelPerformanceTests(unittest.TestCase):
                 },
             }), encoding="utf-8")
             result = load_model_challenger_summary(root)
-            self.assertEqual(result["status"], "evaluated_not_promoted")
-            self.assertTrue(result["trainingStarted"])
+            self.assertEqual(result["status"], "disabled_nse_only_mode")
+            self.assertFalse(result["trainingStarted"])
             self.assertFalse(result["releaseReady"])
             self.assertFalse(result["probabilitiesAllowed"])
-            self.assertEqual(result["outOfSampleMetrics"]["test_sessions"], 120)
-            self.assertEqual(result["topCandidates"][0]["symbol"], "AAA")
+            self.assertEqual(result["topCandidates"], [])
+            self.assertIn("NSE-only mode", result["note"])
 
     def test_model_challenger_missing_report_is_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
             result = load_model_challenger_summary(Path(tmp))
-            self.assertEqual(result["status"], "not_available")
+            self.assertEqual(result["status"], "disabled_nse_only_mode")
             self.assertFalse(result["trainingStarted"])
 
     def test_mean_rank_consensus_uses_frozen_published_archive(self):

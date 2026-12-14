@@ -17,11 +17,15 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 IDENTITY = ["DATE", "SYMBOL", "SERIES", "ISIN"]
+# NSE-only features. DELIVERY_PREMIUM is not present in the current UDiFF
+# normalized archive, sector classifications are not historically certified,
+# and official NIFTY/VIX time series are not yet ingested. Use explicitly named
+# universe/cap-bucket proxies rather than fabricating those unavailable inputs.
 FEATURES = [
     "RET1", "RET3", "RET5", "RET10", "RET20", "RET60", "REL_VOL20",
     "REL_TURN20", "BREAK20", "CLOSE_LOCATION", "RSI14", "MACD_HIST",
     "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20",
-    "DELIVERY_PREMIUM", "SECTOR_RET5", "NIFTY_RET5", "INDIA_VIX_CHANGE",
+    "BROAD_MARKET_RET5", "CAP_BUCKET_RET5", "MARKET_VOL20",
 ]
 TARGET = "FWD1_OPEN_TO_CLOSE"
 
@@ -71,7 +75,7 @@ def _strict_bool(series: pd.Series) -> pd.Series:
 def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     required = set(
         IDENTITY + [
-            "PIT_ELIGIBLE", "MARKET_CAP_CLASS", "ASSET_CLASS",
+            "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS", "ASSET_CLASS",
             "CORPORATE_ACTION_ADJUSTED", TARGET,
         ] + FEATURES
     )
@@ -88,6 +92,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     out["SYMBOL"] = out["SYMBOL"].str.upper()
     out["SERIES"] = out["SERIES"].str.upper()
     out["ISIN"] = out["ISIN"].str.upper()
+    out["PIT_MAPPING_STATUS"] = out["PIT_MAPPING_STATUS"].astype("string").str.strip()
     # ISIN is part of the canonical security identity. Distinct securities can
     # legitimately share a ticker string in historical or transitional mappings.
     # Reject only duplicate rows for the same security/session identity.
@@ -101,6 +106,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     eligible = (
         symbol_ok
         & _strict_bool(out["PIT_ELIGIBLE"])
+        & out["PIT_MAPPING_STATUS"].eq("verified_small_mid_eq")
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
         & out["SERIES"].eq("EQ")
         & out["ASSET_CLASS"].eq("Equity")

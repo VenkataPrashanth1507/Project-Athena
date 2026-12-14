@@ -11,36 +11,33 @@ class DashboardChartSessionModeTests(unittest.TestCase):
     def setUpClass(cls):
         cls.ui = (ROOT / "dashboard" / "live_platform.js").read_text(encoding="utf-8")
         cls.server = (ROOT / "server" / "index.js").read_text(encoding="utf-8")
-        cls.provider = (ROOT / "server" / "upstox_intraday.js").read_text(encoding="utf-8")
 
-    def test_auto_is_the_default_and_selects_one_minute_during_cash_session(self):
-        self.assertIn('<option value="AUTO" selected>Auto · Session</option>', self.ui)
-        self.assertIn('var autoMode = selectedMode === "AUTO"', self.ui)
-        self.assertIn('var interval = autoMode ? (isNseCashSessionWindow() ? "1m" : "1D") : selectedMode', self.ui)
-        self.assertIn('state.chartInterval !== expectedInterval', self.ui)
-        self.assertIn('09:15 IST', self.ui)
+    def test_nse_daily_is_the_only_selectable_chart_interval(self):
+        self.assertIn('<option value="1D" selected>1D · NSE Daily</option>', self.ui)
+        self.assertIn('var selectedMode = "1D"', self.ui)
+        self.assertIn('var interval = "1D"', self.ui)
+        self.assertNotIn('"/api/upstox/candles?symbol="', self.ui)
+        self.assertNotIn('value="AUTO"', self.ui)
 
-    def test_auto_and_manual_intraday_charts_refresh_once_per_minute(self):
-        self.assertIn('}, 60_000);', self.ui)
+    def test_market_monitor_refreshes_quote_snapshot_every_ten_seconds(self):
+        self.assertIn('}, 10_000);', self.ui)
+        self.assertIn('document.visibilityState === "visible"', self.ui)
         self.assertIn('loadChart(state.selected, true)', self.ui)
-        self.assertIn('(force ? "&refresh=1" : "")', self.ui)
-        self.assertIn('const UPSTOX_CANDLE_CACHE_TTL_MS = 45_000', self.server)
 
-    def test_intraday_candles_use_upstox_and_never_quote_fallback(self):
-        self.assertIn('"/api/upstox/candles?symbol="', self.ui)
-        self.assertIn('fetchUpstoxIntradayCandles', self.server)
-        self.assertIn('current_session_intraday_ohlcv', self.provider)
-        self.assertIn('No fallback source is substituted when Upstox intraday data is unavailable.', self.provider)
-
-    def test_daily_mode_remains_end_of_day_data(self):
+    def test_daily_candles_use_nse_bhavcopy_without_intraday_fallback(self):
         self.assertIn('"/api/nse/daily-history?symbol="', self.ui)
         self.assertIn('const NSE_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000', self.server)
-        self.assertIn('selectedTimeframe === "1D" ? UPSTOX_DAILY_CANDLE_CACHE_TTL_MS : UPSTOX_CANDLE_CACHE_TTL_MS', self.server)
+        self.assertIn('url.pathname === "/api/nse/daily-history"', self.server)
+        self.assertIn('No synthetic bars, stale prices or alternative feeds were substituted.', self.ui)
+        self.assertIn('Intraday broker candles are disabled in NSE-only mode.', self.ui)
+
+    def test_chart_ui_does_not_call_upstox_intraday_endpoint(self):
+        self.assertNotIn("UPSTOX", self.ui)
+        self.assertNotIn("/api/upstox/candles", self.ui)
 
     def test_holiday_guard_covers_the_remainder_of_2026(self):
         self.assertIn('"2026-12-25"', self.ui)
         self.assertIn('NSE_CASH_HOLIDAYS.has(sessionDate)', self.ui)
-        # 7-Dec is intentionally not in the official 2026 holiday set.
         holidays_start = self.ui.index("var NSE_CASH_HOLIDAYS")
         holidays_end = self.ui.index("]);", holidays_start)
         holiday_block = self.ui[holidays_start:holidays_end]

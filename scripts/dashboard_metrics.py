@@ -17,8 +17,8 @@ def liquidity_band(value):
 
 def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
     """Compute all lags and forward labels on the shared exchange-session calendar."""
-    required = set(KEY + ["DATE", "PREV_CLOSE", "HIGH_PRICE", "CLOSE_PRICE",
-                          "TTL_TRD_QNTY", "TURNOVER_CR"])
+    required = set(KEY + ["DATE", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE",
+                          "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_CR"])
     missing = required - set(df.columns)
     if missing: raise ValueError("Missing feature inputs: " + ", ".join(sorted(missing)))
     source = df.copy()
@@ -35,10 +35,65 @@ def add_market_session_features(df: pd.DataFrame) -> pd.DataFrame:
         x.index.name = "DATE"
         close = pd.to_numeric(x["CLOSE_PRICE"], errors="coerce")
         prev = pd.to_numeric(x["PREV_CLOSE"], errors="coerce")
+        open_price = pd.to_numeric(x["OPEN_PRICE"], errors="coerce")
         high = pd.to_numeric(x["HIGH_PRICE"], errors="coerce")
+        low = pd.to_numeric(x["LOW_PRICE"], errors="coerce")
         volume = pd.to_numeric(x["TTL_TRD_QNTY"], errors="coerce")
         turnover = pd.to_numeric(x["TURNOVER_CR"], errors="coerce")
         x["RET1"] = close.div(prev.where(prev > 0)).sub(1)
+        # The supervised label is the next exchange session's intraday move.
+        # Both prices belong to the same session, so ex-date unit changes between
+        # yesterday and today cannot distort this open-to-close target.
+        next_open = open_price.shift(-1)
+        next_close = close.shift(-1)
+        x["FWD1_OPEN_TO_CLOSE"] = (
+            next_close.div(next_open.where(next_open > 0)).sub(1)
+        ).where(next_close.gt(0) & next_open.gt(0))
+
+        # Technical features are computed from the corporate-action-adjusted
+        # OHLCV series prepared by the audited-panel builder.
+        delta = close.diff()
+        gains = delta.clip(lower=0)
+        losses = -delta.clip(upper=0)
+        avg_gain = gains.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+        avg_loss = losses.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+        rs = avg_gain.div(avg_loss.replace(0, np.nan))
+        x["RSI14"] = 100.0 - (100.0 / (1.0 + rs))
+        x.loc[(avg_loss == 0) & (avg_gain > 0), "RSI14"] = 100.0
+        x.loc[(avg_loss == 0) & (avg_gain == 0), "RSI14"] = 50.0
+
+        ema12 = close.ewm(span=12, adjust=False, min_periods=12).mean()
+        ema26 = close.ewm(span=26, adjust=False, min_periods=26).mean()
+        macd = ema12 - ema26
+        macd_signal = macd.ewm(span=9, adjust=False, min_periods=9).mean()
+        x["MACD_HIST"] = macd - macd_signal
+
+        previous_close = close.shift(1)
+        true_range = pd.concat([
+            high - low,
+            (high - previous_close).abs(),
+            (low - previous_close).abs(),
+        ], axis=1).max(axis=1, skipna=False)
+        atr14 = true_range.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+        x["ATR_PCT"] = atr14.div(close.where(close > 0))
+
+        bb_mean = close.rolling(20, min_periods=20).mean()
+        bb_std = close.rolling(20, min_periods=20).std(ddof=0)
+        x["BB_ZSCORE"] = (close - bb_mean).div(bb_std.replace(0, np.nan))
+
+        rolling_high14 = high.rolling(14, min_periods=14).max()
+        rolling_low14 = low.rolling(14, min_periods=14).min()
+        x["STOCH_K"] = (
+            (close - rolling_low14)
+            .div((rolling_high14 - rolling_low14).replace(0, np.nan))
+            .mul(100.0)
+        )
+
+        obv_direction = np.sign(close.diff()).fillna(0.0)
+        obv = (obv_direction * volume.fillna(0.0)).cumsum()
+        volume20 = volume.rolling(20, min_periods=15).sum()
+        x["OBV_TREND20"] = obv.diff(20).div(volume20.replace(0, np.nan))
+
         # Lagged realised volatility: current-session return is excluded so
         # every feature is knowable before the session being ranked.
         x["VOLATILITY20"] = (

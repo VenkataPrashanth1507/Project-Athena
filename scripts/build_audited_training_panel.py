@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Build a provenance-checked, audit-only NSE EQ price/feature panel.
 
-Forward returns are explicitly raw/unadjusted. The output is not eligible for
-model training until historical ISIN mapping, point-in-time AMFI membership and
-corporate-action-adjusted labels are verified.
+The panel creates a next-session open-to-close target and corporate-action-aware
+OHLCV features. It remains audit-only until source coverage, point-in-time identity
+and explicit data-use rights evidence pass the independent training gate.
 """
 from __future__ import annotations
 import argparse
@@ -13,16 +13,18 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from dashboard_metrics import add_market_session_features  # noqa: E402
+from nse_corporate_actions import apply_corporate_actions, load_action_data  # noqa: E402
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe  # noqa: E402
 
 PRICE_REQUIRED = {
-    "EXCHANGE_DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "HIGH_PRICE",
-    "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS",
+    "EXCHANGE_DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE",
+    "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS",
 }
 
 def _sha256(data: bytes) -> str:
@@ -109,7 +111,35 @@ def audit_amfi_history(root: Path) -> dict[str, Any]:
         "latest_snapshot_as_of": max((str(item.get("data_as_of", "")) for item in records), default=None),
     }
 
-def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None) -> tuple[pd.DataFrame, dict[str, Any]]:
+def add_universe_context_features(frame: pd.DataFrame) -> pd.DataFrame:
+    """Add transparent cross-sectional NSE proxies, not mislabelled index/sector data."""
+    out = frame.copy()
+    out["BROAD_MARKET_RET5"] = np.nan
+    out["CAP_BUCKET_RET5"] = np.nan
+    out["MARKET_VOL20"] = np.nan
+    daily = out.groupby("DATE", sort=True).agg(
+        broad_ret5=("RET5", "median"),
+        broad_ret1=("RET1", "median"),
+    )
+    daily["market_vol20"] = daily["broad_ret1"].rolling(20, min_periods=15).std(ddof=0)
+    out["BROAD_MARKET_RET5"] = out["DATE"].map(daily["broad_ret5"])
+    out["MARKET_VOL20"] = out["DATE"].map(daily["market_vol20"])
+    cap_daily = (
+        out.loc[out["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])]
+        .groupby(["DATE", "MARKET_CAP_CLASS"], sort=True)["RET5"]
+        .median()
+    )
+    cap_keys = pd.MultiIndex.from_arrays([out["DATE"], out["MARKET_CAP_CLASS"]])
+    out["CAP_BUCKET_RET5"] = cap_daily.reindex(cap_keys).to_numpy()
+    return out
+
+
+def load_price_history(
+    root: Path,
+    snapshots: list[dict[str, Any]] | None = None,
+    actions: list[dict[str, Any]] | None = None,
+    action_coverage_complete: bool = False,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
     if not paths:
@@ -133,14 +163,21 @@ def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None
     missing_dates, extra_dates = sorted(expected_dates - actual_dates), sorted(actual_dates - expected_dates)
     if missing_dates or extra_dates:
         raise RuntimeError(f"Manifest/Parquet session mismatch: missing={missing_dates[:10]}, extra={extra_dates[:10]}")
-    numeric = ["PREV_CLOSE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS"]
+    numeric = ["PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY", "TURNOVER_LACS"]
     for col in numeric:
         frame[col] = pd.to_numeric(frame[col], errors="coerce")
-    bad_prices = int((~frame["CLOSE_PRICE"].gt(0) | ~frame["HIGH_PRICE"].gt(0) | ~frame["LOW_PRICE"].gt(0) | ~frame["PREV_CLOSE"].gt(0)).sum())
+    bad_prices = int((
+        ~frame["CLOSE_PRICE"].gt(0) | ~frame["OPEN_PRICE"].gt(0)
+        | ~frame["HIGH_PRICE"].gt(0) | ~frame["LOW_PRICE"].gt(0)
+        | ~frame["PREV_CLOSE"].gt(0)
+    ).sum())
     eq = frame.loc[frame["SERIES"].eq("EQ")].copy()
     if eq.empty:
         raise RuntimeError("No main-board EQ price rows found")
     eq["TURNOVER_CR"] = eq["TURNOVER_LACS"] / 100.0
+    eq, action_meta = apply_corporate_actions(
+        eq, actions or [], coverage_complete=bool(action_coverage_complete)
+    )
     featured = add_market_session_features(eq)
     # Calculate extra returns on the shared exchange-session calendar. A missing
     # stock row must remain a missing observation, not compress the lookback.
@@ -163,8 +200,10 @@ def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None
         "FWD10": "FWD10_RAW_UNADJUSTED",
     })
     featured["ASSET_CLASS"] = "Equity"
-    featured["CORPORATE_ACTION_ADJUSTED"] = False
-    featured["LABEL_POLICY"] = "Raw close-to-close; corporate actions not adjusted"
+    featured["LABEL_POLICY"] = (
+        "Next exchange-session open-to-close; entry and exit share that session's "
+        "post-action price basis. Close-to-close forward labels remain audit-only."
+    )
     if snapshots:
         featured, pit_meta = reconstruct_point_in_time_universe(featured, snapshots)
     else:
@@ -181,6 +220,14 @@ def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None
             "rows_small_mid_eq_eligible": 0, "rows_not_eligible": int(len(featured)),
             "mapping_status_counts": {"amfi_history_unavailable": int(len(featured))},
         }
+    featured = add_universe_context_features(featured)
+    # These are cross-sectional proxies only: not official NIFTY returns or
+    # sector-specific returns. Delivery fields are not available in UDiFF rows.
+    featured["FEATURE_CONTEXT_POLICY"] = (
+        "BROAD_MARKET_RET5 = median EQ RET5; CAP_BUCKET_RET5 = median RET5 by "
+        "point-in-time AMFI cap category; MARKET_VOL20 = rolling 20-session "
+        "standard deviation of median EQ RET1."
+    )
     # This panel is derived from public NSE archives. It must never be mislabeled
     # as Upstox private-use training data or silently admitted to that model gate.
     featured["DATA_PROVIDER"] = "NSE_BHAVCOPY_ARCHIVE"
@@ -196,7 +243,16 @@ def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None
         "normalized_rows_all_series": int(len(frame)), "mainboard_eq_rows": int(len(featured)),
         "duplicate_security_session_rows": duplicate_count,
         "rows_with_nonpositive_ohlc_or_previous_close": bad_prices,
-        "forward_label": "FWD1_RAW_UNADJUSTED",
+        "forward_label": "FWD1_OPEN_TO_CLOSE",
+        "corporate_actions": action_meta,
+        "corporate_action_adjusted_rows": int(featured["CORPORATE_ACTION_ADJUSTED"].sum()),
+        "feature_columns_present": [
+            "RET1", "RET3", "RET5", "RET10", "RET20", "RET60",
+            "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
+            "RSI14", "MACD_HIST", "ATR_PCT", "BB_ZSCORE", "STOCH_K",
+            "OBV_TREND20", "BROAD_MARKET_RET5", "CAP_BUCKET_RET5", "MARKET_VOL20",
+        ],
+        "feature_context_policy": "NSE EQ breadth and AMFI cap-bucket proxies; no fabricated sector, NIFTY or VIX fields.",
         "point_in_time_universe": pit_meta,
     }
     return featured, meta
@@ -209,6 +265,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     errors, price_meta, panel_rows = [], {}, 0
     panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
     source_audit = {"all_verified": False}
+    actions, action_coverage_complete = [], False
+    action_coverage = {
+        "coverage_complete": False,
+        "reason": "An authorised NSE corporate-action export is not present.",
+    }
     amfi = audit_amfi_history(root)
     snapshots = None
     if amfi.get("valid"):
@@ -221,21 +282,31 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         errors.extend(amfi.get("errors", []))
     try:
         manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
+        session_dates = sorted(manifest.get("sessions", {}))
+        if not session_dates:
+            raise RuntimeError("NSE session manifest is empty")
+        actions, action_coverage_complete, action_coverage = load_action_data(
+            root, expected_start=session_dates[0], expected_end=session_dates[-1]
+        )
         source_audit = verify_source_sessions(root, manifest)
         if not source_audit.get("all_verified"):
             errors.append("One or more raw NSE source files failed provenance verification")
-        panel, price_meta = load_price_history(root, snapshots=snapshots)
+        panel, price_meta = load_price_history(
+            root, snapshots=snapshots, actions=actions,
+            action_coverage_complete=action_coverage_complete,
+        )
+        price_meta["corporate_action_coverage"] = action_coverage
         panel.to_parquet(panel_path, index=False, compression="zstd")
         panel_rows = len(panel)
     except Exception as exc:
         errors.append(f"Price-panel build failed: {type(exc).__name__}: {exc}")
     pit_summary = price_meta.get("point_in_time_universe", {})
     block_reasons = [
-        "Historical identity is reconstructed only where an exact NSE symbol maps uniquely to an AMFI ISIN inside its conservative validity interval; unmatched and ambiguous rows remain excluded.",
-        "Only mapped Small/Mid-cap EQ rows are PIT eligible; transition-window, Large-cap, non-EQ and unmatched rows are not admitted.",
-        "Forward labels are raw close-to-close returns; corporate-action adjustment factors and adjusted FWD1_ADJ are not yet verified.",
-        "NSE public-archive data is used for the current research pipeline; ML training remains disabled until applicable NSE data-use rights are verified for the intended training and redistribution use.",
-        "The audit panel does not yet contain the complete calibrated model feature and target schema.",
+        "Historical ISIN/category identity is admitted only where the conservative point-in-time AMFI symbol join is unique; unmatched and ambiguous rows remain excluded.",
+        "Only mapped Small/Mid-cap EQ rows are model-eligible; Large-cap, transition-window, unmatched and non-EQ rows are excluded.",
+        "Corporate-action adjustment coverage must be complete and all unparsed actions must be outside the 120-session feature-contamination window.",
+        "The next-session open-to-close target is generated directly from same-session NSE open/close prices; it is not a close-to-close return.",
+        "NSE public-archive provenance does not establish permission for machine-learning training or redistribution. Written rights evidence is still required.",
     ]
     report = {
         "schema_version": 1,
@@ -249,16 +320,23 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "dataset": {
             "path": str(panel_path.relative_to(root)) if panel_path.exists() else None,
             "rows": int(panel_rows),
-            "forward_labels_are_corporate_action_adjusted": False,
+            "forward_target": "FWD1_OPEN_TO_CLOSE",
+            "historical_ohlcv_is_corporate_action_adjusted": bool(
+                price_meta.get("corporate_actions", {}).get("coverage_complete")
+                and price_meta.get("corporate_actions", {}).get("rows_adjusted", 0) > 0
+            ),
+            "forward_target_is_same_session_open_to_close": True,
             "historical_isin_mapping_verified": False,
             "point_in_time_category_join_verified": False,
+            "corporate_action_coverage_complete": bool(action_coverage_complete),
+            "corporate_action_coverage": action_coverage,
         },
         "model_training": {
             "status": "blocked_data_quality", "training_started": False, "eligible_rows": 0,
             "reasons": block_reasons,
         },
         "audit_errors": errors,
-        "important": "This is an audit/research panel, not a training-ready or prediction dataset. Never use FWD*_RAW_UNADJUSTED as FWD1_ADJ.",
+        "important": "This is an audit/research panel. The target is next-session open-to-close. Training remains disabled until corporate-action, PIT identity and written NSE data-use rights gates pass.",
     }
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return report

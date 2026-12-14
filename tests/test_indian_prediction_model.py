@@ -26,6 +26,7 @@ def make_panel(nd=155, ns=15):
                 "SERIES": "EQ",
                 "ISIN": f"INE{security:09d}",
                 "PIT_ELIGIBLE": True,
+                "PIT_MAPPING_STATUS": "verified_small_mid_eq",
                 "MARKET_CAP_CLASS": "Small Cap" if security % 2 else "Mid Cap",
                 "ASSET_CLASS": "Equity",
                 "CORPORATE_ACTION_ADJUSTED": True,

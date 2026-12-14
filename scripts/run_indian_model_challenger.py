@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
 
 REQUIRED = {
-    "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
+    "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS",
     "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
     "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", *FEATURES,
 }
@@ -43,10 +44,15 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             panel["ISIN"].astype("string").str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
             if "ISIN" in panel else false_mask
         )
-        pit_ok = (
+        pit_flag_ok = (
             panel["PIT_ELIGIBLE"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "PIT_ELIGIBLE" in panel else false_mask
         )
+        pit_status_ok = (
+            panel["PIT_MAPPING_STATUS"].astype("string").str.strip().eq("verified_small_mid_eq")
+            if "PIT_MAPPING_STATUS" in panel else false_mask
+        )
+        pit_ok = pit_flag_ok & pit_status_ok
         adjusted_ok = (
             panel["CORPORATE_ACTION_ADJUSTED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "CORPORATE_ACTION_ADJUSTED" in panel else false_mask
@@ -68,9 +74,18 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             & panel["DATA_RIGHTS_EVIDENCE"].notna()
             if "DATA_RIGHTS_EVIDENCE" in panel else false_mask
         )
+        feature_non_null = {
+            column: int(
+                pd.to_numeric(panel[column], errors="coerce")
+                .replace([float("inf"), float("-inf")], float("nan")).notna().sum()
+            )
+            for column in FEATURES if column in panel
+        }
         value_checks = {
+            "feature_non_null_rows": feature_non_null,
             "valid_isin_rows": int(isin_ok.sum()),
             "pit_eligible_rows": int(pit_ok.sum()),
+            "verified_pit_status_rows": int(pit_status_ok.sum()),
             "small_mid_cap_rows": int(small_mid_ok.sum()),
             "corporate_action_adjusted_rows": int(adjusted_ok.sum()),
             "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
@@ -90,8 +105,27 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             reasons.append("Every training row needs an explicit verified NSE data-use rights flag and a non-empty licence/permission evidence reference.")
         if not adjusted_ok.any():
             reasons.append("No rows are positively flagged as corporate-action-adjusted.")
-        if "FWD1_OPEN_TO_CLOSE" in panel and not value_checks["non_null_adjusted_target_rows"]:
-            reasons.append("FWD1_OPEN_TO_CLOSE exists but contains no usable adjusted forward-return labels.")
+        empty_features = [name for name, count in feature_non_null.items() if count == 0]
+        if empty_features:
+            reasons.append("Required features contain no usable values: " + ", ".join(empty_features))
+        target_ok = (
+            pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce")
+            .replace([float("inf"), float("-inf")], float("nan")).notna()
+            if "FWD1_OPEN_TO_CLOSE" in panel else false_mask
+        )
+        eligible_label_rows = isin_ok & pit_ok & small_mid_ok & adjusted_ok & target_ok
+        value_checks["eligible_identity_adjusted_target_rows"] = int(eligible_label_rows.sum())
+        value_checks["eligible_label_sessions"] = int(
+            pd.to_datetime(panel.loc[eligible_label_rows, "DATE"], errors="coerce").nunique()
+        ) if "DATE" in panel else 0
+        if not eligible_label_rows.any():
+            reasons.append("No rows simultaneously pass ISIN, point-in-time Small/Mid-cap, corporate-action and forward-target checks.")
+        elif value_checks["eligible_label_sessions"] < ModelPolicy().min_train_sessions + ModelPolicy().embargo_sessions + ModelPolicy().min_test_sessions:
+            reasons.append(
+                "Insufficient corporate-action-adjusted, point-in-time eligible sessions for chronological validation: "
+                f"{value_checks['eligible_label_sessions']} available; "
+                f"{ModelPolicy().min_train_sessions + ModelPolicy().embargo_sessions + ModelPolicy().min_test_sessions} required."
+            )
 
     if panel is None:
         reasons.append("NSE source identity and explicit data-use rights must be verified on actual panel rows before model training.")

@@ -1,5 +1,5 @@
-# Retry trigger after aligning the NSE-only dashboard regression contract.
-# On-demand NSE-only verification refresh requested 2026-12-15 IST; no pipeline behavior changed.
+# NSE-only dashboard/research build. Website scraping is paused pending an authorised data feed.
+# This workflow validates existing verified archives and never polls NSE website endpoints.
 name: Athena NSE-only refresh and research
 
 on:
@@ -17,7 +17,12 @@ on:
       - "tests/test_collector.py"
       - "scripts/build_dashboard.py"
       - "scripts/build_audited_training_panel.py"
+      - "scripts/nse_corporate_actions.py"
+      - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
+      - "tests/test_nse_corporate_actions.py"
+      - "tests/test_dashboard_metrics.py"
+      - "tests/test_audited_training_panel_features.py"
       - "scripts/indian_prediction_model.py"
       - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
@@ -33,19 +38,6 @@ on:
       - "data/raw/sec_bhavdata_full/**"
       - "data/normalized/**"
   workflow_dispatch:
-    inputs:
-      end_date:
-        description: "Last calendar date to check (Asia/Kolkata)"
-        required: false
-        type: string
-        default: ""
-      start_date:
-        description: "First calendar date to recover"
-        required: false
-        type: string
-        default: ""
-  schedule:
-    - cron: "0 16 * * 1-5"
 
 permissions:
   contents: write
@@ -93,6 +85,9 @@ jobs:
           python -m unittest discover -s tests -p "test_prediction_engine.py" -v
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
+          python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
+          python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
@@ -103,45 +98,23 @@ jobs:
           python -m unittest discover -s tests -p "test_trade_filter.py" -v
           npm test
 
-      - name: Recover recent NSE sessions and any missing special sessions
-        env:
-          INPUT_END_DATE: ${{ inputs.end_date || '' }}
-          INPUT_START_DATE: ${{ inputs.start_date || '' }}
+      - name: Use only already verified NSE archives pending authorised data feed
         run: |
-          set -euo pipefail
-          TODAY_IST="$(TZ=Asia/Kolkata date +%F)"
-          NOW_IST="$(TZ=Asia/Kolkata date +%H%M)"
-          END_DATE="${INPUT_END_DATE:-$TODAY_IST}"
-          if [ "$END_DATE" = "$TODAY_IST" ] && [ "$NOW_IST" -lt 2130 ]; then
-            END_DATE="$(TZ=Asia/Kolkata date -d 'yesterday' +%F)"
-          fi
-          HAS_MUHURAT="$(python - <<'PY'
+          python - <<'PY'
           import json
           from pathlib import Path
-          m=json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-          print("yes" if "2026-11-08" in m.get("sessions", {}) else "no")
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = manifest.get("sessions", {})
+          if not sessions:
+              raise SystemExit("No previously verified NSE sessions are available.")
+          print(f"Using {len(sessions)} previously verified NSE sessions; no automated NSE website collection is performed.")
+          print(f"Latest stored session: {max(sessions)}")
           PY
-          )"
-          if [ "$HAS_MUHURAT" = "no" ]; then
-            START_DATE="2026-11-08"
-            TARGET_SESSIONS=20
-            MAX_CALENDAR_DAYS=45
-          else
-            START_DATE="${INPUT_START_DATE:-$(TZ=Asia/Kolkata date -d '21 days ago' +%F)}"
-            TARGET_SESSIONS=10
-            MAX_CALENDAR_DAYS=21
-          fi
-          python scripts/nse_historical_collector.py collect \
-            --date "$END_DATE" \
-            --start-date "$START_DATE" \
-            --sessions "$TARGET_SESSIONS" \
-            --incremental \
-            --max-calendar-days "$MAX_CALENDAR_DAYS"
 
       - name: Reconcile official holidays and special NSE trading sessions
         run: python scripts/reconcile_nse_calendar.py
 
-      - name: Verify latest recovered NSE session and source integrity
+      - name: Verify latest stored NSE session and source integrity
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -188,6 +161,14 @@ jobs:
           PY
       - name: Rebuild NSE research dashboard
         run: python scripts/build_dashboard.py
+
+      - name: Confirm corporate-action import is supplied by an authorised source
+        run: |
+          if [ -f data/corporate_actions/nse_equity_actions.json ] && [ -f data/corporate_actions/coverage.json ]; then
+            echo "Authorised corporate-action import files are present; the audit builder will verify exact window coverage and rights evidence."
+          else
+            echo "::warning::No authorised corporate-action export supplied. All rows remain blocked from adjusted status."
+          fi
 
       - name: Build NSE provenance and point-in-time audit report
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
