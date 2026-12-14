@@ -1,0 +1,110 @@
+name: Athena Model Core Regression
+
+on:
+  push:
+    branches:
+      - main
+      - ci/athena-model-core-validation-20261214
+    paths:
+      - "scripts/indian_prediction_model.py"
+      - "scripts/build_upstox_training_panel.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/persist_model_challenger_report.py"
+      - "scripts/point_in_time_universe.py"
+      - "scripts/prediction_engine.py"
+      - "scripts/prediction_engine_v3.py"
+      - "scripts/daily_focus_list.py"
+      - "tests/test_indian_prediction_model.py"
+      - "tests/test_upstox_training_panel.py"
+      - "tests/test_training_preflight.py"
+      - "tests/test_persist_model_challenger_report.py"
+      - "tests/test_point_in_time_universe.py"
+      - "tests/test_prediction_engine.py"
+      - "tests/test_prediction_engine_v3.py"
+      - "tests/test_daily_focus_list.py"
+      - ".github/workflows/athena-model-core-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/indian_prediction_model.py"
+      - "scripts/build_upstox_training_panel.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/persist_model_challenger_report.py"
+      - "scripts/point_in_time_universe.py"
+      - "scripts/prediction_engine.py"
+      - "scripts/prediction_engine_v3.py"
+      - "scripts/daily_focus_list.py"
+      - "tests/test_indian_prediction_model.py"
+      - "tests/test_upstox_training_panel.py"
+      - "tests/test_training_preflight.py"
+      - "tests/test_persist_model_challenger_report.py"
+      - "tests/test_point_in_time_universe.py"
+      - "tests/test_prediction_engine.py"
+      - "tests/test_prediction_engine_v3.py"
+      - "tests/test_daily_focus_list.py"
+      - ".github/workflows/athena-model-core-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-model-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  model-core:
+    name: Model, feature-panel and ranking regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out code without market-data directories
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            tests
+            requirements.txt
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install analytical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile all Python source and tests
+        run: python -m compileall -q scripts tests
+
+      - name: Validate fitted model, chronological evaluation and latest-session inference
+        run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
+
+      - name: Validate Upstox feature panel and corporate-action handling
+        run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+
+      - name: Validate private-use provider, identity and adjustment gates
+        run: |
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_point_in_time_universe.py" -v
+          python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
+
+      - name: Validate discovery baselines and focus-list ranking
+        run: |
+          python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+          python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+          python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+
+      - name: Publish safe test summary
+        if: always()
+        run: |
+          {
+            echo "## Athena model-core CI"
+            echo "- Python: $(python --version)"
+            echo "- Scope: synthetic/unit fixtures only"
+            echo "- Market-data directories and Upstox credentials: not checked out or used"
+          } >> "$GITHUB_STEP_SUMMARY"
