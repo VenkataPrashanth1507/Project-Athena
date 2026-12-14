@@ -249,14 +249,21 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             self.assertEqual(report["status"], "panel_built_pending_model_preflight", report)
             self.assertFalse(report["training_ready"])
             self.assertEqual(report["uniqueIsins"], 2)
-            self.assertEqual(report["sessionCount"], 129)
+            self.assertEqual(report["sessionCount"], 130)
+            self.assertEqual(report["lastSession"], dates[-1].strftime("%Y-%m-%d"))
+            self.assertEqual(report["lastLabeledSession"], dates[-2].strftime("%Y-%m-%d"))
+            self.assertEqual(report["latestFeatureSessionRows"], 2)
+            self.assertEqual(report["latestFeatureSessionRowsWithoutOutcome"], 2)
             self.assertGreater(report["forwardLabelCoveragePct"], 90.0)
             panel = pd.read_parquet(output_dir / "training_panel.parquet")
             self.assertTrue((panel["DATA_PROVIDER"] == "Upstox").all())
             self.assertTrue(panel["DATA_RIGHTS_VERIFIED"].all())
             self.assertTrue(panel["CORPORATE_ACTION_ADJUSTED"].all())
             self.assertTrue(panel["PIT_ELIGIBLE"].all())
-            self.assertTrue(panel["FWD1_OPEN_TO_CLOSE"].notna().all())
+            self.assertEqual(int(panel["FWD1_OPEN_TO_CLOSE"].notna().sum()), report["forwardLabelRows"])
+            latest_rows = panel.loc[pd.to_datetime(panel["DATE"]).eq(dates[-1])]
+            self.assertEqual(len(latest_rows), 2)
+            self.assertTrue(latest_rows["FWD1_OPEN_TO_CLOSE"].isna().all())
 
     def test_incomplete_source_manifest_fails_closed_without_panel(self):
         with tempfile.TemporaryDirectory() as tmp:
