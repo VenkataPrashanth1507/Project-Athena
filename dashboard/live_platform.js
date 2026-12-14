@@ -152,8 +152,8 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. NSE quotes are display-only.</div>' +
       '</div>' +
-      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">AUTO · DAILY / 1m</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="AUTO" selected>Auto · Session</option><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option><option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">NSE · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · NSE Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
         '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">NSE-only mode shows completed daily Bhavcopy candles. Intraday broker candles are disabled.</div>' +
       '</div>' +
@@ -1437,34 +1437,8 @@
   window.setInterval(function () {
     if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   }, 10_000);
-  window.setInterval(function () {
-    if (document.visibilityState !== "visible" || !section.classList.contains("active") || !state.selected) return;
-    var selector = document.getElementById("lp-timeframe-select");
-    var autoMode = selector && selector.value === "AUTO";
-    if (autoMode) {
-      var expectedInterval = isNseCashSessionWindow() ? "1m" : "1D";
-      if (state.chartInterval !== expectedInterval) {
-        // Switch between last completed EOD data and today's minute bars at the session boundary.
-        loadChart(state.selected, true);
-      } else if (expectedInterval !== "1D") {
-        // Forced refresh bypasses the server's 45-second candle cache.
-        loadChart(state.selected, true);
-      }
-    } else if (isNseCashSessionWindow() && state.chartInterval !== "1D") {
-      // Manual intraday intervals retain the one-minute refresh cadence.
-      loadChart(state.selected, true);
-    }
-  }, 60_000);
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "visible" && section.classList.contains("active")) {
-      refresh();
-      var selector = document.getElementById("lp-timeframe-select");
-      if (state.selected && selector && selector.value === "AUTO") {
-        loadChart(state.selected, true);
-      } else if (state.selected && state.chartInterval !== "1D" && isNseCashSessionWindow()) {
-        loadChart(state.selected, true);
-      }
-    }
+    if (document.visibilityState === "visible" && section.classList.contains("active")) refresh();
   });
 
   // The monitor may already be the active tab when the script is injected.
