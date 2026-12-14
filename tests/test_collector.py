@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload)
+from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload, smoke_test)
 
 
 HEADER = (
@@ -74,6 +74,34 @@ class UDiFFCompatibilityTests(unittest.TestCase):
         self.assertIn("CLOSE_PRICE", fields)
         self.assertIn("ABC,EQ,11-Dec-2026", canonical.decode())
         self.assertIn("10.3", canonical.decode())
+
+    @patch("nse_historical_collector.make_session")
+    @patch("nse_historical_collector.request_bytes")
+    def test_smoke_probes_udiff_before_legacy_and_passes_on_udiff(self, mock_request_bytes, mock_make_session):
+        payload = self.make_zip((self.HEADER + self.ROW).encode())
+        mock_request_bytes.return_value = (payload, 200, "application/zip")
+
+        code = smoke_test(date(2026, 12, 11))
+
+        self.assertEqual(code, 0)
+        self.assertIn("/content/cm/BhavCopy_NSE_CM_0_0_0_20261211_F_0000.csv.zip",
+                      mock_request_bytes.call_args.args[1])
+
+    @patch("nse_historical_collector.make_session")
+    @patch("nse_historical_collector.request_bytes")
+    def test_smoke_uses_legacy_only_after_udiff_archive_is_missing(self, mock_request_bytes, mock_make_session):
+        payload = (HEADER + ROW).replace("23-Nov-2026", "11-Dec-2026").encode()
+        mock_request_bytes.side_effect = [
+            (None, 404, "text/html"),
+            (payload, 200, "text/csv"),
+        ]
+
+        code = smoke_test(date(2026, 12, 11))
+
+        self.assertEqual(code, 0)
+        self.assertEqual(mock_request_bytes.call_count, 2)
+        self.assertIn("/content/cm/BhavCopy_", mock_request_bytes.call_args_list[0].args[1])
+        self.assertIn("sec_bhavdata_full_11122026.csv", mock_request_bytes.call_args_list[1].args[1])
 
     def test_udiff_wrong_exchange_date_is_rejected(self):
         wrong = self.ROW.replace("2026-12-11", "2026-12-10")
