@@ -17,7 +17,11 @@ on:
       - "tests/test_collector.py"
       - "scripts/build_dashboard.py"
       - "scripts/build_audited_training_panel.py"
+      - "scripts/nse_corporate_actions.py"
+      - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
+      - "tests/test_nse_corporate_actions.py"
+      - "tests/test_dashboard_metrics.py"
       - "scripts/indian_prediction_model.py"
       - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
@@ -93,6 +97,8 @@ jobs:
           python -m unittest discover -s tests -p "test_prediction_engine.py" -v
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
+          python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
@@ -189,6 +195,22 @@ jobs:
       - name: Rebuild NSE research dashboard
         run: python scripts/build_dashboard.py
 
+      - name: Collect complete NSE corporate-action history
+        run: |
+          set -euo pipefail
+          read -r START_DATE END_DATE <<< "$(python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import date
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = sorted(date.fromisoformat(value) for value in manifest.get("sessions", {}))
+          if not sessions:
+              raise SystemExit("NSE session manifest is empty; cannot scope corporate actions")
+          print(sessions[0].isoformat(), sessions[-1].isoformat())
+          PY
+          )"
+          python scripts/nse_corporate_actions.py collect --start-date "$START_DATE" --end-date "$END_DATE"
+
       - name: Build NSE provenance and point-in-time audit report
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
 
@@ -257,6 +279,7 @@ jobs:
             dashboard/model_performance.json
             build/athena-audit/training_readiness.json
             build/athena-audit/model_training_report.json
+            data/corporate_actions/**
             data/manifest.json
             data/performance/current.json
             data/performance/scorecard.csv
@@ -270,7 +293,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports data/performance \
+          git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports data/corporate_actions data/performance \
             data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
             dashboard/consensus_rankings.json dashboard/model_performance.json dashboard/dashboard_app.js \
             dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
