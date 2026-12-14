@@ -40,8 +40,198 @@ jobs:
               node --check "$file"
             done < <(find server dashboard -type f -name '*.js' -print0)
 
+  athena-dec11-recovery:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: medium
+    working_directory: ~/project
+    steps:
+      - checkout
+      - run:
+          name: Skip if the requested verified dashboard snapshot already exists
+          command: |
+            set -euo pipefail
+            if [ -f dashboard/dashboard_data.json ] && [ -f data/manifest.json ]; then
+              if python - <<'PY'
+            import json
+            from pathlib import Path
+            payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
+            manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+            latest = payload.get("summary", {}).get("latest")
+            required = {"2026-12-09", "2026-12-10", "2026-12-11"}
+            verified = required.issubset(set(manifest.get("sessions", {})))
+            if latest == "2026-12-11" and verified:
+                print("Verified 11 December snapshot already exists; skipping duplicate recovery.")
+                raise SystemExit(42)
+            PY
+              then
+                :
+              else
+                result=$?
+                if [ "$result" -eq 42 ]; then
+                  circleci-agent step halt
+                  exit 0
+                fi
+                exit "$result"
+              fi
+            fi
+      - run:
+          name: Install recovery dependencies
+          command: |
+            python -m pip install --upgrade pip
+            python -m pip install -r requirements.txt
+      - run:
+          name: Run recovery regression gates
+          command: |
+            set -euo pipefail
+            python -m unittest discover -s tests -p "test_collector.py" -v
+            python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+            python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
+            python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+            python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
+            python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+            python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
+      - run:
+          name: Recover official NSE sessions through 11 December 2026
+          command: |
+            set -euo pipefail
+            python scripts/nse_historical_collector.py collect \
+              --date 2026-12-11 \
+              --start-date 2026-12-09 \
+              --sessions 3 \
+              --incremental \
+              --max-calendar-days 14
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+            required = {"2026-12-09", "2026-12-10", "2026-12-11"}
+            missing = sorted(required - set(manifest.get("sessions", {})))
+            if missing:
+                raise SystemExit("NSE archive recovery incomplete; missing verified sessions: " + ", ".join(missing))
+            for session in sorted(required):
+                record = manifest["sessions"][session]
+                if not record.get("sec_raw_path") or not record.get("sec_sha256") or int(record.get("rows", 0)) <= 0:
+                    raise SystemExit("NSE session lacks verified raw provenance: " + session)
+            print(json.dumps({
+                "recovered_sessions": sorted(required),
+                "verified_session_count": len(manifest["sessions"]),
+                "latest_verified_session": max(manifest["sessions"]),
+            }, indent=2))
+            PY
+      - run:
+          name: Record the independent private Upstox corpus state
+          command: |
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            path = Path("data/upstox/manifest.json")
+            if not path.exists():
+                print("Private Upstox corpus is not present; NSE dashboard recovery remains independent.")
+            else:
+                manifest = json.loads(path.read_text(encoding="utf-8"))
+                print(json.dumps({
+                    "provider": manifest.get("provider"),
+                    "rights_mode": manifest.get("rights_mode"),
+                    "corpus_to_date": manifest.get("to_date"),
+                    "training_started": manifest.get("training_started"),
+                    "training_ready": manifest.get("training_ready"),
+                    "note": "This recovery does not alter or publish private Upstox data."
+                }, indent=2))
+            PY
+      - run:
+          name: Rebuild dashboard and require 11 December as the latest verified session
+          command: |
+            set -euo pipefail
+            python scripts/build_dashboard.py
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
+            summary = payload.get("summary", {})
+            if summary.get("latest") != "2026-12-11":
+                raise SystemExit("Dashboard latest session is not 2026-12-11: " + str(summary.get("latest")))
+            if int(summary.get("sessions", 0)) < 3:
+                raise SystemExit("Dashboard session count is unexpectedly small.")
+            print(json.dumps({
+                "latest": summary["latest"],
+                "sessions": summary.get("sessions"),
+                "rows": summary.get("rows"),
+                "radarUniverseRows": summary.get("radarUniverseRows"),
+                "buildUtc": summary.get("buildUtc"),
+            }, indent=2))
+            PY
+      - run:
+          name: Rebuild shadow rankings, focus list and consensus for the recovered session
+          command: |
+            set -euo pipefail
+            python scripts/run_parallel_shadow.py
+            python scripts/build_daily_focus_list.py
+            python scripts/build_consensus_rankings.py
+            python - <<'PY'
+            import json
+            from pathlib import Path
+            shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
+            focus = json.loads(Path("data/focus/current.json").read_text(encoding="utf-8"))
+            consensus = json.loads(Path("dashboard/consensus_rankings.json").read_text(encoding="utf-8"))
+            if shadow.get("asOf") != "2026-12-11" or focus.get("asOf") != "2026-12-11" or consensus.get("asOf") != "2026-12-11":
+                raise SystemExit("One or more discovery outputs do not match 2026-12-11.")
+            if focus.get("focusContractVersion") != 2 or len(focus.get("candidates", [])) > 5:
+                raise SystemExit("Focus-list contract validation failed.")
+            print(json.dumps({
+                "asOf": focus["asOf"],
+                "discoveryStatus": focus.get("discoveryStatus"),
+                "researchCandidateCount": len(focus.get("researchCandidates", [])),
+                "paperCandidateCount": len(focus.get("candidates", [])),
+                "noResearchDiscoveries": focus.get("noResearchDiscoveries"),
+                "predictionStatus": consensus.get("predictionStatus"),
+            }, indent=2))
+            PY
+      - run:
+          name: Persist verified recovery to the private repository
+          command: |
+            set -euo pipefail
+            git config user.name "Athena CircleCI Recovery"
+            git config user.email "athena-circleci-recovery@users.noreply.github.com"
+            git add data/ dashboard/
+            if git diff --cached --quiet; then
+              echo "No data changes to persist; recovery snapshot already matches the repository."
+              exit 0
+            fi
+            git commit -m "Recover and verify Athena market data through 2026-12-11 [skip ci]"
+            if [ -n "${ATHENA_GITHUB_TOKEN:-}" ]; then
+              AUTH="$(printf 'x-access-token:%s' "$ATHENA_GITHUB_TOKEN" | base64 | tr -d '\n')"
+              git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+                push https://github.com/VenkataPrashanth1507/Project-Athena.git HEAD:main
+            else
+              # Fall back to the credential configured by CircleCI's checkout integration.
+              git push origin HEAD:main
+            fi
+
 workflows:
   athena-regression:
     jobs:
       - python-regression
       - javascript-regression
+
+  # Run immediately when the recovery change reaches main.
+  athena-dec11-recovery-on-main:
+    jobs:
+      - athena-dec11-recovery:
+          filters:
+            branches:
+              only: main
+
+  # Scheduled safety net if the initial main-branch run is interrupted.
+  athena-dec11-recovery-scheduled:
+    triggers:
+      - schedule:
+          cron: "0 14 * * 1-5"
+          filters:
+            branches:
+              only: main
+    jobs:
+      - athena-dec11-recovery:
+          filters:
+            branches:
+              only: main
