@@ -264,7 +264,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports data/performance \
             data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
-            dashboard/consensus_rankings.json dashboard/model_performance.json \
+            dashboard/consensus_rankings.json dashboard/model_performance.json dashboard/dashboard_app.js \
             dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
           if git diff --cached --quiet; then
             echo "No repository data or dashboard changes to persist."
