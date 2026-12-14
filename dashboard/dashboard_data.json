@@ -248,7 +248,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-12-14T21:04:40.838551+00:00",
+    "buildUtc": "2026-12-14T21:14:58.172202+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -89367,29 +89367,17 @@
     "unclassifiedLatestSymbols": 737
   },
   "assistantSuggestions": {
-    "status": "data_blocked",
+    "status": "not_available",
     "source": "Daily Equity Setups assistant forecast",
-    "forecastDate": "2026-12-14",
-    "batchId": "ATHENA-20261214-075838",
-    "publishedAt": "2026-12-14T07:58:38+05:30",
-    "discoveryStatus": "data_blocked",
+    "forecastDate": null,
+    "batchId": null,
+    "publishedAt": null,
+    "discoveryStatus": "unavailable",
     "noResearchDiscoveries": null,
-    "noExecutableCandidates": true,
+    "noExecutableCandidates": null,
     "researchCandidates": [],
     "candidates": [],
-    "message": "Saved forecast withheld by the freshness gate: legacy non-NSE assistant forecast is disabled; an NSE-only forecast is required",
-    "targetSession": "2026-12-14",
-    "discoveryAsOf": "2026-12-08",
-    "dataFreshness": {
-      "nseReferenceManifestLatestSession": "2026-12-08",
-      "verifiedSessions": 510,
-      "lastCollectionUpdatedUtc": "2026-12-09T06:16:13.852625+00:00",
-      "lastCollectionEndDate": "2026-12-09",
-      "newlyAddedSessions": 0,
-      "latestUpstoxCorpusDate": "2026-12-08",
-      "requiredLatestCompletedSession": "2026-12-11",
-      "status": "stale_for_current_session"
-    }
+    "message": "No assistant forecast has been published to the dashboard feed yet."
   },
   "method": {
     "score": "The suggestion list uses an uncalibrated 0–100 cross-sectional ensemble score: average percentile score across triggered independent agents. It is not a probability or expected return. The general Radar browse table retains the legacy indicator score and should not be confused with the suggestion ensemble.",
@@ -89400,7 +89388,7 @@
   },
   "tradeFilter": {
     "status": "available",
-    "asOf": "2026-12-14T21:06:46.334737+00:00",
+    "asOf": "2026-12-14T21:16:37.865952+00:00",
     "mode": "fail_closed",
     "candidateCount": 50,
     "conditionalPaperEligible": 0,
