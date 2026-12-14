@@ -197,6 +197,33 @@ def _metric(day: pd.DataFrame, score: pd.Series, k: int) -> dict[str, Any]:
     }
 
 
+def _rank_within_sessions(values: pd.Series, session_dates: pd.Series | None = None) -> pd.Series:
+    """Return percentile ranks within each exchange session, never across days."""
+    numeric = pd.to_numeric(values, errors="coerce")
+    if session_dates is None:
+        return numeric.rank(method="average", pct=True)
+    dates = session_dates.reindex(numeric.index)
+    if dates.isna().any():
+        raise ValueError("Session dates must be present for every ranked observation")
+    return numeric.groupby(dates, sort=False).rank(method="average", pct=True)
+
+
+def cross_sectional_percentile_ensemble(
+    predictions: dict[str, pd.Series],
+    session_dates: pd.Series,
+) -> pd.Series:
+    """Equal-weight percentile-rank ensemble normalised independently per date."""
+    if not predictions:
+        raise ValueError("At least one model prediction series is required")
+    expected_index = session_dates.index
+    ranked = {}
+    for name, scores in predictions.items():
+        if not scores.index.equals(expected_index):
+            raise ValueError(f"Prediction index for {name!r} does not match session dates")
+        ranked[name] = _rank_within_sessions(scores, session_dates)
+    return pd.DataFrame(ranked, index=expected_index).mean(axis=1, skipna=True)
+
+
 def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
     """Score a fixed, research-only high-activity pullback hypothesis.
 
@@ -218,10 +245,11 @@ def high_activity_pullback_score(day: pd.DataFrame) -> pd.Series:
         & rel_volume.ge(2.0)
         & rel_turnover.ge(2.0)
     )
+    session_dates = day["DATE"] if "DATE" in day.columns else None
     components = pd.DataFrame({
-        "five_session_trend": ret5.rank(method="average", pct=True),
-        "relative_volume": np.log1p(rel_volume.clip(lower=0)).rank(method="average", pct=True),
-        "relative_turnover": np.log1p(rel_turnover.clip(lower=0)).rank(method="average", pct=True),
+        "five_session_trend": _rank_within_sessions(ret5, session_dates),
+        "relative_volume": _rank_within_sessions(np.log1p(rel_volume.clip(lower=0)), session_dates),
+        "relative_turnover": _rank_within_sessions(np.log1p(rel_turnover.clip(lower=0)), session_dates),
     }, index=day.index)
     score = components.mean(axis=1, skipna=False)
     return score.where(qualifies, 0.0).fillna(0.0)
@@ -276,10 +304,9 @@ def walk_forward_validate(
         for name, model in _models(policy.random_state).items():
             model.fit(train[FEATURES], train[TARGET])
             predictions[name] = pd.Series(model.predict(test[FEATURES]), index=test.index)
-        percentile_ranks = pd.DataFrame(
-            {name: values.rank(pct=True) for name, values in predictions.items()}
+        predictions["ensemble"] = cross_sectional_percentile_ensemble(
+            predictions, test["DATE"]
         )
-        predictions["ensemble"] = percentile_ranks.mean(axis=1)
         predictions.update({
             "previous_session_momentum": test.RET1,
             "five_session_momentum": test.RET5,
