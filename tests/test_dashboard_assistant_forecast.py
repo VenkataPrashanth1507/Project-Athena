@@ -12,7 +12,7 @@ import build_dashboard as builder
 
 
 class AssistantForecastContractTests(unittest.TestCase):
-    def _load(self, payload, categories):
+    def _load(self, payload, categories, actual_upstox_date=None):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             suggestions = root / "suggestions"
@@ -20,6 +20,15 @@ class AssistantForecastContractTests(unittest.TestCase):
             (suggestions / "current.json").write_text(
                 json.dumps(payload), encoding="utf-8"
             )
+            if payload.get("schemaVersion") == 2 and isinstance(payload.get("dataFreshness"), dict):
+                upstox = root / "upstox"
+                upstox.mkdir()
+                (upstox / "manifest.json").write_text(json.dumps({
+                    "provider": "Upstox",
+                    "rights_mode": "private_personal_use_only",
+                    "status": "complete_with_exclusions",
+                    "to_date": actual_upstox_date or payload["dataFreshness"].get("latestUpstoxCorpusDate"),
+                }), encoding="utf-8")
             original = builder.DATA
             try:
                 builder.DATA = root
@@ -99,6 +108,28 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertEqual(result["discoveryStatus"], "data_blocked")
         self.assertIsNone(result["noResearchDiscoveries"])
         self.assertEqual(result["researchCandidates"], [])
+
+    def test_self_reported_freshness_cannot_override_stale_actual_upstox_manifest(self):
+        payload = {
+            "schemaVersion": 2,
+            "forecastDate": "2026-12-14",
+            "targetSession": "2026-12-14",
+            "discoveryAsOf": "2026-12-11",
+            "discoveryStatus": "available",
+            "noResearchDiscoveries": False,
+            "researchCandidates": [{"rank": 1, "symbol": "AAA", "series": "EQ", "marketCapClass": "Small Cap"}],
+            "candidates": [],
+            "dataFreshness": {
+                "status": "fresh",
+                "latestUpstoxCorpusDate": "2026-12-11",
+                "requiredLatestCompletedSession": "2026-12-11",
+            },
+        }
+        result = self._load(payload, {"AAA": "Small Cap"}, actual_upstox_date="2026-12-08")
+        self.assertEqual(result["discoveryStatus"], "data_blocked")
+        self.assertIsNone(result["noResearchDiscoveries"])
+        self.assertEqual(result["researchCandidates"], [])
+        self.assertIn("actual Upstox corpus through 2026-12-08", result["message"])
 
     def test_legacy_empty_candidate_array_is_not_misreported_as_zero_discoveries(self):
         payload = {
