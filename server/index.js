@@ -1050,8 +1050,8 @@ const server = http.createServer(async (req, res) => {
             ...forecast,
             forecastDate: indiaCalendarDate(),
             targetSession: assistantForecast?.targetSession || null,
-            noResearchDiscoveries: false,
-            discoveryStatus: forecast.status,
+            noResearchDiscoveries: null,
+            discoveryStatus: "data_blocked",
           },
           receivedAt: new Date().toISOString(),
         });

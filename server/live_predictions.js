@@ -63,10 +63,10 @@ export function buildNativeFocusForecast({
   const focusTime = Date.parse(focus.asOf + "T00:00:00Z");
   const todayTime = Date.parse(currentDate + "T00:00:00Z");
   const ageDays = Math.floor((todayTime - focusTime) / 86_400_000);
-  if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 7) {
+  if (!Number.isFinite(ageDays) || ageDays < 0 || ageDays > 4) {
     return {
       status: "stale_forecast",
-      reason: "The latest verified focus session is future-dated or older than seven calendar days."
+      reason: "The latest verified focus session is future-dated or older than four calendar days."
     };
   }
   const assistantAsOf = String(assistantForecast?.discoveryAsOf || "");
@@ -238,8 +238,10 @@ export function buildFreeResearchSnapshot({
   });
 
   const quoted = rows.filter((row) => row.quoteAvailable).length;
-  const noResearchDiscoveries = forecast.noResearchDiscoveries === true;
-  const status = candidates.length === 0 && noResearchDiscoveries
+  const noResearchDiscoveries = typeof forecast.noResearchDiscoveries === "boolean"
+    ? forecast.noResearchDiscoveries
+    : null;
+  const status = candidates.length === 0 && noResearchDiscoveries === true
     ? "no_candidates"
     : quoted > 0 ? "connected" : "data_unavailable";
 

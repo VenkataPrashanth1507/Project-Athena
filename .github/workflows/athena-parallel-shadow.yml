@@ -16,7 +16,8 @@ concurrency:
 
 jobs:
   shadow-rankings:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    # Run after upstream completion even if its final NSE collection step failed.
+    # run_parallel_shadow independently rejects stale or absent verified inputs.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -37,6 +38,7 @@ jobs:
           python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
           python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
+          python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
       - name: Generate independent V2 and V3 shadow rankings
         run: python scripts/run_parallel_shadow.py
       - name: Backfill immutable point-in-time feature sidecars for frozen sessions
