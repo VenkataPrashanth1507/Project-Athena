@@ -601,12 +601,19 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             (aligned["PIT_ELIGIBLE"] & aligned["CLOSE_PRICE"].notna()).sum()
         )
         featured = add_model_features(aligned)
+        # Keep the latest eligible feature cross-section even though its
+        # next-session outcome is not known yet. Training/evaluation code filters
+        # null targets; fit_latest_ensemble uses these rows for the current forecast.
+        symbol_ok = (
+            featured["SYMBOL"].astype("string").str.strip().notna()
+            & featured["SYMBOL"].astype("string").str.strip().ne("")
+        )
         panel = featured.loc[
             featured["PIT_ELIGIBLE"]
             & featured["CLOSE_PRICE"].notna()
-            & featured["FWD1_OPEN_TO_CLOSE"].notna()
+            & symbol_ok
         ].copy()
-        forward_label_rows = int(len(panel))
+        forward_label_rows = int(panel["FWD1_OPEN_TO_CLOSE"].notna().sum())
         forward_label_coverage_pct = round(
             100.0 * forward_label_rows / max(1, pit_eligible_price_rows), 3
         )
@@ -620,11 +627,10 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
         panel["DATA_RIGHTS_VERIFIED"] = True
         panel["CORPORATE_ACTION_ADJUSTED"] = True
         panel["TARGET_HORIZON_SESSIONS"] = 1
-        panel = panel.loc[panel["FWD1_OPEN_TO_CLOSE"].notna()].copy()
         panel = panel.replace([np.inf, -np.inf], np.nan)
         panel = panel.sort_values(["DATE", "ISIN"]).reset_index(drop=True)
-        if panel.empty:
-            raise ValueError("No labeled training rows after forward-target construction")
+        if panel.empty or forward_label_rows == 0:
+            raise ValueError("No eligible feature rows or labelled training outcomes")
 
         panel_path = output_dir / "training_panel.parquet"
         panel.to_parquet(panel_path, index=False, compression="zstd")
@@ -643,6 +649,14 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             for name in FEATURES
         }
         sessions = sorted(pd.to_datetime(panel["DATE"]).dt.strftime("%Y-%m-%d").unique().tolist())
+        labeled_sessions = sorted(
+            pd.to_datetime(
+                panel.loc[panel["FWD1_OPEN_TO_CLOSE"].notna(), "DATE"]
+            ).dt.strftime("%Y-%m-%d").unique().tolist()
+        )
+        latest_session_rows = panel.loc[
+            pd.to_datetime(panel["DATE"]).dt.strftime("%Y-%m-%d").eq(sessions[-1])
+        ]
         report = {
             "status": "panel_built_pending_model_preflight",
             "training_ready": False,
@@ -659,6 +673,11 @@ def build_panel(input_dir: Path, output_dir: Path) -> dict[str, Any]:
             "sessionCount": len(sessions),
             "firstSession": sessions[0],
             "lastSession": sessions[-1],
+            "lastLabeledSession": labeled_sessions[-1] if labeled_sessions else None,
+            "latestFeatureSessionRows": int(len(latest_session_rows)),
+            "latestFeatureSessionRowsWithoutOutcome": int(
+                latest_session_rows["FWD1_OPEN_TO_CLOSE"].isna().sum()
+            ),
             "marketCapClassCounts": panel["MARKET_CAP_CLASS"].value_counts().to_dict(),
             "seriesCounts": panel["SERIES"].value_counts().to_dict(),
             "unknownSeriesRowsExcluded": unknown_series_rows,
