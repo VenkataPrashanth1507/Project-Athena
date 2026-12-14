@@ -1026,20 +1026,20 @@ const server = http.createServer(async (req, res) => {
       // The pointer is accepted only when it matches the same-day shadow snapshot.
       // The assistant forecast supplies the next NSE target session and model status,
       // never the candidate names. No historical Radar or stale assistant fallback.
-      const [focusRaw, shadowRaw, assistantRaw, symbolMapRaw, isinMapRaw] = await Promise.all([
+      const [focusRaw, shadowRaw, symbolMapRaw, isinMapRaw, calendarRaw] = await Promise.all([
         fs.readFile(path.join(ROOT, "data", "focus", "current.json"), "utf8"),
         fs.readFile(path.join(ROOT, "data", "shadow", "current.json"), "utf8"),
-        fs.readFile(path.join(ROOT, "data", "suggestions", "current.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
         fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
+        fs.readFile(path.join(ROOT, "data", "calendar", "nse_cash_equity_calendar.json"), "utf8"),
       ]);
       const focus = JSON.parse(focusRaw);
       const shadow = JSON.parse(shadowRaw);
-      const assistantForecast = JSON.parse(assistantRaw);
+      const calendar = JSON.parse(calendarRaw);
       const forecast = buildNativeFocusForecast({
         focus,
         shadow,
-        assistantForecast,
+        calendar,
         today: indiaCalendarDate(),
       });
       if (forecast.status !== "available") {
