@@ -26,6 +26,18 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_special_trading_dates() -> set[str]:
+    calendar_path = ROOT / "data" / "calendar" / "nse_cash_equity_calendar.json"
+    try:
+        calendar = json.loads(calendar_path.read_text(encoding="utf-8"))
+        return {str(item["date"]) for item in calendar.get("specialSessions", [])}
+    except Exception:
+        return set()
+
+
+SPECIAL_TRADING_DATES = load_special_trading_dates()
 DATA = ROOT / "data"
 RAW = DATA / "raw"
 NORMALIZED = DATA / "normalized"
@@ -440,7 +452,7 @@ def smoke_test(end_date: date) -> int:
     # Try the most recent ten weekdays; this handles weekends and exchange holidays.
     for offset in range(0, 15):
         d = end_date - timedelta(days=offset)
-        if d.weekday() >= 5:
+        if d.weekday() >= 5 and d.isoformat() not in SPECIAL_TRADING_DATES:
             continue
         url = sec_url(d)
         try:
@@ -519,7 +531,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
     while cursor >= oldest and (newly_added < incremental_quota if incremental else len(sessions) < target_sessions):
         d = cursor
         cursor -= timedelta(days=1)
-        if d.weekday() >= 5 or d.isoformat() in sessions:
+        if (d.weekday() >= 5 and d.isoformat() not in SPECIAL_TRADING_DATES) or d.isoformat() in sessions:
             continue
         attempts += 1
         url = udiff_url(d)
