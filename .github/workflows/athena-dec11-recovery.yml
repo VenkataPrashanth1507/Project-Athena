@@ -24,6 +24,7 @@ concurrency:
 
 jobs:
   recover:
+    if: false # Superseded by the consolidated NSE-only recovery and research workflow.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
