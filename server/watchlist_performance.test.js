@@ -18,7 +18,7 @@ function makeCandles(count = 70, direction = "up", endDate = "2026-12-04") {
 }
 const instrument = {symbol:"TEST",series:"EQ",instrumentKey:"NSE_EQ|INE123456789",isin:"INE123456789"};
 
-test("performance uses fresh Upstox quote for live day move and intraday-from-open", () => {
+test("performance uses fresh NSE quote for live day move and intraday-from-open", () => {
   const now = new Date("2026-12-07T04:30:00.000Z"); // Monday, 10:00 IST
   const candles = makeCandles(70,"up","2026-12-04");
   const result = buildWatchlistPerformance({
@@ -35,7 +35,7 @@ test("performance uses fresh Upstox quote for live day move and intraday-from-op
   assert.equal(result.strongMover,true);
   assert.ok(result.possibleTechnicalDrivers.some((item)=>item.type==="daily_performance"));
   assert.equal(result.volume,2500);
-  assert.equal(result.volumeSource,"Upstox live quote · session-to-date");
+  assert.equal(result.volumeSource,"NSE CM Market live quote · session-to-date");
   assert.equal(result.volumeRatio20, 2.5);
   assert.match(result.volumeRatioBasis,/provisional until close/i);
   assert.ok(result.technical);
@@ -56,7 +56,7 @@ test("performance falls back only to the last completed daily candle when quote 
   assert.equal(result.dailyChangePct,Number((((last.close-previous.close)/previous.close)*100).toFixed(2)));
   assert.equal(result.intradayChangePct,Number((((last.close-last.open)/last.open)*100).toFixed(2)));
   assert.equal(result.volume,last.volume);
-  assert.equal(result.priceSource,"Upstox Historical Candle Data V3");
+  assert.equal(result.priceSource,"NSE Bhavcopy daily OHLCV");
 });
 
 test("technical drivers include relevant volume, breakout and trend observations", () => {
