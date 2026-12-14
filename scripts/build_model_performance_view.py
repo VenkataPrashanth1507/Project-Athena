@@ -43,20 +43,20 @@ WATCHLIST_SECTION = """
 <section class="section" id="watchlist">
   <div class="head">
     <div><div class="eyebrow">08 / PERSONAL MARKET TRACKER</div><h2>Watchlist</h2>
-      <p>Save Athena discoveries or add any verified NSE equity instrument. Select a saved stock to open its chart.</p>
+      <p>Save Athena discoveries or add any verified Small/Mid-cap NSE EQ/BZ Radar instrument. Select a saved stock to open its chart.</p>
     </div>
     <span class="pill"><strong id="watchlist-count">0</strong>&nbsp; saved stocks</span>
   </div>
   <div id="watchlist-alert" class="watchlist-alert" role="alert" aria-live="assertive" hidden></div>
     <div class="panel" style="margin-bottom:13px">
-    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Live session changes, volume and distance to verified daily support/resistance.</div></div>
+    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">NSE daily session changes, volume and distance to verified daily support/resistance.</div></div>
       <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
     </div>
         <div class="cards" id="watchlist-performance-kpis">
       <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
       <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
       <div class="card"><div class="label">Strong movers</div><div class="value">—</div><div class="hint">Daily gain ≥ 2%</div></div>
-      <div class="card"><div class="label">Live quote coverage</div><div class="value">—</div><div class="hint">Fresh Upstox observations</div></div>
+      <div class="card"><div class="label">NSE EOD history coverage</div><div class="value">—</div><div class="hint">Verified daily Bhavcopy histories</div></div>
     </div>
     <div class="tablewrap" style="margin-top:10px">
       <table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>
@@ -71,7 +71,7 @@ WATCHLIST_SECTION = """
   </div>
   <div class="panel" style="margin-bottom:13px">
     <form id="watchlist-search-form" class="watchlist-search-form">
-      <div><label for="watchlist-search-input">Add an NSE stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. RELIANCE" required></div>
+      <div><label for="watchlist-search-input">Add an NSE stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. DOMS" required></div>
       <button type="submit">Search NSE stocks</button>
     </form>
     <div id="watchlist-search-results" class="watchlist-search-results"></div>
@@ -82,18 +82,16 @@ WATCHLIST_SECTION = """
       <div id="watchlist-items" class="watchlist-items"><div class="watchlist-empty">Loading saved stocks…</div></div>
     </div>
     <div class="panel watchlist-chart-panel">
-      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">Daily candles or one-minute intraday OHLCV</div></div>
+      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">NSE Bhavcopy daily candles only</div></div>
         <div class="watchlist-chart-controls">
           <select id="watchlist-timeframe" aria-label="Watchlist chart timeframe">
-            <option value="1D">1D · Daily</option><option value="1m">1m · 1-minute candles</option>
-            <option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option>
-            <option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option>
+            <option value="1D">1D · NSE Daily</option>
           </select>
           <button type="button" id="watchlist-chart-refresh" aria-label="Refresh watchlist chart" title="Refresh chart">↻</button>
         </div>
       </div>
       <div id="watchlist-chart" class="watchlist-chart"><div class="watchlist-empty">Choose a saved stock to display its candlestick chart.</div></div>
-      <div id="watchlist-chart-note" class="fine">Intraday 1-minute candles come from Upstox V3 for the current trading session and refresh once per minute while this tab is visible. This is OHLCV candle data, not a tick-by-tick stream.</div>
+      <div id="watchlist-chart-note" class="fine">NSE Bhavcopy daily OHLCV only. Intraday broker candles are disabled in NSE-only mode; daily prices are not automatically adjusted for corporate actions.</div>
     </div>
   </div>
 </section>
@@ -130,8 +128,8 @@ def install_view(html: str) -> str:
             if html.count(anchor) != 1:
                 raise ValueError("Dashboard closing body anchor is missing or ambiguous")
             html = html.replace(anchor, script_tag + anchor, 1)
-    return html.replace('<div class="value">30 sec</div><div class="hint">Upstox exchange quote snapshots</div>',
-                        '<div class="value">1 min</div><div class="hint">Upstox REST quote snapshots</div>')
+    return html.replace('<div class="value">45 sec</div><div class="hint">NSE CM Market informational cache</div>',
+                        '<div class="value">1 min</div><div class="hint">NSE CM Market informational cache</div>')
 
 
 def main() -> int:
