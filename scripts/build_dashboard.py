@@ -905,7 +905,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 <div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
 <div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
 <div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
-<div class="card"><div class="label">Refresh cycle</div><div class="value">30 sec</div><div class="hint">Upstox exchange quote snapshots</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">30 sec</div><div class="hint">NSE CM Market informational cache</div></div>
 </div>
 <div class="notice" id="liveNotice">NSE CM Market delayed informational snapshots are used for the native focus list. Quotes are display-only, never feed into model scoring, and do not certify trade execution or order-book depth.</div>
 <div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
@@ -1056,7 +1056,7 @@ async function refreshLive(){
   renderLive(payload);
  }catch(error){
   liveState(liveLastSuccess?"NSE CONNECTION FAILED · SNAPSHOT EXPIRED":"NSE FEED NOT CONNECTED","stale");
-  document.getElementById("liveNotice").textContent="NSE refresh failed: "+String(error.message||error)+". No old snapshot or Upstox fallback is used.";
+  document.getElementById("liveNotice").textContent="NSE refresh failed: "+String(error.message||error)+". No cached or fallback quote is used.";
   document.getElementById("liveTable").innerHTML='<div class="fine">Current NSE quote refresh failed. Previous rows are hidden until a new verified snapshot is received.</div>';
  }
 }
