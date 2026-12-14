@@ -126,7 +126,6 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                 or rank is None
             ):
                 continue
-            eligible_source_rows += 1
             key = (symbol, series)
             item = records.get(key)
             if item is None:
@@ -161,6 +160,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                     low_coverage_ranker_rows_excluded[ranker_name] += 1
                     continue
 
+            eligible_source_rows += 1
             prior = item["ranks"].get(ranker_name)
             if prior is None or rank < prior:
                 item["ranks"][ranker_name] = rank
