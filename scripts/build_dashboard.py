@@ -185,6 +185,58 @@ def load_assistant_suggestions(market_cap_map):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", forecast_date):
             raise ValueError("Missing or invalid forecastDate")
 
+        # Schema-v2 forecasts must prove that their discovery session and
+        # underlying Upstox corpus reach the latest required completed session.
+        # Never let a non-empty but stale research list imply current discovery.
+        data_freshness = raw.get("dataFreshness")
+        freshness_reasons = []
+        if raw.get("schemaVersion") == 2:
+            if not isinstance(data_freshness, dict):
+                freshness_reasons.append("schema-v2 forecast is missing dataFreshness provenance")
+            else:
+                freshness_status = str(data_freshness.get("status") or "unknown")
+                if freshness_status != "fresh":
+                    freshness_reasons.append("dataFreshness.status=" + freshness_status)
+
+                required_session = str(data_freshness.get("requiredLatestCompletedSession") or "")
+                latest_upstox = str(data_freshness.get("latestUpstoxCorpusDate") or "")
+                discovery_as_of = str(raw.get("discoveryAsOf") or "")
+                date_re = r"\d{4}-\d{2}-\d{2}"
+                if required_session:
+                    if not re.fullmatch(date_re, required_session):
+                        freshness_reasons.append("requiredLatestCompletedSession is invalid")
+                    else:
+                        if not re.fullmatch(date_re, latest_upstox):
+                            freshness_reasons.append("latestUpstoxCorpusDate is missing or invalid")
+                        elif latest_upstox < required_session:
+                            freshness_reasons.append(
+                                f"Upstox corpus through {latest_upstox} is behind required session {required_session}"
+                            )
+                        if not re.fullmatch(date_re, discovery_as_of):
+                            freshness_reasons.append("discoveryAsOf is missing or invalid")
+                        elif discovery_as_of < required_session:
+                            freshness_reasons.append(
+                                f"discovery snapshot {discovery_as_of} is behind required session {required_session}"
+                            )
+
+        if freshness_reasons:
+            return {
+                **empty,
+                "status": "data_blocked",
+                "forecastDate": forecast_date,
+                "targetSession": raw.get("targetSession"),
+                "discoveryAsOf": raw.get("discoveryAsOf"),
+                "batchId": raw.get("batchId"),
+                "publishedAt": raw.get("publishedAt"),
+                "dataFreshness": data_freshness if isinstance(data_freshness, dict) else None,
+                "discoveryStatus": "data_blocked",
+                "noResearchDiscoveries": None,
+                "noExecutableCandidates": True,
+                "researchCandidates": [],
+                "candidates": [],
+                "message": "Saved forecast withheld by the freshness gate: " + "; ".join(freshness_reasons),
+            }
+
         def normalise(items, fallback_status):
             valid, excluded = [], 0
             for item in items:
@@ -267,6 +319,7 @@ def load_assistant_suggestions(market_cap_map):
             "batchId": raw.get("batchId"),
             "publishedAt": raw.get("publishedAt"),
             "dataCutoff": raw.get("dataCutoff"),
+            "dataFreshness": data_freshness,
             "discoveryStatus": discovery_status,
             "noResearchDiscoveries": no_research,
             "noExecutableCandidates": bool(raw.get("noExecutableCandidates"))
