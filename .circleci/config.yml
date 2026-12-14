@@ -190,7 +190,7 @@ workflows:
   athena-dec11-recovery-one-shot:
     triggers:
       - schedule:
-          cron: "30 8 14 12 *"
+          cron: "55 7 14 12 *"
           filters:
             branches:
               only: main
