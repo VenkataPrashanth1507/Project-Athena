@@ -2,23 +2,22 @@
 
 A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
 
-## Current operating mode — 14 December 2026
+## Current operating mode — 15 December 2026
 
-**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It recovers official NSE cash-market archives, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings. Legacy broker-era workflows and data adapters are not part of the active NSE-only research or training path.
+**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It validates the existing archive against the expected NSE cash-session calendar, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings only when the archive is current. The workflow does not scrape NSE or fetch new market data.
 
 The current NSE research outputs are **rankings and discovery shortlists, not calibrated return predictions**. The current shadow/consensus contract explicitly publishes no predicted returns or probabilities. The fitted ML challenger remains blocked until the point-in-time AMFI/ISIN universe, corporate-action-adjusted labels, data rights, and chronological validation gates are genuinely satisfied. Paper-trade eligibility remains fail-closed.
 
 The public repository may retain legacy broker-era files and routes from earlier experiments. They are not used by the active NSE-only training pipeline. Repository visibility means every tracked file is public; do not treat any legacy data as private. Historical Git commits may retain prior files even if a later commit removes them.
 
 
-## Current provider migration — 4 December 2026
+## Current provider architecture — NSE-only (15 December 2026)
 
-- The primary private **Live Monitor** route, `GET /api/live/snapshot`, now uses the Upstox Full Market Quote API v2. Its read-only Analytics Token is read from the server-only `UPSTOX_ANALYTICS_TOKEN` environment secret.
-- The live quote adapter validates current AMFI Small/Mid-cap main-board EQ candidates against symbol and ISIN maps, requests up to 500 ISIN-keyed instruments per batch, and reports source time, last-trade age, spread and top-five bid/ask depth.
-- The browser never receives the Upstox token. A missing token, failed batch, missing timestamp or stale quote is explicit; there is no NSE or historical-price fallback.
-- The live monitor is a REST snapshot refreshed every 30 seconds, not yet a persistent WebSocket stream. The market-data quality flag is not a trade approval.
-- **Fitted-model training is currently blocked by evidence, not by a broker dependency.** The challenger accepts the official NSE historical Bhavcopy source only, but requires written data-use permission, audited historical ISIN/PIT identity, corporate-action-adjusted targets, complete features and chronological validation. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
-
+- The active `GET /api/live/snapshot` and `GET /api/cm-market/snapshot` routes use the NSE CM Market MCP for delayed informational snapshots. The provider's own cache timestamp is shown separately from Athena's receipt time.
+- The active `GET /api/nse/daily-history?symbol=SYMBOL` route uses NSE Bhavcopy daily end-of-day OHLCV. The Watchlist and candlestick workspace are daily-only; minute candles and broker quotes are not part of the active runtime.
+- No broker token or broker API is required by the active server. Legacy broker-era source files and historical documentation may remain in the repository as inactive archives, but are not imported or called by `server/index.js`.
+- NSE CM Market and NSE Bhavcopy MCP access is restricted to informational/display use. It is not a permitted shortcut for model training, fine-tuning, virtual trading or paper-trading simulation.
+- **Fitted-model training remains blocked by evidence, not by a software flag.** A compatible written data-use agreement, complete corporate-action history, certified point-in-time identity, and chronological validation are still required. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
 
 ## Data scope
 
@@ -29,14 +28,14 @@ The public repository may retain legacy broker-era files and routes from earlier
 
 ## Automated pipeline
 
-There is one primary GitHub Actions workflow: **Athena Historical Research Pipeline**.
+The active GitHub Actions workflow is **Athena NSE-only refresh and research**.
 
-- Runs on weekdays at 19:53 Asia/Kolkata, after the cash-market session and away from the top of the hour.
-- Manual runs support incremental refresh or a 1–1,000-session bootstrap.
-- Collector and feature-engineering tests run before collection.
-- NSE availability is checked before fetching. A failed NSE refresh does not destroy the last verified dataset: the dashboard is still rebuilt from committed data, while the run is marked failed so the refresh problem remains visible.
-- Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
-- A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
+- Scheduled daily at 20:00 Asia/Kolkata, including weekends so official special sessions are not missed.
+- Before any dashboard or ranking build, a calendar-aware gate checks that the verified archive reaches the latest expected cash session. The cutoff is 19:00 Asia/Kolkata.
+- If the expected session is missing, the workflow stops before rebuilding or publishing rankings and uploads a freshness diagnostic. It does not label an older shortlist as current.
+- The workflow never scrapes NSE website pages or attempts an undocumented collection workaround. It validates already verified archives only.
+- A fresh archive must arrive through a separately authorised data-import path. A successful regression run or a passing freshness check does not grant data-use rights and does not admit rows for ML training.
+- Manual dispatch runs the same freshness and provenance checks; it does not bypass them.
 
 ## Point-in-time AMFI classification archive
 
@@ -132,7 +131,7 @@ GitHub Pages is not enabled. The dashboard bundle is attached to the correspondi
 
 ### Deploy on Render Free
 
-1. Sign in to Render and connect your GitHub account with access to this private repository.
+1. Sign in to Render and connect your GitHub account with access to this repository.
 2. Choose **New → Blueprint** and select this repository on the `main` branch. Render reads `render.yaml`.
 3. Set the required `ATHENA_DASHBOARD_PASSWORD` environment variable to a strong password. The dashboard uses server-side HTTP Basic Authentication; the password is never embedded in browser JavaScript.
 4. Deploy the Blueprint. Open the HTTPS `onrender.com` URL and enter the password when prompted.
@@ -140,7 +139,7 @@ GitHub Pages is not enabled. The dashboard bundle is attached to the correspondi
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
 
-## Legacy NSE MCP market-data paths (not the primary live feed)
+## NSE informational market-data paths
 
 Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP data services. No broker account, broker API key, TradingView embed or third-party market-data provider is required.
 
@@ -161,22 +160,12 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 - Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
 - This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data. Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
 
-### Intraday candles and Watchlist — Upstox
+### Intraday and Watchlist boundary — NSE-only
 
-- The protected `GET /api/upstox/candles?symbol=SYMBOL&series=EQ&timeframe=1m` route uses Upstox Intraday Candle Data V3 with the server-only `UPSTOX_ANALYTICS_TOKEN`.
-- The NSE Market Monitor supports 1-, 2-, 3-, 5-, 10-, 15- and 30-minute OHLCV intervals. The selected intraday chart refreshes once per minute while the monitor is visible during NSE cash-market hours. This is minute-candle polling, not a tick-by-tick WebSocket stream.
-- Upstox's current-session candle response is validated, sorted and deduplicated. The newest candle is labelled potentially in progress. No NSE quote, stale price or synthetic OHLCV fallback is used.
-- The dedicated Watchlist tab supports browser-local saved stocks, bookmark buttons on recommendation cards and stock tables, and manual NSE instrument-master search. It shows the saved list alongside an interactive Upstox daily/intraday chart.
-- The Watchlist and Upstox market data are for the account holder's private use only. The token stays server-side; do not share the Upstox-connected dashboard or market data with other users.
-
-
-### Private Watchlist monitoring and end-of-day review
-
-- The Watchlist performance service combines fresh Upstox Full Market Quote v2 observations with verified Upstox daily candles for each saved NSE instrument. It reports daily change, change from open, volume, volume versus the prior 20-session average, daily support/resistance and distance to those references.
-- A stale or missing quote is not presented as live: Athena falls back only to the latest completed daily candle and labels the data basis. During the session, volume and the volume multiple are provisional because session-to-date volume is being compared with a full-session historical average.
-- Per-stock analysis exposes EMA20/EMA50, RSI(14), MACD, ATR, breakout/breakdown references, candle patterns and technical evidence. These are descriptive observations, not calibrated forecasts or causal proof.
-- After the NSE cash close, the Watchlist can produce a retrospective for its top positive performers and largest declines. It compares gap, open-to-close move, volume, technical levels, trend/pattern evidence and time-stamped company headlines. Headline search matches are possible context to verify, not proof that news caused the price move.
-- The EOD review refreshes while the authenticated Watchlist is open or on the next visit after close. It is not a background scheduled job when the browser is closed. Use **Refresh performance** to request a fresh report manually.
+- Broker quote and candle integrations have been removed from the active server runtime. No broker credentials are required or read.
+- The Watchlist uses verified current Radar-universe instruments and NSE Bhavcopy completed daily candles only. Intraday candles are unavailable in NSE-only mode.
+- NSE CM Market quotes are delayed informational snapshots. They are displayed separately and are never converted into candles or used as execution evidence.
+- The independent Trade Filter remains fail-closed because daily OHLCV and delayed snapshots do not supply an execution-grade order book, verified spread, market impact, or all official trading restrictions.
 
 ### Data-use restrictions
 
@@ -216,4 +205,4 @@ For fast source review and weekend regression testing, use the private `athena-l
 git clone --depth 1 --single-branch --branch athena-lite-runtime https://github.com/VenkataPrashanth1507/Project-Athena.git
 ```
 
-Use the full private `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
+Use the full `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
