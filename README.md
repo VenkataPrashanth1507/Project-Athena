@@ -4,11 +4,11 @@ A low-cost, cloud-run research pipeline for NSE cash-market history. Python hand
 
 ## Current operating mode — 14 December 2026
 
-**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It recovers official NSE cash-market archives, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings. The legacy Upstox bootstrap, daily refresh, and Upstox-dependent historical pipeline are disabled.
+**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It recovers official NSE cash-market archives, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings. Legacy broker-era workflows and data adapters are not part of the active NSE-only research or training path.
 
 The current NSE research outputs are **rankings and discovery shortlists, not calibrated return predictions**. The current shadow/consensus contract explicitly publishes no predicted returns or probabilities. The fitted ML challenger remains blocked until the point-in-time AMFI/ISIN universe, corporate-action-adjusted labels, data rights, and chronological validation gates are genuinely satisfied. Paper-trade eligibility remains fail-closed.
 
-The public repository still contains a legacy `data/upstox/` directory and older server-side Upstox chart routes. The NSE-only research workflow does not read or publish those datasets, but repository visibility makes tracked files publicly accessible. Do not treat those legacy files as private or redistribute them without checking their data-use rights. The historical Upstox assets have not been deleted or rewritten in Git history.
+The public repository may retain legacy broker-era files and routes from earlier experiments. They are not used by the active NSE-only training pipeline. Repository visibility means every tracked file is public; do not treat any legacy data as private. Historical Git commits may retain prior files even if a later commit removes them.
 
 
 ## Current provider migration — 4 December 2026
@@ -17,8 +17,7 @@ The public repository still contains a legacy `data/upstox/` directory and older
 - The live quote adapter validates current AMFI Small/Mid-cap main-board EQ candidates against symbol and ISIN maps, requests up to 500 ISIN-keyed instruments per batch, and reports source time, last-trade age, spread and top-five bid/ask depth.
 - The browser never receives the Upstox token. A missing token, failed batch, missing timestamp or stale quote is explicit; there is no NSE or historical-price fallback.
 - The live monitor is a REST snapshot refreshed every 30 seconds, not yet a persistent WebSocket stream. The market-data quality flag is not a trade approval.
-- **Historical Upstox ingestion is prepared but has not yet run.** The manual workflow first requires a GitHub Actions secret named `UPSTOX_ANALYTICS_TOKEN`, a 10-ISIN sample pass, and then the full bootstrap. The legacy NSE archive is retained for exchange-record reference only; the challenger now rejects NSE-derived price panels for model fitting. Training and probabilities remain blocked until the Upstox corpus, PIT universe, corporate-action adjustment, walk-forward and calibration gates pass.
-- Upstox policy permits private-use backtesting and ML research on the account holder's own data, but does not permit display or redistribution to other users. Do not share the Upstox-connected dashboard or its credentials. See [Upstox private data setup](docs/UPSTOX_PRIVATE_DATA.md).
+- **Fitted-model training is currently blocked by evidence, not by a broker dependency.** The challenger accepts the official NSE historical Bhavcopy source only, but requires written data-use permission, audited historical ISIN/PIT identity, corporate-action-adjusted targets, complete features and chronological validation. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
 
 
 ## Data scope
