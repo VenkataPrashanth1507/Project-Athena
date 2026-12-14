@@ -2,23 +2,22 @@
 
 A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
 
-## Current operating mode — 14 December 2026
+## Current operating mode — 15 December 2026
 
-**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It recovers official NSE cash-market archives, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings. Legacy broker-era workflows and data adapters are not part of the active NSE-only research or training path.
+**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It validates the existing archive against the expected NSE cash-session calendar, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings only when the archive is current. The workflow does not scrape NSE or fetch new market data.
 
 The current NSE research outputs are **rankings and discovery shortlists, not calibrated return predictions**. The current shadow/consensus contract explicitly publishes no predicted returns or probabilities. The fitted ML challenger remains blocked until the point-in-time AMFI/ISIN universe, corporate-action-adjusted labels, data rights, and chronological validation gates are genuinely satisfied. Paper-trade eligibility remains fail-closed.
 
 The public repository may retain legacy broker-era files and routes from earlier experiments. They are not used by the active NSE-only training pipeline. Repository visibility means every tracked file is public; do not treat any legacy data as private. Historical Git commits may retain prior files even if a later commit removes them.
 
 
-## Current provider migration — 4 December 2026
+## Current provider architecture — NSE-only (15 December 2026)
 
-- The primary private **Live Monitor** route, `GET /api/live/snapshot`, now uses the Upstox Full Market Quote API v2. Its read-only Analytics Token is read from the server-only `UPSTOX_ANALYTICS_TOKEN` environment secret.
-- The live quote adapter validates current AMFI Small/Mid-cap main-board EQ candidates against symbol and ISIN maps, requests up to 500 ISIN-keyed instruments per batch, and reports source time, last-trade age, spread and top-five bid/ask depth.
-- The browser never receives the Upstox token. A missing token, failed batch, missing timestamp or stale quote is explicit; there is no NSE or historical-price fallback.
-- The live monitor is a REST snapshot refreshed every 30 seconds, not yet a persistent WebSocket stream. The market-data quality flag is not a trade approval.
-- **Fitted-model training is currently blocked by evidence, not by a broker dependency.** The challenger accepts the official NSE historical Bhavcopy source only, but requires written data-use permission, audited historical ISIN/PIT identity, corporate-action-adjusted targets, complete features and chronological validation. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
-
+- The active `GET /api/live/snapshot` and `GET /api/cm-market/snapshot` routes use the NSE CM Market MCP for delayed informational snapshots. The provider's own cache timestamp is shown separately from Athena's receipt time.
+- The active `GET /api/nse/daily-history?symbol=SYMBOL` route uses NSE Bhavcopy daily end-of-day OHLCV. The Watchlist and candlestick workspace are daily-only; minute candles and broker quotes are not part of the active runtime.
+- No broker token or broker API is required by the active server. Legacy broker-era source files and historical documentation may remain in the repository as inactive archives, but are not imported or called by `server/index.js`.
+- NSE CM Market and NSE Bhavcopy MCP access is restricted to informational/display use. It is not a permitted shortcut for model training, fine-tuning, virtual trading or paper-trading simulation.
+- **Fitted-model training remains blocked by evidence, not by a software flag.** A compatible written data-use agreement, complete corporate-action history, certified point-in-time identity, and chronological validation are still required. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
 
 ## Data scope
 
@@ -29,14 +28,14 @@ The public repository may retain legacy broker-era files and routes from earlier
 
 ## Automated pipeline
 
-There is one primary GitHub Actions workflow: **Athena Historical Research Pipeline**.
+The active GitHub Actions workflow is **Athena NSE-only refresh and research**.
 
-- Runs on weekdays at 19:53 Asia/Kolkata, after the cash-market session and away from the top of the hour.
-- Manual runs support incremental refresh or a 1–1,000-session bootstrap.
-- Collector and feature-engineering tests run before collection.
-- NSE availability is checked before fetching. A failed NSE refresh does not destroy the last verified dataset: the dashboard is still rebuilt from committed data, while the run is marked failed so the refresh problem remains visible.
-- Dashboard generation, analysis tests, artifact upload and persistence happen in the same run. There is no second workflow or workflow_run hand-off.
-- A collector-code change also performs an incremental live refresh as an integration check. Dashboard-only source changes rebuild from the last verified data without unnecessary NSE requests.
+- Scheduled daily at 20:00 Asia/Kolkata, including weekends so official special sessions are not missed.
+- Before any dashboard or ranking build, a calendar-aware gate checks that the verified archive reaches the latest expected cash session. The cutoff is 19:00 Asia/Kolkata.
+- If the expected session is missing, the workflow stops before rebuilding or publishing rankings and uploads a freshness diagnostic. It does not label an older shortlist as current.
+- The workflow never scrapes NSE website pages or attempts an undocumented collection workaround. It validates already verified archives only.
+- A fresh archive must arrive through a separately authorised data-import path. A successful regression run or a passing freshness check does not grant data-use rights and does not admit rows for ML training.
+- Manual dispatch runs the same freshness and provenance checks; it does not bypass them.
 
 ## Point-in-time AMFI classification archive
 
