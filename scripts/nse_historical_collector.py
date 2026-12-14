@@ -105,7 +105,11 @@ def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
         symbol = str(values[symbol_idx] or "").strip().upper()
         series = str(values[series_idx] or "").strip().upper()
         if not symbol or not series:
-            raise ValueError(f"blank_symbol_or_series:line={line_no}")
+            sample = [str(v).strip()[:80] for v in values[:min(len(values), 14)]]
+            raise ValueError(
+                f"blank_symbol_or_series:line={line_no}:symbol={symbol!r}:series={series!r}:"
+                f"date={str(values[date_idx] or '').strip()!r}:sample={sample!r}"
+            )
         key = (symbol, series)
         if key in seen:
             raise ValueError(f"duplicate_symbol_series:{symbol}:{series}")
@@ -550,7 +554,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             manifest.setdefault("failed_dates", {})[d.isoformat()] = {
                 "url": url, "error": str(exc), "checked_utc": datetime.now(timezone.utc).isoformat()
             }
-            print(f"SKIP {d}: {exc}")
+            print(f"SKIP {d}: source_format={source_format}; source_url={url}; error={exc}")
             time.sleep(0.12)
 
     normalized_paths = write_normalized(frames)
