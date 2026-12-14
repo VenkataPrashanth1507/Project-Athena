@@ -1371,7 +1371,7 @@
           " · " + interval + " · " + candles.length + " candles · source time " + formatSourceTime(data.sourceTimestamp);
         if (!intraday) updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
-        note.textContent = "Source: " + (data.source || (intraday ? "Upstox" : "NSE Bhavcopy MCP")) +
+        note.textContent = "Source: " + (data.source || ("NSE Bhavcopy MCP")) +
           " · Latest candle: " + (last.date || last.timestamp) +
           " · Data received: " + formatSourceTime(data.capturedAt || data.receivedAt) +
           (data.cached ? " · Server cache age " + (data.cacheAgeSeconds ?? "—") + "s." : ". ") +
