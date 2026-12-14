@@ -4,6 +4,8 @@ import sys
 import unittest
 import io
 import zipfile
+import json
+import tempfile
 from unittest.mock import patch
 from datetime import date
 from pathlib import Path
@@ -11,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload)
+from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload, save_rejected_payload)
 
 
 HEADER = (
@@ -49,6 +51,39 @@ class BhavcopyValidationTests(unittest.TestCase):
         malformed = "ABC,EQ,23-Nov-2026\n"
         with self.assertRaisesRegex(ValueError, "column_count_mismatch"):
             validate_full_bhavcopy((HEADER + malformed).encode(), date(2026, 11, 23))
+
+
+    def test_blank_symbol_error_includes_missing_field_and_row_sample(self):
+        malformed = ROW.replace("ABC,EQ", ",EQ")
+        with self.assertRaisesRegex(ValueError, "missing=SYMBOL") as caught:
+            validate_full_bhavcopy(
+                (HEADER + malformed).encode(), date(2026, 11, 23)
+            )
+        self.assertIn('"SERIES": "EQ"', str(caught.exception))
+        self.assertIn('"CLOSE_PRICE": "104"', str(caught.exception))
+
+
+class RejectedPayloadDiagnosticsTests(unittest.TestCase):
+    def test_rejected_archive_is_saved_with_hash_and_error_metadata(self):
+        raw = b"PK\\x03\\x04fake-but-preserved-archive"
+        with tempfile.TemporaryDirectory() as tmp:
+            saved = save_rejected_payload(
+                date(2026, 12, 9),
+                raw,
+                "https://example.invalid/nse.zip",
+                200,
+                "nse_udiff_zip",
+                "blank_symbol_or_series:line=606",
+                Path(tmp),
+            )
+            payload = Path(saved["payload"])
+            metadata = Path(saved["metadata"])
+            self.assertEqual(payload.read_bytes(), raw)
+            record = json.loads(metadata.read_text(encoding="utf-8"))
+            self.assertEqual(record["exchange_date"], "2026-12-09")
+            self.assertEqual(record["http_status"], 200)
+            self.assertEqual(record["validation_error"], "blank_symbol_or_series:line=606")
+            self.assertEqual(record["sha256"], saved["sha256"])
 
 
 
