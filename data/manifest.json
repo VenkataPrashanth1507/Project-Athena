@@ -9,7 +9,7 @@
       "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
     ],
     "calendarVersion": 1,
-    "checkedAtIST": "2026-12-15T00:17:00.350444+05:30",
+    "checkedAtIST": "2026-12-15T00:22:26.820934+05:30",
     "coverageEnd": "2026-12-14",
     "coverageStart": "2024-11-12",
     "expectedSessions": 515,
@@ -18,36 +18,6 @@
       "2026-12-15"
     ],
     "officialHolidayDatesClassified": [
-      "2024-11-15",
-      "2024-11-20",
-      "2024-12-25",
-      "2025-02-26",
-      "2025-03-14",
-      "2025-03-31",
-      "2025-04-10",
-      "2025-04-14",
-      "2025-04-18",
-      "2025-05-01",
-      "2025-08-15",
-      "2025-08-27",
-      "2025-10-02",
-      "2025-10-22",
-      "2025-11-05",
-      "2025-12-25",
-      "2026-01-15",
-      "2026-01-26",
-      "2026-03-03",
-      "2026-03-26",
-      "2026-03-31",
-      "2026-04-03",
-      "2026-04-14",
-      "2026-05-01",
-      "2026-05-28",
-      "2026-06-26",
-      "2026-09-14",
-      "2026-10-02",
-      "2026-10-20",
-      "2026-11-10",
       "2026-11-24"
     ],
     "segment": "Capital Market cash equities",
@@ -481,17 +451,17 @@
       "classification": "official_nse_non_trading_day",
       "name": "Prakash Gurpurb Sri Guru Nanak Dev",
       "original_record": {
-        "checked_utc": "2026-11-23T18:38:05.624195+00:00",
-        "http_status": 404,
+        "checked_utc": "2026-12-14T18:52:16.475143+00:00",
+        "error": "exchange_date_mismatch:line=2:expected=2026-11-24:found=2026-11-23",
         "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
       },
-      "original_record_type": "unavailable_dates"
+      "original_record_type": "failed_dates"
     }
   },
   "last_collection": {
-    "attempted_weekdays": 3,
+    "attempted_weekdays": 1,
     "end_date": "2026-12-14",
-    "newly_added_sessions": 1,
+    "newly_added_sessions": 0,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -520,7 +490,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-14T18:46:59.762784+00:00",
+    "updated_utc": "2026-12-14T18:52:26.325761+00:00",
     "verified_sessions_total": 515
   },
   "not_yet_published_dates": {
