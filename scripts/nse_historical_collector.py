@@ -105,7 +105,26 @@ def validate_full_bhavcopy(raw: bytes, expected: date) -> tuple[list[str], int]:
         symbol = str(values[symbol_idx] or "").strip().upper()
         series = str(values[series_idx] or "").strip().upper()
         if not symbol or not series:
-            raise ValueError(f"blank_symbol_or_series:line={line_no}")
+            missing_keys = []
+            if not symbol:
+                missing_keys.append("SYMBOL")
+            if not series:
+                missing_keys.append("SERIES")
+            sample_fields = (
+                "DATE1", "SYMBOL", "SERIES", "ISIN", "OPEN_PRICE",
+                "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "TTL_TRD_QNTY",
+                "TURNOVER_LACS", "NO_OF_TRADES",
+            )
+            sample = {
+                name: str(values[fields.index(name)]).strip()
+                for name in sample_fields
+                if name in fields and fields.index(name) < len(values)
+            }
+            raise ValueError(
+                f"blank_symbol_or_series:line={line_no}:"
+                f"missing={','.join(missing_keys)}:"
+                f"sample={json.dumps(sample, sort_keys=True)}"
+            )
         key = (symbol, series)
         if key in seen:
             raise ValueError(f"duplicate_symbol_series:{symbol}:{series}")
@@ -271,6 +290,39 @@ def validate_source_payload(raw: bytes, expected: date, source_format: str) -> t
         return fields, count, canonical
     fields, count = validate_full_bhavcopy(raw, expected)
     return fields, count, raw
+
+
+def save_rejected_payload(
+    d: date,
+    raw: bytes,
+    url: str,
+    status: int,
+    source_format: str,
+    error: str,
+    diagnostic_dir: Path | None = None,
+) -> dict[str, str]:
+    """Preserve rejected exchange bytes and metadata for auditable diagnosis."""
+    target = diagnostic_dir or Path(
+        os.environ.get("ATHENA_DIAGNOSTIC_DIR", str(ROOT / ".athena-recovery-diagnostics"))
+    )
+    target.mkdir(parents=True, exist_ok=True)
+    suffix = "zip" if source_format == "nse_udiff_zip" else "csv"
+    payload_path = target / f"rejected_nse_{d:%Y%m%d}.{suffix}"
+    metadata_path = target / f"rejected_nse_{d:%Y%m%d}.json"
+    digest = sha256(raw)
+    payload_path.write_bytes(raw)
+    metadata = {
+        "exchange_date": d.isoformat(),
+        "url": url,
+        "http_status": status,
+        "source_format": source_format,
+        "raw_bytes": len(raw),
+        "sha256": digest,
+        "validation_error": error,
+        "payload_file": payload_path.name,
+    }
+    metadata_path.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+    return {"payload": str(payload_path), "metadata": str(metadata_path), "sha256": digest}
 
 
 def sme_url(d: date) -> str:
@@ -472,7 +524,25 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
                     continue
                 raw, status, ctype, url = legacy_raw, legacy_status, legacy_ctype, legacy
                 source_format = "legacy_csv"
-            fields, row_count, canonical_csv = validate_source_payload(raw, d, source_format)
+            try:
+                fields, row_count, canonical_csv = validate_source_payload(raw, d, source_format)
+            except Exception as validation_exc:
+                if source_format == "nse_udiff_zip":
+                    try:
+                        saved = save_rejected_payload(
+                            d, raw, url, status, source_format, str(validation_exc)
+                        )
+                        print(
+                            f"REJECTED SOURCE PRESERVED {d}: "
+                            f"sha256={saved['sha256']} payload={saved['payload']}"
+                        )
+                    except Exception as diagnostic_exc:
+                        print(
+                            f"WARNING: could not preserve rejected NSE payload for {d}: "
+                            f"{diagnostic_exc}",
+                            file=sys.stderr,
+                        )
+                raise
             raw_hash = sha256(raw)
             extension = "zip" if source_format == "nse_udiff_zip" else "csv"
             raw_path = save_raw("sec_bhavdata_full", d, raw, extension=extension)
