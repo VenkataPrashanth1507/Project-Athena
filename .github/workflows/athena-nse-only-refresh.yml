@@ -1,0 +1,230 @@
+name: Athena NSE-only refresh and research
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/athena-nse-only-refresh.yml"
+      - ".github/workflows/athena_dashboard.yml"
+      - "scripts/nse_historical_collector.py"
+      - "scripts/build_dashboard.py"
+      - "scripts/discovery_ensemble.py"
+      - "scripts/run_parallel_shadow.py"
+      - "scripts/backfill_shadow_feature_archives.py"
+      - "scripts/build_daily_focus_list.py"
+      - "scripts/build_consensus_rankings.py"
+      - "scripts/build_trade_filter.py"
+      - "scripts/build_model_performance_view.py"
+      - "data/manifest.json"
+      - "data/raw/sec_bhavdata_full/**"
+      - "data/normalized/**"
+  workflow_dispatch:
+    inputs:
+      end_date:
+        description: "Last calendar date to check (Asia/Kolkata)"
+        required: true
+        type: string
+        default: "2026-12-14"
+      start_date:
+        description: "First calendar date to recover"
+        required: true
+        type: string
+        default: "2026-12-09"
+  schedule:
+    - cron: "30 13 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: athena-nse-only-main
+  cancel-in-progress: false
+
+jobs:
+  refresh-and-rank:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install analytical dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Compile Python source and tests
+        run: python -m compileall -q scripts tests
+
+      - name: Run NSE collector, model and research regression tests
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p "test_collector.py" -v
+          python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
+          python -m unittest discover -s tests -p "test_prediction_engine.py" -v
+          python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+          python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
+          python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
+          python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
+          python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
+          python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
+          python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
+          python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
+          python -m unittest discover -s tests -p "test_trade_filter.py" -v
+
+      - name: Recover recent official NSE cash-market sessions
+        env:
+          INPUT_END_DATE: ${{ inputs.end_date || '' }}
+          INPUT_START_DATE: ${{ inputs.start_date || '' }}
+        run: |
+          set -euo pipefail
+          END_DATE="${INPUT_END_DATE:-$(TZ=Asia/Kolkata date +%F)}"
+          START_DATE="${INPUT_START_DATE:-$(TZ=Asia/Kolkata date -d '5 days ago' +%F)}"
+          python scripts/nse_historical_collector.py collect \
+            --date "$END_DATE" \
+            --start-date "$START_DATE" \
+            --sessions 10 \
+            --incremental \
+            --max-calendar-days 21
+
+      - name: Verify latest recovered NSE session and source integrity
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import gzip, hashlib, json
+          from datetime import date
+          from pathlib import Path
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = manifest.get("sessions", {})
+          if not isinstance(sessions, dict) or not sessions:
+              raise SystemExit("No verified NSE sessions in manifest")
+          latest = max(date.fromisoformat(value) for value in sessions)
+          today = date.today()
+          age = (today - latest).days
+          if age < 0 or age > 4:
+              raise SystemExit(f"Latest verified NSE session is stale/future-dated: {latest}; age={age}")
+          if latest < date(2026, 12, 11):
+              raise SystemExit(f"December 11 recovery is still missing: latest={latest}")
+          checked = 0
+          for session_date, record in sessions.items():
+              rel = record.get("sec_raw_path")
+              if not rel:
+                  raise SystemExit(f"{session_date}: missing raw path")
+              path = Path(rel)
+              if not path.is_file():
+                  raise SystemExit(f"{session_date}: raw archive missing: {rel}")
+              raw = path.read_bytes()
+              try:
+                  payload = gzip.decompress(raw)
+              except OSError:
+                  payload = raw
+              digest = hashlib.sha256(payload).hexdigest()
+              if digest != record.get("sec_sha256"):
+                  raise SystemExit(f"{session_date}: SHA-256 mismatch")
+              checked += 1
+          print(json.dumps({"latest_verified_session": str(latest), "session_age_days": age,
+                            "manifest_sessions": len(sessions), "raw_archives_sha256_verified": checked}, indent=2))
+          PY
+
+      - name: Rebuild NSE research dashboard
+        run: python scripts/build_dashboard.py
+
+      - name: Build NSE provenance and point-in-time audit report
+        run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
+
+      - name: Generate Athena 2.0 and 3.0 NSE-only research rankings
+        run: python scripts/run_parallel_shadow.py
+
+      - name: Backfill immutable point-in-time feature archives
+        run: python scripts/backfill_shadow_feature_archives.py
+
+      - name: Build corroborated Top-5 focus list
+        run: python scripts/build_daily_focus_list.py
+
+      - name: Build independent mean-rank consensus
+        run: python scripts/build_consensus_rankings.py
+
+      - name: Build fail-closed trade filter and model performance panels
+        run: |
+          python scripts/build_trade_filter.py
+          python scripts/build_model_performance_view.py
+
+      - name: Validate fresh research outputs and prohibit fabricated predictions
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
+          focus = json.loads(Path("data/focus/current.json").read_text(encoding="utf-8"))
+          consensus = json.loads(Path("dashboard/consensus_rankings.json").read_text(encoding="utf-8"))
+          assert shadow["asOf"] == focus["asOf"] == consensus["asOf"]
+          assert shadow["predictedReturns"] is False
+          assert shadow["probabilities"] is False
+          assert consensus["predictionStatus"]["predictedReturnsAvailable"] is False
+          assert consensus["predictionStatus"]["calibratedProbabilitiesAvailable"] is False
+          assert len(focus["candidates"]) <= 5
+          assert all(item["paperTradeEligible"] is False for item in focus["candidates"])
+          print(json.dumps({"as_of": shadow["asOf"], "v2_rows": len(shadow["v2Top50"]),
+                            "v3_rows": len(shadow["v3Top50"]), "focus_candidates": len(focus["candidates"]),
+                            "consensus_candidates": len(consensus["candidates"]),
+                            "prediction_mode": "research rankings only; no calibrated return/probability forecast"}, indent=2))
+          PY
+
+      - name: Upload updated dashboard and audit bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-nse-only-dashboard-${{ github.run_number }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            dashboard/index.html
+            dashboard/dashboard_app.js
+            dashboard/dashboard_data.json
+            dashboard/consensus_rankings.json
+            dashboard/model_performance.json
+            build/athena-audit/training_readiness.json
+            data/manifest.json
+            data/focus/current.json
+            data/shadow/current.json
+
+      - name: Persist verified NSE data, rankings and dashboard
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/manifest.json data/raw/sec_bhavdata_full data/normalized data/reports \
+            data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
+            dashboard/consensus_rankings.json dashboard/model_performance.json \
+            dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
+          if git diff --cached --quiet; then
+            echo "No repository data or dashboard changes to persist."
+            exit 0
+          fi
+          git commit -m "Publish verified NSE-only Athena research refresh [skip ci]"
+          for attempt in 1 2 3; do
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort || true
+              echo "Rebase conflict; refusing to overwrite main." >&2
+              exit 1
+            fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "Could not safely persist NSE-only dashboard output." >&2
+          exit 1
