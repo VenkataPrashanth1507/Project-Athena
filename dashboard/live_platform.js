@@ -155,14 +155,14 @@
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">AUTO · DAILY / 1m</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Candlestick timeframe"><option value="AUTO" selected>Auto · Session</option><option value="1D">1D · Daily</option><option value="1m">1m · Minute</option><option value="2m">2m</option><option value="3m">3m</option><option value="5m">5m</option><option value="10m">10m</option><option value="15m">15m</option><option value="30m">30m</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Auto mode shows the latest completed daily candle outside market hours and switches to Upstox 1-minute candles during the regular NSE session. Choose a manual timeframe to override Auto.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">NSE-only mode shows completed daily Bhavcopy candles. Intraday broker candles are disabled.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
-      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. Intraday OHLCV candles are requested separately from Upstox Intraday Candle Data V3 using the server-side Analytics Token. Upstox minute candles are time-bucketed data refreshed once per minute, not tick-by-tick events or an order book. Missing values remain unavailable; quote samples are never converted into fabricated candles. NSE MCP data is for informational/educational use and is not licensed for AI/model training or commercial use.</div></div>' +
+      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed informational quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. No intraday broker candles are requested. Missing values remain unavailable; quote samples are never converted into fabricated candles. NSE MCP data is display-only and is not used for model training or execution.</div></div>' +
     '</div>' +
-    '<div class="fine">The dashboard checks NSE CM delayed quote snapshots every 10 seconds while this monitor is selected and visible; the server reuses a 45-second cache and NSE’s upstream snapshot may be older still. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart defaults to daily NSE Bhavcopy candles and also offers Upstox 1-, 3-, 5- and 15-minute OHLCV intervals with a one-minute refresh while the monitor is visible. Minute bars are not a tick stream; the newest interval may still be forming. The chart includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
+    '<div class="fine">The dashboard checks NSE CM delayed quote snapshots through a 45-second server cache; upstream snapshot timestamps may be older. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart uses NSE daily OHLCV only. It includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", selectedSeries: "EQ", refreshing: false, chartSymbol: "", chartInterval: "1D", chartMode: "AUTO", chartRequestId: 0, lastResearchData: null };
@@ -1367,7 +1367,7 @@
       }) : [];
       if (response.ok && candles.length) {
         drawCandles(symbol, candles, interval);
-        subtitle.textContent = (data.source || (intraday ? "Upstox Intraday Candle Data V3" : "NSE Bhavcopy")) +
+        subtitle.textContent = (data.source || (intraday ? "NSE Bhavcopy daily OHLCV" : "NSE Bhavcopy")) +
           " · " + interval + " · " + candles.length + " candles · source time " + formatSourceTime(data.sourceTimestamp);
         if (!intraday) updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
@@ -1401,7 +1401,7 @@
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
       var reason = data.error || "The provider returned no valid " + interval + " OHLCV candles.";
       root.firstChild.textContent = reason;
-      subtitle.textContent = intraday ? "Upstox intraday data unavailable" : "NSE daily history unavailable";
+      subtitle.textContent = intraday ? "NSE daily history unavailable" : "NSE daily history unavailable";
       note.textContent = "Status: " + (data.status || "candles_unavailable") + ". No synthetic bars, stale prices or alternative feeds were substituted.";
     } catch (error) {
       if (requestId !== state.chartRequestId) return;
