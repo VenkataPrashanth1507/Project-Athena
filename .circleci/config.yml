@@ -1,10 +1,5 @@
 version: 2.1
 
-parameters:
-  run_dec11_recovery:
-    type: boolean
-    default: false
-
 jobs:
   python-regression:
     docker:
@@ -78,7 +73,7 @@ jobs:
               --sessions 3 \
               --incremental \
               --max-calendar-days 14
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
@@ -99,7 +94,7 @@ jobs:
       - run:
           name: Record the independent private Upstox corpus state
           command: |
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             path = Path("data/upstox/manifest.json")
@@ -121,7 +116,7 @@ jobs:
           command: |
             set -euo pipefail
             python scripts/build_dashboard.py
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
@@ -145,7 +140,7 @@ jobs:
             python scripts/run_parallel_shadow.py
             python scripts/build_daily_focus_list.py
             python scripts/build_consensus_rankings.py
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
@@ -200,13 +195,4 @@ workflows:
       - python-regression
       - javascript-regression
 
-  # Manual recovery: trigger this pipeline on main with
-  # run_dec11_recovery=true in CircleCI's Trigger Pipeline dialog.
-  athena-dec11-recovery-manual:
-    when: << pipeline.parameters.run_dec11_recovery >>
-    jobs:
-      - athena-dec11-recovery:
-          filters:
-            branches:
-              only: main
 
