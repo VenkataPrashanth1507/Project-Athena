@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a standalone NSE research dashboard from Athena's verified Parquet history."""
 from __future__ import annotations
-import json, math, re
+import hashlib, json, math, re
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -23,8 +23,97 @@ AMFI_MARKET_CAP_URL = "https://portal.amfiindia.com/spages/AverageMarketCapitali
 AMFI_MARKET_CAP_AS_OF = "2026-06-30"
 NSE_SECURITY_MASTER_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 
+def load_cached_amfi_classifications():
+    """Load a date-valid official AMFI snapshot only after full hash and row checks."""
+    manifest_path = DATA / "amfi_history" / "manifest.json"
+    if not manifest_path.is_file():
+        raise FileNotFoundError("AMFI history manifest is missing")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    today = datetime.now(timezone.utc).date()
+    eligible = []
+    for record in manifest.get("snapshots", []):
+        try:
+            starts = datetime.strptime(record["valid_from_conservative"], "%Y-%m-%d").date()
+            ends = datetime.strptime(record["valid_to"], "%Y-%m-%d").date()
+            measured = datetime.strptime(record["data_as_of"], "%Y-%m-%d").date()
+        except (KeyError, TypeError, ValueError):
+            continue
+        if starts <= today <= ends:
+            eligible.append((measured, record))
+    if not eligible:
+        raise ValueError("No hash-verifiable AMFI snapshot is valid for today's date")
+    _measured, record = max(eligible, key=lambda item: item[0])
+    snapshot_id = str(record["snapshot_id"])
+    snapshot_path = DATA / "amfi_history" / f"{snapshot_id}.json"
+    if not snapshot_path.is_file():
+        raise FileNotFoundError(f"AMFI normalized snapshot missing: {snapshot_id}")
+    payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    expected_hash = str(record.get("sha256") or "").lower()
+    if not expected_hash or payload.get("sha256") != expected_hash:
+        raise ValueError("AMFI normalized snapshot SHA-256 differs from manifest")
+    matching_raw = False
+    for raw_path in (DATA / "raw" / "amfi_market_cap").glob("*.xlsx"):
+        if hashlib.sha256(raw_path.read_bytes()).hexdigest() == expected_hash:
+            matching_raw = True
+            break
+    if not matching_raw:
+        raise ValueError("Original AMFI workbook with matching SHA-256 is missing")
+    rows = payload.get("rows")
+    if not isinstance(rows, list) or len(rows) != int(record.get("row_count", -1)):
+        raise ValueError("AMFI normalized row count differs from manifest")
+    seen_isins, counts = set(), {}
+    symbol_categories, symbol_isins, isin_map = {}, {}, {}
+    for row in rows:
+        isin = str(row.get("isin") or "").strip().upper()
+        symbol = str(row.get("nse_symbol") or "").strip().upper()
+        category = str(row.get("category") or "").strip().title()
+        if not re.fullmatch(r"INE[A-Z0-9]{9}", isin):
+            raise ValueError("AMFI snapshot contains an invalid ISIN")
+        if isin in seen_isins:
+            raise ValueError("AMFI snapshot contains duplicate ISIN rows")
+        if category not in {"Small Cap", "Mid Cap", "Large Cap"}:
+            raise ValueError("AMFI snapshot contains an unsupported category")
+        seen_isins.add(isin)
+        counts[category] = counts.get(category, 0) + 1
+        isin_map[isin] = category
+        if symbol and symbol not in {"-", "NAN", "NONE"}:
+            symbol_categories.setdefault(symbol, set()).add(category)
+            symbol_isins.setdefault(symbol, set()).add(isin)
+    if counts != record.get("category_counts", {}):
+        raise ValueError("AMFI snapshot category counts differ from manifest")
+    symbol_map = {
+        symbol: next(iter(categories))
+        for symbol, categories in symbol_categories.items()
+        if len(categories) == 1
+    }
+    symbol_isin_map = {
+        symbol: next(iter(isins))
+        for symbol, isins in symbol_isins.items()
+        if len(isins) == 1
+    }
+    if len(isin_map) < 1000 or len(symbol_map) < 1000:
+        raise ValueError("Verified AMFI cache has unexpectedly low classification coverage")
+    metadata = {
+        "status": "available",
+        "source": "AMFI Categorisation of Stocks · hash-verified cached snapshot",
+        "url": record.get("source_url") or AMFI_MARKET_CAP_URL,
+        "asOf": record.get("data_as_of"),
+        "validFrom": record.get("valid_from_conservative"),
+        "validTo": record.get("valid_to"),
+        "snapshotId": snapshot_id,
+        "cached": True,
+        "mappedSymbols": len(symbol_map),
+        "mappedIsins": len(isin_map),
+        "message": (
+            f"Using hash-verified official AMFI snapshot {snapshot_id} "
+            f"(classification as of {record.get('data_as_of')}); live source unavailable."
+        ),
+    }
+    return symbol_map, isin_map, symbol_isin_map, metadata
+
+
 def load_market_cap_map():
-    """Load official AMFI NSE-symbol classifications; fail closed on errors."""
+    """Load live official AMFI data, falling back only to a hash-verified snapshot."""
     metadata = {
         "status": "unavailable",
         "source": "AMFI Categorisation of Stocks",
@@ -82,8 +171,7 @@ def load_market_cap_map():
         )
         if symbol_col is None or isin_col is None or (category_col is None and rank_col is None):
             raise ValueError("Expected NSE Symbol, ISIN and AMFI category/rank columns were not found")
-        mapping = {}
-        isin_mapping = {}
+        mapping, isin_mapping = {}, {}
         for _, row in workbook.iterrows():
             ticker = str(row.get(symbol_col, "")).strip().upper()
             isin = str(row.get(isin_col, "")).strip().upper()
@@ -99,24 +187,29 @@ def load_market_cap_map():
                     mapping[ticker] = label
                 if re.fullmatch(r"INE[A-Z0-9]{9}", isin):
                     isin_mapping[isin] = label
-        if not mapping:
-            raise ValueError("AMFI workbook contained no usable NSE-symbol classifications")
-        if not isin_mapping:
-            raise ValueError("AMFI workbook contained no usable ISIN classifications")
+        if not mapping or not isin_mapping:
+            raise ValueError("AMFI workbook contained no usable NSE-symbol/ISIN classifications")
         metadata.update({
-            "status": "available",
-            "mappedSymbols": len(mapping),
-            "mappedIsins": len(isin_mapping),
-            "message": "Official AMFI categories are keyed by ISIN and cross-checked against NSE symbols. Large Cap and unclassified names are excluded."
+            "status": "available", "mappedSymbols": len(mapping), "mappedIsins": len(isin_mapping),
+            "message": "Official AMFI categories are keyed by ISIN and cross-checked against NSE symbols."
         })
         return mapping, isin_mapping, metadata
     except Exception as exc:
-        metadata["message"] += " Reason: " + type(exc).__name__
-        return {}, {}, metadata
+        try:
+            symbol_map, isin_map, _symbol_isin, cached_meta = load_cached_amfi_classifications()
+            cached_meta["message"] += f" Live refresh error: {type(exc).__name__}."
+            cached_meta["liveRefreshStatus"] = "unavailable"
+            return symbol_map, isin_map, cached_meta
+        except Exception as cache_exc:
+            metadata["message"] += (
+                f" Live refresh error: {type(exc).__name__}; "
+                f"verified cache unavailable: {type(cache_exc).__name__}."
+            )
+            return {}, {}, metadata
 
 
 def load_nse_security_master():
-    """Load the official NSE main-board symbol/series/ISIN crosswalk."""
+    """Load the NSE security master, or a hash-verified AMFI NSE symbol/ISIN crosswalk."""
     metadata = {"status": "unavailable", "source": NSE_SECURITY_MASTER_URL, "mappedSecurities": 0}
     try:
         response = requests.get(
@@ -132,12 +225,12 @@ def load_nse_security_master():
             raise ValueError("NSE security master response was unexpectedly small")
         master = pd.read_csv(BytesIO(response.content))
         normalized = {
-            re.sub(r"[^A-Z0-9]+", "", str(column).upper()): column
-            for column in master.columns
+            re.sub(r"[^A-Z0-9]+", "", str(c).upper()): c
+            for c in master.columns
         }
-        symbol_col = next((column for key, column in normalized.items() if key == "SYMBOL"), None)
-        series_col = next((column for key, column in normalized.items() if key == "SERIES"), None)
-        isin_col = next((column for key, column in normalized.items() if key in {"ISINNUMBER", "ISIN"}), None)
+        symbol_col = next((c for key, c in normalized.items() if key == "SYMBOL"), None)
+        series_col = next((c for key, c in normalized.items() if key == "SERIES"), None)
+        isin_col = next((c for key, c in normalized.items() if key in {"ISINNUMBER", "ISIN"}), None)
         if not all([symbol_col, series_col, isin_col]):
             raise ValueError("NSE security master is missing SYMBOL, SERIES or ISIN NUMBER")
         mapping = {}
@@ -152,219 +245,25 @@ def load_nse_security_master():
         metadata.update({"status": "available", "mappedSecurities": len(mapping)})
         return mapping, metadata
     except Exception as exc:
-        metadata["message"] = "NSE security master unavailable: " + type(exc).__name__
-        return {}, metadata
-
-
-def load_assistant_suggestions(market_cap_map):
-    """Load research discovery and paper-trade lists as independent outputs."""
-    path = DATA / "suggestions" / "current.json"
-    empty = {
-        "status": "not_available",
-        "source": "Daily Equity Setups assistant forecast",
-        "forecastDate": None,
-        "batchId": None,
-        "publishedAt": None,
-        "discoveryStatus": "unavailable",
-        "noResearchDiscoveries": None,
-        "noExecutableCandidates": None,
-        "researchCandidates": [],
-        "candidates": [],
-        "message": "No assistant forecast has been published to the dashboard feed yet."
-    }
-    if not path.exists():
-        return empty
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict) or not isinstance(raw.get("candidates", []), list):
-            raise ValueError("Invalid assistant forecast schema")
-        split_lists = "researchCandidates" in raw
-        if split_lists and not isinstance(raw.get("researchCandidates"), list):
-            raise ValueError("researchCandidates must be an array")
-        forecast_date = str(raw.get("forecastDate") or "")
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", forecast_date):
-            raise ValueError("Missing or invalid forecastDate")
-
-        # Schema-v2 forecasts must prove that their discovery session and
-        # underlying Upstox corpus reach the latest required completed session.
-        # Never let a non-empty but stale research list imply current discovery.
-        data_freshness = raw.get("dataFreshness")
-        freshness_reasons = []
-        if raw.get("schemaVersion") == 2:
-            if not isinstance(data_freshness, dict):
-                freshness_reasons.append("schema-v2 forecast is missing dataFreshness provenance")
-            else:
-                freshness_status = str(data_freshness.get("status") or "unknown")
-                if freshness_status != "fresh":
-                    freshness_reasons.append("dataFreshness.status=" + freshness_status)
-
-                required_session = str(data_freshness.get("requiredLatestCompletedSession") or "")
-                latest_upstox = str(data_freshness.get("latestUpstoxCorpusDate") or "")
-                discovery_as_of = str(raw.get("discoveryAsOf") or "")
-                date_re = r"\d{4}-\d{2}-\d{2}"
-                if required_session:
-                    if not re.fullmatch(date_re, required_session):
-                        freshness_reasons.append("requiredLatestCompletedSession is invalid")
-                    else:
-                        if not re.fullmatch(date_re, latest_upstox):
-                            freshness_reasons.append("latestUpstoxCorpusDate is missing or invalid")
-                        elif latest_upstox < required_session:
-                            freshness_reasons.append(
-                                f"Upstox corpus through {latest_upstox} is behind required session {required_session}"
-                            )
-
-                        # Cross-check self-reported freshness against the actual
-                        # private Upstox manifest; the forecast cannot certify itself.
-                        manifest_path = DATA / "upstox" / "manifest.json"
-                        try:
-                            actual_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                            if actual_manifest.get("provider") != "Upstox":
-                                freshness_reasons.append("local source manifest is not Upstox")
-                            if actual_manifest.get("rights_mode") != "private_personal_use_only":
-                                freshness_reasons.append("local Upstox rights provenance is invalid")
-                            actual_latest = str(actual_manifest.get("to_date") or "")
-                            if not re.fullmatch(date_re, actual_latest):
-                                freshness_reasons.append("local Upstox manifest to_date is missing or invalid")
-                            else:
-                                if actual_latest < required_session:
-                                    freshness_reasons.append(
-                                        f"actual Upstox corpus through {actual_latest} is behind required session {required_session}"
-                                    )
-                                if re.fullmatch(date_re, latest_upstox) and actual_latest != latest_upstox:
-                                    freshness_reasons.append(
-                                        f"forecast freshness date {latest_upstox} does not match actual Upstox corpus date {actual_latest}"
-                                    )
-                        except Exception as exc:
-                            freshness_reasons.append(
-                                "local Upstox manifest could not be verified: " + type(exc).__name__
-                            )
-
-                        if not re.fullmatch(date_re, discovery_as_of):
-                            freshness_reasons.append("discoveryAsOf is missing or invalid")
-                        elif discovery_as_of < required_session:
-                            freshness_reasons.append(
-                                f"discovery snapshot {discovery_as_of} is behind required session {required_session}"
-                            )
-
-        if freshness_reasons:
-            return {
-                **empty,
-                "status": "data_blocked",
-                "forecastDate": forecast_date,
-                "targetSession": raw.get("targetSession"),
-                "discoveryAsOf": raw.get("discoveryAsOf"),
-                "batchId": raw.get("batchId"),
-                "publishedAt": raw.get("publishedAt"),
-                "dataFreshness": data_freshness if isinstance(data_freshness, dict) else None,
-                "discoveryStatus": "data_blocked",
-                "noResearchDiscoveries": None,
-                "noExecutableCandidates": True,
-                "researchCandidates": [],
-                "candidates": [],
-                "message": "Saved forecast withheld by the freshness gate: " + "; ".join(freshness_reasons),
+        try:
+            _symbol_map, _isin_map, symbol_isin_map, cache_meta = load_cached_amfi_classifications()
+            mapping = {(symbol, "EQ"): isin for symbol, isin in symbol_isin_map.items()}
+            if not mapping:
+                raise ValueError("Cached AMFI snapshot contains no unambiguous NSE symbol/ISIN pairs")
+            return mapping, {
+                "status": "available",
+                "source": "hash-verified official AMFI NSE symbol/ISIN crosswalk (EQ only)",
+                "mappedSecurities": len(mapping),
+                "cached": True,
+                "snapshotId": cache_meta["snapshotId"],
+                "message": f"Live NSE security master unavailable ({type(exc).__name__}); using the verified AMFI EQ crosswalk.",
             }
-
-        def normalise(items, fallback_status):
-            valid, excluded = [], 0
-            for item in items:
-                if not isinstance(item, dict):
-                    excluded += 1
-                    continue
-                symbol = str(item.get("symbol") or item.get("ticker") or "").strip().upper()
-                series = str(item.get("series") or "EQ").strip().upper()
-                category = market_cap_map.get(symbol)
-                if not symbol or series != "EQ" or category not in {"Small Cap", "Mid Cap"}:
-                    excluded += 1
-                    continue
-                supplied_category = str(item.get("marketCapClass") or category).strip().title()
-                if supplied_category != category:
-                    excluded += 1
-                    continue
-                row = dict(item)
-                row["symbol"] = symbol
-                row["series"] = series
-                row["marketCapClass"] = category
-                try:
-                    row["rank"] = int(row.get("rank") or len(valid) + 1)
-                except (TypeError, ValueError, OverflowError):
-                    row["rank"] = len(valid) + 1
-                row["rationale"] = row.get("rationale") or row.get("reason") or []
-                if isinstance(row["rationale"], str):
-                    row["rationale"] = [row["rationale"]]
-                row["riskFlags"] = row.get("riskFlags") or row.get("risk_flags") or []
-                if isinstance(row["riskFlags"], str):
-                    row["riskFlags"] = [row["riskFlags"]]
-                row.setdefault("tradeabilityStatus", fallback_status)
-                valid.append(row)
-            valid.sort(key=lambda row: row["rank"])
-            return valid[:10], excluded
-
-        # In the split schema, candidates means paper-trade admissions only.
-        # Research discoveries are never removed because prediction or execution
-        # gates fail. For legacy files, preserve the old candidate list as a
-        # research list but do not infer that an empty list means no discoveries.
-        research_items = raw.get("researchCandidates", []) if split_lists else raw.get("candidates", [])
-        paper_items = raw.get("candidates", [])
-        research, research_excluded = normalise(
-            research_items, "Research only · prediction/execution checks pending"
-        )
-        paper, paper_excluded = normalise(
-            paper_items, "Conditional paper-trade candidate · verify live gate"
-        )
-
-        explicit_no_research = raw.get("noResearchDiscoveries")
-        if explicit_no_research is None and split_lists:
-            no_research = not bool(research) and raw.get("discoveryStatus") == "no_discoveries"
-        elif explicit_no_research is None:
-            no_research = False if research else None
-        else:
-            no_research = bool(explicit_no_research)
-
-        discovery_status = str(raw.get("discoveryStatus") or "")
-        if research:
-            discovery_status = "available"
-        elif no_research is True:
-            discovery_status = "no_discoveries"
-        elif (research_excluded and not research) or (not split_lists and not research):
-            discovery_status = "data_blocked"
-        elif not discovery_status:
-            discovery_status = "unavailable"
-
-        classification_blocked = bool(research_items or paper_items) and not market_cap_map
-        if classification_blocked:
-            discovery_status = "classification_unverified"
-
-        status = "available" if (research or paper) else (
-            "empty" if no_research is True else "data_blocked"
-        )
-        return {
-            "status": status,
-            "source": str(raw.get("source") or "Daily Equity Setups assistant forecast"),
-            "forecastDate": forecast_date,
-            "targetSession": raw.get("targetSession"),
-            "discoveryAsOf": raw.get("discoveryAsOf"),
-            "batchId": raw.get("batchId"),
-            "publishedAt": raw.get("publishedAt"),
-            "dataCutoff": raw.get("dataCutoff"),
-            "dataFreshness": data_freshness,
-            "discoveryStatus": discovery_status,
-            "noResearchDiscoveries": no_research,
-            "noExecutableCandidates": bool(raw.get("noExecutableCandidates"))
-                if raw.get("noExecutableCandidates") is not None else not bool(paper),
-            "noQualifyingCandidates": no_research is True,  # Deprecated alias; discovery only.
-            "excludedByAmfiGate": research_excluded + paper_excluded,
-            "excludedResearchByAmfiGate": research_excluded,
-            "excludedPaperByAmfiGate": paper_excluded,
-            "separateLists": split_lists,
-            "researchCandidates": research,
-            "candidates": paper,
-            "message": str(raw.get("message") or raw.get("summary") or "")
-        }
-    except Exception as exc:
-        empty["status"] = "invalid"
-        empty["discoveryStatus"] = "invalid"
-        empty["message"] = "Assistant forecast file could not be validated: " + type(exc).__name__
-        return empty
+        except Exception as cache_exc:
+            metadata["message"] = (
+                f"NSE security master unavailable: {type(exc).__name__}; "
+                f"verified AMFI crosswalk unavailable: {type(cache_exc).__name__}"
+            )
+            return {}, metadata
 
 def nval(x, digits=2):
     return None if x is None or not np.isfinite(x) else round(float(x), digits)
