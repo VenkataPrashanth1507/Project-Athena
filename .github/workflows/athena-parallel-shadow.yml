@@ -5,10 +5,6 @@ on:
     workflows: ["Athena Historical Research Pipeline"]
     types: [completed]
     branches: [main]
-  # 06:00 Asia/Kolkata. This independent run is not suppressed by an upstream
-  # NSE archive workflow failure; run_parallel_shadow has a strict freshness gate.
-  schedule:
-    - cron: "30 0 * * 1-5"
   workflow_dispatch:
 
 permissions:
@@ -20,7 +16,8 @@ concurrency:
 
 jobs:
   shadow-rankings:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    # Run after upstream completion even if its final NSE collection step failed.
+    # run_parallel_shadow independently rejects stale or absent verified inputs.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
