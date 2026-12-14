@@ -23,6 +23,8 @@ RANKERS = (
 ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"^INE[A-Z0-9]{9}$")
 ML_CHALLENGERS = ("Ridge", "Extra Trees", "Random Forest", "Histogram Gradient Boosting")
+MIN_V3_FEATURE_COVERAGE = 0.50
+MIN_PRECISION_FEATURE_COVERAGE = 0.50
 
 
 def _text(value: Any) -> str:
@@ -105,6 +107,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     conflicts: set[tuple[str, str]] = set()
     source_row_count = 0
     eligible_source_rows = 0
+    low_coverage_ranker_rows_excluded = {"V3": 0, "Precision-first": 0}
 
     for source_key, rank_field, ranker_name in available:
         for row in shadow[source_key]:
@@ -137,11 +140,26 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                     "precisionScore": None,
                     "candidateTier": None,
                     "features": {},
+                    "rankerCoverage": {},
                 }
                 records[key] = item
             elif item["isin"] != isin or item["marketCapClass"] != category:
                 conflicts.add(key)
                 continue
+
+            coverage = None
+            if ranker_name == "V3":
+                coverage = _number(row.get("V3_FEATURE_COVERAGE"))
+                item["rankerCoverage"][ranker_name] = coverage
+                if coverage is None or coverage < MIN_V3_FEATURE_COVERAGE:
+                    low_coverage_ranker_rows_excluded[ranker_name] += 1
+                    continue
+            elif ranker_name == "Precision-first":
+                coverage = _number(row.get("PRECISION_FEATURE_COVERAGE"))
+                item["rankerCoverage"][ranker_name] = coverage
+                if coverage is None or coverage < MIN_PRECISION_FEATURE_COVERAGE:
+                    low_coverage_ranker_rows_excluded[ranker_name] += 1
+                    continue
 
             prior = item["ranks"].get(ranker_name)
             if prior is None or rank < prior:
@@ -218,6 +236,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "precisionScore": item["precisionScore"],
             "candidateTier": item["candidateTier"],
             "features": item["features"],
+            "rankerCoverage": item["rankerCoverage"],
             "consensusLabel": "Full agreement" if support == len(available) else "Partial agreement",
         })
 
@@ -256,6 +275,12 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "universeRows": universe_rows,
         "sourceRowCount": source_row_count,
         "eligibleSourceRows": eligible_source_rows,
+        "lowCoverageRankerRowsExcluded": low_coverage_ranker_rows_excluded,
+        "rankerCoverageThresholds": {
+            "V3_FEATURE_COVERAGE": MIN_V3_FEATURE_COVERAGE,
+            "PRECISION_FEATURE_COVERAGE": MIN_PRECISION_FEATURE_COVERAGE,
+            "minimumValidRankerSupport": 2,
+        },
         "eligibleUnionCount": valid_union,
         "consensusCandidateCount": len(consensus),
         "rejectedSingleRanker": rejected_single,
