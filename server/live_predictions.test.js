@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { selectLiveCandidates, selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
+import { selectLiveCandidates, selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast, nextNseSession } from "./live_predictions.js";
 
 const small = (overrides = {}) => ({
   symbol: "ABC", isin: "INE123A01016", series: "EQ", assetClass: "Equity",
@@ -101,11 +101,23 @@ const forecastResearch = (overrides = {}) => ({
   ...overrides,
 });
 
+const nseCalendar = {
+  coverageEnd: "2026-12-31",
+  holidays: [{ date: "2026-11-08" }, { date: "2026-11-10" }, { date: "2026-12-25" }],
+  specialSessions: [{ date: "2026-11-08" }],
+};
+
+test("next NSE session respects holidays and weekend Muhurat sessions", () => {
+  assert.equal(nextNseSession("2026-11-06", nseCalendar), "2026-11-08");
+  assert.equal(nextNseSession("2026-11-08", nseCalendar), "2026-11-09");
+  assert.equal(nextNseSession("2026-12-24", nseCalendar), "2026-12-28");
+});
+
 test("native focus forecast requires schema-v2 focus data", () => {
   const result = buildNativeFocusForecast({
     focus: { asOf: "2026-12-07", candidates: [] },
     shadow: { status: "shadow_rankings_only", asOf: "2026-12-07" },
-    assistantForecast: { targetSession: "2026-12-08" },
+    calendar: nseCalendar,
     today: "2026-12-07",
   });
   assert.equal(result.status, "data_blocked");
@@ -123,11 +135,7 @@ test("native focus forecast requires matching shadow date and a valid target ses
     status: "shadow_rankings_only", asOf: "2026-12-07",
     createdAt: "2026-12-07T14:00:00Z",
   };
-  const assistantForecast = {
-    targetSession: "2026-12-08", modelStatus: "blocked_untrained",
-    tradeFilterStatus: "not_certified",
-  };
-  const result = buildNativeFocusForecast({ focus, shadow, assistantForecast, today: "2026-12-07" });
+  const result = buildNativeFocusForecast({ focus, shadow, calendar: nseCalendar, today: "2026-12-07" });
   assert.equal(result.status, "available");
   assert.equal(result.discoveryAsOf, "2026-12-07");
   assert.equal(result.targetSession, "2026-12-08");
@@ -142,7 +150,7 @@ test("native focus rejects a focus/shadow date mismatch instead of using stale c
   };
   const shadow = { status: "shadow_rankings_only", asOf: "2026-12-07" };
   const result = buildNativeFocusForecast({
-    focus, shadow, assistantForecast: { targetSession: "2026-12-08" }, today: "2026-12-07",
+    focus, shadow, calendar: nseCalendar, today: "2026-12-07",
   });
   assert.equal(result.status, "data_blocked");
   assert.match(result.reason, /does not match/);
@@ -154,7 +162,7 @@ test("native focus blocks stale session data and expired target sessions", () =>
   };
   const shadow = { status: "shadow_rankings_only", asOf: "2026-11-20" };
   const stale = buildNativeFocusForecast({
-    focus, shadow, assistantForecast: { targetSession: "2026-12-08" }, today: "2026-12-07",
+    focus, shadow, calendar: nseCalendar, today: "2026-12-07",
   });
   assert.equal(stale.status, "stale_forecast");
   const sixCalendarDaysOld = buildNativeFocusForecast({
@@ -171,8 +179,8 @@ test("native focus blocks stale session data and expired target sessions", () =>
   const expiredTarget = buildNativeFocusForecast({
     focus: { ...focus, asOf: "2026-12-04" },
     shadow: { ...shadow, asOf: "2026-12-04" },
-    assistantForecast: { targetSession: "2026-12-06" },
-    today: "2026-12-07",
+    calendar: nseCalendar,
+    today: "2026-12-08",
   });
   assert.equal(expiredTarget.status, "stale_forecast");
 });
