@@ -16,7 +16,7 @@ from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, 
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
     "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
-    "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", *FEATURES,
+    "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", *FEATURES,
 }
 
 def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -> dict[str, Any]:
@@ -29,8 +29,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         reasons.append("Point-in-time AMFI category eligibility is missing.")
     if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_OPEN_TO_CLOSE" not in columns:
         reasons.append("Verified corporate-action-open-to-close target FWD1_OPEN_TO_CLOSE is missing.")
-    if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns:
-        reasons.append("Provider provenance is missing; only verified private-use Upstox data may enter model training.")
+    if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns or "DATA_RIGHTS_EVIDENCE" not in columns:
+        reasons.append("NSE archive provenance and explicit data-use rights evidence are required before model training.")
     absent_features = sorted(set(FEATURES) - columns)
     if absent_features:
         reasons.append("Required model features are missing: " + ", ".join(absent_features))
@@ -56,12 +56,17 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             if "MARKET_CAP_CLASS" in panel else false_mask
         )
         provider_ok = (
-            panel["DATA_PROVIDER"].astype("string").str.strip().str.lower().eq("upstox")
+            panel["DATA_PROVIDER"].astype("string").str.strip().str.upper().eq("NSE_BHAVCOPY_ARCHIVE")
             if "DATA_PROVIDER" in panel else false_mask
         )
         rights_ok = (
             panel["DATA_RIGHTS_VERIFIED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "DATA_RIGHTS_VERIFIED" in panel else false_mask
+        )
+        rights_evidence_ok = (
+            panel["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip().ne("")
+            & panel["DATA_RIGHTS_EVIDENCE"].notna()
+            if "DATA_RIGHTS_EVIDENCE" in panel else false_mask
         )
         value_checks = {
             "valid_isin_rows": int(isin_ok.sum()),
@@ -69,8 +74,9 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "small_mid_cap_rows": int(small_mid_ok.sum()),
             "corporate_action_adjusted_rows": int(adjusted_ok.sum()),
             "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
-            "upstox_provider_rows": int(provider_ok.sum()),
+            "nse_bhavcopy_provider_rows": int(provider_ok.sum()),
             "data_rights_verified_rows": int(rights_ok.sum()),
+            "data_rights_evidence_rows": int(rights_evidence_ok.sum()),
         }
         if not isin_ok.any():
             reasons.append("ISIN column exists but contains no valid Indian ISIN values.")
@@ -79,16 +85,16 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         if not small_mid_ok.any():
             reasons.append("No rows have verified Small Cap or Mid Cap classification.")
         if not provider_ok.all():
-            reasons.append("Every training row must identify Upstox as its market-data provider; NSE-derived price panels are not eligible.")
-        if not rights_ok.all():
-            reasons.append("Every training row must carry an explicit verified private-use data-rights flag.")
+            reasons.append("Every training row must originate from the official NSE historical Bhavcopy archive; other providers are disabled in NSE-only mode.")
+        if not rights_ok.all() or not rights_evidence_ok.all():
+            reasons.append("Every training row needs an explicit verified NSE data-use rights flag and a non-empty licence/permission evidence reference.")
         if not adjusted_ok.any():
             reasons.append("No rows are positively flagged as corporate-action-adjusted.")
         if "FWD1_OPEN_TO_CLOSE" in panel and not value_checks["non_null_adjusted_target_rows"]:
             reasons.append("FWD1_OPEN_TO_CLOSE exists but contains no usable adjusted forward-return labels.")
 
     if panel is None:
-        reasons.append("Provider identity and private-use rights must be verified on actual panel rows before model training.")
+        reasons.append("NSE source identity and explicit data-use rights must be verified on actual panel rows before model training.")
     if missing or rows <= 0 or reasons:
         return {
             "ready": False,
