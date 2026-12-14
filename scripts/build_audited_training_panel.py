@@ -231,7 +231,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "Historical identity is reconstructed only where an exact NSE symbol maps uniquely to an AMFI ISIN inside its conservative validity interval; unmatched and ambiguous rows remain excluded.",
         "Only mapped Small/Mid-cap EQ rows are PIT eligible; transition-window, Large-cap, non-EQ and unmatched rows are not admitted.",
         "Forward labels are raw close-to-close returns; corporate-action adjustment factors and adjusted FWD1_ADJ are not yet verified.",
-        "The public NSE audit panel is not private-use Upstox data and cannot satisfy the Upstox-only training source and rights gate.",
+        "This NSE audit panel is an integrity and feature-coverage report, not a fitted-model training corpus; corporate-action-adjusted labels and the complete calibrated feature schema remain unverified.",
         "The audit panel does not yet contain the complete calibrated model feature and target schema.",
     ]
     report = {
