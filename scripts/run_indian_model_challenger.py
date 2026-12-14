@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
 
 REQUIRED = {
-    "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "MARKET_CAP_CLASS",
+    "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS",
     "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
     "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", *FEATURES,
 }
@@ -44,10 +44,15 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             panel["ISIN"].astype("string").str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
             if "ISIN" in panel else false_mask
         )
-        pit_ok = (
+        pit_flag_ok = (
             panel["PIT_ELIGIBLE"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "PIT_ELIGIBLE" in panel else false_mask
         )
+        pit_status_ok = (
+            panel["PIT_MAPPING_STATUS"].astype("string").str.strip().eq("verified_small_mid_eq")
+            if "PIT_MAPPING_STATUS" in panel else false_mask
+        )
+        pit_ok = pit_flag_ok & pit_status_ok
         adjusted_ok = (
             panel["CORPORATE_ACTION_ADJUSTED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "CORPORATE_ACTION_ADJUSTED" in panel else false_mask
@@ -80,6 +85,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "feature_non_null_rows": feature_non_null,
             "valid_isin_rows": int(isin_ok.sum()),
             "pit_eligible_rows": int(pit_ok.sum()),
+            "verified_pit_status_rows": int(pit_status_ok.sum()),
             "small_mid_cap_rows": int(small_mid_ok.sum()),
             "corporate_action_adjusted_rows": int(adjusted_ok.sum()),
             "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
