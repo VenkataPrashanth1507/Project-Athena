@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test",
+  "sessionDate": "2026-12-14",
+  "calendar": {
+    "status": "VALID_TRADING_DAY",
+    "exchange": "NSE cash equities",
+    "source": "https://www.nseindia.in/resources/exchange-communication-holidays",
+    "checkedAt": "2026-12-14T21:19:04+05:30",
+    "note": "Monday; not listed among 2026 equity holidays. No special-session substitution used."
+  },
+  "status": "DATA_BLOCKED",
+  "scoringVersion": null,
+  "signalValidity": "NO_VALID_FRESH_PRODUCTION_SIGNAL",
+  "productionState": {
+    "focus": {
+      "path": "data/focus/current.json",
+      "asOf": "2026-12-08",
+      "generatedAt": "2026-12-09T05:27:14.756099+00:00",
+      "blobSha": "cfa18940093e6846dd7a9d69aa5d6e3bfb907086"
+    },
+    "shadow": {
+      "path": "data/shadow/current.json",
+      "asOf": "2026-12-08",
+      "createdAt": "2026-12-08T19:18:31.089020+05:30",
+      "blobSha": "784620d51fbfb9a7f5470988d105b9b30837a3f8"
+    },
+    "suggestionsCurrent": {
+      "path": "data/suggestions/current.json",
+      "forecastDate": "2026-12-10",
+      "latestRetrievedAt": "2026-12-08T20:11:36.233326+00:00",
+      "blobSha": "9ccf6c25b716cbe98ffdcd5f2ec9e86f96055b88"
+    },
+    "exactDateSuggestionArchive": "MISSING",
+    "exactDateFocusSidecar": "MISSING",
+    "exactDateShadowSidecar": "MISSING",
+    "exactDateFeatureSidecar": "MISSING"
+  },
+  "cohort": {
+    "frozen": false,
+    "reason": "No exact-date 2026-12-14 focus/shadow/feature snapshot and forecast archive. Stale 8-Dec focus/shadow and 10-Dec suggestions cannot be used as today's signal.",
+    "discoveries": null,
+    "entryQualified": null,
+    "riskBlocked": null,
+    "paperTradeAdmissions": 0
+  },
+  "horizons": {
+    "1": {
+      "status": "DATA_BLOCKED_NO_VALID_SIGNAL_AND_NO_VERIFIED_OUTCOME_PANEL",
+      "scored": 0
+    },
+    "2": {
+      "status": "DATA_BLOCKED_NO_VALID_SIGNAL_AND_NO_VERIFIED_OUTCOME_PANEL",
+      "scored": 0
+    },
+    "3": {
+      "status": "DATA_BLOCKED_NO_VALID_SIGNAL_AND_NO_VERIFIED_OUTCOME_PANEL",
+      "scored": 0
+    },
+    "5": {
+      "status": "DATA_BLOCKED_NO_VALID_SIGNAL_AND_NO_VERIFIED_OUTCOME_PANEL",
+      "scored": 0
+    }
+  },
+  "metrics": {
+    "top10PrecisionRecall": "UNAVAILABLE",
+    "top20PrecisionRecall": "UNAVAILABLE",
+    "ndcg": "UNAVAILABLE",
+    "spearmanIC": "UNAVAILABLE",
+    "top1pctCapture": "UNAVAILABLE",
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "INCOMPLETE"
+  },
+  "baselines": {
+    "rawRRF": "NOT_COMPARABLE_NO_VALID_FROZEN_COHORT",
+    "priorSessionMomentum": "NOT_COMPARABLE",
+    "momentum3": "NOT_COMPARABLE",
+    "momentum5": "NOT_COMPARABLE",
+    "relativeVolumeBreakout": "NOT_COMPARABLE"
+  },
+  "marketData": {
+    "primary": "Authorised Upstox Historical Candle V3 plus corporate actions",
+    "verifiedThrough": "2026-12-08",
+    "requiredLatestCompletedSession": "2026-12-14",
+    "sourceStatus": "STALE_NO_REFRESHED_PANEL",
+    "rawRestrictedFeedStored": false
+  },
+  "priorValidationState": {
+    "latestVerifiedMarketSession": "2026-12-08",
+    "unresolvedSelectedIsins": 189,
+    "candleCoveragePct": 92.781,
+    "trainingReady": false
+  },
+  "diagnosis": [
+    "stale_or_missing_point_in_time_signal",
+    "historical_pipeline_and_upstox_refresh_failure_evidence_from_prior_run",
+    "outcome_data_unavailable",
+    "identity_and_corporate_action_audit_incomplete"
+  ],
+  "productionScoringChanged": false,
+  "releaseReady": false,
+  "knownLimitations": [
+    "No valid 14-Dec cohort exists; do not reuse the 8-Dec focus/shadow or 10-Dec carried-forward forecast.",
+    "Upstox historical corpus remains stale through 8-Dec with 189 selected ISINs unresolved and no verified adjustment audit.",
+    "No complete eligible-universe outcome panel; precision/recall, ranking statistics, gross returns and net returns cannot be computed.",
+    "No raw market feed stored or redistributed."
+  ],
+  "evidenceAssessment": "INSUFFICIENT"
+}
