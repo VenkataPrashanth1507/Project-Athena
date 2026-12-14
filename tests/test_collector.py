@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload)
+from nse_historical_collector import (clear_date_flags, collection_exit_code, make_session, validate_full_bhavcopy, extract_udiff_csv, udiff_to_legacy_csv, validate_source_payload, request_bytes)
 
 
 HEADER = (
@@ -134,6 +134,25 @@ class SessionBootstrapTests(unittest.TestCase):
 
         self.assertIsNotNone(session)
         self.assertIn("Mozilla", session.headers.get("User-Agent", ""))
+
+    def test_archive_403_is_retried_before_success(self):
+        class FakeResponse:
+            def __init__(self, status, body=b""):
+                self.status_code = status
+                self.headers = {"Content-Type": "text/csv"}
+                self.content = body
+
+        class FakeSession:
+            def __init__(self):
+                self.responses = iter([FakeResponse(403), FakeResponse(200, b"SYMBOL,SERIES\\nABC,EQ\\n")])
+            def get(self, *args, **kwargs):
+                return next(self.responses)
+
+        with patch("nse_historical_collector.time.sleep"):
+            body, status, content_type = request_bytes(FakeSession(), "https://nsearchives.nseindia.com/test.csv")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, b"SYMBOL,SERIES\\nABC,EQ\\n")
+        self.assertEqual(content_type, "text/csv")
 
 
 class CollectionRecoveryTests(unittest.TestCase):
