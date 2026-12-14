@@ -1,5 +1,10 @@
 version: 2.1
 
+parameters:
+  run_dec11_recovery:
+    type: boolean
+    default: false
+
 jobs:
   python-regression:
     docker:
@@ -165,7 +170,16 @@ jobs:
             set -euo pipefail
             git config user.name "Athena CircleCI Recovery"
             git config user.email "athena-circleci-recovery@users.noreply.github.com"
-            git add data/ dashboard/
+            # Explicit output allowlist: never stage private Upstox source data.
+            git add data/manifest.json
+            git add data/raw/sec_bhavdata_full/
+            git add 'data/normalized/sec_bhavdata_full_*.parquet'
+            git add data/reports/coverage.csv
+            git add data/reports/coverage_summary.json
+            git add data/shadow/current.json
+            git add data/focus/current.json
+            git add dashboard/dashboard_data.json
+            git add dashboard/consensus_rankings.json
             if git diff --cached --quiet; then
               echo "No data changes to persist; recovery snapshot already matches the repository."
               exit 0
@@ -186,7 +200,17 @@ workflows:
       - python-regression
       - javascript-regression
 
-  # One-time fallback run at 14:00 IST on 14 December 2026.
+  # Manual recovery: trigger this pipeline on main with
+  # run_dec11_recovery=true in CircleCI's Trigger Pipeline dialog.
+  athena-dec11-recovery-manual:
+    when: << pipeline.parameters.run_dec11_recovery >>
+    jobs:
+      - athena-dec11-recovery:
+          filters:
+            branches:
+              only: main
+
+  # One-time fallback run at 13:25 IST on 14 December 2026.
   athena-dec11-recovery-one-shot:
     triggers:
       - schedule:
