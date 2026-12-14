@@ -82,20 +82,34 @@ jobs:
           python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
           python -m unittest discover -s tests -p "test_trade_filter.py" -v
 
-      - name: Recover recent official NSE cash-market sessions
+      - name: Recover December 11 NSE sessions first
+        run: |
+          set -euo pipefail
+          python scripts/nse_historical_collector.py collect \
+            --date 2026-12-11 \
+            --start-date 2026-12-09 \
+            --sessions 3 \
+            --incremental \
+            --max-calendar-days 14
+
+      - name: Extend the verified archive to the latest available NSE session
         env:
           INPUT_END_DATE: ${{ inputs.end_date || '' }}
           INPUT_START_DATE: ${{ inputs.start_date || '' }}
         run: |
           set -euo pipefail
           END_DATE="${INPUT_END_DATE:-$(TZ=Asia/Kolkata date +%F)}"
-          START_DATE="${INPUT_START_DATE:-$(TZ=Asia/Kolkata date -d '5 days ago' +%F)}"
-          python scripts/nse_historical_collector.py collect \
-            --date "$END_DATE" \
-            --start-date "$START_DATE" \
-            --sessions 10 \
-            --incremental \
-            --max-calendar-days 21
+          START_DATE="${INPUT_START_DATE:-2026-12-12}"
+          if [ "$END_DATE" \> "2026-12-11" ]; then
+            if ! python scripts/nse_historical_collector.py collect \
+              --date "$END_DATE" \
+              --start-date "$START_DATE" \
+              --sessions 5 \
+              --incremental \
+              --max-calendar-days 21; then
+              echo "::warning::Latest-session extension failed; retaining the successfully verified December 11 recovery if available."
+            fi
+          fi
 
       - name: Verify latest recovered NSE session and source integrity
         run: |
