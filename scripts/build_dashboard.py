@@ -191,60 +191,50 @@ def load_assistant_suggestions(market_cap_map):
         data_freshness = raw.get("dataFreshness")
         freshness_reasons = []
         if raw.get("schemaVersion") == 2:
-            if not isinstance(data_freshness, dict):
-                freshness_reasons.append("schema-v2 forecast is missing dataFreshness provenance")
+            # The legacy Upstox assistant feed is disabled. Only an explicitly
+            # NSE-sourced forecast may be considered, and its date is checked
+            # against the actual NSE session manifest, not self-reported metadata.
+            provider = str(
+                data_freshness.get("provider")
+                or data_freshness.get("source")
+                or raw.get("dataProvider")
+                or ""
+            ).strip().lower() if isinstance(data_freshness, dict) else ""
+            if provider not in {"nse", "nse cash equity", "nse_cash_equity"}:
+                freshness_reasons.append(
+                    "legacy non-NSE assistant forecast is disabled; an NSE-only forecast is required"
+                )
             else:
-                freshness_status = str(data_freshness.get("status") or "unknown")
-                if freshness_status != "fresh":
-                    freshness_reasons.append("dataFreshness.status=" + freshness_status)
-
                 required_session = str(data_freshness.get("requiredLatestCompletedSession") or "")
-                latest_upstox = str(data_freshness.get("latestUpstoxCorpusDate") or "")
+                latest_nse = str(data_freshness.get("latestNseSession") or "")
                 discovery_as_of = str(raw.get("discoveryAsOf") or "")
                 date_re = r"\d{4}-\d{2}-\d{2}"
-                if required_session:
-                    if not re.fullmatch(date_re, required_session):
-                        freshness_reasons.append("requiredLatestCompletedSession is invalid")
-                    else:
-                        if not re.fullmatch(date_re, latest_upstox):
-                            freshness_reasons.append("latestUpstoxCorpusDate is missing or invalid")
-                        elif latest_upstox < required_session:
+                if not re.fullmatch(date_re, required_session):
+                    freshness_reasons.append("requiredLatestCompletedSession is invalid")
+                if not re.fullmatch(date_re, latest_nse):
+                    freshness_reasons.append("latestNseSession is missing or invalid")
+                else:
+                    try:
+                        nse_manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
+                        actual_latest = max(str(value) for value in nse_manifest.get("sessions", {}))
+                        if actual_latest < required_session:
                             freshness_reasons.append(
-                                f"Upstox corpus through {latest_upstox} is behind required session {required_session}"
+                                f"actual NSE archive through {actual_latest} is behind required session {required_session}"
                             )
-
-                        # Cross-check self-reported freshness against the actual
-                        # private Upstox manifest; the forecast cannot certify itself.
-                        manifest_path = DATA / "upstox" / "manifest.json"
-                        try:
-                            actual_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-                            if actual_manifest.get("provider") != "Upstox":
-                                freshness_reasons.append("local source manifest is not Upstox")
-                            if actual_manifest.get("rights_mode") != "private_personal_use_only":
-                                freshness_reasons.append("local Upstox rights provenance is invalid")
-                            actual_latest = str(actual_manifest.get("to_date") or "")
-                            if not re.fullmatch(date_re, actual_latest):
-                                freshness_reasons.append("local Upstox manifest to_date is missing or invalid")
-                            else:
-                                if actual_latest < required_session:
-                                    freshness_reasons.append(
-                                        f"actual Upstox corpus through {actual_latest} is behind required session {required_session}"
-                                    )
-                                if re.fullmatch(date_re, latest_upstox) and actual_latest != latest_upstox:
-                                    freshness_reasons.append(
-                                        f"forecast freshness date {latest_upstox} does not match actual Upstox corpus date {actual_latest}"
-                                    )
-                        except Exception as exc:
+                        if latest_nse != actual_latest:
                             freshness_reasons.append(
-                                "local Upstox manifest could not be verified: " + type(exc).__name__
+                                f"forecast NSE freshness date {latest_nse} does not match actual NSE archive date {actual_latest}"
                             )
-
-                        if not re.fullmatch(date_re, discovery_as_of):
-                            freshness_reasons.append("discoveryAsOf is missing or invalid")
-                        elif discovery_as_of < required_session:
-                            freshness_reasons.append(
-                                f"discovery snapshot {discovery_as_of} is behind required session {required_session}"
-                            )
+                    except Exception as exc:
+                        freshness_reasons.append(
+                            "local NSE manifest could not be verified: " + type(exc).__name__
+                        )
+                if not re.fullmatch(date_re, discovery_as_of):
+                    freshness_reasons.append("discoveryAsOf is missing or invalid")
+                elif discovery_as_of < required_session:
+                    freshness_reasons.append(
+                        f"discovery snapshot {discovery_as_of} is behind required session {required_session}"
+                    )
 
         if freshness_reasons:
             return {
