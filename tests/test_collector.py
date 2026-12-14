@@ -96,7 +96,7 @@ class UDiFFCompatibilityTests(unittest.TestCase):
             "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\n"
         )
         blank_stock = "2026-12-11,CM,STK,,EQ,100,101,105,99,104,104,1000,1030000,500,\n"
-        with self.assertRaisesRegex(ValueError, "blank_symbol_or_series"):
+        with self.assertRaisesRegex(ValueError, "udiff_blank_cash_stock_identity"):
             udiff_to_legacy_csv((header + blank_stock).encode(), date(2026, 12, 11))
 
     def test_udiff_wrong_exchange_date_is_rejected(self):
