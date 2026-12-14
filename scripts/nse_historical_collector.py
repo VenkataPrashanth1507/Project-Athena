@@ -154,7 +154,13 @@ def request_bytes(session: requests.Session, url: str) -> tuple[bytes | None, in
             if status in (404, 410):
                 return None, status, ctype
             if status in (401, 403, 429):
-                raise RuntimeError(f"nse_access_denied_http_{status}: {url}")
+                last_error = f"nse_access_denied_http_{status}: {url}"
+                if attempt == 3:
+                    raise RuntimeError(last_error)
+                # Retry transient edge/WAF responses with bounded backoff. This is
+                # an ordinary retry only; no challenge or access-control bypass.
+                time.sleep(1.2 * attempt)
+                continue
             if status == 200:
                 body = resp.content
                 prefix = body[:500].lstrip().lower()
