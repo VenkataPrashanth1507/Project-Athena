@@ -64,9 +64,6 @@ jobs:
         run: python scripts/check_public_core_boundary.py
 
       - name: Check market-data freshness, provenance and shortlist alignment
-        env:
-          UPSTOX_TOKEN_CONFIGURED: ${{ secrets.UPSTOX_ANALYTICS_TOKEN != '' }}
-          ATHENA_JOB_SECRET_CONFIGURED: ${{ secrets.ATHENA_JOB_SECRET != '' }}
         run: python scripts/athena_readiness_check.py --max-age-days 3
 
       - name: Confirm this workflow did not modify production files
