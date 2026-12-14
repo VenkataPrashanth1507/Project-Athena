@@ -55,7 +55,7 @@ def reconcile(root: Path = ROOT, now: datetime | None = None) -> dict:
     if now.tzinfo is None:
         now = now.replace(tzinfo=IST)
     local_date = now.astimezone(IST).date()
-    before_archive_cutoff = now.astimezone(IST).time() < time(20, 30)
+    before_archive_cutoff = now.astimezone(IST).time() < time(21, 30)
 
     holiday_dates = manifest.setdefault("holiday_dates", {})
     not_yet_published = manifest.setdefault("not_yet_published_dates", {})
