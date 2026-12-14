@@ -8,8 +8,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import (
-    FEATURES, ModelPolicy, _metric, fit_latest_ensemble, high_activity_pullback_score,
-    release_gate, validate_panel, walk_forward_validate,
+    FEATURES, ModelPolicy, _metric, cross_sectional_percentile_ensemble,
+    fit_latest_ensemble, high_activity_pullback_score, release_gate,
+    validate_panel, walk_forward_validate,
 )
 
 
@@ -97,6 +98,33 @@ class ModelTests(unittest.TestCase):
         self.assertAlmostEqual(result["top_5pct_recall_at_k"], 1.0)
         self.assertAlmostEqual(result["top_1pct_recall_at_k"], 1.0)
         self.assertNotIn("precision_at_k", result)
+
+    def test_model_ensemble_percentiles_are_computed_per_session(self):
+        index = ["d1_a", "d1_b", "d2_a", "d2_b"]
+        dates = pd.Series(
+            pd.to_datetime(["2026-01-02", "2026-01-02", "2026-01-05", "2026-01-05"]),
+            index=index,
+        )
+        predictions = {
+            "model_a": pd.Series([10000.0, 9000.0, 1.0, 0.0], index=index),
+            "model_b": pd.Series([2.0, 1.0, 20000.0, 19000.0], index=index),
+        }
+        result = cross_sectional_percentile_ensemble(predictions, dates)
+        self.assertEqual(result.tolist(), [1.0, 0.5, 1.0, 0.5])
+
+    def test_high_activity_pullback_ranks_each_session_independently(self):
+        day = pd.DataFrame({
+            "DATE": pd.to_datetime([
+                "2026-01-02", "2026-01-02", "2026-01-05", "2026-01-05",
+            ]),
+            "RET1": [-0.02, -0.01, -0.03, -0.01],
+            "RET5": [0.20, 0.10, 0.12, 0.05],
+            "RET20": [0.15, 0.08, 0.11, 0.06],
+            "REL_VOL20": [10.0, 5.0, 3.0, 2.5],
+            "REL_TURN20": [12.0, 6.0, 4.0, 3.0],
+        }, index=["d1_a", "d1_b", "d2_a", "d2_b"])
+        scores = high_activity_pullback_score(day)
+        self.assertEqual(scores.tolist(), [1.0, 0.5, 1.0, 0.5])
 
     def test_high_activity_pullback_benchmark_captures_quickheal_like_setup(self):
         day = pd.DataFrame({

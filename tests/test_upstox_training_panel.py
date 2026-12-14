@@ -17,6 +17,7 @@ from build_upstox_training_panel import (
     build_panel,
     corporate_action_factor,
     join_pit_membership,
+    parse_event_date,
     sha256,
 )
 
@@ -36,6 +37,22 @@ class UpstoxTrainingPanelTests(unittest.TestCase):
             "event_details": [{"name": "Issue Price", "value": "Rs. 50"}],
         }, 100.0)
         self.assertEqual(rights, (0.9, 1.25, "rights"))
+
+    def test_iso_expiry_date_is_not_shifted_by_dayfirst_parsing(self):
+        self.assertEqual(
+            parse_event_date({"expiry_date": "2026-12-11"}),
+            pd.Timestamp("2026-12-11"),
+        )
+
+    def test_documented_ex_dividend_date_fallback_is_recognised(self):
+        event = {
+            "expiry_date": None,
+            "event_details": [
+                {"name": "Announcement date", "value": "01 Aug 2025"},
+                {"name": "Ex dividend date", "value": "14 Aug 2025"},
+            ],
+        }
+        self.assertEqual(parse_event_date(event), pd.Timestamp("2025-08-14"))
 
     def test_split_adjustment_removes_mechanical_price_gap_and_scales_volume(self):
         frame = pd.DataFrame([

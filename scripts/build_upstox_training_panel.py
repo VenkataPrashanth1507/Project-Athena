@@ -38,19 +38,33 @@ def parse_ratio(value: Any) -> tuple[float, float] | None:
     return first, second
 
 
+def _parse_action_date(value: Any) -> pd.Timestamp | None:
+    """Parse ISO dates without day-first ambiguity; accept Upstox's text dates too."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    if re.match(r"^\d{4}-\d{2}-\d{2}(?:$|[Tt\s])", text):
+        parsed = pd.to_datetime(text[:10], format="%Y-%m-%d", errors="coerce")
+    else:
+        parsed = pd.to_datetime(text, errors="coerce", dayfirst=True)
+    return pd.Timestamp(parsed).normalize() if pd.notna(parsed) else None
+
+
 def parse_event_date(event: dict[str, Any]) -> pd.Timestamp | None:
-    value = event.get("expiry_date")
-    parsed = pd.to_datetime(value, errors="coerce", dayfirst=True)
-    if pd.notna(parsed):
-        return pd.Timestamp(parsed).normalize()
+    parsed = _parse_action_date(event.get("expiry_date"))
+    if parsed is not None:
+        return parsed
     for detail in event.get("event_details", []) or []:
         if not isinstance(detail, dict):
             continue
-        label = str(detail.get("name") or "").lower()
-        if "ex date" in label or label.strip() == "ex-date":
-            parsed = pd.to_datetime(detail.get("value"), errors="coerce", dayfirst=True)
-            if pd.notna(parsed):
-                return pd.Timestamp(parsed).normalize()
+        label = re.sub(r"[^a-z0-9]+", " ", str(detail.get("name") or "").lower()).strip()
+        # Upstox documents labels such as "Ex dividend date", not only "Ex date".
+        if re.search(r"\bex\b.*\bdate\b", label):
+            parsed = _parse_action_date(detail.get("value"))
+            if parsed is not None:
+                return parsed
     return None
 
 

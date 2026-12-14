@@ -1,6 +1,8 @@
 name: Athena Hosted Runner Allocation Probe
 
 on:
+  push:
+    branches: ["fix/model-cross-section-and-corp-action-dates-20261214"]
   schedule:
     - cron: "0 3 * * 6,0"  # 08:30 IST on Saturday/Sunday
     - cron: "45 2 * * 1"   # 08:15 IST on Monday
