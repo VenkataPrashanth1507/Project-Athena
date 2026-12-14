@@ -1,13 +1,11 @@
 name: Athena Daily Upstox Historical Refresh
 
 on:
-  # Trigger only after the frozen shadow rankings are successfully published.
-  # The daily chain is: historical pipeline -> shadow -> Upstox refresh -> scorecard.
+  # 19:30 Asia/Kolkata, after the cash-market close and provider publication buffer.
+  # Upstox collection is independent of the NSE archive and shadow-ranking jobs.
+  schedule:
+    - cron: "0 14 * * 1-5"
   workflow_dispatch:
-  workflow_run:
-    workflows: ["Athena Parallel Shadow Rankings"]
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -18,7 +16,6 @@ concurrency:
 
 jobs:
   refresh:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -44,40 +41,9 @@ jobs:
           python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
 
-      - name: Resolve the latest verified NSE session and incremental date range
+      - name: Resolve the Upstox-only incremental date range
         id: range
-        shell: bash
-        run: |
-          set -euo pipefail
-          python - <<'PY' >> "$GITHUB_OUTPUT"
-          import json
-          from datetime import date, timedelta
-          from pathlib import Path
-
-          market = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-          sessions = market.get("sessions", {})
-          if not isinstance(sessions, dict) or not sessions:
-              raise SystemExit("No verified NSE exchange sessions are available; skipping Upstox refresh.")
-          target = max(date.fromisoformat(str(value)) for value in sessions)
-          corpus_path = Path("data/upstox/manifest.json")
-          if not corpus_path.is_file():
-              raise SystemExit("The initial full Upstox corpus is missing; daily incremental refresh is disabled.")
-          corpus = json.loads(corpus_path.read_text(encoding="utf-8"))
-          if corpus.get("provider") != "Upstox" or corpus.get("rights_mode") != "private_personal_use_only":
-              raise SystemExit("Existing Upstox provider/private-use provenance is invalid.")
-          if corpus.get("status") not in {"complete", "complete_with_exclusions"}:
-              raise SystemExit("Existing Upstox corpus is not in a complete collection state.")
-          previous = date.fromisoformat(str(corpus["to_date"]))
-          if target <= previous:
-              print("skip=true")
-              print(f"reason=No new verified NSE session (latest={target}, corpus_through={previous})")
-          else:
-              start = previous + timedelta(days=1)
-              print("skip=false")
-              print(f"from_date={start.isoformat()}")
-              print(f"to_date={target.isoformat()}")
-              print(f"previous_to_date={previous.isoformat()}")
-          PY
+        run: python scripts/resolve_upstox_refresh_window.py --manifest data/upstox/manifest.json
 
       - name: Record non-trading-day or already-current skip
         if: steps.range.outputs.skip == 'true'
@@ -96,15 +62,35 @@ jobs:
             --max-instruments 0 \
             --output-dir build/upstox-incremental
 
-      - name: Append only verified new sessions to the private Upstox corpus
+      - name: Check whether the provider returned any verified new candles
+        id: candle_check
         if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("build/upstox-incremental/manifest.json").read_text(encoding="utf-8"))
+          rows = int(manifest.get("candle_rows", 0))
+          print(f"has_new_candles={'true' if rows > 0 else 'false'}")
+          print(f"verified_candle_rows={rows}")
+          print(f"provider_status={manifest.get('status')}")
+          if rows == 0:
+              print("No verified candles were returned. The private corpus watermark will not advance.")
+          PY
+
+      - name: Record empty provider window without advancing the corpus
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true' && steps.candle_check.outputs.has_new_candles == 'false'
+        run: echo "No verified new session candles; retained the prior Upstox corpus watermark." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Append only verified new sessions to the private Upstox corpus
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
         run: |
           python scripts/merge_upstox_incremental.py \
             --existing-dir data/upstox \
             --incremental-dir build/upstox-incremental
 
       - name: Rebuild adjusted Upstox panel and report readiness separately
-        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
         continue-on-error: true
         run: |
           python scripts/build_upstox_training_panel.py \
@@ -126,7 +112,7 @@ jobs:
           PY
 
       - name: Validate the merged source corpus before persistence
-        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
         run: |
           python - <<'PY'
           import hashlib
@@ -158,7 +144,7 @@ jobs:
           PY
 
       - name: Persist refreshed private Upstox corpus
-        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success'
+        if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
         shell: bash
         run: |
           set -euo pipefail
