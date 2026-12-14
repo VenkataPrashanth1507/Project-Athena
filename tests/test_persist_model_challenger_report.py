@@ -60,6 +60,8 @@ class PersistModelChallengerReportTests(unittest.TestCase):
             self.assertEqual(result["candidateCount"], 5)
             self.assertFalse(current["probabilitiesAllowed"])
             self.assertFalse(current["predictedReturnsAllowed"])
+            self.assertIn("NSE", current["source"])
+            self.assertNotIn("Upstox", current["source"])
             self.assertEqual(current["trainingReadiness"]["forwardLabelCoveragePct"], 99.2)
 
             frozen_bytes = archive.read_bytes()
