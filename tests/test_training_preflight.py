@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import sys
 import unittest
 from pathlib import Path
+
+import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -20,54 +23,39 @@ def valid_training_row():
         "ASSET_CLASS": "Equity",
         "CORPORATE_ACTION_ADJUSTED": True,
         "FWD1_OPEN_TO_CLOSE": 0.025,
-        "DATA_PROVIDER": "Upstox",
+        "DATA_PROVIDER": "NSE_BHAVCOPY_ARCHIVE",
         "DATA_RIGHTS_VERIFIED": True,
+        "DATA_RIGHTS_EVIDENCE": "NSE-LICENSE-REFERENCE-TEST",
     })
     return row
 
 
 class ModelTrainingPreflightTests(unittest.TestCase):
-    def test_unadjusted_nse_audit_panel_is_blocked(self):
-        columns = {
-            "DATE", "SYMBOL", "SERIES", "RET1", "RET5", "RET20",
-            "REL_VOL20", "REL_TURN20", "BREAK20", "FWD1_RAW_UNADJUSTED",
-            "CORPORATE_ACTION_ADJUSTED",
-        }
-        result = preflight(columns, 1000)
-        self.assertFalse(result["ready"])
-        self.assertIn("ISIN", result["missing_columns"])
-        self.assertIn("FWD1_OPEN_TO_CLOSE", result["missing_columns"])
-        self.assertIn("DATA_PROVIDER", result["missing_columns"])
-        self.assertTrue(any("ISIN mapping" in reason for reason in result["reasons"]))
-        self.assertTrue(any("Upstox" in reason for reason in result["reasons"]))
-
-    def test_complete_schema_with_upstox_provenance_passes_preflight(self):
-        import pandas as pd
+    def test_complete_nse_panel_with_explicit_rights_evidence_passes(self):
         row = valid_training_row()
         result = preflight(set(row), 1, pd.DataFrame([row]))
-        self.assertTrue(result["ready"])
+        self.assertTrue(result["ready"], result["reasons"])
         self.assertEqual(result["missing_columns"], [])
-        self.assertEqual(result["value_checks"]["upstox_provider_rows"], 1)
+        self.assertEqual(result["value_checks"]["nse_bhavcopy_provider_rows"], 1)
         self.assertEqual(result["value_checks"]["data_rights_verified_rows"], 1)
+        self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 1)
 
-    def test_nse_price_panel_is_rejected_even_when_other_fields_are_valid(self):
-        import pandas as pd
-        row = valid_training_row()
-        row["DATA_PROVIDER"] = "NSE"
-        result = preflight(set(row), 1, pd.DataFrame([row]))
-        self.assertFalse(result["ready"])
-        self.assertTrue(any("NSE-derived price panels are not eligible" in reason for reason in result["reasons"]))
-
-    def test_unverified_provider_rights_are_rejected(self):
-        import pandas as pd
+    def test_nse_panel_without_rights_evidence_is_blocked(self):
         row = valid_training_row()
         row["DATA_RIGHTS_VERIFIED"] = False
+        row["DATA_RIGHTS_EVIDENCE"] = ""
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
-        self.assertTrue(any("private-use data-rights" in reason for reason in result["reasons"]))
+        self.assertTrue(any("licence/permission evidence" in reason for reason in result["reasons"]))
 
-    def test_present_but_unverified_identity_and_adjustment_values_are_blocked(self):
-        import pandas as pd
+    def test_legacy_or_non_nse_provider_is_blocked(self):
+        row = valid_training_row()
+        row["DATA_PROVIDER"] = "Upstox"
+        result = preflight(set(row), 1, pd.DataFrame([row]))
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("official NSE historical Bhavcopy" in reason for reason in result["reasons"]))
+
+    def test_unverified_identity_and_adjustment_values_are_blocked(self):
         row = valid_training_row()
         row.update({
             "ISIN": None, "PIT_ELIGIBLE": False,
@@ -83,7 +71,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertTrue(any("corporate-action-adjusted" in reason for reason in result["reasons"]))
 
     def test_missing_panel_rows_are_blocked_even_if_schema_is_present(self):
-        result = preflight({"DATE", "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED"}, 0)
+        result = preflight({"DATE", "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE"}, 0)
         self.assertFalse(result["ready"])
         self.assertTrue(any("no rows" in reason for reason in result["reasons"]))
 
@@ -92,6 +80,13 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         result = preflight(set(row), 1)
         self.assertFalse(result["ready"])
         self.assertTrue(any("actual panel rows" in reason for reason in result["reasons"]))
+
+    def test_missing_rights_evidence_column_is_reported(self):
+        row = valid_training_row()
+        row.pop("DATA_RIGHTS_EVIDENCE")
+        result = preflight(set(row), 1, pd.DataFrame([row]))
+        self.assertFalse(result["ready"])
+        self.assertIn("DATA_RIGHTS_EVIDENCE", result["missing_columns"])
 
 
 if __name__ == "__main__":
