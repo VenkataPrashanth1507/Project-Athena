@@ -77,7 +77,7 @@ jobs:
               --max-calendar-days 14 2>&1 | tee /tmp/athena-recovery/collector.log
             collector_rc=${PIPESTATUS[0]}
             set -e
-            printf '%s\\n' "$collector_rc" > /tmp/athena-recovery/collector.exit
+            echo "$collector_rc" > /tmp/athena-recovery/collector.exit
             python - \<<'PY'
             import json
             from pathlib import Path
