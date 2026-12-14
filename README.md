@@ -2,6 +2,15 @@
 
 A low-cost, cloud-run research pipeline for NSE cash-market history. Python handles ingestion, validation and feature engineering; the browser dashboard uses a separate JavaScript application and a clean JSON analysis export.
 
+## Current operating mode — 14 December 2026
+
+**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It recovers official NSE cash-market archives, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings. The legacy Upstox bootstrap, daily refresh, and Upstox-dependent historical pipeline are disabled.
+
+The current NSE research outputs are **rankings and discovery shortlists, not calibrated return predictions**. The current shadow/consensus contract explicitly publishes no predicted returns or probabilities. The fitted ML challenger remains blocked until the point-in-time AMFI/ISIN universe, corporate-action-adjusted labels, data rights, and chronological validation gates are genuinely satisfied. Paper-trade eligibility remains fail-closed.
+
+The public repository still contains a legacy `data/upstox/` directory and older server-side Upstox chart routes. The NSE-only research workflow does not read or publish those datasets, but repository visibility makes tracked files publicly accessible. Do not treat those legacy files as private or redistribute them without checking their data-use rights. The historical Upstox assets have not been deleted or rewritten in Git history.
+
+
 ## Current provider migration — 4 December 2026
 
 - The primary private **Live Monitor** route, `GET /api/live/snapshot`, now uses the Upstox Full Market Quote API v2. Its read-only Analytics Token is read from the server-only `UPSTOX_ANALYTICS_TOKEN` environment secret.
@@ -74,7 +83,7 @@ The Exceptional Radar remains a discovery heuristic, not a calibrated probabilit
 
 Open the latest pipeline run under Actions and download athena-market-radar-dashboard-<run number>. Extract the ZIP and open index.html, keeping all three files in the same directory.
 
-The repository is private and GitHub Pages is not enabled, so the Actions artifact is the private delivery link; this is not a public hosted site.
+GitHub Pages is not enabled. The dashboard bundle is attached to the corresponding GitHub Actions run as an artifact; this is separate from the Render-hosted dashboard.
 
 ## Data integrity and limitations
 
