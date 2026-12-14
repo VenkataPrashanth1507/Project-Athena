@@ -1367,21 +1367,21 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/live/snapshot") {
     try {
-      const snapshot = await getUpstoxLiveSnapshot();
-      const statusCode = snapshot.status === "connected" || snapshot.status === "partial" ? 200 : 503;
+      const snapshot = await getSnapshot();
+      const statusCode = snapshot.status === "connected" ? 200 : 503;
       json(res, statusCode, snapshot);
     } catch (error) {
       json(res, 503, {
         status: "data_unavailable",
         connected: false,
-        source: "Upstox Full Market Quote API v2",
-        feedMode: "live_snapshot",
+        source: "NSE CM Market MCP",
+        feedMode: "delayed_informational_snapshot",
         capturedAt: new Date().toISOString(),
         asOf: null,
         candidateCount: 0,
         quotesReceived: 0,
         quotes: [],
-        error: error instanceof Error ? error.message : "Upstox market-data request failed",
+        error: error instanceof Error ? error.message : "NSE market-data request failed",
       });
     }
     return;
