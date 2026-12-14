@@ -5,6 +5,10 @@ on:
     workflows: ["Athena Historical Research Pipeline"]
     types: [completed]
     branches: [main]
+  # 06:00 Asia/Kolkata. This independent run is not suppressed by an upstream
+  # NSE archive workflow failure; run_parallel_shadow has a strict freshness gate.
+  schedule:
+    - cron: "30 0 * * 1-5"
   workflow_dispatch:
 
 permissions:
