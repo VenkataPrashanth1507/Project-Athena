@@ -120,10 +120,10 @@ def main() -> int:
         raise RuntimeError("Dashboard summary.latest is missing or is not an ISO exchange date")
     session_age_days = (today - session_date).days
     # Rank the latest verified completed session rather than requiring today's date.
-    # Seven calendar days accommodates weekends and ordinary exchange holidays.
+    # The four-day window covers a normal Friday-to-Monday gap but rejects stale weeks.
     if not is_recent_verified_session(today, session_date, maximum_age_days=4):
         print(json.dumps({
-            "status": "skipped",
+            "status": "blocked",
             "reason": "latest verified NSE session is future-dated or stale",
             "today": today.isoformat(), "latest_verified_session": as_of,
             "session_age_days": session_age_days,
