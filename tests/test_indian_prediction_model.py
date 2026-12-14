@@ -167,6 +167,19 @@ class ModelTests(unittest.TestCase):
         self.assertIsNone(result["probabilities"])
         self.assertIsNone(result["predicted_returns"])
 
+    def test_latest_prediction_uses_feature_only_newest_session(self):
+        panel = make_panel()
+        latest = panel["DATE"].max()
+        panel.loc[panel["DATE"].eq(latest), "FWD1_OPEN_TO_CLOSE"] = np.nan
+
+        result = fit_latest_ensemble(panel, ModelPolicy(80, 20, 5, 5))
+
+        self.assertEqual(result["status"], "research_rank_only")
+        self.assertEqual(result["forecast_date"], latest.strftime("%Y-%m-%d"))
+        self.assertEqual(len(result["candidates"]), 5)
+        self.assertIsNone(result["probabilities"])
+        self.assertIsNone(result["predicted_returns"])
+
     def test_gate_requires_holdout_and_data_quality(self):
         result = release_gate(
             point_in_time_universe_audited=True,
