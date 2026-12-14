@@ -73,7 +73,7 @@ jobs:
               --sessions 3 \
               --incremental \
               --max-calendar-days 14
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
@@ -94,7 +94,7 @@ jobs:
       - run:
           name: Record the independent private Upstox corpus state
           command: |
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             path = Path("data/upstox/manifest.json")
@@ -116,7 +116,7 @@ jobs:
           command: |
             set -euo pipefail
             python scripts/build_dashboard.py
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
@@ -140,7 +140,7 @@ jobs:
             python scripts/run_parallel_shadow.py
             python scripts/build_daily_focus_list.py
             python scripts/build_consensus_rankings.py
-            python - <<'PY'
+            python - \<<'PY'
             import json
             from pathlib import Path
             shadow = json.loads(Path("data/shadow/current.json").read_text(encoding="utf-8"))
@@ -199,7 +199,7 @@ workflows:
   # The branch push triggers this workflow; ordinary main/feature runs do not.
   athena-dec11-recovery-manual:
     jobs:
-      - python-regression:
+      - athena-dec11-recovery:
           filters:
             branches:
               only: recovery/dec11-nse-data
