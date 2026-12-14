@@ -193,6 +193,15 @@ jobs:
           if not latest_text:
               raise SystemExit("Upstox training panel has no latest feature session")
           latest = date.fromisoformat(latest_text)
+          nse_manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          nse_sessions = nse_manifest.get("sessions", {})
+          if not isinstance(nse_sessions, dict) or not nse_sessions:
+              raise SystemExit("Verified NSE session manifest is missing its session index")
+          latest_nse_session = max(date.fromisoformat(value) for value in nse_sessions)
+          if latest != latest_nse_session:
+              raise SystemExit(
+                  f"Upstox feature session {latest} does not match latest verified NSE session {latest_nse_session}"
+              )
           today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
           age_days = (today - latest).days
           if age_days < 0 or age_days > 3:
@@ -209,6 +218,7 @@ jobs:
               "status": "fresh_feature_session_validated",
               "latest_feature_session": latest_text,
               "latest_labeled_session": report.get("lastLabeledSession"),
+              "latest_verified_nse_session": latest_nse_session.isoformat(),
               "age_calendar_days": age_days,
               "latest_feature_rows": report.get("latestFeatureSessionRows"),
               "latest_rows_without_outcome": report.get("latestFeatureSessionRowsWithoutOutcome"),
