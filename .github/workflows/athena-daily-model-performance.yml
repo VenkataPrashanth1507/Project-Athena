@@ -19,6 +19,7 @@ concurrency:
 
 jobs:
   evaluate:
+    if: false # Disabled while Athena operates on NSE-only data.
     if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
