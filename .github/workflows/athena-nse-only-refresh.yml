@@ -22,6 +22,7 @@ on:
       - "scripts/run_indian_model_challenger.py"
       - "tests/test_nse_corporate_actions.py"
       - "tests/test_dashboard_metrics.py"
+      - "tests/test_audited_training_panel_features.py"
       - "scripts/indian_prediction_model.py"
       - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
@@ -99,6 +100,7 @@ jobs:
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
           python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
+          python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
