@@ -1,10 +1,5 @@
 version: 2.1
 
-parameters:
-  run_dec11_recovery:
-    type: boolean
-    default: false
-
 jobs:
   python-regression:
     docker:
@@ -200,13 +195,12 @@ workflows:
       - python-regression
       - javascript-regression
 
-  # Manual recovery: trigger this pipeline on main with
-  # run_dec11_recovery=true in CircleCI's Trigger Pipeline dialog.
+  # One-shot recovery is isolated to this dedicated branch.
+  # The branch push triggers this workflow; ordinary main/feature runs do not.
   athena-dec11-recovery-manual:
-    when: << pipeline.parameters.run_dec11_recovery >>
     jobs:
       - athena-dec11-recovery:
           filters:
             branches:
-              only: main
+              only: recovery/dec11-nse-data
 
