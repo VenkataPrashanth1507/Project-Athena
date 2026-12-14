@@ -74,7 +74,7 @@ test("Watchlist chart is locked to completed NSE daily candles", async () => {
   assert.doesNotMatch(script, /timeframe\.value = "1m"/);
   assert.doesNotMatch(script, /timeframeManuallySelected|watchlist-minute-mode|api\/upstox\//);
   assert.match(html, /<option value="1D">1D · NSE Daily<\/option>/);
-  assert.match(chart, /NSE daily OHLCV only/);
+  assert.match(chart, /NSE-only mode shows completed daily Bhavcopy candles/);
   assert.doesNotMatch(chart, /value="1m"|value="2m"|value="3m"|value="5m"|value="10m"|value="15m"|value="30m"/);
 });
 
