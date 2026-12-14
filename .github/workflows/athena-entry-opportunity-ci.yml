@@ -17,19 +17,9 @@ on:
       - "server/live_predictions.js"
       - "docs/ATHENA_3_0.md"
       - ".github/workflows/athena-entry-opportunity-ci.yml"
-      - "scripts/upstox_historical_collector.py"
-      - "scripts/merge_upstox_incremental.py"
-      - "scripts/build_upstox_training_panel.py"
-      - "tests/test_upstox_historical_collector.py"
-      - "tests/test_merge_upstox_incremental.py"
-      - "tests/test_upstox_training_panel.py"
       - "tests/test_training_preflight.py"
       - "scripts/indian_prediction_model.py"
       - "tests/test_indian_prediction_model.py"
-      - ".github/workflows/upstox-historical-bootstrap.yml"
-      - ".github/workflows/athena-upstox-daily-refresh.yml"
-      - ".github/workflows/athena_dashboard.yml"
-      - ".github/workflows/athena-upstox-series-ci.yml"
   push:
     branches:
       - fix/entry-opportunity-score-v2
@@ -69,22 +59,13 @@ jobs:
         run: python -m unittest discover -s tests -p "test_daily_model_performance.py" -v
       - name: Run actual-movers and missed-opportunity regression tests
         run: python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
-      - name: Run Upstox instrument identity and series regression tests
-        run: python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
-      - name: Run append-only Upstox incremental merge regression tests
-        run: python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
-      - name: Run Upstox adjusted-panel and private-source gate tests
-        run: |
-          python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
-          python -m unittest discover -s tests -p "test_training_preflight.py" -v
       - name: Run leakage-aware model and walk-forward regression tests
         run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
       - name: Check Python syntax
         run: |
           python -m py_compile scripts/entry_confirmation.py scripts/daily_focus_list.py scripts/build_daily_focus_list.py
           python -m py_compile scripts/daily_model_performance.py scripts/opportunity_intelligence.py
-          python -m py_compile scripts/upstox_historical_collector.py scripts/merge_upstox_incremental.py
-          python -m py_compile scripts/build_upstox_training_panel.py scripts/indian_prediction_model.py
+          python -m py_compile scripts/indian_prediction_model.py
       - name: Check dashboard and server JavaScript syntax
         run: |
           node --check dashboard/live_platform.js
