@@ -1274,6 +1274,174 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === "GET" && url.pathname === "/api/nse/instruments") {
+    const query = String(url.searchParams.get("query") || "").trim().toUpperCase();
+    const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit") || 20)));
+    if (query.length < 1 || query.length > 40) {
+      json(res, 400, { status: "invalid_request", error: "Provide a short NSE symbol or company-name search." });
+      return;
+    }
+    try {
+      const data = JSON.parse(await fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8"));
+      const instruments = (Array.isArray(data.radar) ? data.radar : [])
+        .filter((row) => ["EQ", "BZ"].includes(String(row.series || "").toUpperCase()))
+        .filter((row) => ["Small Cap", "Mid Cap"].includes(String(row.marketCapClass || "")))
+        .filter((row) => String(row.symbol || "").toUpperCase().includes(query) ||
+          String(row.name || row.companyName || "").toUpperCase().includes(query))
+        .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+        .slice(0, limit)
+        .map((row) => ({
+          symbol: String(row.symbol || "").toUpperCase(),
+          series: String(row.series || "EQ").toUpperCase(),
+          name: row.name || row.companyName || row.symbol,
+          isin: row.isin || null,
+          marketCapClass: row.marketCapClass || null,
+        }));
+      json(res, 200, {
+        status: "available",
+        source: "NSE-verified Athena Small/Mid-cap Radar universe",
+        count: instruments.length,
+        instruments,
+      });
+    } catch (error) {
+      json(res, 503, {
+        status: "data_unavailable",
+        source: "NSE-verified Athena Small/Mid-cap Radar universe",
+        count: 0,
+        instruments: [],
+        error: error instanceof Error ? error.message : "NSE Radar instrument search unavailable.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/api/nse/watchlist-performance") {
+    try {
+      const body = await readJsonBody(req, 65_536);
+      if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 100) {
+        json(res, 400, { status: "invalid_request", error: "Provide between 1 and 100 saved NSE Radar stocks." });
+        return;
+      }
+      const seen = new Set();
+      const requested = body.items.map((item) => ({
+        symbol: String(item?.symbol || "").trim().toUpperCase(),
+        series: String(item?.series || "EQ").trim().toUpperCase(),
+        name: String(item?.name || item?.symbol || "").trim().slice(0, 120),
+      })).filter((item) => {
+        if (!/^[A-Z0-9&.-]{1,30}$/.test(item.symbol) || !["EQ", "BZ"].includes(item.series)) return false;
+        const key = item.symbol + "|" + item.series;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      if (!requested.length) {
+        json(res, 400, { status: "invalid_request", error: "No valid Small/Mid-cap NSE EQ/BZ symbols were supplied." });
+        return;
+      }
+
+      const resolution = await Promise.all(requested.map(async (item) => {
+        try {
+          const instrument = await findVerifiedRadarCandidate(item.symbol);
+          if (String(instrument.series || "").toUpperCase() !== item.series ||
+              !["Small Cap", "Mid Cap"].includes(String(instrument.marketCapClass || ""))) {
+            throw new Error("Symbol/series is not in the current verified Small/Mid-cap Radar universe.");
+          }
+          return { ...instrument, name: item.name || instrument.name || item.symbol, resolutionStatus: "verified" };
+        } catch (error) {
+          return { ...item, resolutionStatus: "unavailable", error: error instanceof Error ? error.message : "NSE instrument resolution failed." };
+        }
+      }));
+      const instruments = resolution.filter((item) => item.resolutionStatus === "verified");
+      const output = [];
+      let cursor = 0;
+      const workers = Array.from({ length: Math.min(4, instruments.length) }, async () => {
+        while (cursor < instruments.length) {
+          const index = cursor++;
+          const instrument = instruments[index];
+          try {
+            const history = await getNseDailyHistory(instrument.symbol, { forceRefresh: body.refreshDaily === true });
+            const performance = buildWatchlistPerformance({ instrument, quote: null, candles: history.candles });
+            output[index] = {
+              ...performance,
+              name: instrument.name || instrument.symbol,
+              historySource: history.source,
+              historySession: history.sourceTimestamp || performance.sessionDate,
+            };
+          } catch (error) {
+            output[index] = {
+              symbol: instrument.symbol,
+              series: instrument.series,
+              name: instrument.name || instrument.symbol,
+              status: "daily_history_unavailable",
+              error: error instanceof Error ? error.message : "NSE daily history unavailable.",
+            };
+          }
+        }
+      });
+      await Promise.all(workers);
+      const rows = output.filter(Boolean);
+      const afterClose = isAfterNseClose();
+      const positiveMovers = rows
+        .filter((row) => row.status === "available" && Number.isFinite(row.dailyChangePct) && row.dailyChangePct > 0)
+        .sort((a, b) => b.dailyChangePct - a.dailyChangePct)
+        .slice(0, 5);
+      if (afterClose && body.includeNews === true && positiveMovers.length) {
+        const bySymbol = new Map(instruments.map((item) => [item.symbol, item]));
+        let newsIndex = 0;
+        const newsWorkers = Array.from({ length: Math.min(3, positiveMovers.length) }, async () => {
+          while (newsIndex < positiveMovers.length) {
+            const row = positiveMovers[newsIndex++];
+            const instrument = bySymbol.get(row.symbol);
+            row.news = await fetchCompanyNewsForSession({
+              symbol: row.symbol,
+              companyName: row.name || instrument?.name || row.symbol,
+              sessionDate: row.sessionDate,
+            });
+          }
+        });
+        await Promise.all(newsWorkers);
+      }
+      const successfulRows = rows.filter((row) => row.status === "available").length;
+      json(res, successfulRows ? 200 : 503, {
+        status: successfulRows === rows.length && resolution.length === requested.length ? "connected" : "partial",
+        source: "NSE Bhavcopy daily OHLCV",
+        capturedAt: new Date().toISOString(),
+        afterClose,
+        sessionDate: rows.filter((row) => row.status === "available").map((row) => row.sessionDate).sort().at(-1) || null,
+        requestedCount: requested.length,
+        resolvedCount: instruments.length,
+        rows,
+        failures: resolution.filter((item) => item.resolutionStatus !== "verified").map((item) => ({
+          symbol: item.symbol, series: item.series, error: item.error,
+        })),
+        quoteStatus: "not_used",
+        quoteSource: "NSE Bhavcopy daily OHLCV; no broker or Upstox quotes",
+        quoteCapturedAt: null,
+        quoteCoveragePct: 0,
+        outperformerCount: rows.filter((row) => row.strongMover).length,
+        positiveMoverCount: positiveMovers.length,
+        newsStatus: afterClose && body.includeNews === true ? "requested_for_top_positive_movers" : "not_requested",
+        limitations: [
+          "Watchlist performance uses completed NSE daily OHLCV only; no intraday or broker feed is used.",
+          "Daily prices are unadjusted for corporate actions; verify splits, bonuses and rights before interpreting multi-session returns.",
+          "Daily OHLCV does not provide bid-ask spread, order-book depth, market impact or execution feasibility.",
+          "Technical drivers are explanatory observations, not causal attribution or calibrated forecasts.",
+          "News search matches are leads to verify, not proof that an announcement caused a price move.",
+          "Watchlist search and history are restricted to the current verified Small/Mid-cap NSE EQ/BZ Radar universe.",
+        ],
+      });
+    } catch (error) {
+      json(res, 503, {
+        status: "data_unavailable",
+        source: "NSE Bhavcopy daily OHLCV",
+        capturedAt: new Date().toISOString(),
+        rows: [],
+        error: error instanceof Error ? error.message : "NSE Watchlist performance request failed.",
+      });
+    }
+    return;
+  }
+
   if (req.method === "GET" && url.pathname === "/api/nse/daily-history") {
     const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
     if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
