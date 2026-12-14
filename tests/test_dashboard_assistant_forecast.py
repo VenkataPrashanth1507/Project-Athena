@@ -64,7 +64,7 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertTrue(result["noExecutableCandidates"])
         self.assertFalse(result["noQualifyingCandidates"])
 
-    def test_schema_v2_stale_research_list_is_withheld_as_data_blocked(self):
+    def test_legacy_upstox_schema_v2_research_list_is_withheld_in_nse_only_mode(self):
         payload = {
             "schemaVersion": 2,
             "forecastDate": "2026-12-14",
@@ -87,7 +87,7 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertIsNone(result["noResearchDiscoveries"])
         self.assertEqual(result["researchCandidates"], [])
         self.assertEqual(result["candidates"], [])
-        self.assertIn("stale_for_current_session", result["message"])
+        self.assertIn("legacy non-NSE assistant forecast is disabled", result["message"])
 
     def test_schema_v2_freshness_status_cannot_hide_a_behind_corpus(self):
         payload = {
@@ -109,7 +109,7 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertIsNone(result["noResearchDiscoveries"])
         self.assertEqual(result["researchCandidates"], [])
 
-    def test_self_reported_freshness_cannot_override_stale_actual_upstox_manifest(self):
+    def test_legacy_upstox_manifest_is_not_used_as_an_nse_forecast_source(self):
         payload = {
             "schemaVersion": 2,
             "forecastDate": "2026-12-14",
@@ -129,7 +129,7 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertEqual(result["discoveryStatus"], "data_blocked")
         self.assertIsNone(result["noResearchDiscoveries"])
         self.assertEqual(result["researchCandidates"], [])
-        self.assertIn("actual Upstox corpus through 2026-12-08", result["message"])
+        self.assertIn("legacy non-NSE assistant forecast is disabled", result["message"])
 
     def test_legacy_empty_candidate_array_is_not_misreported_as_zero_discoveries(self):
         payload = {
