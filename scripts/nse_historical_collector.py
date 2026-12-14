@@ -267,6 +267,17 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
     missing = sorted(set(REQUIRED) - set(selected))
     if missing:
         raise ValueError("udiff_schema_missing:" + ",".join(missing))
+    symbol_source, series_source = selected["SYMBOL"], selected["SERIES"]
+    blank_identity = (
+        frame[symbol_source].fillna("").astype(str).str.strip().eq("")
+        | frame[series_source].fillna("").astype(str).str.strip().eq("")
+    )
+    if blank_identity.any():
+        sample_rows = frame.loc[blank_identity].head(5).fillna("").to_dict("records")
+        raise ValueError(
+            "udiff_blank_cash_stock_identity:"
+            + str(sample_rows)
+        )
     canonical = pd.DataFrame()
     for target, source in selected.items():
         canonical[target] = frame[source]
