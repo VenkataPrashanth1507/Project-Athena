@@ -8,13 +8,13 @@ def is_recent_verified_session(
     today: date,
     session_date: date,
     *,
-    maximum_age_days: int = 7,
+    maximum_age_days: int = 4,
 ) -> bool:
-    """Accept the latest completed exchange session on weekdays or weekends.
+    """Accept recent verified sessions and fail closed on prolonged data gaps.
 
-    The upstream research pipeline establishes whether a session is verified.
-    This helper only checks that the supplied session is not future-dated and
-    is within the permitted calendar-age window.
+    Four calendar days cover a normal Friday-to-Monday gap and a one-day
+    exchange holiday. Longer gaps require an explicitly larger window rather
+    than silently reusing an old ranking snapshot.
     """
     if maximum_age_days < 0:
         raise ValueError("maximum_age_days must be non-negative")
