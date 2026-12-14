@@ -1,5 +1,5 @@
-# Retry trigger after aligning the NSE-only dashboard regression contract.
-# On-demand NSE-only verification refresh requested 2026-12-15 IST; no pipeline behavior changed.
+# NSE-only dashboard/research build. Website scraping is paused pending an authorised data feed.
+# This workflow validates existing verified archives and never polls NSE website endpoints.
 name: Athena NSE-only refresh and research
 
 on:
@@ -38,17 +38,6 @@ on:
       - "data/raw/sec_bhavdata_full/**"
       - "data/normalized/**"
   workflow_dispatch:
-    inputs:
-      end_date:
-        description: "Last calendar date to check (Asia/Kolkata)"
-        required: false
-        type: string
-        default: ""
-      start_date:
-        description: "First calendar date to recover"
-        required: false
-        type: string
-        default: ""
 
 permissions:
   contents: write
@@ -125,7 +114,7 @@ jobs:
       - name: Reconcile official holidays and special NSE trading sessions
         run: python scripts/reconcile_nse_calendar.py
 
-      - name: Verify latest recovered NSE session and source integrity
+      - name: Verify latest stored NSE session and source integrity
         run: |
           set -euo pipefail
           python - <<'PY'
