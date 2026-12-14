@@ -78,11 +78,11 @@ class UDiFFCompatibilityTests(unittest.TestCase):
     def test_udiff_filters_explicit_non_stock_rows_before_symbol_validation(self):
         header = (
             "TradDt,Sgmt,FinInstrmTp,TckrSymb,SctySrs,PrvsClsgPric,OpnPric,HghPric,LwPric,"
-            "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\\n"
+            "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\n"
         )
-        stock = "2026-12-11,CM,STK,ABC,EQ,100,101,105,99,104,104,1000,1030000,500,INE000A01001\\n"
-        index = "2026-12-11,CM,IDX,,,100,101,105,99,104,104,1000,1030000,500,\\n"
-        derivative = "2026-12-11,FO,FUTIDX,NIFTY,,100,101,105,99,104,104,1000,1030000,500,\\n"
+        stock = "2026-12-11,CM,STK,ABC,EQ,100,101,105,99,104,104,1000,1030000,500,INE000A01001\n"
+        index = "2026-12-11,CM,IDX,,,100,101,105,99,104,104,1000,1030000,500,\n"
+        derivative = "2026-12-11,FO,FUTIDX,NIFTY,,100,101,105,99,104,104,1000,1030000,500,\n"
         canonical, fields, count = udiff_to_legacy_csv(
             (header + stock + index + derivative).encode(), date(2026, 12, 11)
         )
@@ -93,9 +93,9 @@ class UDiFFCompatibilityTests(unittest.TestCase):
     def test_udiff_does_not_silently_drop_unidentified_cash_stock_rows(self):
         header = (
             "TradDt,Sgmt,FinInstrmTp,TckrSymb,SctySrs,PrvsClsgPric,OpnPric,HghPric,LwPric,"
-            "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\\n"
+            "ClsPric,LastPric,TtlTradgVol,TtlTrfVal,TtlNbOfTxsExctd,ISIN\n"
         )
-        blank_stock = "2026-12-11,CM,STK,,EQ,100,101,105,99,104,104,1000,1030000,500,\\n"
+        blank_stock = "2026-12-11,CM,STK,,EQ,100,101,105,99,104,104,1000,1030000,500,\n"
         with self.assertRaisesRegex(ValueError, "blank_symbol_or_series"):
             udiff_to_legacy_csv((header + blank_stock).encode(), date(2026, 12, 11))
 
