@@ -36,7 +36,7 @@ function renderLive(payload){
  if(connected)liveLastSuccess=Date.now();
  if(connected)liveState("NSE SNAPSHOT CONNECTED","connected");
  else if(noCandidates)liveState("NO RESEARCH DISCOVERIES","");
- else liveState("NSE QUOTE DATA UNAVAILABLE","stale");
+ else liveState("NSE QUOTE DATA UNAVAILABLE", "stale");
  var limitations=Array.isArray(payload.limitations)?payload.limitations.join(" "):"";
  var message=source+" · "+String(payload.expectedDelay||"Delayed informational snapshot")+
   ". Target session: "+targetSession+". Research data cutoff: "+discoveryAsOf+

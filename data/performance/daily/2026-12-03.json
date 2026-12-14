@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-03",
-  "generatedAt": "2026-12-09T06:16:24.894059+00:00",
-  "dataAsOf": "2026-12-08",
+  "generatedAt": "2026-12-14T19:23:18.825046+00:00",
+  "dataAsOf": "2026-12-14",
   "models": [
     {
       "model": "V2",
@@ -32,9 +32,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 502.2,
+              "entryOpen": 501.0,
+              "targetClose": 467.35,
+              "overnightGapPct": -0.2389486260453988,
+              "closeToCloseReturnPct": -6.939466348068491,
+              "returnPct": -6.71656686626746
             },
             {
               "horizonSessions": 10,
@@ -73,9 +78,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -114,9 +124,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -155,9 +170,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -196,9 +216,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 23.03,
+              "entryOpen": 23.15,
+              "targetClose": 23.52,
+              "overnightGapPct": 0.5210594876248198,
+              "closeToCloseReturnPct": 2.127659574468077,
+              "returnPct": 1.59827213822894
             },
             {
               "horizonSessions": 10,
@@ -244,21 +269,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 5,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 5,
+          "scoredCandidates": 5,
+          "outcomeCoveragePct": 100.0,
+          "meanReturnPct": -3.928289382710772,
+          "medianReturnPct": -3.5077816305136733,
+          "positiveHitRatePct": 20.0,
+          "negativeRatePct": 80.0,
+          "bestReturnPct": 1.59827213822894,
+          "worstReturnPct": -8.60294117647059,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -3.5508481925098603,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 5,
+          "selectedScoredCount": 5,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -327,9 +358,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 502.2,
+              "entryOpen": 501.0,
+              "targetClose": 467.35,
+              "overnightGapPct": -0.2389486260453988,
+              "closeToCloseReturnPct": -6.939466348068491,
+              "returnPct": -6.71656686626746
             },
             {
               "horizonSessions": 10,
@@ -368,9 +404,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -409,9 +450,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -450,9 +496,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -491,9 +542,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 23.03,
+              "entryOpen": 23.15,
+              "targetClose": 23.52,
+              "overnightGapPct": 0.5210594876248198,
+              "closeToCloseReturnPct": 2.127659574468077,
+              "returnPct": 1.59827213822894
             },
             {
               "horizonSessions": 10,
@@ -532,9 +588,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -573,8 +634,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -614,9 +675,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -655,9 +721,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 53.65,
+              "entryOpen": 54.99,
+              "targetClose": 47.21,
+              "overnightGapPct": 2.4976700838769794,
+              "closeToCloseReturnPct": -12.003727865796831,
+              "returnPct": -14.148026913984356
             },
             {
               "horizonSessions": 10,
@@ -696,8 +767,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -744,21 +815,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 10,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 10,
+          "scoredCandidates": 8,
+          "outcomeCoveragePct": 80.0,
+          "meanReturnPct": -6.034729201987251,
+          "medianReturnPct": -6.065426290276588,
+          "positiveHitRatePct": 12.5,
+          "negativeRatePct": 87.5,
+          "bestReturnPct": 1.59827213822894,
+          "worstReturnPct": -14.148026913984356,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -5.65728801178634,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 10,
+          "selectedScoredCount": 8,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -827,9 +904,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 502.2,
+              "entryOpen": 501.0,
+              "targetClose": 467.35,
+              "overnightGapPct": -0.2389486260453988,
+              "closeToCloseReturnPct": -6.939466348068491,
+              "returnPct": -6.71656686626746
             },
             {
               "horizonSessions": 10,
@@ -868,9 +950,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -909,9 +996,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -950,9 +1042,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -991,9 +1088,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 23.03,
+              "entryOpen": 23.15,
+              "targetClose": 23.52,
+              "overnightGapPct": 0.5210594876248198,
+              "closeToCloseReturnPct": 2.127659574468077,
+              "returnPct": 1.59827213822894
             },
             {
               "horizonSessions": 10,
@@ -1032,9 +1134,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -1073,8 +1180,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -1114,9 +1221,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -1155,9 +1267,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 53.65,
+              "entryOpen": 54.99,
+              "targetClose": 47.21,
+              "overnightGapPct": 2.4976700838769794,
+              "closeToCloseReturnPct": -12.003727865796831,
+              "returnPct": -14.148026913984356
             },
             {
               "horizonSessions": 10,
@@ -1196,8 +1313,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -1237,9 +1354,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 87.6,
+              "entryOpen": 86.18,
+              "targetClose": 83.09,
+              "overnightGapPct": -1.621004566210027,
+              "closeToCloseReturnPct": -5.148401826484006,
+              "returnPct": -3.5855186818287366
             },
             {
               "horizonSessions": 10,
@@ -1278,9 +1400,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 244.67,
+              "entryOpen": 238.8,
+              "targetClose": 244.87,
+              "overnightGapPct": -2.399149875342288,
+              "closeToCloseReturnPct": 0.08174275554828636,
+              "returnPct": 2.5418760469011703
             },
             {
               "horizonSessions": 10,
@@ -1319,9 +1446,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -1360,9 +1492,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 57.33,
+              "entryOpen": 58.9,
+              "targetClose": 53.03,
+              "overnightGapPct": 2.7385313099598907,
+              "closeToCloseReturnPct": -7.500436071864636,
+              "returnPct": -9.966044142614594
             },
             {
               "horizonSessions": 10,
@@ -1401,9 +1538,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 2.38,
+              "entryOpen": 2.32,
+              "targetClose": 2.53,
+              "overnightGapPct": -2.5210084033613467,
+              "closeToCloseReturnPct": 6.302521008403361,
+              "returnPct": 9.051724137931028
             },
             {
               "horizonSessions": 10,
@@ -1449,21 +1591,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 15,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 15,
+          "scoredCandidates": 13,
+          "outcomeCoveragePct": 86.67,
+          "meanReturnPct": -4.400826775842485,
+          "medianReturnPct": -5.414285714285716,
+          "positiveHitRatePct": 23.076923076923077,
+          "negativeRatePct": 76.92307692307692,
+          "bestReturnPct": 9.051724137931028,
+          "worstReturnPct": -14.148026913984356,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -4.023385585641574,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 15,
+          "selectedScoredCount": 13,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -1532,9 +1680,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 502.2,
+              "entryOpen": 501.0,
+              "targetClose": 467.35,
+              "overnightGapPct": -0.2389486260453988,
+              "closeToCloseReturnPct": -6.939466348068491,
+              "returnPct": -6.71656686626746
             },
             {
               "horizonSessions": 10,
@@ -1573,9 +1726,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -1614,9 +1772,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -1655,9 +1818,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -1696,9 +1864,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 23.03,
+              "entryOpen": 23.15,
+              "targetClose": 23.52,
+              "overnightGapPct": 0.5210594876248198,
+              "closeToCloseReturnPct": 2.127659574468077,
+              "returnPct": 1.59827213822894
             },
             {
               "horizonSessions": 10,
@@ -1737,9 +1910,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -1778,8 +1956,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -1819,9 +1997,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -1860,9 +2043,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 53.65,
+              "entryOpen": 54.99,
+              "targetClose": 47.21,
+              "overnightGapPct": 2.4976700838769794,
+              "closeToCloseReturnPct": -12.003727865796831,
+              "returnPct": -14.148026913984356
             },
             {
               "horizonSessions": 10,
@@ -1901,8 +2089,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -1942,9 +2130,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 87.6,
+              "entryOpen": 86.18,
+              "targetClose": 83.09,
+              "overnightGapPct": -1.621004566210027,
+              "closeToCloseReturnPct": -5.148401826484006,
+              "returnPct": -3.5855186818287366
             },
             {
               "horizonSessions": 10,
@@ -1983,9 +2176,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 244.67,
+              "entryOpen": 238.8,
+              "targetClose": 244.87,
+              "overnightGapPct": -2.399149875342288,
+              "closeToCloseReturnPct": 0.08174275554828636,
+              "returnPct": 2.5418760469011703
             },
             {
               "horizonSessions": 10,
@@ -2024,9 +2222,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -2065,9 +2268,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 57.33,
+              "entryOpen": 58.9,
+              "targetClose": 53.03,
+              "overnightGapPct": 2.7385313099598907,
+              "closeToCloseReturnPct": -7.500436071864636,
+              "returnPct": -9.966044142614594
             },
             {
               "horizonSessions": 10,
@@ -2106,9 +2314,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 2.38,
+              "entryOpen": 2.32,
+              "targetClose": 2.53,
+              "overnightGapPct": -2.5210084033613467,
+              "closeToCloseReturnPct": 6.302521008403361,
+              "returnPct": 9.051724137931028
             },
             {
               "horizonSessions": 10,
@@ -2147,9 +2360,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -2188,9 +2406,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -2229,9 +2452,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 700.05,
+              "entryOpen": 700.05,
+              "targetClose": 668.05,
+              "overnightGapPct": 0.0,
+              "closeToCloseReturnPct": -4.571102064138277,
+              "returnPct": -4.571102064138277
             },
             {
               "horizonSessions": 10,
@@ -2270,9 +2498,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 206.98,
+              "entryOpen": 207.0,
+              "targetClose": 198.82,
+              "overnightGapPct": 0.009662769349705336,
+              "closeToCloseReturnPct": -3.9424098946758135,
+              "returnPct": -3.9516908212560375
             },
             {
               "horizonSessions": 10,
@@ -2311,8 +2544,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -2359,21 +2592,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 20,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 20,
+          "scoredCandidates": 17,
+          "outcomeCoveragePct": 85.0,
+          "meanReturnPct": -3.525951101631248,
+          "medianReturnPct": -3.9516908212560375,
+          "positiveHitRatePct": 23.529411764705884,
+          "negativeRatePct": 76.47058823529412,
+          "bestReturnPct": 9.051724137931028,
+          "worstReturnPct": -14.148026913984356,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -3.1485099114303363,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 20,
+          "selectedScoredCount": 17,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -2442,9 +2681,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -2483,9 +2727,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -2524,9 +2773,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -2565,9 +2819,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -2606,9 +2865,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -2654,21 +2918,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 5,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 5,
+          "scoredCandidates": 5,
+          "outcomeCoveragePct": 100.0,
+          "meanReturnPct": -5.3824779460488426,
+          "medianReturnPct": -5.414285714285716,
+          "positiveHitRatePct": 0.0,
+          "negativeRatePct": 100.0,
+          "bestReturnPct": -2.412429378531078,
+          "worstReturnPct": -8.60294117647059,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -5.0050367558479305,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 5,
+          "selectedScoredCount": 5,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -2737,9 +3007,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -2778,9 +3053,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -2819,9 +3099,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -2860,9 +3145,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -2901,9 +3191,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -2942,9 +3237,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -2983,9 +3283,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -3024,8 +3329,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -3065,9 +3370,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 402.45,
+              "entryOpen": 407.0,
+              "targetClose": 537.9,
+              "overnightGapPct": 1.1305752267362523,
+              "closeToCloseReturnPct": 33.65635482668654,
+              "returnPct": 32.16216216216217
             },
             {
               "horizonSessions": 10,
@@ -3106,9 +3416,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 141.34,
+              "entryOpen": 140.95,
+              "targetClose": 135.54,
+              "overnightGapPct": -0.2759303806424307,
+              "closeToCloseReturnPct": -4.103580019810393,
+              "returnPct": -3.838240510819435
             },
             {
               "horizonSessions": 10,
@@ -3154,21 +3469,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 10,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 10,
+          "scoredCandidates": 9,
+          "outcomeCoveragePct": 90.0,
+          "meanReturnPct": 0.800433796079324,
+          "medianReturnPct": -3.5077816305136733,
+          "positiveHitRatePct": 22.22222222222222,
+          "negativeRatePct": 77.77777777777777,
+          "bestReturnPct": 32.16216216216217,
+          "worstReturnPct": -8.60294117647059,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": 1.1778749862802356,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 10,
+          "selectedScoredCount": 9,
+          "actualTopKHits": 1,
+          "precisionAtKActualTopPerformersPct": 11.11111111111111,
+          "recallAtKActualTopPerformersPct": 10.0
         },
         {
           "horizonSessions": 10,
@@ -3237,9 +3558,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -3278,9 +3604,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -3319,9 +3650,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -3360,9 +3696,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -3401,9 +3742,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -3442,9 +3788,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -3483,9 +3834,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -3524,8 +3880,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -3565,9 +3921,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 402.45,
+              "entryOpen": 407.0,
+              "targetClose": 537.9,
+              "overnightGapPct": 1.1305752267362523,
+              "closeToCloseReturnPct": 33.65635482668654,
+              "returnPct": 32.16216216216217
             },
             {
               "horizonSessions": 10,
@@ -3606,9 +3967,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 141.34,
+              "entryOpen": 140.95,
+              "targetClose": 135.54,
+              "overnightGapPct": -0.2759303806424307,
+              "closeToCloseReturnPct": -4.103580019810393,
+              "returnPct": -3.838240510819435
             },
             {
               "horizonSessions": 10,
@@ -3647,9 +4013,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 206.98,
+              "entryOpen": 207.0,
+              "targetClose": 198.82,
+              "overnightGapPct": 0.009662769349705336,
+              "closeToCloseReturnPct": -3.9424098946758135,
+              "returnPct": -3.9516908212560375
             },
             {
               "horizonSessions": 10,
@@ -3688,9 +4059,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 173.36,
+              "entryOpen": 174.0,
+              "targetClose": 173.3,
+              "overnightGapPct": 0.369173973234882,
+              "closeToCloseReturnPct": -0.03461005999076949,
+              "returnPct": -0.4022988505747116
             },
             {
               "horizonSessions": 10,
@@ -3729,9 +4105,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 195.89,
+              "entryOpen": 194.0,
+              "targetClose": 187.01,
+              "overnightGapPct": -0.9648271989381674,
+              "closeToCloseReturnPct": -4.533156363265101,
+              "returnPct": -3.6030927835051574
             },
             {
               "horizonSessions": 10,
@@ -3770,9 +4151,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1441.3,
+              "entryOpen": 1448.0,
+              "targetClose": 1548.5,
+              "overnightGapPct": 0.4648581142024488,
+              "closeToCloseReturnPct": 7.437729827239292,
+              "returnPct": 6.940607734806625
             },
             {
               "horizonSessions": 10,
@@ -3811,9 +4197,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -3859,21 +4250,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 15,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 15,
+          "scoredCandidates": 14,
+          "outcomeCoveragePct": 93.33,
+          "meanReturnPct": -0.20618890213496036,
+          "medianReturnPct": -3.5554372070094153,
+          "positiveHitRatePct": 21.428571428571427,
+          "negativeRatePct": 78.57142857142857,
+          "bestReturnPct": 32.16216216216217,
+          "worstReturnPct": -9.07407407407408,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": 0.17125228806595125,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 15,
+          "selectedScoredCount": 14,
+          "actualTopKHits": 1,
+          "precisionAtKActualTopPerformersPct": 7.142857142857143,
+          "recallAtKActualTopPerformersPct": 6.666666666666667
         },
         {
           "horizonSessions": 10,
@@ -3942,9 +4339,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -3983,9 +4385,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -4024,9 +4431,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -4065,9 +4477,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -4106,9 +4523,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -4147,9 +4569,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -4188,9 +4615,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -4229,8 +4661,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -4270,9 +4702,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 402.45,
+              "entryOpen": 407.0,
+              "targetClose": 537.9,
+              "overnightGapPct": 1.1305752267362523,
+              "closeToCloseReturnPct": 33.65635482668654,
+              "returnPct": 32.16216216216217
             },
             {
               "horizonSessions": 10,
@@ -4311,9 +4748,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 141.34,
+              "entryOpen": 140.95,
+              "targetClose": 135.54,
+              "overnightGapPct": -0.2759303806424307,
+              "closeToCloseReturnPct": -4.103580019810393,
+              "returnPct": -3.838240510819435
             },
             {
               "horizonSessions": 10,
@@ -4352,9 +4794,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 206.98,
+              "entryOpen": 207.0,
+              "targetClose": 198.82,
+              "overnightGapPct": 0.009662769349705336,
+              "closeToCloseReturnPct": -3.9424098946758135,
+              "returnPct": -3.9516908212560375
             },
             {
               "horizonSessions": 10,
@@ -4393,9 +4840,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 173.36,
+              "entryOpen": 174.0,
+              "targetClose": 173.3,
+              "overnightGapPct": 0.369173973234882,
+              "closeToCloseReturnPct": -0.03461005999076949,
+              "returnPct": -0.4022988505747116
             },
             {
               "horizonSessions": 10,
@@ -4434,9 +4886,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 195.89,
+              "entryOpen": 194.0,
+              "targetClose": 187.01,
+              "overnightGapPct": -0.9648271989381674,
+              "closeToCloseReturnPct": -4.533156363265101,
+              "returnPct": -3.6030927835051574
             },
             {
               "horizonSessions": 10,
@@ -4475,9 +4932,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1441.3,
+              "entryOpen": 1448.0,
+              "targetClose": 1548.5,
+              "overnightGapPct": 0.4648581142024488,
+              "closeToCloseReturnPct": 7.437729827239292,
+              "returnPct": 6.940607734806625
             },
             {
               "horizonSessions": 10,
@@ -4516,9 +4978,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -4557,9 +5024,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 520.45,
+              "entryOpen": 521.95,
+              "targetClose": 570.45,
+              "overnightGapPct": 0.28821212412335484,
+              "closeToCloseReturnPct": 9.607070804111828,
+              "returnPct": 9.29207778522847
             },
             {
               "horizonSessions": 10,
@@ -4598,9 +5070,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 59.99,
+              "entryOpen": 60.7,
+              "targetClose": 63.57,
+              "overnightGapPct": 1.183530588431414,
+              "closeToCloseReturnPct": 5.967661276879488,
+              "returnPct": 4.728171334431619
             },
             {
               "horizonSessions": 10,
@@ -4639,9 +5116,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 191.25,
+              "entryOpen": 192.5,
+              "targetClose": 187.25,
+              "overnightGapPct": 0.6535947712418277,
+              "closeToCloseReturnPct": -2.09150326797386,
+              "returnPct": -2.7272727272727226
             },
             {
               "horizonSessions": 10,
@@ -4680,9 +5162,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 109.03,
+              "entryOpen": 110.0,
+              "targetClose": 118.05,
+              "overnightGapPct": 0.8896633953957567,
+              "closeToCloseReturnPct": 8.27295239842245,
+              "returnPct": 7.318181818181824
             },
             {
               "horizonSessions": 10,
@@ -4721,9 +5208,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 5989.5,
+              "entryOpen": 6040.0,
+              "targetClose": 6597.5,
+              "overnightGapPct": 0.8431421654562232,
+              "closeToCloseReturnPct": 10.151097754403548,
+              "returnPct": 9.23013245033113
             },
             {
               "horizonSessions": 10,
@@ -4769,21 +5261,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 20,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 20,
+          "scoredCandidates": 19,
+          "outcomeCoveragePct": 95.0,
+          "meanReturnPct": 1.313402422684783,
+          "medianReturnPct": -2.412429378531078,
+          "positiveHitRatePct": 36.8421052631579,
+          "negativeRatePct": 63.1578947368421,
+          "bestReturnPct": 32.16216216216217,
+          "worstReturnPct": -9.07407407407408,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": 1.6908436128856945,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 20,
+          "selectedScoredCount": 19,
+          "actualTopKHits": 1,
+          "precisionAtKActualTopPerformersPct": 5.2631578947368425,
+          "recallAtKActualTopPerformersPct": 5.0
         },
         {
           "horizonSessions": 10,
@@ -4852,9 +5350,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -4893,8 +5396,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -4934,9 +5437,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -4975,9 +5483,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -5016,9 +5529,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -5064,21 +5582,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 5,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 5,
+          "scoredCandidates": 4,
+          "outcomeCoveragePct": 80.0,
+          "meanReturnPct": -6.375932585840366,
+          "medianReturnPct": -7.0086134453781535,
+          "positiveHitRatePct": 0.0,
+          "negativeRatePct": 100.0,
+          "bestReturnPct": -2.412429378531078,
+          "worstReturnPct": -9.07407407407408,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -5.998491395639455,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 5,
+          "selectedScoredCount": 4,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -5147,9 +5671,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -5188,8 +5717,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -5229,9 +5758,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -5270,9 +5804,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -5311,9 +5850,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -5352,9 +5896,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -5393,8 +5942,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -5434,9 +5983,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -5475,9 +6029,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -5516,9 +6075,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -5564,21 +6128,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 10,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 10,
+          "scoredCandidates": 8,
+          "outcomeCoveragePct": 80.0,
+          "meanReturnPct": -3.774261445087862,
+          "medianReturnPct": -4.461033672399695,
+          "positiveHitRatePct": 12.5,
+          "negativeRatePct": 87.5,
+          "bestReturnPct": 6.472809667673718,
+          "worstReturnPct": -9.07407407407408,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -3.3968202548869506,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 10,
+          "selectedScoredCount": 8,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -5647,9 +6217,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -5688,8 +6263,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -5729,9 +6304,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -5770,9 +6350,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -5811,9 +6396,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -5852,9 +6442,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -5893,8 +6488,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -5934,9 +6529,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -5975,9 +6575,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -6016,9 +6621,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -6057,9 +6667,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 206.98,
+              "entryOpen": 207.0,
+              "targetClose": 198.82,
+              "overnightGapPct": 0.009662769349705336,
+              "closeToCloseReturnPct": -3.9424098946758135,
+              "returnPct": -3.9516908212560375
             },
             {
               "horizonSessions": 10,
@@ -6098,9 +6713,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 402.45,
+              "entryOpen": 407.0,
+              "targetClose": 537.9,
+              "overnightGapPct": 1.1305752267362523,
+              "closeToCloseReturnPct": 33.65635482668654,
+              "returnPct": 32.16216216216217
             },
             {
               "horizonSessions": 10,
@@ -6139,9 +6759,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 195.89,
+              "entryOpen": 194.0,
+              "targetClose": 187.01,
+              "overnightGapPct": -0.9648271989381674,
+              "closeToCloseReturnPct": -4.533156363265101,
+              "returnPct": -3.6030927835051574
             },
             {
               "horizonSessions": 10,
@@ -6180,9 +6805,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 141.34,
+              "entryOpen": 140.95,
+              "targetClose": 135.54,
+              "overnightGapPct": -0.2759303806424307,
+              "closeToCloseReturnPct": -4.103580019810393,
+              "returnPct": -3.838240510819435
             },
             {
               "horizonSessions": 10,
@@ -6221,9 +6851,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 242.94,
+              "entryOpen": 244.0,
+              "targetClose": 238.11,
+              "overnightGapPct": 0.4363217255289431,
+              "closeToCloseReturnPct": -1.9881452210422257,
+              "returnPct": -2.4139344262295026
             },
             {
               "horizonSessions": 10,
@@ -6269,21 +6904,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 15,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 15,
+          "scoredCandidates": 13,
+          "outcomeCoveragePct": 86.67,
+          "meanReturnPct": -0.9106836877192971,
+          "medianReturnPct": -3.6030927835051574,
+          "positiveHitRatePct": 15.384615384615385,
+          "negativeRatePct": 84.61538461538461,
+          "bestReturnPct": 32.16216216216217,
+          "worstReturnPct": -9.07407407407408,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -0.5332424975183855,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 15,
+          "selectedScoredCount": 13,
+          "actualTopKHits": 1,
+          "precisionAtKActualTopPerformersPct": 7.6923076923076925,
+          "recallAtKActualTopPerformersPct": 6.666666666666667
         },
         {
           "horizonSessions": 10,
@@ -6352,9 +6993,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -6393,8 +7039,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -6434,9 +7080,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 188.65,
+              "entryOpen": 189.0,
+              "targetClose": 171.85,
+              "overnightGapPct": 0.18552875695732052,
+              "closeToCloseReturnPct": -8.905380333951774,
+              "returnPct": -9.07407407407408
             },
             {
               "horizonSessions": 10,
@@ -6475,9 +7126,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -6516,9 +7172,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -6557,9 +7218,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -6598,8 +7264,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -6639,9 +7305,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 50.73,
+              "entryOpen": 51.9,
+              "targetClose": 48.28,
+              "overnightGapPct": 2.30632761679479,
+              "closeToCloseReturnPct": -4.829489453972002,
+              "returnPct": -6.974951830443155
             },
             {
               "horizonSessions": 10,
@@ -6680,9 +7351,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1320.4,
+              "entryOpen": 1324.0,
+              "targetClose": 1409.7,
+              "overnightGapPct": 0.2726446531354121,
+              "closeToCloseReturnPct": 6.763102090275663,
+              "returnPct": 6.472809667673718
             },
             {
               "horizonSessions": 10,
@@ -6721,9 +7397,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 81.98,
+              "entryOpen": 82.3,
+              "targetClose": 81.74,
+              "overnightGapPct": 0.3903391070992912,
+              "closeToCloseReturnPct": -0.29275433032448506,
+              "returnPct": -0.6804374240583222
             },
             {
               "horizonSessions": 10,
@@ -6762,9 +7443,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 206.98,
+              "entryOpen": 207.0,
+              "targetClose": 198.82,
+              "overnightGapPct": 0.009662769349705336,
+              "closeToCloseReturnPct": -3.9424098946758135,
+              "returnPct": -3.9516908212560375
             },
             {
               "horizonSessions": 10,
@@ -6803,9 +7489,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 402.45,
+              "entryOpen": 407.0,
+              "targetClose": 537.9,
+              "overnightGapPct": 1.1305752267362523,
+              "closeToCloseReturnPct": 33.65635482668654,
+              "returnPct": 32.16216216216217
             },
             {
               "horizonSessions": 10,
@@ -6844,9 +7535,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 195.89,
+              "entryOpen": 194.0,
+              "targetClose": 187.01,
+              "overnightGapPct": -0.9648271989381674,
+              "closeToCloseReturnPct": -4.533156363265101,
+              "returnPct": -3.6030927835051574
             },
             {
               "horizonSessions": 10,
@@ -6885,9 +7581,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 141.34,
+              "entryOpen": 140.95,
+              "targetClose": 135.54,
+              "overnightGapPct": -0.2759303806424307,
+              "closeToCloseReturnPct": -4.103580019810393,
+              "returnPct": -3.838240510819435
             },
             {
               "horizonSessions": 10,
@@ -6926,9 +7627,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 242.94,
+              "entryOpen": 244.0,
+              "targetClose": 238.11,
+              "overnightGapPct": 0.4363217255289431,
+              "closeToCloseReturnPct": -1.9881452210422257,
+              "returnPct": -2.4139344262295026
             },
             {
               "horizonSessions": 10,
@@ -6967,9 +7673,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 602.55,
+              "entryOpen": 614.5,
+              "targetClose": 152.15,
+              "overnightGapPct": 1.9832379055680027,
+              "closeToCloseReturnPct": -74.74898348684756,
+              "returnPct": -75.24003254678601
             },
             {
               "horizonSessions": 10,
@@ -7008,9 +7719,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 1441.3,
+              "entryOpen": 1448.0,
+              "targetClose": 1548.5,
+              "overnightGapPct": 0.4648581142024488,
+              "closeToCloseReturnPct": 7.437729827239292,
+              "returnPct": 6.940607734806625
             },
             {
               "horizonSessions": 10,
@@ -7049,9 +7765,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 173.36,
+              "entryOpen": 174.0,
+              "targetClose": 173.3,
+              "overnightGapPct": 0.369173973234882,
+              "closeToCloseReturnPct": -0.03461005999076949,
+              "returnPct": -0.4022988505747116
             },
             {
               "horizonSessions": 10,
@@ -7090,9 +7811,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 880.15,
+              "entryOpen": 884.15,
+              "targetClose": 882.1,
+              "overnightGapPct": 0.45446798841106695,
+              "closeToCloseReturnPct": 0.22155314435039486,
+              "returnPct": -0.2318611095402323
             },
             {
               "horizonSessions": 10,
@@ -7131,9 +7857,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 59.99,
+              "entryOpen": 60.7,
+              "targetClose": 63.57,
+              "overnightGapPct": 1.183530588431414,
+              "closeToCloseReturnPct": 5.967661276879488,
+              "returnPct": 4.728171334431619
             },
             {
               "horizonSessions": 10,
@@ -7179,21 +7910,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 20,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 20,
+          "scoredCandidates": 18,
+          "outcomeCoveragePct": 90.0,
+          "meanReturnPct": -4.224683409889643,
+          "medianReturnPct": -2.9608580283715877,
+          "positiveHitRatePct": 22.22222222222222,
+          "negativeRatePct": 77.77777777777777,
+          "bestReturnPct": 32.16216216216217,
+          "worstReturnPct": -75.24003254678601,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -3.8472422196887313,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 20,
+          "selectedScoredCount": 18,
+          "actualTopKHits": 1,
+          "precisionAtKActualTopPerformersPct": 5.555555555555555,
+          "recallAtKActualTopPerformersPct": 5.0
         },
         {
           "horizonSessions": 10,
@@ -7294,9 +8031,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 183.9,
+              "entryOpen": 177.0,
+              "targetClose": 172.73,
+              "overnightGapPct": -3.7520391517128937,
+              "closeToCloseReturnPct": -6.073953235454055,
+              "returnPct": -2.412429378531078
             },
             {
               "horizonSessions": 10,
@@ -7335,9 +8077,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 130.57,
+              "entryOpen": 136.0,
+              "targetClose": 124.3,
+              "overnightGapPct": 4.158688825917145,
+              "closeToCloseReturnPct": -4.802021903959563,
+              "returnPct": -8.60294117647059
             },
             {
               "horizonSessions": 10,
@@ -7376,9 +8123,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 125.48,
+              "entryOpen": 124.01,
+              "targetClose": 119.66,
+              "overnightGapPct": -1.1715014344915509,
+              "closeToCloseReturnPct": -4.638189352884925,
+              "returnPct": -3.5077816305136733
             },
             {
               "horizonSessions": 10,
@@ -7417,9 +8169,14 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
+              "targetDate": "2026-12-10",
+              "status": "scored_raw_open_to_close",
+              "forecastClose": 715.6,
+              "entryOpen": 700.0,
+              "targetClose": 662.1,
+              "overnightGapPct": -2.1799888205701556,
+              "closeToCloseReturnPct": -7.4762437115707066,
+              "returnPct": -5.414285714285716
             },
             {
               "horizonSessions": 10,
@@ -7458,8 +8215,8 @@
             {
               "horizonSessions": 5,
               "entryDate": "2026-12-04",
-              "targetDate": null,
-              "status": "pending_target_session",
+              "targetDate": "2026-12-10",
+              "status": "target_identity_unverified",
               "returnPct": null
             },
             {
@@ -7506,21 +8263,27 @@
         },
         {
           "horizonSessions": 5,
-          "entryDate": "2026-12-04",
-          "targetDate": null,
-          "status": "pending_target_session",
-          "scoredCandidates": 0,
           "requestedTopK": 5,
-          "outcomeCoveragePct": 0,
-          "meanReturnPct": null,
-          "medianReturnPct": null,
-          "positiveHitRatePct": null,
-          "negativeRatePct": null,
-          "bestReturnPct": null,
-          "worstReturnPct": null,
-          "universeMeanReturnPct": null,
-          "excessVsUniverseMeanPct": null,
-          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
+          "availableRankedCandidates": 5,
+          "scoredCandidates": 4,
+          "outcomeCoveragePct": 80.0,
+          "meanReturnPct": -4.984359474950264,
+          "medianReturnPct": -4.461033672399695,
+          "positiveHitRatePct": 0.0,
+          "negativeRatePct": 100.0,
+          "bestReturnPct": -2.412429378531078,
+          "worstReturnPct": -8.60294117647059,
+          "universeMeanReturnPct": -0.3774411902009116,
+          "excessVsUniverseMeanPct": -4.606918284749353,
+          "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs",
+          "status": "scored",
+          "entryDate": "2026-12-04",
+          "targetDate": "2026-12-10",
+          "actualTopKUniverseCount": 5,
+          "selectedScoredCount": 4,
+          "actualTopKHits": 0,
+          "precisionAtKActualTopPerformersPct": 0.0,
+          "recallAtKActualTopPerformersPct": 0.0
         },
         {
           "horizonSessions": 10,
@@ -7748,7 +8511,7 @@
   "dataQuality": {
     "returnBasis": "Raw NSE EQ entry-open to horizon-close return. Gross of brokerage, slippage and taxes; overnight gap is reported separately.",
     "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
-    "sourcePolicy": "NSE full Bhavcopy used for outcomes. These public NSE prices are research-only and are not the private Upstox training corpus.",
+    "sourcePolicy": "NSE full Bhavcopy is used for research outcomes. ML training remains disabled until NSE data-use rights for the intended training use and corporate-action-adjusted labels are independently verified.",
     "maxForecastDate": "2026-12-03"
   }
 }

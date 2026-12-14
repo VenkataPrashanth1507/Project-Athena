@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-01",
-  "generatedAt": "2026-12-09T06:16:24.834964+00:00",
-  "dataAsOf": "2026-12-08",
+  "generatedAt": "2026-12-14T19:23:18.739094+00:00",
+  "dataAsOf": "2026-12-14",
   "models": [
     {
       "model": "V2",
@@ -8546,7 +8546,7 @@
   "dataQuality": {
     "returnBasis": "Raw NSE EQ entry-open to horizon-close return. Gross of brokerage, slippage and taxes; overnight gap is reported separately.",
     "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
-    "sourcePolicy": "NSE full Bhavcopy used for outcomes. These public NSE prices are research-only and are not the private Upstox training corpus.",
+    "sourcePolicy": "NSE full Bhavcopy is used for research outcomes. ML training remains disabled until NSE data-use rights for the intended training use and corporate-action-adjusted labels are independently verified.",
     "maxForecastDate": "2026-12-01"
   }
 }
