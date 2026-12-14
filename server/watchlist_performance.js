@@ -113,8 +113,8 @@ function technicalDrivers(report, latest, previous, dailyChangePct, openingGapPc
 }
 
 /**
- * Compare a private Watchlist instrument's latest completed NSE session with
- * Upstox's fresh quote snapshot, and attach an explainable daily technical read.
+ * Compare a Watchlist instrument's latest completed NSE Bhavcopy session with
+ * optional NSE CM Market quote data, and attach an explainable daily technical read.
  * Technical evidence is descriptive; it is not a causal attribution or signal.
  */
 export function buildWatchlistPerformance({ instrument, quote = null, candles, now = new Date() } = {}) {
@@ -133,7 +133,7 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     .sort((a, b) => candleDate(a).localeCompare(candleDate(b)));
 
   if (completed.length < 2) {
-    throw new RangeError("At least two completed Upstox daily candles are required to calculate performance.");
+    throw new RangeError("At least two completed NSE daily candles are required to calculate performance.");
   }
   const latest = completed[completed.length - 1];
   const previous = completed[completed.length - 2];
@@ -161,15 +161,15 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
   const volume = liveQuoteUsable && finite(quote.volume) !== null
     ? finite(quote.volume) : finite(latest.volume);
   const volumeSource = liveQuoteUsable && finite(quote.volume) !== null
-    ? "Upstox live quote · session-to-date"
-    : "Upstox completed daily candle";
+    ? "NSE CM Market live quote · session-to-date"
+    : "NSE Bhavcopy completed daily candle";
   const averageVolume20 = finite(technical?.indicators?.averageVolume20);
   const volumeRatio20 = liveQuoteUsable && volume !== null && averageVolume20 > 0
     ? volume / averageVolume20
     : finite(technical?.indicators?.volumeRatio20);
   const volumeRatioBasis = liveQuoteUsable
-    ? "Current session-to-date volume / prior 20-session full-day average; provisional until close"
-    : "Latest completed daily volume / prior 20-session average";
+    ? "Current NSE session-to-date volume / prior 20-session full-day average; provisional until close"
+    : "Latest completed NSE daily volume / prior 20-session average";
   const quoteStatus = liveQuoteUsable ? "fresh" : quote ? (quote.marketDataStatus || "stale_or_incomplete") : "not_returned";
 
   const levels = technical?.levels || { support: null, resistance: null };
@@ -191,7 +191,7 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     marketSessionOpen: marketOpen,
     price: referencePrice,
     livePrice,
-    priceSource: liveQuoteUsable ? "Upstox Full Market Quote API v2" : "Upstox Historical Candle Data V3",
+    priceSource: liveQuoteUsable ? "NSE CM Market live quote snapshot" : "NSE Bhavcopy daily OHLCV",
     quoteStatus,
     quoteSourceTimestamp: liveQuoteUsable ? quote.timestamp : null,
     quoteLastTradeTimestamp: liveQuoteUsable ? quote.lastTradeTimestamp : null,
