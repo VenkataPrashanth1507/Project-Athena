@@ -191,6 +191,13 @@ class DashboardArtifactTests(unittest.TestCase):
         for row in self.payload["suggestions"]:
             self.assertEqual(self.market_cap_universe[row["symbol"]], row["marketCapClass"])
 
+    def test_retired_provider_suggestions_are_not_republished(self):
+        suggestions = self.payload["assistantSuggestions"]
+        self.assertIn(suggestions.get("status"), {"not_available", "unavailable", "data_blocked"})
+        self.assertFalse(suggestions.get("candidates"))
+        self.assertFalse(suggestions.get("researchCandidates"))
+        self.assertNotIn("upstox", json.dumps(suggestions).lower())
+
     def test_suggestions_are_amfi_gated_and_exclude_large_caps(self):
         market_cap = self.payload["marketCap"]
         self.assertIn(market_cap["status"], {"available", "unavailable"})
