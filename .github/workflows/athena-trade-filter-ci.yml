@@ -3,8 +3,6 @@ name: Athena Trade Filter CI
 on:
   push:
     branches:
-      - fix/live-trade-filter-upstox
-      - fix/live-trade-filter-upstox-v2
     paths:
       - "server/**"
       - "dashboard/trade_filter.js"
