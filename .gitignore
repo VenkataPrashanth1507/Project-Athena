@@ -44,3 +44,6 @@ tmp/
 temp/
 build/
 dist/
+
+# Authorised corporate-action exports may carry redistribution restrictions
+data/corporate_actions/
