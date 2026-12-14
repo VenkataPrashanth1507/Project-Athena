@@ -110,8 +110,8 @@ def main() -> int:
     # verified exchange session regardless of the host weekday; the freshness
     # gate below prevents replaying stale snapshots after holidays/failed refreshes.
     if not DASHBOARD_DATA.exists():
-        print(json.dumps({"status": "skipped", "reason": "verified dashboard snapshot missing"}))
-        return 0
+        print(json.dumps({"status": "blocked", "reason": "verified dashboard snapshot missing"}))
+        return 2
     payload = json.loads(DASHBOARD_DATA.read_text(encoding="utf-8"))
     as_of = str(payload.get("summary", {}).get("latest") or "")
     try:
@@ -121,14 +121,14 @@ def main() -> int:
     session_age_days = (today - session_date).days
     # Rank the latest verified completed session rather than requiring today's date.
     # Seven calendar days accommodates weekends and ordinary exchange holidays.
-    if not is_recent_verified_session(today, session_date, maximum_age_days=7):
+    if not is_recent_verified_session(today, session_date, maximum_age_days=4):
         print(json.dumps({
             "status": "skipped",
             "reason": "latest verified NSE session is future-dated or stale",
             "today": today.isoformat(), "latest_verified_session": as_of,
             "session_age_days": session_age_days,
         }))
-        return 0
+        return 2
 
     rows = payload.get("radar", [])
     if not rows:
