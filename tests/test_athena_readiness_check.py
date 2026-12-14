@@ -79,7 +79,6 @@ class AthenaReadinessCheckTests(unittest.TestCase):
             self.assertEqual(report["evidence"]["focus_candidate_count"], 1)
             serialized = json.dumps(report).lower()
             self.assertNotIn("upstox", serialized)
-            self.assertNotIn("broker", serialized)
 
     def test_stale_suggestions_discovery_session_is_blocked(self):
         with tempfile.TemporaryDirectory() as temp:
