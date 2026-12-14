@@ -17,6 +17,9 @@ on:
       - "tests/test_collector.py"
       - "scripts/build_dashboard.py"
       - "scripts/build_audited_training_panel.py"
+      - "scripts/run_indian_model_challenger.py"
+      - "scripts/indian_prediction_model.py"
+      - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/run_parallel_shadow.py"
       - "scripts/backfill_shadow_feature_archives.py"
@@ -89,6 +92,7 @@ jobs:
           python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
           python -m unittest discover -s tests -p "test_prediction_engine.py" -v
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
+          python -m unittest discover -s tests -p "test_training_preflight.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
@@ -188,6 +192,9 @@ jobs:
       - name: Build NSE provenance and point-in-time audit report
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
 
+      - name: Run NSE-only model admission preflight (fit only if every gate passes)
+        run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
+
       - name: Generate Athena 2.0 and 3.0 NSE-only research rankings
         run: python scripts/run_parallel_shadow.py
 
@@ -249,6 +256,7 @@ jobs:
             dashboard/consensus_rankings.json
             dashboard/model_performance.json
             build/athena-audit/training_readiness.json
+            build/athena-audit/model_training_report.json
             data/manifest.json
             data/performance/current.json
             data/performance/scorecard.csv
