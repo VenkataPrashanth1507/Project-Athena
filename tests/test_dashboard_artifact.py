@@ -92,6 +92,9 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertNotIn('createElement("button")', trade_filter_js)
         self.assertNotIn("nav.appendChild", trade_filter_js)
         self.assertNotIn('data-tab", "trade-filter"', trade_filter_js)
+        self.assertIn("NSE-only", trade_filter_js)
+        self.assertNotIn("Upstox", trade_filter_js)
+        self.assertNotIn("/api/trade-filter/snapshot", trade_filter_js)
 
         self.assertIn("STOCK_INTELLIGENCE_PANES", self.app_js)
         self.assertIn("window.athenaSelectIntelligenceTab", self.app_js)
@@ -140,6 +143,13 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertIn('id="consensus-table"', self.html)
         self.assertIn('src="consensus_rankings.js" defer', self.html)
         self.assertIn("meanRank", (DASHBOARD / "consensus_rankings.js").read_text(encoding="utf-8"))
+
+    def test_ci_artifact_includes_all_dashboard_runtime_assets(self):
+        workflow = (ROOT / ".github" / "workflows" / "athena-nse-only-refresh.yml").read_text(encoding="utf-8")
+        artifact_block = workflow.split("path: |", 1)[1].split("\n      - name: Persist", 1)[0]
+        self.assertIn("dashboard/", artifact_block)
+        for asset in ("dashboard_app.js", "trade_filter.js", "theme.js", "consensus_rankings.js", "model_performance.js", "watchlist.js"):
+            self.assertTrue((DASHBOARD / asset).is_file(), asset)
 
     def test_market_analysis_is_grounded_and_watchlists_follow_the_rules(self):
         analysis = self.payload["analysis"]
