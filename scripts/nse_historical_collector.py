@@ -233,7 +233,9 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
     canonical = pd.DataFrame()
     for target, source in selected.items():
         canonical[target] = frame[source]
-    parsed_dates = pd.to_datetime(canonical["DATE1"], errors="coerce", dayfirst=True)
+    # UDiFF TradDt is ISO YYYY-MM-DD. dayfirst=True misreads ISO dates
+    # (e.g. 2026-12-11 as 2026-11-12), so use unambiguous month/day-first parsing.
+    parsed_dates = pd.to_datetime(canonical["DATE1"], errors="coerce", dayfirst=False)
     if parsed_dates.isna().any() or not (parsed_dates.dt.date == expected).all():
         found = sorted({str(x) for x in parsed_dates.dt.strftime("%Y-%m-%d").dropna().unique()})
         raise ValueError(f"exchange_date_mismatch:expected={expected}:found={found}")
