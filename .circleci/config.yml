@@ -69,7 +69,7 @@ jobs:
             set -eo pipefail
             mkdir -p /tmp/athena-recovery
             set +e
-            python scripts/nse_historical_collector.py collect \
+            ATHENA_DIAGNOSTIC_DIR=/tmp/athena-recovery python scripts/nse_historical_collector.py collect \
               --date 2026-12-11 \
               --start-date 2026-12-09 \
               --sessions 3 \
