@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Collect and apply verifiable NSE corporate-action price adjustment factors.
+"""Import an authorised NSE corporate-action export and adjust historical OHLCV.
 
-Only mechanically parseable bonus issues, face-value splits/consolidations and
-cash dividends are adjusted. Unrecognised events contaminate the subsequent
-120-session feature window and remain excluded. This is deliberately fail-closed.
+This module intentionally performs no network requests. NSE website terms restrict
+automated data extraction. A licensed/authorised export with explicit coverage and
+rights evidence must be supplied before corporate-action rows can be admitted.
 """
 from __future__ import annotations
 
@@ -11,23 +11,18 @@ import argparse
 import json
 import re
 import sys
-import time
-from datetime import date, datetime, timedelta, timezone
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
-import requests
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
-from nse_historical_collector import BASE_HEADERS, make_session  # noqa: E402
-
-API_URL = "https://www.nseindia.com/api/corporates-corporateActions"
 DATA_DIR = ROOT / "data" / "corporate_actions"
 ACTIONS_PATH = DATA_DIR / "nse_equity_actions.json"
 COVERAGE_PATH = DATA_DIR / "coverage.json"
+SOURCE_ID = "NSE_AUTHORISED_EXPORT"
 MAX_FEATURE_LOOKBACK = 120
 PRICE_COLUMNS = ("PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE")
 VOLUME_COLUMNS = ("TTL_TRD_QNTY", "DELIV_QTY")
@@ -48,150 +43,67 @@ def _first(record: dict[str, Any], *keys: str) -> Any:
     return None
 
 
-def _rows(payload: Any) -> list[dict[str, Any]]:
-    if isinstance(payload, list):
-        rows = payload
-    elif isinstance(payload, dict):
-        rows = payload.get("data", payload.get("rows", []))
-    else:
-        raise ValueError("NSE corporate-actions response is not an object/list")
-    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-        raise ValueError("NSE corporate-actions response has an invalid data collection")
-    return rows
-
-
-def _year_windows(start: date, end: date) -> list[tuple[date, date]]:
-    windows = []
-    cursor = start
-    while cursor <= end:
-        stop = min(date(cursor.year, 12, 31), end)
-        windows.append((cursor, stop))
-        cursor = stop + timedelta(days=1)
-    return windows
-
-
-def fetch_nse_actions(
+def import_authorised_export(
+    root: Path,
+    input_path: Path,
     start: date,
     end: date,
-    session: requests.Session | None = None,
-    sleep_seconds: float = 0.65,
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    """Fetch each calendar-year window from NSE; no proxy or challenge bypass."""
+    rights_evidence: str,
+) -> dict[str, Any]:
+    """Import a user-supplied authorised JSON export; never fetch NSE website data."""
     if start > end:
         raise ValueError("start date must be on or before end date")
-    own_session = session is None
-    http = session or make_session()
-    all_rows: list[dict[str, Any]] = []
-    windows, failures = [], []
-    try:
-        for window_start, window_end in _year_windows(start, end):
-            params = {
-                "index": "equities",
-                "from_date": window_start.strftime("%d-%m-%Y"),
-                "to_date": window_end.strftime("%d-%m-%Y"),
-            }
-            last_error = None
-            for attempt in range(1, 4):
-                try:
-                    headers = dict(BASE_HEADERS)
-                    headers.update({
-                        "Accept": "application/json, text/plain, */*",
-                        "Referer": "https://www.nseindia.com/market-data/corporate-actions",
-                        "X-Requested-With": "XMLHttpRequest",
-                    })
-                    response = http.get(API_URL, params=params, headers=headers, timeout=(15, 45))
-                    if response.status_code in (401, 403, 429, 500, 502, 503, 504):
-                        last_error = f"HTTP {response.status_code}"
-                        if attempt < 3:
-                            time.sleep(1.0 * attempt)
-                            continue
-                        break
-                    response.raise_for_status()
-                    rows = _rows(response.json())
-                    # Reject rows outside the requested window rather than silently
-                    # claiming coverage for an invalid or stale response.
-                    for row in rows:
-                        event_date = _parse_date(_first(row, "exDate", "ex_date", "exdate"))
-                        if event_date is not None and not (window_start <= event_date <= window_end):
-                            raise ValueError("NSE response contains an out-of-window ex-date")
-                    all_rows.extend(rows)
-                    windows.append({
-                        "from_date": window_start.isoformat(),
-                        "to_date": window_end.isoformat(),
-                        "status": "complete",
-                        "rows": len(rows),
-                    })
-                    last_error = None
-                    break
-                except (requests.RequestException, ValueError) as exc:
-                    last_error = f"{type(exc).__name__}: {exc}"
-                    if attempt < 3:
-                        time.sleep(1.0 * attempt)
-            if last_error:
-                failures.append({
-                    "from_date": window_start.isoformat(),
-                    "to_date": window_end.isoformat(),
-                    "error": last_error,
-                })
-                windows.append({
-                    "from_date": window_start.isoformat(),
-                    "to_date": window_end.isoformat(),
-                    "status": "blocked",
-                })
-            if sleep_seconds and window_end < end:
-                time.sleep(sleep_seconds)
-    finally:
-        if own_session:
-            http.close()
-
-    # Deterministically de-duplicate repeated API rows without collapsing two
-    # different actions that happen to share a symbol/date.
-    unique: dict[tuple[str, str, str, str], dict[str, Any]] = {}
-    for row in all_rows:
-        key = (
-            str(_first(row, "symbol", "Symbol") or "").strip().upper(),
-            str(_first(row, "series", "Series") or "EQ").strip().upper(),
-            str(_first(row, "exDate", "ex_date", "exdate") or "").strip(),
-            str(_first(row, "purpose", "subject", "Purpose") or "").strip(),
+    evidence = str(rights_evidence or "").strip()
+    if not evidence:
+        raise ValueError("A written permission/licence evidence reference is required")
+    payload = json.loads(Path(input_path).read_text(encoding="utf-8"))
+    if not isinstance(payload, dict) or payload.get("source") != SOURCE_ID:
+        raise ValueError(f"Input must identify source as {SOURCE_ID}")
+    declared_start = _parse_date(payload.get("from_date"))
+    declared_end = _parse_date(payload.get("to_date"))
+    if declared_start != start or declared_end != end:
+        raise ValueError(
+            f"Export coverage must exactly match requested panel window {start} to {end}"
         )
-        unique[key] = row
-    normalised = [unique[key] for key in sorted(unique)]
-    report = {
-        "schema_version": 1,
-        "source": API_URL,
-        "from_date": start.isoformat(),
-        "to_date": end.isoformat(),
-        "complete": len(failures) == 0 and len(windows) == len(_year_windows(start, end)),
-        "windows": windows,
-        "failed_windows": failures,
-        "rows_returned": len(normalised),
-        "retrieved_utc": datetime.now(timezone.utc).isoformat(),
-    }
-    return normalised, report
-
-
-def collect(root: Path, start: date, end: date) -> dict[str, Any]:
-    actions, report = fetch_nse_actions(start, end)
+    if payload.get("coverage_complete") is not True:
+        raise ValueError("The supplied export does not attest complete coverage for the requested window")
+    actions = payload.get("actions")
+    if not isinstance(actions, list) or any(not isinstance(row, dict) for row in actions):
+        raise ValueError("Input actions must be a list of objects")
+    for index, row in enumerate(actions):
+        symbol = str(_first(row, "symbol", "Symbol") or "").strip()
+        ex_date = _parse_date(_first(row, "exDate", "ex_date", "exdate"))
+        if not symbol or ex_date is None:
+            raise ValueError(f"Action row {index} is missing a parseable symbol or ex-date")
+        if not (start <= ex_date <= end):
+            raise ValueError(f"Action row {index} has an ex-date outside the requested window")
     root = Path(root)
     folder = root / "data" / "corporate_actions"
     folder.mkdir(parents=True, exist_ok=True)
-    action_file = folder / "nse_equity_actions.json"
-    action_file.write_text(
-        json.dumps({"schema_version": 1, "source": API_URL, "actions": actions},
-                   ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
+    stored = {
+        "schema_version": 1,
+        "source": SOURCE_ID,
+        "from_date": start.isoformat(),
+        "to_date": end.isoformat(),
+        "actions": actions,
+    }
+    report = {
+        "schema_version": 1,
+        "source": SOURCE_ID,
+        "from_date": start.isoformat(),
+        "to_date": end.isoformat(),
+        "complete": True,
+        "rows_returned": len(actions),
+        "rights_evidence": evidence,
+        "input_file_name": Path(input_path).name,
+        "actions_path": str(ACTIONS_PATH.relative_to(root)),
+    }
+    (folder / "nse_equity_actions.json").write_text(
+        json.dumps(stored, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    report["actions_path"] = str(action_file.relative_to(root))
     (folder / "coverage.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    print(json.dumps({
-        "status": "complete" if report["complete"] else "blocked",
-        "rows_returned": report["rows_returned"],
-        "windows": len(report["windows"]),
-        "failed_windows": report["failed_windows"],
-    }, ensure_ascii=False, indent=2))
-    # A blocked feed is an auditable state, not a reason to abort the dashboard.
     return report
 
 
@@ -212,7 +124,7 @@ def _classify_action(row: dict[str, Any]) -> dict[str, Any]:
         "symbol": symbol, "series": series, "ex_date": ex_date,
         "purpose": purpose, "face_value": face_value,
     }
-    if not symbol or ex_date is None or series not in ("", "EQ"):
+    if not symbol or ex_date is None or series != "EQ":
         return {**base, "kind": "unsupported", "reason": "missing_or_non_eq_identity"}
     if "bonus" in lower:
         match = re.search(r"bonus\s*(\d+)\s*:\s*(\d+)", lower)
@@ -265,6 +177,8 @@ def apply_corporate_actions(
         raise ValueError("Corporate-action adjustment input missing: " + ", ".join(sorted(missing)))
     if max_lookback < 1:
         raise ValueError("max_lookback must be positive")
+    if frame.empty:
+        raise ValueError("Corporate-action adjustment input contains no rows")
     out = frame.copy()
     out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
     if out["DATE"].isna().any():
@@ -299,8 +213,7 @@ def apply_corporate_actions(
             for col in VOLUME_COLUMNS:
                 if col in out.columns:
                     out.loc[pre_mask, col] = out.loc[pre_mask, col] * float(event["volume_factor"])
-            # Ex-date prior close is quoted in the pre-action share units;
-            # put it on the same post-action basis as the ex-date OHLC values.
+            # Ex-date previous close is pre-action share units; match it to ex-date OHLC.
             out.loc[ex_date_mask, "PREV_CLOSE"] = (
                 out.loc[ex_date_mask, "PREV_CLOSE"] * factor
             )
@@ -350,36 +263,69 @@ def apply_corporate_actions(
     return out, meta
 
 
-def load_action_data(root: Path) -> tuple[list[dict[str, Any]], bool, dict[str, Any]]:
+def load_action_data(
+    root: Path,
+    expected_start: str | None = None,
+    expected_end: str | None = None,
+) -> tuple[list[dict[str, Any]], bool, dict[str, Any]]:
     root = Path(root)
     action_path = root / "data" / "corporate_actions" / "nse_equity_actions.json"
     coverage_path = root / "data" / "corporate_actions" / "coverage.json"
     if not action_path.is_file() or not coverage_path.is_file():
-        return [], False, {"coverage_complete": False, "reason": "NSE corporate-actions archive/coverage report is missing"}
+        return [], False, {
+            "source": SOURCE_ID, "coverage_complete": False,
+            "reason": "An authorised NSE corporate-action export and coverage report are required.",
+        }
     try:
         action_payload = json.loads(action_path.read_text(encoding="utf-8"))
         coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
         actions = action_payload.get("actions", [])
         if not isinstance(actions, list) or any(not isinstance(row, dict) for row in actions):
             raise ValueError("invalid actions collection")
-        if action_payload.get("source") != API_URL or coverage.get("source") != API_URL:
+        if action_payload.get("source") != SOURCE_ID or coverage.get("source") != SOURCE_ID:
             raise ValueError("corporate-actions source identity mismatch")
-        return actions, bool(coverage.get("complete")), coverage
+        if action_payload.get("from_date") != coverage.get("from_date") or action_payload.get("to_date") != coverage.get("to_date"):
+            raise ValueError("corporate-actions payload/coverage window mismatch")
+        if expected_start and coverage.get("from_date") != expected_start:
+            raise ValueError("corporate-actions start date does not cover the complete price history")
+        if expected_end and coverage.get("to_date") != expected_end:
+            raise ValueError("corporate-actions end date does not cover the complete price history")
+        rights_evidence = str(coverage.get("rights_evidence") or "").strip()
+        complete = bool(coverage.get("complete") is True and rights_evidence)
+        if not complete:
+            coverage = {
+                **coverage,
+                "coverage_complete": False,
+                "reason": "Export coverage or written data-use rights evidence is incomplete.",
+            }
+        else:
+            coverage["coverage_complete"] = True
+        return actions, complete, coverage
     except Exception as exc:
-        return [], False, {"coverage_complete": False, "reason": f"corporate-actions archive invalid: {type(exc).__name__}: {exc}"}
+        return [], False, {
+            "source": SOURCE_ID, "coverage_complete": False,
+            "reason": f"Authorised corporate-action export invalid: {type(exc).__name__}: {exc}",
+        }
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("command", choices=["collect"])
+    parser = argparse.ArgumentParser(
+        description="Import a user-supplied authorised NSE corporate-action export; no network access is performed."
+    )
+    parser.add_argument("command", choices=["import"])
+    parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--start-date", required=True)
     parser.add_argument("--end-date", required=True)
+    parser.add_argument("--rights-evidence", required=True)
     args = parser.parse_args()
     try:
         start, end = date.fromisoformat(args.start_date), date.fromisoformat(args.end_date)
     except ValueError as exc:
         raise SystemExit("Dates must be YYYY-MM-DD") from exc
-    collect(ROOT, start, end)
+    report = import_authorised_export(
+        ROOT, args.input, start, end, args.rights_evidence
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
 
