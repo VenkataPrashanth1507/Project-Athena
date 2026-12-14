@@ -114,6 +114,28 @@ class SessionAlignmentTests(unittest.TestCase):
         self.assertEqual(classes["IV"], "InvIT")
         self.assertEqual(classes["RR"], "REIT")
 
+    def test_next_session_open_to_close_target_uses_the_shared_exchange_calendar(self):
+        source = self.with_market_calendar(make_rows(missing_indexes={2}, n=8), n=8)
+        result = add_market_session_features(source)
+        jan1 = result.loc[
+            result["SYMBOL"].eq("TEST") & result["DATE"].eq(pd.Timestamp("2025-01-01"))
+        ].iloc[0]
+        jan2 = result.loc[
+            result["SYMBOL"].eq("TEST") & result["DATE"].eq(pd.Timestamp("2025-01-02"))
+        ].iloc[0]
+        # Jan-2 open is 101 and close is 101 in the fixture, so the next-session
+        # intraday return is zero. Jan-3 is missing for TEST, so Jan-2 has no label.
+        self.assertAlmostEqual(jan1["FWD1_OPEN_TO_CLOSE"], 0.0, places=12)
+        self.assertTrue(pd.isna(jan2["FWD1_OPEN_TO_CLOSE"]))
+
+    def test_technical_features_are_generated_after_sufficient_history(self):
+        result = add_market_session_features(make_rows(n=60))
+        latest = result.sort_values("DATE").iloc[-2]
+        for column in ("RSI14", "MACD_HIST", "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20"):
+            self.assertTrue(np.isfinite(latest[column]), f"{column} was not calculated")
+        self.assertAlmostEqual(latest["RSI14"], 100.0, places=8)
+        self.assertTrue(np.isfinite(latest["FWD1_OPEN_TO_CLOSE"]))
+
     def test_duplicate_security_session_key_is_rejected(self):
         df = make_rows(n=4)
         df = pd.concat([df, df.iloc[[0]]], ignore_index=True)
