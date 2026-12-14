@@ -57,9 +57,8 @@ jobs:
           command: |
             set -euo pipefail
             python -m unittest discover -s tests -p "test_collector.py" -v
-            python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
-            python -m unittest discover -s tests -p "test_merge_upstox_incremental.py" -v
-            python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
+            python -m unittest discover -s tests -p "test_training_preflight.py" -v
+            python -m unittest discover -s tests -p "test_prediction_engine.py" -v
             python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
             python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
             python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
@@ -90,26 +89,6 @@ jobs:
                 "verified_session_count": len(manifest["sessions"]),
                 "latest_verified_session": max(manifest["sessions"]),
             }, indent=2))
-            PY
-      - run:
-          name: Record the independent private Upstox corpus state
-          command: |
-            python - \<<'PY'
-            import json
-            from pathlib import Path
-            path = Path("data/upstox/manifest.json")
-            if not path.exists():
-                print("Private Upstox corpus is not present; NSE dashboard recovery remains independent.")
-            else:
-                manifest = json.loads(path.read_text(encoding="utf-8"))
-                print(json.dumps({
-                    "provider": manifest.get("provider"),
-                    "rights_mode": manifest.get("rights_mode"),
-                    "corpus_to_date": manifest.get("to_date"),
-                    "training_started": manifest.get("training_started"),
-                    "training_ready": manifest.get("training_ready"),
-                    "note": "This recovery does not alter or publish private Upstox data."
-                }, indent=2))
             PY
       - run:
           name: Rebuild dashboard and require 11 December as the latest verified session
