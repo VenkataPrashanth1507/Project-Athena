@@ -174,7 +174,92 @@ def request_bytes(session: requests.Session, url: str) -> tuple[bytes | None, in
 
 
 def sec_url(d: date) -> str:
+    """Legacy full bhavcopy with delivery; retained as a format fallback."""
     return f"https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv"
+
+
+def udiff_url(d: date) -> str:
+    """Official NSE CM UDiFF common bhavcopy final archive."""
+    return (
+        "https://nsearchives.nseindia.com/content/cm/"
+        f"BhavCopy_NSE_CM_0_0_0_{d:%Y%m%d}_F_0000.csv.zip"
+    )
+
+
+def extract_udiff_csv(archive: bytes) -> bytes:
+    """Extract the single CSV payload from an official UDiFF ZIP; reject ambiguity."""
+    if not archive.startswith(b"PK"):
+        raise ValueError("udiff_response_not_zip")
+    try:
+        with zipfile.ZipFile(io.BytesIO(archive)) as zf:
+            names = [n for n in zf.namelist() if n.lower().endswith(".csv") and not n.endswith("/")]
+            if len(names) != 1:
+                raise ValueError(f"udiff_zip_expected_one_csv_found_{len(names)}")
+            info = zf.getinfo(names[0])
+            if info.file_size <= 100:
+                raise ValueError("udiff_csv_empty_or_too_small")
+            return zf.read(names[0])
+    except zipfile.BadZipFile as exc:
+        raise ValueError("udiff_invalid_zip") from exc
+
+
+def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str], int]:
+    """Validate UDiFF rows and map official field names into Athena's canonical schema."""
+    frame = pd.read_csv(io.BytesIO(raw_csv), dtype=str, encoding="utf-8-sig")
+    frame.columns = [str(c).strip() for c in frame.columns]
+    aliases = {
+        "SYMBOL": ("TckrSymb", "SYMBOL"),
+        "SERIES": ("SctySrs", "SERIES"),
+        "DATE1": ("TradDt", "BizDt", "DATE1"),
+        "PREV_CLOSE": ("PrvsClsgPric", "PREV_CLOSE"),
+        "OPEN_PRICE": ("OpnPric", "OPEN_PRICE"),
+        "HIGH_PRICE": ("HghPric", "HIGH_PRICE"),
+        "LOW_PRICE": ("LwPric", "LOW_PRICE"),
+        "CLOSE_PRICE": ("ClsPric", "CLOSE_PRICE"),
+        "LAST_PRICE": ("LastPric", "LAST_PRICE"),
+        "TTL_TRD_QNTY": ("TtlTradgVol", "TTL_TRD_QNTY"),
+        "TURNOVER_LACS": ("TtlTrfVal", "TURNOVER_LACS"),
+        "NO_OF_TRADES": ("TtlNbOfTxsExctd", "NO_OF_TRADES"),
+        "ISIN": ("ISIN", "ISINCode"),
+    }
+    selected = {}
+    for target, candidates in aliases.items():
+        source = next((name for name in candidates if name in frame.columns), None)
+        if source is not None:
+            selected[target] = source
+    missing = sorted(set(REQUIRED) - set(selected))
+    if missing:
+        raise ValueError("udiff_schema_missing:" + ",".join(missing))
+    canonical = pd.DataFrame()
+    for target, source in selected.items():
+        canonical[target] = frame[source]
+    parsed_dates = pd.to_datetime(canonical["DATE1"], errors="coerce", dayfirst=True)
+    if parsed_dates.isna().any() or not (parsed_dates.dt.date == expected).all():
+        found = sorted({str(x) for x in parsed_dates.dt.strftime("%Y-%m-%d").dropna().unique()})
+        raise ValueError(f"exchange_date_mismatch:expected={expected}:found={found}")
+    canonical["DATE1"] = parsed_dates.dt.strftime("%d-%b-%Y")
+    canonical["AVG_PRICE"] = ""
+    canonical["DELIV_QTY"] = ""
+    canonical["DELIV_PER"] = ""
+    # UDiFF turnover is in rupees; Athena's legacy field is turnover in lakh rupees.
+    canonical["TURNOVER_LACS"] = pd.to_numeric(
+        canonical["TURNOVER_LACS"].astype(str).str.replace(",", "", regex=False),
+        errors="coerce"
+    ) / 100000.0
+    canonical = canonical[list(REQUIRED) + ["AVG_PRICE", "DELIV_QTY", "DELIV_PER"]]
+    output = canonical.to_csv(index=False).encode("utf-8")
+    fields, count = validate_full_bhavcopy(output, expected)
+    return output, fields, count
+
+
+def validate_source_payload(raw: bytes, expected: date, source_format: str) -> tuple[list[str], int, bytes]:
+    """Return canonical CSV bytes after validating the stored original source payload."""
+    if source_format == "nse_udiff_zip":
+        csv_bytes = extract_udiff_csv(raw)
+        canonical, fields, count = udiff_to_legacy_csv(csv_bytes, expected)
+        return fields, count, canonical
+    fields, count = validate_full_bhavcopy(raw, expected)
+    return fields, count, raw
 
 
 def sme_url(d: date) -> str:
@@ -188,8 +273,8 @@ def save_gzip(path: Path, raw: bytes) -> None:
             gz.write(raw)
 
 
-def save_raw(kind: str, d: date, raw: bytes) -> str:
-    rel = Path("data") / "raw" / kind / f"{d:%Y}" / f"{d:%m}" / f"{d:%Y%m%d}.csv.gz"
+def save_raw(kind: str, d: date, raw: bytes, extension: str = "csv") -> str:
+    rel = Path("data") / "raw" / kind / f"{d:%Y}" / f"{d:%m}" / f"{d:%Y%m%d}.{extension}.gz"
     save_gzip(ROOT / rel, raw)
     return rel.as_posix()
 
@@ -340,8 +425,9 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
             actual_hash = sha256(raw)
             if actual_hash != record.get("sec_sha256"):
                 raise ValueError("raw_sha256_mismatch")
-            validate_full_bhavcopy(raw, expected)
-            frames.append(norm_rows(raw, expected, actual_hash, record.get("sec_url", sec_url(expected))))
+            source_format = record.get("sec_source_format", "legacy_csv")
+            _, _, canonical_csv = validate_source_payload(raw, expected, source_format)
+            frames.append(norm_rows(canonical_csv, expected, actual_hash, record.get("sec_url", sec_url(expected))))
         except Exception as exc:
             print(f"RECOVERY REQUIRED {ds}: {exc}", file=sys.stderr)
             manifest.setdefault("recovery_events", {})[ds] = {
@@ -357,21 +443,29 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
         if d.weekday() >= 5 or d.isoformat() in sessions:
             continue
         attempts += 1
-        url = sec_url(d)
+        url = udiff_url(d)
+        source_format = "nse_udiff_zip"
         try:
             raw, status, ctype = request_bytes(session, url)
             if raw is None:
-                manifest.setdefault("unavailable_dates", {})[d.isoformat()] = {
-                    "url": url, "http_status": status,
-                    "checked_utc": datetime.now(timezone.utc).isoformat()
-                }
-                print(f"NO REPORT {d}: HTTP {status}")
-                time.sleep(0.12)
-                continue
-            fields, row_count = validate_full_bhavcopy(raw, d)
+                legacy = sec_url(d)
+                legacy_raw, legacy_status, legacy_ctype = request_bytes(session, legacy)
+                if legacy_raw is None:
+                    manifest.setdefault("unavailable_dates", {})[d.isoformat()] = {
+                        "url": url, "http_status": status,
+                        "fallback_url": legacy, "fallback_http_status": legacy_status,
+                        "checked_utc": datetime.now(timezone.utc).isoformat()
+                    }
+                    print(f"NO REPORT {d}: UDiFF HTTP {status}; legacy HTTP {legacy_status}")
+                    time.sleep(0.12)
+                    continue
+                raw, status, ctype, url = legacy_raw, legacy_status, legacy_ctype, legacy
+                source_format = "legacy_csv"
+            fields, row_count, canonical_csv = validate_source_payload(raw, d, source_format)
             raw_hash = sha256(raw)
-            raw_path = save_raw("sec_bhavdata_full", d, raw)
-            df = norm_rows(raw, d, raw_hash, url)
+            extension = "zip" if source_format == "nse_udiff_zip" else "csv"
+            raw_path = save_raw("sec_bhavdata_full", d, raw, extension=extension)
+            df = norm_rows(canonical_csv, d, raw_hash, url)
             symbols = int(df["SYMBOL"].nunique()) if "SYMBOL" in df else 0
             series = int(df["SERIES"].nunique()) if "SERIES" in df else 0
             turnover = None
@@ -381,6 +475,7 @@ def collect(target_sessions: int, end_date: date, max_calendar_days: int, start_
                 "exchange_date": d.isoformat(), "sec_url": url,
                 "sec_status": status, "sec_content_type": ctype,
                 "sec_raw_path": raw_path, "sec_sha256": raw_hash,
+                "sec_source_format": source_format,
                 "raw_bytes": len(raw), "rows": row_count,
                 "symbol_count": symbols, "series_count": series,
                 "turnover_lacs": turnover,
