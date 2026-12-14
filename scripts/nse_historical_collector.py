@@ -247,6 +247,22 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
         if instrument_type.eq("").any():
             raise ValueError("udiff_blank_instrument_type_classification")
         frame = frame.loc[instrument_type.eq("STK")].copy()
+
+    # NSE CM UDiFF also carries debt/NCD instruments as STK records. They have
+    # no equity security series (SctySrs is blank), despite having a ticker-like
+    # contract symbol and traded prices. Keep only rows with an explicit series;
+    # a blank ticker inside a populated equity series still fails below.
+    series_column = next((name for name in ("SctySrs", "SERIES") if name in frame.columns), None)
+    if series_column is None:
+        raise ValueError("udiff_schema_missing:SERIES")
+    series_values = frame[series_column].fillna("").astype(str).str.strip().str.upper()
+    excluded_blank_series = int(series_values.eq("").sum())
+    if excluded_blank_series:
+        print(
+            f"UDiFF excluded {excluded_blank_series} CM/STK rows with blank security series "
+            "(non-equity debt/other instruments)"
+        )
+        frame = frame.loc[~series_values.eq("")].copy()
     if frame.empty:
         raise ValueError("udiff_no_cash_equity_stock_rows")
 
