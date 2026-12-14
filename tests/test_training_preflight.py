@@ -19,6 +19,7 @@ def valid_training_row():
         "SERIES": "EQ",
         "ISIN": "INE123A01010",
         "PIT_ELIGIBLE": True,
+        "PIT_MAPPING_STATUS": "verified_small_mid_eq",
         "MARKET_CAP_CLASS": "Small Cap",
         "ASSET_CLASS": "Equity",
         "CORPORATE_ACTION_ADJUSTED": True,
@@ -52,6 +53,18 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
         self.assertTrue(any("licence/permission evidence" in reason for reason in result["reasons"]))
+
+    def test_pit_boolean_without_verified_mapping_status_is_blocked(self):
+        row = valid_training_row()
+        row["PIT_MAPPING_STATUS"] = "ambiguous_symbol_mapping"
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        result = preflight(set(panel.columns), len(panel), panel)
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["value_checks"]["verified_pit_status_rows"], 0)
+        self.assertTrue(any("PIT_ELIGIBLE" in reason for reason in result["reasons"]))
 
     def test_required_feature_with_no_values_is_blocked(self):
         row = valid_training_row()
