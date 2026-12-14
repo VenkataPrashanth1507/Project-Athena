@@ -183,8 +183,11 @@ def load_price_history(root: Path, snapshots: list[dict[str, Any]] | None = None
         }
     # This panel is derived from public NSE archives. It must never be mislabeled
     # as Upstox private-use training data or silently admitted to that model gate.
-    featured["DATA_PROVIDER"] = "NSE"
+    featured["DATA_PROVIDER"] = "NSE_BHAVCOPY_ARCHIVE"
+    # A public download and a valid SHA-256 prove provenance, not model-training rights.
+    # Keep rights unverified until an applicable written licence/permission is recorded.
     featured["DATA_RIGHTS_VERIFIED"] = False
+    featured["DATA_RIGHTS_EVIDENCE"] = ""
     meta = {
         "normalized_partitions": len(paths), "manifest_sessions": len(expected_dates),
         "normalized_sessions": len(actual_dates),
