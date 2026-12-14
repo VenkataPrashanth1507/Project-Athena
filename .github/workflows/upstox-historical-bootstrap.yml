@@ -58,6 +58,7 @@ concurrency:
 
 jobs:
   collect:
+    if: false # Disabled by the NSE-only operating decision.
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
