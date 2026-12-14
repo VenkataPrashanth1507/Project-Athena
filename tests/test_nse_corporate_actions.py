@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 import numpy as np
@@ -10,7 +13,10 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from nse_corporate_actions import _classify_action, apply_corporate_actions
+from nse_corporate_actions import (
+    SOURCE_ID, _classify_action, apply_corporate_actions,
+    import_authorised_export, load_action_data,
+)
 
 
 def price_rows(n: int = 4) -> pd.DataFrame:
@@ -28,6 +34,59 @@ def price_rows(n: int = 4) -> pd.DataFrame:
         "DELIV_QTY": [500.0] * n,
     })
 
+
+class AuthorisedExportImportTests(unittest.TestCase):
+    def test_exact_window_and_written_evidence_are_required(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "actions.json"
+            source.write_text(json.dumps({
+                "source": SOURCE_ID,
+                "from_date": "2025-01-01",
+                "to_date": "2025-01-31",
+                "coverage_complete": True,
+                "actions": [{
+                    "symbol": "ABC", "series": "EQ",
+                    "exDate": "06-Jan-2025", "purpose": "Bonus 1:1",
+                }],
+            }), encoding="utf-8")
+            report = import_authorised_export(
+                root, source, date(2025, 1, 1), date(2025, 1, 31),
+                "LICENCE-REF-TEST",
+            )
+            self.assertTrue(report["complete"])
+            actions, complete, coverage = load_action_data(
+                root, expected_start="2025-01-01", expected_end="2025-01-31"
+            )
+            self.assertTrue(complete)
+            self.assertEqual(len(actions), 1)
+            self.assertEqual(coverage["rights_evidence"], "LICENCE-REF-TEST")
+
+    def test_missing_written_evidence_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "actions.json"
+            source.write_text(json.dumps({
+                "source": SOURCE_ID, "from_date": "2025-01-01",
+                "to_date": "2025-01-31", "coverage_complete": True, "actions": [],
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "written permission/licence"):
+                import_authorised_export(
+                    root, source, date(2025, 1, 1), date(2025, 1, 31), ""
+                )
+
+    def test_mismatched_export_window_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "actions.json"
+            source.write_text(json.dumps({
+                "source": SOURCE_ID, "from_date": "2025-01-02",
+                "to_date": "2025-01-31", "coverage_complete": True, "actions": [],
+            }), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "coverage must exactly match"):
+                import_authorised_export(
+                    root, source, date(2025, 1, 1), date(2025, 1, 31), "LICENCE-REF"
+                )
 
 class CorporateActionClassificationTests(unittest.TestCase):
     def test_bonus_ratio_is_parsed(self):
