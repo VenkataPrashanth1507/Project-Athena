@@ -557,7 +557,7 @@ def evaluate_forecast(
         "dataQuality": {
             "returnBasis": "Raw NSE EQ entry-open to horizon-close return. Gross of brokerage, slippage and taxes; overnight gap is reported separately.",
             "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
-            "sourcePolicy": "NSE full Bhavcopy used for outcomes. These public NSE prices are research-only and are not the private Upstox training corpus.",
+            "sourcePolicy": "NSE full Bhavcopy is used for research outcomes. ML training remains disabled until NSE data-use rights for the intended training use and corporate-action-adjusted labels are independently verified.",
             "maxForecastDate": forecast_date,
         },
     }
@@ -598,55 +598,16 @@ def aggregate_scorecard(daily_reports: list[dict[str, Any]]) -> list[dict[str, A
 
 
 def load_model_challenger_summary(root: Path) -> dict[str, Any]:
-    """Expose the private Upstox challenger as a separate, research-only scorecard."""
-    path = Path(root) / "data" / "model_challenger" / "current.json"
-    if not path.is_file():
-        return {
-            "status": "not_available",
-            "trainingStarted": False,
-            "releaseReady": False,
-            "probabilitiesAllowed": False,
-            "predictedReturnsAllowed": False,
-            "topCandidates": [],
-        }
-    try:
-        payload = _json(path)
-        report = payload.get("report", {})
-        walk_forward = report.get("walk_forward", {})
-        methods = walk_forward.get("methods", {})
-        ensemble = methods.get("ensemble", {})
-        fit = report.get("latest_fit", {})
-        gate = report.get("release_gate", {})
-        metric_fields = (
-            "test_sessions", "top_1pct_precision_at_k", "top_1pct_recall_at_k",
-            "top_5pct_precision_at_k", "top_5pct_recall_at_k",
-            "mean_forward_return_pct_gross", "beats_best_baseline_gross",
-            "beats_best_baseline_top5pct_recall",
-        )
-        readiness = payload.get("trainingReadiness", {})
-        return {
-            "status": report.get("status", "unknown"),
-            "asOf": payload.get("asOf"),
-            "trainingStarted": report.get("training_started") is True,
-            "releaseReady": gate.get("ready") is True,
-            "releaseBlockers": gate.get("reasons", []),
-            "target": walk_forward.get("target"),
-            "outOfSampleMetrics": {key: ensemble.get(key) for key in metric_fields},
-            "topCandidates": fit.get("candidates", []) if isinstance(fit.get("candidates"), list) else [],
-            "probabilitiesAllowed": payload.get("probabilitiesAllowed") is True,
-            "predictedReturnsAllowed": payload.get("predictedReturnsAllowed") is True,
-            "trainingReadiness": readiness.get("status") if isinstance(readiness, dict) else None,
-        }
-    except (OSError, ValueError, TypeError, json.JSONDecodeError):
-        return {
-            "status": "blocked_invalid_challenger_report",
-            "trainingStarted": False,
-            "releaseReady": False,
-            "probabilitiesAllowed": False,
-            "predictedReturnsAllowed": False,
-            "topCandidates": [],
-        }
-
+    """Do not load legacy broker-specific challenger artifacts in NSE-only mode."""
+    return {
+        "status": "disabled_nse_only_mode",
+        "trainingStarted": False,
+        "releaseReady": False,
+        "probabilitiesAllowed": False,
+        "predictedReturnsAllowed": False,
+        "topCandidates": [],
+        "note": "Legacy broker-specific challenger artifacts are not loaded or displayed in NSE-only mode.",
+    }
 
 def build(root: Path, output_dir: Path) -> dict[str, Any]:
     root = Path(root).resolve()
@@ -712,7 +673,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "Executable outcome evaluation begins at the open of the first session after the forecast; the horizon-session close is the exit. The overnight gap is reported separately.",
             "Returns are gross of execution costs. Multi-session raw outcomes are not yet corporate-action adjusted and may be distorted by actions during the holding period.",
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
-            "NSE public archive outcomes are separate from Upstox private-use data and are not eligible to train the Upstox-only model.",
+            "NSE public archive outcomes are research-only. They are not used for ML training until applicable NSE data-use rights and corporate-action-adjusted labels are independently verified.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
             "RRF Top-5, mean-rank consensus and Entry Opportunity V2 are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
             "Raw RRF Discovery and Entry Opportunity V2 use the same frozen candidate cohort; their paired comparison isolates the effect of the entry-risk penalties.",
