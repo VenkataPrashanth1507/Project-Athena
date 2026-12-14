@@ -16,6 +16,8 @@ on:
       - "scripts/backfill_shadow_feature_archives.py"
       - "scripts/build_daily_focus_list.py"
       - "scripts/build_consensus_rankings.py"
+      - "tests/test_consensus_rankings.py"
+      - "scripts/build_consensus_rankings.py"
       - "scripts/build_trade_filter.py"
       - "scripts/build_model_performance_view.py"
       - "data/manifest.json"
