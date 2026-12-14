@@ -7,6 +7,9 @@ on:
       - ".github/workflows/athena-nse-only-refresh.yml"
       - ".github/workflows/athena_dashboard.yml"
       - "scripts/nse_historical_collector.py"
+      - "scripts/reconcile_nse_calendar.py"
+      - "data/calendar/**"
+      - "tests/test_collector.py"
       - "scripts/build_dashboard.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/run_parallel_shadow.py"
@@ -22,16 +25,16 @@ on:
     inputs:
       end_date:
         description: "Last calendar date to check (Asia/Kolkata)"
-        required: true
+        required: false
         type: string
-        default: "2026-12-14"
+        default: ""
       start_date:
         description: "First calendar date to recover"
-        required: true
+        required: false
         type: string
-        default: "2026-12-09"
+        default: ""
   schedule:
-    - cron: "30 13 * * 1-5"
+    - cron: "0 16 * * 1-5"
 
 permissions:
   contents: write
@@ -82,53 +85,68 @@ jobs:
           python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
           python -m unittest discover -s tests -p "test_trade_filter.py" -v
 
-      - name: Recover December 11 NSE sessions first
-        run: |
-          set -euo pipefail
-          python scripts/nse_historical_collector.py collect \
-            --date 2026-12-11 \
-            --start-date 2026-12-09 \
-            --sessions 3 \
-            --incremental \
-            --max-calendar-days 14
-
-      - name: Extend the verified archive to the latest available NSE session
+      - name: Recover recent NSE sessions and any missing special sessions
         env:
           INPUT_END_DATE: ${{ inputs.end_date || '' }}
           INPUT_START_DATE: ${{ inputs.start_date || '' }}
         run: |
           set -euo pipefail
-          END_DATE="${INPUT_END_DATE:-$(TZ=Asia/Kolkata date +%F)}"
-          START_DATE="${INPUT_START_DATE:-2026-12-12}"
-          if [ "$END_DATE" \> "2026-12-11" ]; then
-            if ! python scripts/nse_historical_collector.py collect \
-              --date "$END_DATE" \
-              --start-date "$START_DATE" \
-              --sessions 5 \
-              --incremental \
-              --max-calendar-days 21; then
-              echo "::warning::Latest-session extension failed; retaining the successfully verified December 11 recovery if available."
-            fi
+          TODAY_IST="$(TZ=Asia/Kolkata date +%F)"
+          NOW_IST="$(TZ=Asia/Kolkata date +%H%M)"
+          END_DATE="${INPUT_END_DATE:-$TODAY_IST}"
+          if [ "$END_DATE" = "$TODAY_IST" ] && [ "$NOW_IST" -lt 2130 ]; then
+            END_DATE="$(TZ=Asia/Kolkata date -d 'yesterday' +%F)"
           fi
+          HAS_MUHURAT="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          m=json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          print("yes" if "2026-11-08" in m.get("sessions", {}) else "no")
+          PY
+          )"
+          if [ "$HAS_MUHURAT" = "no" ]; then
+            START_DATE="2026-11-08"
+            TARGET_SESSIONS=20
+            MAX_CALENDAR_DAYS=45
+          else
+            START_DATE="${INPUT_START_DATE:-$(TZ=Asia/Kolkata date -d '21 days ago' +%F)}"
+            TARGET_SESSIONS=10
+            MAX_CALENDAR_DAYS=21
+          fi
+          python scripts/nse_historical_collector.py collect \
+            --date "$END_DATE" \
+            --start-date "$START_DATE" \
+            --sessions "$TARGET_SESSIONS" \
+            --incremental \
+            --max-calendar-days "$MAX_CALENDAR_DAYS"
+
+      - name: Reconcile official holidays and special NSE trading sessions
+        run: python scripts/reconcile_nse_calendar.py
 
       - name: Verify latest recovered NSE session and source integrity
         run: |
           set -euo pipefail
           python - <<'PY'
           import gzip, hashlib, json
-          from datetime import date
+          from datetime import datetime, date
           from pathlib import Path
+          from zoneinfo import ZoneInfo
           manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
           sessions = manifest.get("sessions", {})
           if not isinstance(sessions, dict) or not sessions:
               raise SystemExit("No verified NSE sessions in manifest")
           latest = max(date.fromisoformat(value) for value in sessions)
-          today = date.today()
+          today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
           age = (today - latest).days
           if age < 0 or age > 4:
               raise SystemExit(f"Latest verified NSE session is stale/future-dated: {latest}; age={age}")
-          if latest < date(2026, 12, 11):
-              raise SystemExit(f"December 11 recovery is still missing: latest={latest}")
+          if latest < date(2026, 12, 14):
+              raise SystemExit(f"December 14 latest-session recovery is still missing: latest={latest}")
+          audit = manifest.get("calendarAudit", {})
+          if audit.get("status") != "complete" or audit.get("actualSessions") != audit.get("expectedSessions"):
+              raise SystemExit(f"NSE calendar completeness audit failed: {audit}")
+          if "2026-11-08" not in audit.get("specialSessionsPresent", []):
+              raise SystemExit("NSE Muhurat session 2026-11-08 is missing")
           checked = 0
           for session_date, record in sessions.items():
               rel = record.get("sec_raw_path")
@@ -147,9 +165,9 @@ jobs:
                   raise SystemExit(f"{session_date}: SHA-256 mismatch")
               checked += 1
           print(json.dumps({"latest_verified_session": str(latest), "session_age_days": age,
-                            "manifest_sessions": len(sessions), "raw_archives_sha256_verified": checked}, indent=2))
+                            "manifest_sessions": len(sessions), "raw_archives_sha256_verified": checked,
+                            "calendar_audit": audit}, indent=2))
           PY
-
       - name: Rebuild NSE research dashboard
         run: python scripts/build_dashboard.py
 
@@ -219,7 +237,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/manifest.json data/raw/sec_bhavdata_full data/normalized data/reports \
+          git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports \
             data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
             dashboard/consensus_rankings.json dashboard/model_performance.json \
             dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
