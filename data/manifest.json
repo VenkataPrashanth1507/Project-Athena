@@ -103,9 +103,9 @@
     }
   },
   "last_collection": {
-    "attempted_weekdays": 2,
+    "attempted_weekdays": 1,
     "end_date": "2026-12-15",
-    "newly_added_sessions": 1,
+    "newly_added_sessions": 0,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -134,7 +134,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-14T18:35:42.863685+00:00",
+    "updated_utc": "2026-12-14T18:42:10.472826+00:00",
     "verified_sessions_total": 514
   },
   "project": "Project Athena",
@@ -16146,7 +16146,7 @@
       "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
     },
     "2026-12-15": {
-      "checked_utc": "2026-12-14T18:35:33.399590+00:00",
+      "checked_utc": "2026-12-14T18:42:01.916500+00:00",
       "fallback_http_status": 404,
       "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15122026.csv",
       "http_status": 404,

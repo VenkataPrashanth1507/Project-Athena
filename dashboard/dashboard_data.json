@@ -248,7 +248,7 @@
     "duplicates": 0,
     "badClose": 0,
     "dateMismatch": 0,
-    "buildUtc": "2026-12-14T18:37:08.074571+00:00",
+    "buildUtc": "2026-12-14T18:43:37.177411+00:00",
     "notes": [
       "All Full Bhavcopy series remain in the repository and market-mix totals. The stock Radar uses NSE-recognised equity series only (EQ, BE, BZ, SM, ST, SZ and partly-paid E*/X* series); known non-equity and unclassified instruments are excluded from stock rankings, not deleted.",
       "Equity series classification follows NSE's published series legend. Unknown/other series remain visible in the quality panel pending security-master mapping.",
@@ -89366,7 +89366,7 @@
     "noExecutableCandidates": true,
     "researchCandidates": [],
     "candidates": [],
-    "message": "Saved forecast withheld by the freshness gate: dataFreshness.status=stale_for_current_session; Upstox corpus through 2026-12-08 is behind required session 2026-12-11; actual Upstox corpus through 2026-12-08 is behind required session 2026-12-11; discovery snapshot 2026-12-08 is behind required session 2026-12-11",
+    "message": "Saved forecast withheld by the freshness gate: legacy non-NSE assistant forecast is disabled; an NSE-only forecast is required",
     "targetSession": "2026-12-14",
     "discoveryAsOf": "2026-12-08",
     "dataFreshness": {
@@ -89389,7 +89389,7 @@
   },
   "tradeFilter": {
     "status": "available",
-    "asOf": "2026-12-14T18:39:07.690242+00:00",
+    "asOf": "2026-12-14T18:44:44.873743+00:00",
     "mode": "fail_closed",
     "candidateCount": 50,
     "conditionalPaperEligible": 0,
