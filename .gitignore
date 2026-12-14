@@ -47,3 +47,5 @@ dist/
 
 # Authorised corporate-action exports may carry redistribution restrictions
 data/corporate_actions/
+# Retired broker-derived corpus; do not re-add to the public repository.
+data/upstox/
