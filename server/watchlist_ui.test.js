@@ -32,7 +32,7 @@ test("main market chart is NSE daily OHLCV only and broker endpoints are disable
     assert.doesNotMatch(chart, new RegExp('value="' + interval + '"'));
   }
   assert.match(chart, /api\/nse\/daily-history/);
-  assert.match(chart, /NSE Bhavcopy daily OHLCV/);
+  assert.match(chart, /NSE-only mode shows completed daily Bhavcopy candles/);
   assert.doesNotMatch(chart, /api\/upstox\//);
   assert.match(server, /url\.pathname\.startsWith\("\/api\/upstox\/"\)/);
   assert.match(server, /Upstox endpoints are disabled/);
