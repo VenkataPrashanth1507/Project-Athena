@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import sys
 from typing import Any
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -71,7 +72,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         feature_non_null = {
             column: int(
                 pd.to_numeric(panel[column], errors="coerce")
-                .replace([float("inf"), float("-inf")], pd.NA).notna().sum()
+                .replace([float("inf"), float("-inf")], float("nan")).notna().sum()
             )
             for column in FEATURES if column in panel
         }
@@ -103,7 +104,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             reasons.append("Required features contain no usable values: " + ", ".join(empty_features))
         target_ok = (
             pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce")
-            .replace([float("inf"), float("-inf")], pd.NA).notna()
+            .replace([float("inf"), float("-inf")], float("nan")).notna()
             if "FWD1_OPEN_TO_CLOSE" in panel else false_mask
         )
         eligible_label_rows = isin_ok & pit_ok & small_mid_ok & adjusted_ok & target_ok
