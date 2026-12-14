@@ -1,16 +1,15 @@
 {
   "source": "Daily Equity Setups assistant forecast",
   "schemaVersion": 2,
-  "forecastDate": "2026-12-10",
-  "targetSession": "2026-12-10",
-  "batchId": "ATHENA-20261210-075528",
-  "publishedAt": "2026-12-10T07:55:28+05:30",
-  "dataCutoff": "2026-12-10T07:55:28+05:30",
+  "forecastDate": "2026-12-14",
+  "targetSession": "2026-12-14",
+  "batchId": "ATHENA-20261214-075838",
+  "publishedAt": "2026-12-14T07:58:38+05:30",
+  "dataCutoff": "2026-12-14T07:58:38+05:30",
   "discoveryAsOf": "2026-12-08",
   "discoveryStatus": "available",
   "noResearchDiscoveries": false,
   "noExecutableCandidates": true,
-  "noQualifyingCandidates": false,
   "researchCandidateCount": 5,
   "executableCandidateCount": 0,
   "researchCandidates": [
@@ -31,10 +30,30 @@
       "evidenceFamilies": [],
       "candidateTier": null,
       "riskFlags": [],
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
       "predictedReturnPct": null,
       "predictedClosePrice": null,
       "probTop10Pct": null,
-      "probTop20Pct": null
+      "probTop20Pct": null,
+      "featureSnapshot": {
+        "RET1": 0.0381,
+        "RET5": 0.0518,
+        "RET20": 0.1065,
+        "REL_VOL20": 5.67,
+        "REL_TURN20": 6.1,
+        "BREAK20": 1,
+        "CLOSE_LOCATION": 0.6263440860215065,
+        "VOL_NORM_MOM": 4.285950686744994,
+        "VOLATILITY20": 0.012086
+      },
+      "rationale": [
+        "8-Dec snapshot: positive 1/5/20-session returns, relative volume 5.67x and relative turnover 6.10x.",
+        "Break20 flag is 1; two rankers supported the discovery."
+      ],
+      "catalyst": "No verified fresh catalyst in this run.",
+      "entryConditions": "No current entry trigger established.",
+      "invalidation": "Reassess only against a fresh completed-session dataset; invalidate if the momentum/participation pattern fails on refreshed data."
     },
     {
       "rank": 2,
@@ -53,10 +72,30 @@
       "evidenceFamilies": [],
       "candidateTier": null,
       "riskFlags": [],
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
       "predictedReturnPct": null,
       "predictedClosePrice": null,
       "probTop10Pct": null,
-      "probTop20Pct": null
+      "probTop20Pct": null,
+      "featureSnapshot": {
+        "RET1": 0.0458,
+        "RET5": 0.0391,
+        "RET20": 0.1984,
+        "REL_VOL20": 1.91,
+        "REL_TURN20": 2.05,
+        "BREAK20": 1,
+        "CLOSE_LOCATION": 0.8431677018633551,
+        "VOL_NORM_MOM": 2.139886164623468,
+        "VOLATILITY20": 0.018272
+      },
+      "rationale": [
+        "8-Dec snapshot: positive 1/5/20-session returns, with 20-session return +19.84%.",
+        "Relative volume 1.91x, turnover 2.05x and Break20 flag; two rankers supported the discovery."
+      ],
+      "catalyst": "No verified fresh catalyst in this run.",
+      "entryConditions": "No current entry trigger established.",
+      "invalidation": "Reassess on fresh completed-session data; invalidate if breakout and participation fail to persist."
     },
     {
       "rank": 3,
@@ -75,10 +114,30 @@
       "evidenceFamilies": [],
       "candidateTier": null,
       "riskFlags": [],
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
       "predictedReturnPct": null,
       "predictedClosePrice": null,
       "probTop10Pct": null,
-      "probTop20Pct": null
+      "probTop20Pct": null,
+      "featureSnapshot": {
+        "RET1": 0.0216,
+        "RET5": 0.0491,
+        "RET20": 0.0458,
+        "REL_VOL20": 2.94,
+        "REL_TURN20": 3.03,
+        "BREAK20": 1,
+        "CLOSE_LOCATION": 0.8697829716193666,
+        "VOL_NORM_MOM": 2.745624335961528,
+        "VOLATILITY20": 0.017883
+      },
+      "rationale": [
+        "8-Dec snapshot: positive 1/5/20-session returns and relative volume 2.94x.",
+        "Relative turnover 3.03x, Break20 flag and strong close-location feature; two rankers supported the discovery."
+      ],
+      "catalyst": "No verified fresh catalyst in this run.",
+      "entryConditions": "No current entry trigger established.",
+      "invalidation": "Reassess on fresh completed-session data; invalidate if breakout/participation weakens or price fails to hold the breakout zone."
     },
     {
       "rank": 4,
@@ -97,10 +156,30 @@
       "evidenceFamilies": [],
       "candidateTier": null,
       "riskFlags": [],
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
       "predictedReturnPct": null,
       "predictedClosePrice": null,
       "probTop10Pct": null,
-      "probTop20Pct": null
+      "probTop20Pct": null,
+      "featureSnapshot": {
+        "RET1": 0.0209,
+        "RET5": 0.0533,
+        "RET20": 0.0836,
+        "REL_VOL20": 3.34,
+        "REL_TURN20": 3.53,
+        "BREAK20": 1,
+        "CLOSE_LOCATION": 0.61875,
+        "VOL_NORM_MOM": 2.2369580727745833,
+        "VOLATILITY20": 0.023827
+      },
+      "rationale": [
+        "8-Dec snapshot: positive 1/5/20-session returns, relative volume 3.34x and relative turnover 3.53x.",
+        "Break20 flag and two-ranker support."
+      ],
+      "catalyst": "No verified fresh catalyst in this run.",
+      "entryConditions": "No current entry trigger established.",
+      "invalidation": "Reassess on fresh completed-session data; invalidate if participation contracts or breakout fails."
     },
     {
       "rank": 5,
@@ -122,24 +201,76 @@
       ],
       "candidateTier": "Tier 3 · Radar only",
       "riskFlags": [],
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · Tier 3 Radar only; no paper-trade admission",
       "predictedReturnPct": null,
       "predictedClosePrice": null,
       "probTop10Pct": null,
-      "probTop20Pct": null
+      "probTop20Pct": null,
+      "featureSnapshot": {
+        "RET1": 0.0385,
+        "RET5": -0.0152,
+        "RET20": -0.0814,
+        "REL_VOL20": 7.04,
+        "REL_TURN20": 6.82,
+        "BREAK20": 0,
+        "CLOSE_LOCATION": 0.4236252545824847,
+        "VOL_NORM_MOM": -0.9363641963900695,
+        "VOLATILITY20": 0.016233
+      },
+      "rationale": [
+        "8-Dec snapshot: strongest participation surprise among the five, with relative volume 7.04x and turnover 6.82x.",
+        "Contrary evidence: 5-session return -1.52%, 20-session return -8.14%, no breakout and negative volatility-normalised momentum; remains Tier 3 Radar only."
+      ],
+      "catalyst": "No verified fresh catalyst in this run.",
+      "entryConditions": "No entry trigger established.",
+      "invalidation": "Keep Radar-only unless refreshed price structure and momentum confirm participation is translating into positive price action."
     }
   ],
   "candidates": [],
   "predictionStatus": "not_ready_for_forecasting",
+  "modelStatus": {
+    "trainingStarted": false,
+    "trainingReady": false,
+    "provider": "Upstox",
+    "corpusStatus": "complete_with_exclusions",
+    "candleCoveragePct": 92.781,
+    "unresolvedSelectedIsinCount": 189,
+    "latestRetrievedAt": "2026-12-08T20:11:36.233326+00:00",
+    "blockers": [
+      "Upstox corpus ends 2026-12-08; no verified refresh through the latest completed 2026-12-11 session.",
+      "189 selected historical ISINs remain unresolved and excluded.",
+      "No training run with eligible rows and chronological walk-forward report was verified."
+    ]
+  },
+  "dataFreshness": {
+    "nseReferenceManifestLatestSession": "2026-12-08",
+    "verifiedSessions": 510,
+    "lastCollectionUpdatedUtc": "2026-12-09T06:16:13.852625+00:00",
+    "lastCollectionEndDate": "2026-12-09",
+    "newlyAddedSessions": 0,
+    "latestUpstoxCorpusDate": "2026-12-08",
+    "requiredLatestCompletedSession": "2026-12-11",
+    "status": "stale_for_current_session"
+  },
   "twoPassVerification": {
     "status": "not_passed",
     "pass1": {
       "status": "blocked",
-      "reason": "No verified 9-Dec Upstox historical session or newly generated 10-Dec ranking was available at cutoff."
+      "timestamp": "2026-12-14T07:58:38+05:30",
+      "reason": "The latest valid focus/shadow snapshot is dated 2026-12-08. No independently refreshed 11-Dec completed-session dataset or new 14-Dec ranking inputs were verified."
     },
     "pass2": {
       "status": "not_passed",
-      "reason": "Could not independently recompute a current-session ranking from refreshed raw inputs; 8-Dec archived verification is not a substitute for today's two-pass gate."
+      "timestamp": "2026-12-14T07:58:38+05:30",
+      "checks": [
+        "Re-opened the frozen 8-Dec focus and shadow snapshots; their asOf dates match.",
+        "Rechecked all five focus rows for rank, ISIN, EQ series, AMFI class, engine-rank support and raw feature values.",
+        "Compared the raw RRF and Entry Opportunity V2 ordering; focus ranks 1–5 remain SRF, ASAHIINDIA, CARERATING, AWHCL, IFCI.",
+        "Challenged IFCI: participation is high but 5/20-session returns and volatility-normalised momentum are negative; retained as Tier 3 only."
+      ],
+      "reason": "Critical freshness blocker remains: no verified price/corporate-action refresh through 11-Dec, no fresh independent source validation at this cutoff, and no current Upstox quote/depth. Therefore the two-pass freeze gate cannot pass."
     }
   },
-  "message": "Five verified Small/Mid-cap NSE EQ research discoveries are retained from the latest focus snapshot (asOf 8-Dec), which matches the shadow snapshot and is within the seven-calendar-day freshness ceiling. This is not a fresh 9-Dec-data rerank: NSE manifest still ends 8-Dec (510 sessions; 9-Dec collection added zero), and the Upstox corpus ends 8-Dec. No numerical forecast is authorised. Zero paper-trade candidates: Upstox live quote/last-trade and two-sided depth are not verified; spread, impact, circuit/surveillance, corporate-action clearance and net costs are not certified. Two-pass verification for this forecast did not pass."
+  "message": "Discovery: five corroborated Small/Mid-cap EQ research discoveries retained from the matching 8-Dec focus and shadow snapshots (within the seven-calendar-day file-age ceiling), but no fresh 14-Dec rerank was possible. The NSE reference manifest has 510 verified sessions through 8-Dec; its 9-Dec collection added zero sessions. Upstox historical corpus was retrieved 8-Dec, covers 92.781% of selected candles, and leaves 189 selected ISINs unresolved. Prediction: not ready; training_started=false and no validated probabilities or return forecasts. Paper-trade admission: zero; no fresh Upstox quote/last-trade/order-book verification or current execution checks. Two-pass verification: not passed. All five are research-only; this is not a buy list."
 }
