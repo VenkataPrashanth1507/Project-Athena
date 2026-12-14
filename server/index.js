@@ -732,6 +732,14 @@ async function serveStatic(res, pathname) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://localhost");
+  if (url.pathname.startsWith("/api/upstox/")) {
+    json(res, 410, {
+      status: "disabled",
+      source: "NSE-only mode",
+      error: "Upstox endpoints are disabled. Use NSE Bhavcopy and NSE CM Market endpoints.",
+    });
+    return;
+  }
 
   if (url.pathname === "/health") {
     json(res, 200, { ok: true, service: "project-athena-dashboard" });
@@ -783,7 +791,7 @@ const server = http.createServer(async (req, res) => {
       const password = process.env.ATHENA_DASHBOARD_PASSWORD;
       if (!password) throw new Error("ATHENA_DASHBOARD_PASSWORD is not configured.");
       const basicAuth = "Basic " + Buffer.from("athena:" + password, "utf8").toString("base64");
-      const performanceResponse = await fetch("http://127.0.0.1:" + PORT + "/api/upstox/watchlist-performance", {
+      const performanceResponse = await fetch("http://127.0.0.1:" + PORT + "/api/nse/watchlist-performance", {
         method: "POST",
         headers: { Authorization: basicAuth, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ items, refreshDaily: true, includeNews: true }),
@@ -791,7 +799,7 @@ const server = http.createServer(async (req, res) => {
       });
       const report = await performanceResponse.json().catch(() => ({}));
       if (!performanceResponse.ok && !Array.isArray(report.rows)) {
-        throw new Error(report.error || "The Upstox Watchlist performance analysis failed.");
+        throw new Error(report.error || "The NSE Watchlist performance analysis failed.");
       }
       if (report.afterClose !== true || !/^\d{4}-\d{2}-\d{2}$/.test(String(report.sessionDate || ""))) {
         throw new Error("The provider did not return a verified completed NSE session date.");
@@ -1155,7 +1163,7 @@ const server = http.createServer(async (req, res) => {
             symbol: entry?.instrument?.symbol || "UNKNOWN",
             series: entry?.instrument?.series || "EQ",
             status: "daily_history_unavailable",
-            error: entry?.error || "Daily Upstox history is unavailable.",
+            error: entry?.error || "Daily NSE Bhavcopy history is unavailable.",
           };
         }
         try {
@@ -1200,7 +1208,7 @@ const server = http.createServer(async (req, res) => {
       const successfulRows = rows.filter((row) => row.status === "available").length;
       json(res, successfulRows ? 200 : 503, {
         status: successfulRows === rows.length && resolution.length === requested.length ? "connected" : "partial",
-        source: "Upstox private Watchlist performance service",
+        source: "NSE Bhavcopy daily OHLCV",
         capturedAt: new Date().toISOString(),
         afterClose,
         sessionDate: rows.filter((row) => row.status === "available").map((row) => row.sessionDate).sort().at(-1) || null,
@@ -1224,7 +1232,7 @@ const server = http.createServer(async (req, res) => {
           "Live session volume is partial until market close; do not compare it with a full-day average as though the session were complete.",
           "Technical drivers are explanatory observations, not causal attribution or calibrated forecasts.",
           "News search matches are leads to verify, not proof that an announcement caused a price move.",
-          "All Upstox market data is for the account holder's private use only.",
+          "NSE-only research mode; no Upstox feed or broker data is used.",
         ],
       });
     } catch (error) {
