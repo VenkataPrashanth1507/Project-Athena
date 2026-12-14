@@ -287,10 +287,10 @@
   }
   async function searchInstruments(query) {
     var request = ++state.searchRequest;
-    showMessage("Searching the Upstox NSE instrument master…");
+    showMessage("Searching the verified NSE Small/Mid-cap Radar universe…");
     searchResults.innerHTML = '<div class="watchlist-empty">Searching…</div>';
     try {
-      var response = await fetch("/api/upstox/instruments?query=" + encodeURIComponent(query), {
+      var response = await fetch("/api/nse/instruments?query=" + encodeURIComponent(query), {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
@@ -300,7 +300,7 @@
       if (request !== state.searchRequest) return;
       if (!response.ok) throw new Error(payload.error || "Instrument search failed.");
       showSearchResults(Array.isArray(payload.instruments) ? payload.instruments : []);
-      showMessage((payload.count || 0) + " NSE equity match(es). Select the correct series before adding.");
+      showMessage((payload.count || 0) + " NSE Radar match(es). Only verified Small/Mid-cap equity names are searchable.");
     } catch (error) {
       if (request !== state.searchRequest) return;
       searchResults.innerHTML = "";
@@ -336,7 +336,7 @@
       timeframe: tf,
       series: item.series,
       disableAI: tf !== "1D",
-      analysisEndpoint: "/api/upstox/analysis/candlestick"
+      analysisEndpoint: "/api/analysis/candlestick"
     });
     var timeframeLabel = tf === "1D" ? "Daily candles" : tf === "1m" ? "1-minute candles" : tf + " intraday candles";
     chartTitle.textContent = item.symbol + " · " + timeframeLabel;
@@ -348,14 +348,14 @@
   }
   async function loadChart(item, force) {
     if (!item || !section.classList.contains("active")) return;
-    var tf = timeframe.value;
+    var tf = "1D";
+    timeframe.value = "1D";
     var request = ++state.chartRequest;
     chartTitle.textContent = item.symbol + " · " + (tf === "1D" ? "Daily" : tf + " intraday") + " candles";
-    chartRoot.innerHTML = '<div class="watchlist-empty">Requesting verified Upstox ' + tf + ' candles…</div>';
-    chartNote.textContent = "The Upstox Analytics Token stays on the server; the browser receives only normalized candle data.";
+    chartRoot.innerHTML = '<div class="watchlist-empty">Requesting verified NSE Bhavcopy ' + tf + ' candles…</div>';
+    chartNote.textContent = "NSE Bhavcopy daily history is used. Intraday broker candles are disabled in NSE-only mode.";
     try {
-      var url = "/api/upstox/candles?symbol=" + encodeURIComponent(item.symbol) +
-        "&series=" + encodeURIComponent(item.series) + "&timeframe=" + encodeURIComponent(tf) +
+      var url = "/api/nse/daily-history?symbol=" + encodeURIComponent(item.symbol) +
         (force ? "&refresh=1" : "") + "&_=" + Date.now();
       var response = await fetch(url, {
         method: "GET",
@@ -366,7 +366,7 @@
       var payload = await response.json();
       if (request !== state.chartRequest) return;
       if (!response.ok || !Array.isArray(payload.candles) || !payload.candles.length) {
-        throw new Error(payload.error || "No valid candles are currently available from Upstox.");
+        throw new Error(payload.error || "No valid candles are currently available from NSE Bhavcopy.");
       }
       draw(item, payload, tf);
       showMessage(item.symbol + " · " + tf + " chart loaded from " + payload.source + ".");
@@ -377,7 +377,7 @@
       problem.className = "watchlist-empty error";
       problem.textContent = error.message || "Candle request failed.";
       chartRoot.appendChild(problem);
-      chartNote.textContent = "No fallback candles are used. Check the selected NSE series and Upstox data availability.";
+      chartNote.textContent = "No fallback candles are used. Check the symbol against the current NSE Radar universe and NSE Bhavcopy availability.";
     }
   }
   function formatPercent(value) {
@@ -613,9 +613,9 @@
     var includeNews = options.includeNews === true || (!options.manual && afterNseClose());
     var refreshDaily = options.refreshDaily === true;
     var body = document.getElementById("watchlist-performance-rows");
-    if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading Upstox performance data…</td></tr>';
+    if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading NSE daily performance data…</td></tr>';
     try {
-      var response = await fetch("/api/upstox/watchlist-performance", {
+      var response = await fetch("/api/nse/watchlist-performance", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: {"Content-Type":"application/json","Accept":"application/json"},
         body: JSON.stringify({items:state.items.map(function (item) { return {symbol:item.symbol,series:item.series,name:item.name}; }),refreshDaily:refreshDaily,includeNews:includeNews})
@@ -633,7 +633,7 @@
       if (target) {
         target.innerHTML = "";
         var row = document.createElement("tr"); var cell = document.createElement("td"); cell.colSpan = 9;
-        cell.className = "watchlist-empty error"; cell.textContent = "Performance request failed: " + (error.message || "unknown error");
+        cell.className = "watchlist-empty error"; cell.textContent = "NSE performance request failed: " + (error.message || "unknown error");
         row.appendChild(cell); target.appendChild(row);
       }
       showMessage("Watchlist performance unavailable: " + (error.message || "unknown error"), true);
