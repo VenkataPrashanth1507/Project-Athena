@@ -132,7 +132,7 @@ GitHub Pages is not enabled. The dashboard bundle is attached to the correspondi
 
 ### Deploy on Render Free
 
-1. Sign in to Render and connect your GitHub account with access to this private repository.
+1. Sign in to Render and connect your GitHub account with access to this repository.
 2. Choose **New → Blueprint** and select this repository on the `main` branch. Render reads `render.yaml`.
 3. Set the required `ATHENA_DASHBOARD_PASSWORD` environment variable to a strong password. The dashboard uses server-side HTTP Basic Authentication; the password is never embedded in browser JavaScript.
 4. Deploy the Blueprint. Open the HTTPS `onrender.com` URL and enter the password when prompted.
@@ -140,7 +140,7 @@ GitHub Pages is not enabled. The dashboard bundle is attached to the correspondi
 Render Free services can sleep after 15 minutes without inbound traffic and may take about a minute to wake. Keeping the dashboard open polls the service every 60 seconds. The free service has ephemeral storage and may restart, so only transient in-memory quote caching is used. This is a personal research view, not execution-grade trading infrastructure.
 
 
-## Legacy NSE MCP market-data paths (not the primary live feed)
+## NSE informational market-data paths
 
 Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP data services. No broker account, broker API key, TradingView embed or third-party market-data provider is required.
 
@@ -161,22 +161,12 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 - Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
 - This data updates after NSE publishes each day's Bhavcopy; it is not intraday five-minute data. Raw Bhavcopy prices are not automatically adjusted for splits or bonus issues. Matched corporate-action discontinuities and unexplained moves are called out; failed corporate-action lookup is shown as a warning.
 
-### Intraday candles and Watchlist — Upstox
+### Intraday and Watchlist boundary — NSE-only
 
-- The protected `GET /api/upstox/candles?symbol=SYMBOL&series=EQ&timeframe=1m` route uses Upstox Intraday Candle Data V3 with the server-only `UPSTOX_ANALYTICS_TOKEN`.
-- The NSE Market Monitor supports 1-, 2-, 3-, 5-, 10-, 15- and 30-minute OHLCV intervals. The selected intraday chart refreshes once per minute while the monitor is visible during NSE cash-market hours. This is minute-candle polling, not a tick-by-tick WebSocket stream.
-- Upstox's current-session candle response is validated, sorted and deduplicated. The newest candle is labelled potentially in progress. No NSE quote, stale price or synthetic OHLCV fallback is used.
-- The dedicated Watchlist tab supports browser-local saved stocks, bookmark buttons on recommendation cards and stock tables, and manual NSE instrument-master search. It shows the saved list alongside an interactive Upstox daily/intraday chart.
-- The Watchlist and Upstox market data are for the account holder's private use only. The token stays server-side; do not share the Upstox-connected dashboard or market data with other users.
-
-
-### Private Watchlist monitoring and end-of-day review
-
-- The Watchlist performance service combines fresh Upstox Full Market Quote v2 observations with verified Upstox daily candles for each saved NSE instrument. It reports daily change, change from open, volume, volume versus the prior 20-session average, daily support/resistance and distance to those references.
-- A stale or missing quote is not presented as live: Athena falls back only to the latest completed daily candle and labels the data basis. During the session, volume and the volume multiple are provisional because session-to-date volume is being compared with a full-session historical average.
-- Per-stock analysis exposes EMA20/EMA50, RSI(14), MACD, ATR, breakout/breakdown references, candle patterns and technical evidence. These are descriptive observations, not calibrated forecasts or causal proof.
-- After the NSE cash close, the Watchlist can produce a retrospective for its top positive performers and largest declines. It compares gap, open-to-close move, volume, technical levels, trend/pattern evidence and time-stamped company headlines. Headline search matches are possible context to verify, not proof that news caused the price move.
-- The EOD review refreshes while the authenticated Watchlist is open or on the next visit after close. It is not a background scheduled job when the browser is closed. Use **Refresh performance** to request a fresh report manually.
+- Broker quote and candle integrations have been removed from the active server runtime. No broker credentials are required or read.
+- The Watchlist uses verified current Radar-universe instruments and NSE Bhavcopy completed daily candles only. Intraday candles are unavailable in NSE-only mode.
+- NSE CM Market quotes are delayed informational snapshots. They are displayed separately and are never converted into candles or used as execution evidence.
+- The independent Trade Filter remains fail-closed because daily OHLCV and delayed snapshots do not supply an execution-grade order book, verified spread, market impact, or all official trading restrictions.
 
 ### Data-use restrictions
 
@@ -216,4 +206,4 @@ For fast source review and weekend regression testing, use the private `athena-l
 git clone --depth 1 --single-branch --branch athena-lite-runtime https://github.com/VenkataPrashanth1507/Project-Athena.git
 ```
 
-Use the full private `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
+Use the full `main` branch for production data and scheduled market research. The lightweight branch is not a standalone production-data environment. See [the hybrid architecture](docs/HYBRID_ARCHITECTURE.md) and [lightweight runtime guide](docs/LIGHTWEIGHT_RUNTIME.md).
