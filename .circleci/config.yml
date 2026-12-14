@@ -48,34 +48,6 @@ jobs:
     steps:
       - checkout
       - run:
-          name: Skip if the requested verified dashboard snapshot already exists
-          command: |
-            set -euo pipefail
-            if [ -f dashboard/dashboard_data.json ] && [ -f data/manifest.json ]; then
-              if python - <<'PY'
-            import json
-            from pathlib import Path
-            payload = json.loads(Path("dashboard/dashboard_data.json").read_text(encoding="utf-8"))
-            manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-            latest = payload.get("summary", {}).get("latest")
-            required = {"2026-12-09", "2026-12-10", "2026-12-11"}
-            verified = required.issubset(set(manifest.get("sessions", {})))
-            if latest == "2026-12-11" and verified:
-                print("Verified 11 December snapshot already exists; skipping duplicate recovery.")
-                raise SystemExit(42)
-            PY
-              then
-                :
-              else
-                result=$?
-                if [ "$result" -eq 42 ]; then
-                  circleci-agent step halt
-                  exit 0
-                fi
-                exit "$result"
-              fi
-            fi
-      - run:
           name: Install recovery dependencies
           command: |
             python -m pip install --upgrade pip
