@@ -367,32 +367,66 @@ def write_reports(manifest: dict[str, Any]) -> None:
 
 
 def smoke_test(end_date: date) -> int:
+    """Probe the same NSE UDiFF-first source used by collect(), then legacy fallback.
+
+    The previous smoke check only tested the legacy CSV endpoint. NSE has migrated
+    its official daily CM bhavcopy to UDiFF ZIP archives, so a legacy-only 403 could
+    incorrectly stop a working UDiFF collection before it was attempted.
+    """
     session = make_session()
     errors = []
-    # Try the most recent ten weekdays; this handles weekends and exchange holidays.
     for offset in range(0, 15):
         d = end_date - timedelta(days=offset)
         if d.weekday() >= 5:
             continue
-        url = sec_url(d)
+
+        udiff = udiff_url(d)
         try:
-            raw, status, ctype = request_bytes(session, url)
-            if raw is None:
-                errors.append({"date": str(d), "url": url, "error": f"archive_not_found_http_{status}"})
+            raw, status, ctype = request_bytes(session, udiff)
+            if raw is not None:
+                csv_bytes = extract_udiff_csv(raw)
+                _canonical, fields, row_count = udiff_to_legacy_csv(csv_bytes, d)
+                print(json.dumps({
+                    "smoke_test": "PASS", "date": str(d), "status": status,
+                    "content_type": ctype, "rows": row_count, "fields": fields,
+                    "url": udiff, "source_format": "nse_udiff_zip",
+                }))
+                return 0
+            errors.append({"date": str(d), "url": udiff,
+                           "error": f"udiff_archive_not_found_http_{status}"})
+            if status not in (404, 410):
                 continue
-            fields, row_count = validate_full_bhavcopy(raw, d)
-            print(json.dumps({"smoke_test": "PASS", "date": str(d), "status": status,
-                              "content_type": ctype, "rows": row_count,
-                              "fields": fields, "url": url}))
-            return 0
         except Exception as exc:
-            errors.append({"date": str(d), "url": url, "error": str(exc)})
+            errors.append({"date": str(d), "url": udiff, "error": str(exc)})
             if "nse_access_denied" in str(exc) or "non_data_or_access_challenge" in str(exc):
                 break
             time.sleep(0.25)
+            continue
+
+        # The legacy feed remains a compatibility fallback only when the UDiFF
+        # archive is unpublished for that date, not when NSE denies the request.
+        legacy = sec_url(d)
+        try:
+            raw, status, ctype = request_bytes(session, legacy)
+            if raw is None:
+                errors.append({"date": str(d), "url": legacy,
+                               "error": f"legacy_archive_not_found_http_{status}"})
+                continue
+            fields, row_count = validate_full_bhavcopy(raw, d)
+            print(json.dumps({
+                "smoke_test": "PASS", "date": str(d), "status": status,
+                "content_type": ctype, "rows": row_count, "fields": fields,
+                "url": legacy, "source_format": "legacy_csv",
+            }))
+            return 0
+        except Exception as exc:
+            errors.append({"date": str(d), "url": legacy, "error": str(exc)})
+            if "nse_access_denied" in str(exc) or "non_data_or_access_challenge" in str(exc):
+                break
+            time.sleep(0.25)
+
     print(json.dumps({"smoke_test": "FAIL", "end_date": str(end_date), "errors": errors}, indent=2))
     return 2
-
 
 
 def clear_date_flags(manifest: dict[str, Any], session_date: str) -> None:
