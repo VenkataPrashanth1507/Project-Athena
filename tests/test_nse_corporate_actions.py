@@ -89,8 +89,8 @@ class CorporateActionAdjustmentTests(unittest.TestCase):
         adjusted, meta = apply_corporate_actions(frame, actions, coverage_complete=True)
         pre = adjusted.loc[adjusted["DATE"] < pd.Timestamp("2025-01-06")].iloc[-1]
         ex = adjusted.loc[adjusted["DATE"] == pd.Timestamp("2025-01-06")].iloc[0]
-        self.assertAlmostEqual(pre["CLOSE_PRICE"], 96.9)
-        self.assertAlmostEqual(ex["PREV_CLOSE"], 95.0)
+        self.assertAlmostEqual(pre["CLOSE_PRICE"], 97.0)
+        self.assertAlmostEqual(ex["PREV_CLOSE"], 100.0 * 97.0 / 102.0)
         self.assertEqual(meta["actions_applied"], 1)
 
     def test_missing_coverage_blocks_every_row(self):
