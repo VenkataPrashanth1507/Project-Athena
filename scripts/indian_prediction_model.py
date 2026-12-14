@@ -75,7 +75,7 @@ def _strict_bool(series: pd.Series) -> pd.Series:
 def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     required = set(
         IDENTITY + [
-            "PIT_ELIGIBLE", "MARKET_CAP_CLASS", "ASSET_CLASS",
+            "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS", "ASSET_CLASS",
             "CORPORATE_ACTION_ADJUSTED", TARGET,
         ] + FEATURES
     )
@@ -92,6 +92,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     out["SYMBOL"] = out["SYMBOL"].str.upper()
     out["SERIES"] = out["SERIES"].str.upper()
     out["ISIN"] = out["ISIN"].str.upper()
+    out["PIT_MAPPING_STATUS"] = out["PIT_MAPPING_STATUS"].astype("string").str.strip()
     # ISIN is part of the canonical security identity. Distinct securities can
     # legitimately share a ticker string in historical or transitional mappings.
     # Reject only duplicate rows for the same security/session identity.
@@ -105,6 +106,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     eligible = (
         symbol_ok
         & _strict_bool(out["PIT_ELIGIBLE"])
+        & out["PIT_MAPPING_STATUS"].eq("verified_small_mid_eq")
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
         & out["SERIES"].eq("EQ")
         & out["ASSET_CLASS"].eq("Equity")
