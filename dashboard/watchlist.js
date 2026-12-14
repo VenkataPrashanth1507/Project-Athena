@@ -3,9 +3,9 @@
   var KEY = "athena-watchlist-v1";
   var SECTION_ID = "watchlist";
   var SERIES = new Set(["EQ", "BE", "BZ", "SM", "ST", "SZ"]);
-  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0, performanceRequest: 0, performanceRows: [], timeframeManuallySelected: false };
+  var state = { items: [], selectedKey: "", searchRequest: 0, chartRequest: 0, performanceRequest: 0, performanceRows: [] };
   var section, listRoot, searchInput, searchResults, chartRoot, chartNote, chartTitle, timeframe, countNode;
-  var searchForm, searchToggle, minuteModeButton;
+  var searchForm, searchToggle;
 
 
   function ensureStyles() {
@@ -21,9 +21,8 @@
       .watchlist-alert{margin:0 0 13px;padding:10px 13px;border:1px solid var(--r);border-radius:9px;background:rgba(236,128,132,.10);color:var(--r);font-size:11px;line-height:1.55}
       .watchlist-alert[hidden]{display:none!important}
       .watchlist-search-toggle{display:flex;align-items:center;justify-content:center;width:100%;background:var(--control-bg);color:var(--t);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px;font-weight:650;cursor:pointer;min-height:36px;margin-bottom:8px}
-      .watchlist-search-toggle:hover,.watchlist-intraday-shortcut:hover{border-color:var(--c);color:var(--c)}
+      .watchlist-search-toggle:hover{border-color:var(--c);color:var(--c)}
       .watchlist-search-form[hidden],.watchlist-search-results[hidden]{display:none!important}
-      .watchlist-intraday-shortcut[aria-pressed="true"]{background:#1b4337!important;color:#c9f2df!important;border-color:#61c99d!important}
       .watchlist-search-results{display:grid;gap:6px;margin-top:10px}
       .watchlist-search-result{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:var(--panel-gradient);min-width:0}
       .watchlist-search-result>div{display:flex;flex-direction:column;min-width:0}
@@ -338,13 +337,11 @@
       disableAI: tf !== "1D",
       analysisEndpoint: "/api/analysis/candlestick"
     });
-    var timeframeLabel = tf === "1D" ? "Daily candles" : tf === "1m" ? "1-minute candles" : tf + " intraday candles";
-    chartTitle.textContent = item.symbol + " · " + timeframeLabel;
+    chartTitle.textContent = item.symbol + " · Daily candles";
     chartNote.textContent = "Source: " + payload.source + " · Latest candle: " + payload.sourceTimestamp +
       " · Received: " + (payload.capturedAt || "timestamp unavailable") +
       (payload.cached ? " · Cache age " + (payload.cacheAgeSeconds ?? "—") + " seconds." : ". ") +
-      (payload.limitations || []).join(" ") +
-      (tf === "1D" ? "" : " Each candle represents a " + tf + " OHLCV interval. Athena refreshes the selected intraday chart once per minute while the Watchlist is visible; this is not a tick-by-tick stream. AI technical analysis remains available on daily candles only.");
+      (payload.limitations || []).join(" ");
   }
   async function loadChart(item, force) {
     if (!item || !section.classList.contains("active")) return;
@@ -671,19 +668,11 @@
     setSearchCollapsed(state.items.length > 0);
   }
 
-  function updateMinuteModeControl() {
-    if (timeframe) timeframe.value = "1D";
-    if (minuteModeButton && minuteModeButton.parentNode) minuteModeButton.parentNode.removeChild(minuteModeButton);
-    minuteModeButton = null;
-  }
-
-  function setupMinuteModeControl() {
+  function setupDailyOnlyControl() {
     if (timeframe) {
       timeframe.value = "1D";
       timeframe.disabled = true;
     }
-    if (minuteModeButton && minuteModeButton.parentNode) minuteModeButton.parentNode.removeChild(minuteModeButton);
-    minuteModeButton = null;
   }
 
   function ensurePerformanceMarkup() {
@@ -726,7 +715,7 @@
     countNode = document.getElementById("watchlist-count");
     state.items = readSaved();
     setupSearchControls();
-    setupMinuteModeControl();
+    setupDailyOnlyControl();
     renderList();
     decorateTables();
     var main = document.querySelector("main") || document.body;
@@ -734,10 +723,6 @@
     observer.observe(main, { childList: true, subtree: true });
     var nav = document.querySelector('.nav button[data-tab="watchlist"]');
     if (nav) nav.addEventListener("click", function () {
-      if (isNseCashSessionWindow() && !state.timeframeManuallySelected && timeframe.value === "1D") {
-        timeframe.value = "1m";
-        updateMinuteModeControl();
-      }
       renderList();
       if (state.selectedKey) {
         var selected = state.items.find(function (item) { return keyOf(item) === state.selectedKey; });
@@ -773,8 +758,6 @@
       searchInstruments(query);
     });
     timeframe.addEventListener("change", function () {
-      state.timeframeManuallySelected = true;
-      updateMinuteModeControl();
       var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
       if (item) loadChart(item, true);
     });
@@ -798,14 +781,6 @@
     window.setInterval(function () {
       if (document.visibilityState !== "visible" || !section.classList.contains("active")) return;
       if (isNseCashSessionWindow()) {
-        if (!state.timeframeManuallySelected && timeframe.value === "1D") {
-          timeframe.value = "1m";
-          updateMinuteModeControl();
-        }
-        if (timeframe.value !== "1D") {
-          var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-          if (item) loadChart(item, true);
-        }
         refreshPerformance({manual:false});
         return;
       }
@@ -821,12 +796,6 @@
         var localDate = clock.year + "-" + clock.month + "-" + clock.day;
         var lastReviewed = ""; try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
         if (isNseCashSessionWindow()) {
-          if (!state.timeframeManuallySelected && timeframe.value === "1D") {
-            timeframe.value = "1m";
-            updateMinuteModeControl();
-          }
-          var selected = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-          if (selected && timeframe.value !== "1D") loadChart(selected, true);
           refreshPerformance({manual:false});
         } else if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
       }
