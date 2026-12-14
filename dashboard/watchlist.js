@@ -141,7 +141,7 @@
       state.chartRequest += 1;
       chartTitle.textContent = "Select a stock";
       chartRoot.textContent = "Choose a saved stock to open its chart.";
-      chartNote.textContent = "Watchlist charts use the Upstox Analytics Token on the server.";
+      chartNote.textContent = "Watchlist charts use verified NSE Bhavcopy daily OHLCV only.";
     }
     persist();
     showMessage("Stock removed from your watchlist.");
@@ -261,7 +261,7 @@
     if (!instruments.length) {
       var empty = document.createElement("div");
       empty.className = "watchlist-empty";
-      empty.textContent = "No matching NSE equity instrument was found in the latest Upstox instrument master.";
+      empty.textContent = "No matching symbol was found in the verified NSE Small/Mid-cap Radar universe.";
       searchResults.appendChild(empty);
       return;
     }
@@ -499,7 +499,7 @@
     label.textContent = payload.sessionDate ? "Latest session · " + payload.sessionDate : "Session date unavailable";
     var rows = (payload.rows || []).filter(function (row) { return row.status === "available"; });
     if (!rows.length) {
-      root.textContent = "No completed-session performance rows were available. Check Upstox candle availability and try Refresh performance.";
+      root.textContent = "No completed-session performance rows were available from NSE Bhavcopy. Try Refresh performance after the archive is published.";
       return;
     }
     var positives = rows.filter(function (row) { return Number(row.dailyChangePct) > 0; })
@@ -561,7 +561,7 @@
         ["Stocks tracked", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily histories"],
         ["Best session move", best ? best.symbol + " · " + formatPercent(best.dailyChangePct) : "—", best?.sessionDate || "No completed session"],
         ["Strong movers", String(rows.filter(function (x) { return x.strongMover; }).length), "Daily gain ≥ 2%"],
-        ["Live quote coverage", String(quotes) + " / " + String(rows.length), "Fresh Upstox quote and last trade"]
+        ["NSE EOD history coverage", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily Bhavcopy histories"]
       ].forEach(function (entry) {
         var card = document.createElement("div"); card.className = "card";
         addNode(card, "div", "label", entry[0]); addNode(card, "div", "value", entry[1]); addNode(card, "div", "hint", entry[2]);
@@ -572,7 +572,7 @@
     if (body) {
       body.innerHTML = "";
       if (!state.items.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Add stocks to begin monitoring.</td></tr>';
-      else if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Performance data unavailable: ' + String((payload.error || (payload.rows || []).find(function (x) { return x.error; })?.error || "check Upstox data")) .replace(/[&<>]/g,"") + '</td></tr>';
+      else if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Performance data unavailable: ' + String((payload.error || (payload.rows || []).find(function (x) { return x.error; })?.error || "check NSE Bhavcopy data")) .replace(/[&<>]/g,"") + '</td></tr>';
       rows.forEach(function (item) {
         var row = document.createElement("tr");
         performanceCell(row, item.symbol);
@@ -672,36 +672,18 @@
   }
 
   function updateMinuteModeControl() {
-    if (!minuteModeButton || !timeframe) return;
-    var active = timeframe.value === "1m";
-    minuteModeButton.textContent = active ? "1m · Active" : "1m Intraday";
-    minuteModeButton.setAttribute("aria-pressed", active ? "true" : "false");
-    minuteModeButton.title = active
-      ? "Showing one-minute Upstox OHLCV candles"
-      : "Switch this stock chart to one-minute Upstox intraday candles";
+    if (timeframe) timeframe.value = "1D";
+    if (minuteModeButton && minuteModeButton.parentNode) minuteModeButton.parentNode.removeChild(minuteModeButton);
+    minuteModeButton = null;
   }
 
   function setupMinuteModeControl() {
-    if (!timeframe) return;
-    minuteModeButton = document.getElementById("watchlist-minute-mode");
-    if (!minuteModeButton) {
-      minuteModeButton = makeButton("1m Intraday", "watchlist-intraday-shortcut", "Switch this stock chart to one-minute Upstox intraday candles");
-      minuteModeButton.id = "watchlist-minute-mode";
-      timeframe.insertAdjacentElement("afterend", minuteModeButton);
+    if (timeframe) {
+      timeframe.value = "1D";
+      timeframe.disabled = true;
     }
-    minuteModeButton.classList.add("watchlist-intraday-shortcut");
-    minuteModeButton.addEventListener("click", function () {
-      state.timeframeManuallySelected = true;
-      timeframe.value = "1m";
-      updateMinuteModeControl();
-      var item = state.items.find(function (row) { return keyOf(row) === state.selectedKey; });
-      if (item) loadChart(item, true);
-    });
-
-    if (isNseCashSessionWindow() && !state.timeframeManuallySelected) {
-      timeframe.value = "1m";
-    }
-    updateMinuteModeControl();
+    if (minuteModeButton && minuteModeButton.parentNode) minuteModeButton.parentNode.removeChild(minuteModeButton);
+    minuteModeButton = null;
   }
 
   function ensurePerformanceMarkup() {
@@ -711,9 +693,9 @@
     if (!searchPanel) return;
     var wrapper = document.createElement("div");
     wrapper.innerHTML = '<div class="panel" style="margin-bottom:13px">' +
-      '<div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Live session changes, volume and distance to verified daily support/resistance.</div></div>' +
+      '<div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">NSE daily session changes, volume and distance to verified daily support/resistance.</div></div>' +
       '<div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div></div>' +
-      '<div class="notice">During market hours, daily change uses the fresh Upstox last price versus the previous close, and “From open” uses the current price versus today&#39;s open. Session volume and its multiple versus the prior 20-session full-day average are provisional until close. If the quote or last-trade timestamp is stale, Athena falls back only to the latest completed daily candle and labels that basis. Support/resistance are historical technical references, not guaranteed floors or ceilings.</div>' +
+      '<div class="notice">NSE-only mode: daily change, open-to-close return and volume are calculated from completed NSE Bhavcopy candles. No broker quote, intraday feed or stale-price fallback is used. Support/resistance are historical technical references, not guaranteed floors or ceilings.</div>' +
       '<div class="cards" id="watchlist-performance-kpis"></div>' +
       '<div class="tablewrap" style="margin-top:10px"><table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>' +
       '<tbody id="watchlist-performance-rows"><tr><td colspan="9" class="watchlist-empty">Save a stock to begin monitoring its performance.</td></tr></tbody></table></div>' +
