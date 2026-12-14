@@ -144,14 +144,14 @@ class SessionBootstrapTests(unittest.TestCase):
 
         class FakeSession:
             def __init__(self):
-                self.responses = iter([FakeResponse(403), FakeResponse(200, b"SYMBOL,SERIES\\nABC,EQ\\n")])
+                self.responses = iter([FakeResponse(403), FakeResponse(200, b"SYMBOL,SERIES\nABC,EQ\n")])
             def get(self, *args, **kwargs):
                 return next(self.responses)
 
         with patch("nse_historical_collector.time.sleep"):
             body, status, content_type = request_bytes(FakeSession(), "https://nsearchives.nseindia.com/test.csv")
         self.assertEqual(status, 200)
-        self.assertEqual(body, b"SYMBOL,SERIES\\nABC,EQ\\n")
+        self.assertEqual(body, b"SYMBOL,SERIES\nABC,EQ\n")
         self.assertEqual(content_type, "text/csv")
 
 
