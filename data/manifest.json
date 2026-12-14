@@ -9,7 +9,7 @@
       "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
     ],
     "calendarVersion": 1,
-    "checkedAtIST": "2026-12-15T01:01:49.646563+05:30",
+    "checkedAtIST": "2026-12-15T01:06:35.572811+05:30",
     "coverageEnd": "2026-12-14",
     "coverageStart": "2024-11-12",
     "expectedSessions": 515,
@@ -451,7 +451,7 @@
       "classification": "official_nse_non_trading_day",
       "name": "Prakash Gurpurb Sri Guru Nanak Dev",
       "original_record": {
-        "checked_utc": "2026-12-14T19:31:40.609279+00:00",
+        "checked_utc": "2026-12-14T19:36:26.304519+00:00",
         "error": "exchange_date_mismatch:line=2:expected=2026-11-24:found=2026-11-23",
         "url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_24112026.csv"
       },
@@ -490,7 +490,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-14T19:31:49.167805+00:00",
+    "updated_utc": "2026-12-14T19:36:35.083047+00:00",
     "verified_sessions_total": 515
   },
   "not_yet_published_dates": {
