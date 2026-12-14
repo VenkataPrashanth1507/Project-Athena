@@ -128,8 +128,8 @@ def install_view(html: str) -> str:
             if html.count(anchor) != 1:
                 raise ValueError("Dashboard closing body anchor is missing or ambiguous")
             html = html.replace(anchor, script_tag + anchor, 1)
-    return html.replace('<div class="value">45 sec</div><div class="hint">NSE CM Market informational cache</div>',
-                        '<div class="value">1 min</div><div class="hint">NSE CM Market informational cache</div>')
+    return html.replace('<div class="value">30 sec</div><div class="hint">NSE CM Market informational cache</div>',
+                        '<div class="value">45 sec</div><div class="hint">NSE CM Market informational cache</div>')
 
 
 def main() -> int:
@@ -139,23 +139,64 @@ def main() -> int:
     updated = install_view(html)
     path.write_text(updated, encoding="utf-8")
     report_path = dashboard / "model_performance.json"
-    if not report_path.exists():
-        import json
+    import json
+    from datetime import datetime, timezone
+
+    existing = {}
+    if report_path.exists():
+        try:
+            existing = json.loads(report_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            existing = {}
+    legacy_upstox = (
+        "data_freshness" in existing
+        or "latestUpstoxCorpusDate" in json.dumps(existing, ensure_ascii=False)
+        or "Upstox" in json.dumps(existing, ensure_ascii=False)
+    )
+    if existing.get("schemaVersion") != 1 or not isinstance(existing.get("marketData"), dict) or legacy_upstox:
+        manifest_path = ROOT / "data" / "manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
+        sessions = sorted((manifest.get("sessions") or {}).keys())
+        audit = manifest.get("calendarAudit") or {}
         placeholder = {
             "schemaVersion": 1,
-            "status": "outcomes_pending",
-            "updatedAt": None,
+            "status": "blocked_data_quality",
+            "updatedAt": datetime.now(timezone.utc).isoformat(),
             "forecastCount": 0,
             "forecastDates": [],
-            "marketData": {},
+            "maturedForecastDateCount": 0,
+            "pendingForecastDateCount": 0,
+            "marketData": {
+                "verified_sessions": len(sessions),
+                "first_session": sessions[0] if sessions else None,
+                "latest_session": sessions[-1] if sessions else None,
+                "calendar_audit": {
+                    "status": audit.get("status", "not_run"),
+                    "expected_sessions": audit.get("expectedSessions"),
+                    "actual_sessions": audit.get("actualSessions"),
+                    "missing_sessions": audit.get("missingSessions", []),
+                    "unresolved_fetch_dates": audit.get("unresolvedFetchDates", []),
+                },
+                "pit": {"rows_with_isin": 0, "rows_total": 0},
+            },
             "latestForecast": None,
             "scorecard": [],
+            "modelChallenger": {
+                "status": "disabled_nse_only_mode",
+                "trainingStarted": False,
+                "releaseReady": False,
+                "probabilitiesAllowed": False,
+                "predictedReturnsAllowed": False,
+                "topCandidates": [],
+            },
             "limitations": [
-                "The first independent daily model scorecard is generated after the frozen shadow-ranking workflow completes.",
-                "No forecast is scored until later verified NSE exchange-session closes are available.",
+                "The NSE archive is used for research rankings and outcome evaluation only.",
+                "No fitted-model predictions or calibrated probabilities are published.",
+                "ML training remains blocked until applicable NSE data-use rights and corporate-action-adjusted labels are independently verified.",
+                "A scorecard is withheld when the point-in-time universe or source audit is incomplete; no stale broker report is reused.",
             ],
         }
-        report_path.write_text(json.dumps(placeholder, indent=2) + "\n")
+        report_path.write_text(json.dumps(placeholder, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("Model Performance and Watchlist workspaces installed.")
     return 0
 
