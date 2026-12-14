@@ -96,7 +96,7 @@ jobs:
           python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
           python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v
           python -m unittest discover -s tests -p "test_trade_filter.py" -v
-          node --test server/live_predictions.test.js
+          npm test
 
       - name: Recover recent NSE sessions and any missing special sessions
         env:
