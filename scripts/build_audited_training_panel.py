@@ -321,10 +321,11 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "path": str(panel_path.relative_to(root)) if panel_path.exists() else None,
             "rows": int(panel_rows),
             "forward_target": "FWD1_OPEN_TO_CLOSE",
-            "forward_labels_are_corporate_action_adjusted": bool(
+            "historical_ohlcv_is_corporate_action_adjusted": bool(
                 price_meta.get("corporate_actions", {}).get("coverage_complete")
                 and price_meta.get("corporate_actions", {}).get("rows_adjusted", 0) > 0
             ),
+            "forward_target_is_same_session_open_to_close": True,
             "historical_isin_mapping_verified": False,
             "point_in_time_category_join_verified": False,
             "corporate_action_coverage_complete": bool(action_coverage_complete),
