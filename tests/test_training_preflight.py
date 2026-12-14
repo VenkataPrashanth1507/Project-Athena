@@ -33,12 +33,17 @@ def valid_training_row():
 class ModelTrainingPreflightTests(unittest.TestCase):
     def test_complete_nse_panel_with_explicit_rights_evidence_passes(self):
         row = valid_training_row()
-        result = preflight(set(row), 1, pd.DataFrame([row]))
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        result = preflight(set(panel.columns), len(panel), panel)
         self.assertTrue(result["ready"], result["reasons"])
         self.assertEqual(result["missing_columns"], [])
-        self.assertEqual(result["value_checks"]["nse_bhavcopy_provider_rows"], 1)
-        self.assertEqual(result["value_checks"]["data_rights_verified_rows"], 1)
-        self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 1)
+        self.assertEqual(result["value_checks"]["nse_bhavcopy_provider_rows"], 145)
+        self.assertEqual(result["value_checks"]["data_rights_verified_rows"], 145)
+        self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 145)
+        self.assertEqual(result["value_checks"]["eligible_label_sessions"], 145)
 
     def test_nse_panel_without_rights_evidence_is_blocked(self):
         row = valid_training_row()
@@ -47,6 +52,18 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
         self.assertTrue(any("licence/permission evidence" in reason for reason in result["reasons"]))
+
+    def test_required_feature_with_no_values_is_blocked(self):
+        row = valid_training_row()
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        panel["RSI14"] = float("nan")
+        result = preflight(set(panel.columns), len(panel), panel)
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("RSI14" in reason for reason in result["reasons"]))
+        self.assertEqual(result["value_checks"]["feature_non_null_rows"]["RSI14"], 0)
 
     def test_legacy_or_non_nse_provider_is_blocked(self):
         row = valid_training_row()
