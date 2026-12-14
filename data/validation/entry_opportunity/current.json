@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-11T21:21:26+05:30",
-  "latestSession": "2026-12-11",
+  "updatedAt": "2026-12-14T21:19:04+05:30",
+  "latestSession": "2026-12-14",
   "status": "DATA_BLOCKED",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-11.json",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-14.json",
   "latestScoringVersion": null,
   "validChronologicalOosSessions": null,
   "requiredChronologicalOosSessions": 60,
@@ -15,12 +15,12 @@
     "3": 0,
     "5": 0
   },
-  "currentFinding": "2026-12-11 was an NSE cash-equity trading day, but no valid fresh production signal exists. focus/current.json and shadow/current.json remain asOf 2026-12-08; suggestions/current.json is forecastDate 2026-12-10 and exact-date 11-Dec archive/sidecars are absent. Historical pipeline and Upstox refresh failed; logs unavailable (BlobNotFound). No cohort or realised ranking metrics computed.",
+  "currentFinding": "2026-12-14 was an NSE cash-equity trading day. No exact-date focus/shadow/features/forecast archive exists: focus and shadow remain asOf 2026-12-08 and suggestions/current.json is forecastDate 2026-12-10. Upstox outcome corpus remains verified only through 2026-12-08. No valid cohort or realised ranking metrics computed.",
   "productionScoringChanged": false,
   "releaseReady": false,
-  "dashboardBlocker": "No exact-date 11-Dec focus/shadow/features/forecast archive; Upstox outcomes stale through 8-Dec. Preserve historical scorecard and mark current forward-test row unavailable.",
-  "latestDailyAddendum": "data/validation/entry_opportunity/daily/2026-12-10-v2.json",
-  "pipelineStatus": "FAILED_NO_STEP_EVIDENCE",
+  "dashboardBlocker": "No exact-date 14-Dec immutable ranking archive or point-in-time signal; Upstox outcome data stale through 8-Dec. Preserve prior performance rows and mark latest row unavailable.",
+  "latestDailyAddendum": null,
+  "pipelineStatus": "BLOCKED_NO_EXACT_DATE_SIGNAL_OR_FRESH_OUTCOME_DATA",
   "pipelineRetryRuns": [
     48730481269,
     48738831024
