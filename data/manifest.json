@@ -9,7 +9,7 @@
       "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
     ],
     "calendarVersion": 1,
-    "checkedAtIST": "2026-12-15T01:06:35.572811+05:30",
+    "checkedAtIST": "2026-12-15T01:31:25.862854+05:30",
     "coverageEnd": "2026-12-14",
     "coverageStart": "2024-11-12",
     "expectedSessions": 515,
@@ -17,9 +17,7 @@
     "notYetPublishedDates": [
       "2026-12-15"
     ],
-    "officialHolidayDatesClassified": [
-      "2026-11-24"
-    ],
+    "officialHolidayDatesClassified": [],
     "segment": "Capital Market cash equities",
     "specialSessionsExpected": [
       "2025-10-21",
