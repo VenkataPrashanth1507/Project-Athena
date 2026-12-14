@@ -779,25 +779,23 @@
       if (section.classList.contains("active") && item) loadChart(item, true);
     });
     window.setInterval(function () {
-      if (document.visibilityState !== "visible" || !section.classList.contains("active")) return;
-      if (isNseCashSessionWindow()) {
-        refreshPerformance({manual:false});
-        return;
-      }
+      if (document.visibilityState !== "visible" || !section.classList.contains("active") || !afterNseClose()) return;
       var clock = indiaClock();
       var localDate = clock.year + "-" + clock.month + "-" + clock.day;
       var lastReviewed = "";
       try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
-      if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
+      if (state.items.length && lastReviewed !== localDate) {
+        refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
+      }
     }, 60_000);
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "visible" && section.classList.contains("active")) {
-        var clock = indiaClock();
-        var localDate = clock.year + "-" + clock.month + "-" + clock.day;
-        var lastReviewed = ""; try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
-        if (isNseCashSessionWindow()) {
-          refreshPerformance({manual:false});
-        } else if (state.items.length && lastReviewed !== localDate) refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
+      if (document.visibilityState !== "visible" || !section.classList.contains("active") || !afterNseClose()) return;
+      var clock = indiaClock();
+      var localDate = clock.year + "-" + clock.month + "-" + clock.day;
+      var lastReviewed = "";
+      try { lastReviewed = localStorage.getItem("athena-watchlist-eod-review-date") || ""; } catch (_) {}
+      if (state.items.length && lastReviewed !== localDate) {
+        refreshPerformance({manual:false,refreshDaily:true,includeNews:true});
       }
     });
     updateBookmarks();
