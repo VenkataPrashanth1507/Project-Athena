@@ -96,7 +96,7 @@ jobs:
   pipeline:
     # A full re-bootstrap push must finish before the downstream dashboard/model
     # pipeline runs; the workflow_run event below is the hand-off after the data commit.
-    if: ${{ !(github.event_name == 'push' && (contains(github.event.head_commit.message, '[ATHENA_UPSTOX_FULL]') || contains(github.event.head_commit.message, '[ATHENA_REFRESH_HANDOFF]'))) && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && ((github.event.workflow_run.name == 'Upstox private historical bootstrap' && contains(github.event.workflow_run.head_commit.message, '[ATHENA_UPSTOX_FULL]')) || github.event.workflow_run.name == 'Athena Daily Upstox Historical Refresh'))) }}
+    if: false # Disabled: replaced by the dedicated NSE-only workflow; never invoke the legacy Upstox pipeline.
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
