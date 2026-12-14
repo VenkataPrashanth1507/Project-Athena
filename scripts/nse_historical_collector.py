@@ -246,7 +246,14 @@ def udiff_to_legacy_csv(raw_csv: bytes, expected: date) -> tuple[bytes, list[str
         canonical["TURNOVER_LACS"].astype(str).str.replace(",", "", regex=False),
         errors="coerce"
     ) / 100000.0
-    canonical = canonical[list(REQUIRED) + ["AVG_PRICE", "DELIV_QTY", "DELIV_PER"]]
+    ordered = [
+        "SYMBOL", "SERIES", "DATE1", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE",
+        "LOW_PRICE", "CLOSE_PRICE", "LAST_PRICE", "TTL_TRD_QNTY",
+        "TURNOVER_LACS", "NO_OF_TRADES",
+    ]
+    if "ISIN" in canonical.columns:
+        ordered.append("ISIN")
+    canonical = canonical[ordered + ["AVG_PRICE", "DELIV_QTY", "DELIV_PER"]]
     output = canonical.to_csv(index=False).encode("utf-8")
     fields, count = validate_full_bhavcopy(output, expected)
     return output, fields, count
