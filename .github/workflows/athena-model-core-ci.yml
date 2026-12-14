@@ -85,7 +85,7 @@ jobs:
       - name: Validate NSE-only training admission and corporate-action gates
         run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
 
-      - name: Validate private-use provider, identity and adjustment gates
+      - name: Validate point-in-time identity and report-persistence gates
         run: |
           python -m unittest discover -s tests -p "test_point_in_time_universe.py" -v
           python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
