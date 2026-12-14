@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -192,10 +193,16 @@ class DashboardArtifactTests(unittest.TestCase):
             self.assertEqual(self.market_cap_universe[row["symbol"]], row["marketCapClass"])
 
     def test_retired_provider_suggestions_are_not_republished(self):
-        suggestions = self.payload["assistantSuggestions"]
-        self.assertIn(suggestions.get("status"), {"not_available", "unavailable", "data_blocked"})
-        self.assertFalse(suggestions.get("candidates"))
-        self.assertFalse(suggestions.get("researchCandidates"))
+        import sys
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from build_dashboard import load_assistant_suggestions
+
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("build_dashboard.DATA", Path(temp) / "data"):
+                suggestions = load_assistant_suggestions({})
+        self.assertEqual(suggestions["status"], "not_available")
+        self.assertEqual(suggestions["candidates"], [])
+        self.assertEqual(suggestions["researchCandidates"], [])
         self.assertNotIn("upstox", json.dumps(suggestions).lower())
 
     def test_suggestions_are_amfi_gated_and_exclude_large_caps(self):
