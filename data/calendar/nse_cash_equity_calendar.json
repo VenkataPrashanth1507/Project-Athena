@@ -1,0 +1,237 @@
+{
+  "schemaVersion": 1,
+  "exchange": "National Stock Exchange of India",
+  "segment": "Capital Market cash equities",
+  "coverageStart": "2024-01-01",
+  "coverageEnd": "2026-12-31",
+  "sources": [
+    {
+      "year": 2024,
+      "url": "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
+      "description": "NSE Capital Market trading holidays for 2024"
+    },
+    {
+      "year": 2024,
+      "url": "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf",
+      "description": "Special trading holiday on 20 November 2024"
+    },
+    {
+      "year": 2025,
+      "url": "https://nsearchives.nseindia.com/content/circulars/CMTR65587.pdf",
+      "description": "NSE Capital Market trading holidays for 2025, including Muhurat session notice"
+    },
+    {
+      "year": 2026,
+      "url": "https://nsearchives.nseindia.com/content/circulars/CMTR71775.pdf",
+      "description": "NSE Capital Market trading holidays for 2026"
+    },
+    {
+      "year": 2026,
+      "url": "https://archives.nseindia.com/content/circulars/CMTR76941.pdf",
+      "description": "Special Muhurat trading session on 8 November 2026"
+    }
+  ],
+  "holidays": [
+    {
+      "date": "2024-01-26",
+      "name": "Republic Day"
+    },
+    {
+      "date": "2024-03-08",
+      "name": "Mahashivratri"
+    },
+    {
+      "date": "2024-03-25",
+      "name": "Holi"
+    },
+    {
+      "date": "2024-03-29",
+      "name": "Good Friday"
+    },
+    {
+      "date": "2024-04-11",
+      "name": "Id-Ul-Fitr"
+    },
+    {
+      "date": "2024-04-17",
+      "name": "Shri Ram Navami"
+    },
+    {
+      "date": "2024-05-01",
+      "name": "Maharashtra Day"
+    },
+    {
+      "date": "2024-06-17",
+      "name": "Bakri Id"
+    },
+    {
+      "date": "2024-07-17",
+      "name": "Muharram"
+    },
+    {
+      "date": "2024-08-15",
+      "name": "Independence Day"
+    },
+    {
+      "date": "2024-10-02",
+      "name": "Mahatma Gandhi Jayanti"
+    },
+    {
+      "date": "2024-11-01",
+      "name": "Diwali Laxmi Pujan",
+      "specialSession": true
+    },
+    {
+      "date": "2024-11-15",
+      "name": "Guru Nanak Jayanti"
+    },
+    {
+      "date": "2024-11-20",
+      "name": "Maharashtra Assembly election",
+      "specialClosure": true
+    },
+    {
+      "date": "2024-12-25",
+      "name": "Christmas"
+    },
+    {
+      "date": "2025-02-26",
+      "name": "Mahashivratri"
+    },
+    {
+      "date": "2025-03-14",
+      "name": "Holi"
+    },
+    {
+      "date": "2025-03-31",
+      "name": "Id-Ul-Fitr"
+    },
+    {
+      "date": "2025-04-10",
+      "name": "Shri Mahavir Jayanti"
+    },
+    {
+      "date": "2025-04-14",
+      "name": "Dr. Baba Saheb Ambedkar Jayanti"
+    },
+    {
+      "date": "2025-04-18",
+      "name": "Good Friday"
+    },
+    {
+      "date": "2025-05-01",
+      "name": "Maharashtra Day"
+    },
+    {
+      "date": "2025-08-15",
+      "name": "Independence Day"
+    },
+    {
+      "date": "2025-08-27",
+      "name": "Ganesh Chaturthi"
+    },
+    {
+      "date": "2025-10-02",
+      "name": "Mahatma Gandhi Jayanti"
+    },
+    {
+      "date": "2025-10-22",
+      "name": "Diwali Balipratipada"
+    },
+    {
+      "date": "2025-11-05",
+      "name": "Prakash Gurpurb Sri Guru Nanak Dev"
+    },
+    {
+      "date": "2025-12-25",
+      "name": "Christmas"
+    },
+    {
+      "date": "2026-01-15",
+      "name": "Municipal Corporation Election (Maharashtra)"
+    },
+    {
+      "date": "2026-01-26",
+      "name": "Republic Day"
+    },
+    {
+      "date": "2026-03-03",
+      "name": "Holi"
+    },
+    {
+      "date": "2026-03-26",
+      "name": "Shri Ram Navami"
+    },
+    {
+      "date": "2026-03-31",
+      "name": "Shri Mahavir Jayanti"
+    },
+    {
+      "date": "2026-04-03",
+      "name": "Good Friday"
+    },
+    {
+      "date": "2026-04-14",
+      "name": "Dr. Baba Saheb Ambedkar Jayanti"
+    },
+    {
+      "date": "2026-05-01",
+      "name": "Maharashtra Day"
+    },
+    {
+      "date": "2026-05-28",
+      "name": "Bakri Id"
+    },
+    {
+      "date": "2026-06-26",
+      "name": "Muharram"
+    },
+    {
+      "date": "2026-09-14",
+      "name": "Ganesh Chaturthi"
+    },
+    {
+      "date": "2026-10-02",
+      "name": "Mahatma Gandhi Jayanti"
+    },
+    {
+      "date": "2026-10-20",
+      "name": "Dussehra"
+    },
+    {
+      "date": "2026-11-08",
+      "name": "Diwali Laxmi Pujan",
+      "specialSession": true
+    },
+    {
+      "date": "2026-11-10",
+      "name": "Diwali Balipratipada"
+    },
+    {
+      "date": "2026-11-24",
+      "name": "Prakash Gurpurb Sri Guru Nanak Dev"
+    },
+    {
+      "date": "2026-12-25",
+      "name": "Christmas"
+    }
+  ],
+  "specialSessions": [
+    {
+      "date": "2024-11-01",
+      "name": "Diwali Muhurat Trading",
+      "source": "CMTR59722"
+    },
+    {
+      "date": "2025-10-21",
+      "name": "Diwali Muhurat Trading",
+      "source": "CMTR65587"
+    },
+    {
+      "date": "2026-11-08",
+      "name": "Diwali Muhurat Trading",
+      "source": "CMTR76941",
+      "weekendSession": true
+    }
+  ]
+}
