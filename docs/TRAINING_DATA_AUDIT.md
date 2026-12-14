@@ -11,9 +11,9 @@ NSE MCP data is display/research-only under its published disclaimer and must no
 ## Current NSE-only panel
 
 The audit builder now:
-- Retrieves historical NSE corporate-action records for the exact Bhavcopy coverage window and records annual-window completeness and failures.
+- Accepts only a user-supplied, explicitly authorised corporate-action export with exact Bhavcopy window coverage and a written-rights evidence reference. The importer performs no NSE website requests.
 - Applies mechanically parsed bonus, split/consolidation and cash-dividend adjustment factors to pre-ex-date OHLCV history; it also adjusts the ex-date prior-close basis so the ex-date return is not distorted.
-- Keeps complex or unparsed actions fail-closed. Their affected rows remain ineligible for the next 120 exchange sessions, matching the longest feature lookback. If corporate-action retrieval is incomplete, no rows are marked adjusted.
+- Keeps complex or unparsed actions fail-closed. Their affected rows remain ineligible for the next 120 exchange sessions, matching the longest feature lookback. If the export is missing, its date window mismatches, or coverage/rights evidence is incomplete, no rows are marked adjusted.
 - Creates a next-exchange-session `FWD1_OPEN_TO_CLOSE` label using the following session's open and close. It does not alias a raw close-to-close return to this target.
 - Calculates RSI14, MACD histogram, ATR percentage, Bollinger z-score, stochastic %K and normalized OBV trend, alongside session-aligned momentum, relative volume/turnover and breakout features.
 - Adds explicitly named context proxies: `BROAD_MARKET_RET5` is the median EQ five-session return, `CAP_BUCKET_RET5` is the median return for the point-in-time AMFI Small/Mid-cap bucket, and `MARKET_VOL20` is the rolling standard deviation of median EQ one-session returns. These are **not** official NIFTY returns or sector returns.
@@ -45,7 +45,7 @@ These are audit/research artefacts. A full historical ISIN security-master recon
 
 - **Data-use rights:** permission to train on the downloaded NSE historical archive is still unverified. Public availability is not treated as permission. This remains a hard model-admission blocker until an applicable written licence/permission and evidence reference are supplied.
 - **Historical identity certification:** AMFI half-year snapshots provide conservative PIT category mapping, but do not by themselves establish every historical exchange symbol/ISIN transition. The full security-master crosswalk remains a release/promotion blocker.
-- **Corporate-action coverage and interpretation:** the workflow now fetches the NSE action feed and applies only recognized actions. If a year-window fetch is blocked or an event is ambiguous, the report must show that failure and the affected rows remain excluded. Do not mark unsupported merger, demerger, rights or reorganisation factors as adjusted by assumption.
+- **Corporate-action coverage and interpretation:** the workflow only imports an authorised action export and applies recognized actions; it does not scrape or poll NSE website endpoints. If a year-window fetch is blocked or an event is ambiguous, the report must show that failure and the affected rows remain excluded. Do not mark unsupported merger, demerger, rights or reorganisation factors as adjusted by assumption.
 - **Official index context:** the current model uses broad-market and cap-bucket proxies. Official NIFTY, sector and India VIX features remain absent until separately ingested and audited.
 
 ## Fail-closed behaviour
