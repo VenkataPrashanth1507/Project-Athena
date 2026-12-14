@@ -45,7 +45,7 @@ def _parse_action_date(value: Any) -> pd.Timestamp | None:
     text = str(value).strip()
     if not text:
         return None
-    if re.match(r"^\\d{4}-\\d{2}-\\d{2}(?:$|[Tt\\s])", text):
+    if re.match(r"^\d{4}-\d{2}-\d{2}(?:$|[Tt\s])", text):
         parsed = pd.to_datetime(text[:10], format="%Y-%m-%d", errors="coerce")
     else:
         parsed = pd.to_datetime(text, errors="coerce", dayfirst=True)
@@ -61,7 +61,7 @@ def parse_event_date(event: dict[str, Any]) -> pd.Timestamp | None:
             continue
         label = re.sub(r"[^a-z0-9]+", " ", str(detail.get("name") or "").lower()).strip()
         # Upstox documents labels such as "Ex dividend date", not only "Ex date".
-        if re.search(r"\\bex\\b.*\\bdate\\b", label):
+        if re.search(r"\bex\b.*\bdate\b", label):
             parsed = _parse_action_date(detail.get("value"))
             if parsed is not None:
                 return parsed
