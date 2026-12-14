@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("watchlist UI includes persistent storage, bookmark actions, search and a separate chart", async () => {
+test("watchlist UI uses the native NSE instrument and daily-history endpoints", async () => {
   const [script, installer, html] = await Promise.all([
     readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8"),
     readFile(new URL("../scripts/build_model_performance_view.py", import.meta.url), "utf8"),
@@ -10,8 +10,10 @@ test("watchlist UI includes persistent storage, bookmark actions, search and a s
   ]);
   assert.match(script, /athena-watchlist-v1/);
   assert.match(script, /data-watchlist-add/);
-  assert.match(script, /api\/upstox\/instruments/);
-  assert.match(script, /api\/upstox\/candles/);
+  assert.match(script, /api\/nse\/instruments/);
+  assert.match(script, /api\/nse\/daily-history/);
+  assert.match(script, /NSE Bhavcopy daily history/);
+  assert.doesNotMatch(script, /api\/upstox\//);
   assert.match(script, /AthenaCandlestickChart/);
   assert.match(installer, /data-tab="watchlist"/);
   assert.match(installer, /id="watchlist"/);
@@ -20,31 +22,35 @@ test("watchlist UI includes persistent storage, bookmark actions, search and a s
   assert.match(html, /src="watchlist\.js"/);
 });
 
-test("main market chart uses NSE daily history and disables broker intraday endpoints", async () => {
+test("main market chart is NSE daily OHLCV only and broker endpoints are disabled", async () => {
   const [chart, server] = await Promise.all([
     readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8"),
     readFile(new URL("./index.js", import.meta.url), "utf8"),
   ]);
-  assert.match(chart, /api\/nse\/daily-history\?symbol=/);
-  assert.match(chart, /var intraday = false/);
-  assert.match(chart, /NSE BHAVCOPY · 1D/);
-  assert.doesNotMatch(chart, /api\/upstox\/candles/);
+  assert.match(chart, /value="1D" selected/);
+  for (const interval of ["1m", "2m", "3m", "5m", "10m", "15m", "30m"]) {
+    assert.doesNotMatch(chart, new RegExp('value="' + interval + '"'));
+  }
+  assert.match(chart, /api\/nse\/daily-history/);
+  assert.match(chart, /NSE Bhavcopy daily OHLCV/);
+  assert.doesNotMatch(chart, /api\/upstox\//);
   assert.match(server, /url\.pathname\.startsWith\("\/api\/upstox\/"\)/);
+  assert.match(server, /Upstox endpoints are disabled/);
   assert.match(server, /url\.pathname === "\/api\/nse\/daily-history"/);
 });
 
-test("watchlist refreshes NSE daily chart and never requests intraday broker candles", async () => {
+test("watchlist refreshes daily performance while visible without intraday candle polling", async () => {
   const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
   assert.match(script, /}, 60_000\)/);
   assert.match(script, /document\.visibilityState !== "visible"/);
   assert.match(script, /section\.classList\.contains\("active"\)/);
-  assert.match(script, /timeframe\.value = "1D"/);
-  assert.match(script, /api\/nse\/daily-history/);
-  assert.doesNotMatch(script, /api\/upstox/);
+  assert.match(script, /isNseCashSessionWindow\(\)/);
+  assert.match(script, /refreshPerformance\(\{manual:false\}\)/);
+  assert.doesNotMatch(script, /timeframe\.value = "1m"/);
+  assert.doesNotMatch(script, /api\/upstox\//);
   const livePlatform = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
-  assert.match(livePlatform, /var intraday = false/);
-  assert.match(livePlatform, /api\/nse\/daily-history/);
-  assert.doesNotMatch(livePlatform, /api\/upstox/);
+  assert.match(livePlatform, /}, 10_000\)/);
+  assert.doesNotMatch(livePlatform, /value="1m"/);
 });
 
 test("Watchlist search collapses after a stock is added and can be reopened", async () => {
@@ -56,15 +62,20 @@ test("Watchlist search collapses after a stock is added and can be reopened", as
   assert.match(script, /searchForm\.hidden = Boolean\(collapsed\)/);
 });
 
-test("Watchlist is restricted to NSE daily candles in NSE-only mode", async () => {
-  const script = await readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8");
+test("Watchlist chart is locked to completed NSE daily candles", async () => {
+  const [script, chart, html] = await Promise.all([
+    readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8"),
+    readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8"),
+    readFile(new URL("../dashboard/index.html", import.meta.url), "utf8"),
+  ]);
   assert.match(script, /timeframe\.value = "1D"/);
-  assert.match(script, /function setupMinuteModeControl\(\)/);
+  assert.match(script, /timeframe\.disabled = true/);
+  assert.match(script, /api\/nse\/daily-history/);
   assert.doesNotMatch(script, /timeframe\.value = "1m"/);
-  assert.doesNotMatch(script, /watchlist-minute-mode/);
-  const chart = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
-  assert.match(chart, /NSE BHAVCOPY · 1D/);
-  assert.doesNotMatch(chart, /Upstox/);
+  assert.doesNotMatch(script, /timeframeManuallySelected|watchlist-minute-mode|api\/upstox\//);
+  assert.match(html, /<option value="1D">1D · NSE Daily<\/option>/);
+  assert.match(chart, /NSE daily OHLCV only/);
+  assert.doesNotMatch(chart, /value="1m"|value="2m"|value="3m"|value="5m"|value="10m"|value="15m"|value="30m"/);
 });
 
 test("bookmark controls are decorated on dynamic Radar tables and stock suggestion cards", async () => {
@@ -75,7 +86,6 @@ test("bookmark controls are decorated on dynamic Radar tables and stock suggesti
   assert.match(script, /aria-pressed/);
 });
 
- 
 test("Watchlist shows no routine yellow notices and reserves the top alert band for errors", async () => {
   const [script, sync, html, installer] = await Promise.all([
     readFile(new URL("../dashboard/watchlist.js", import.meta.url), "utf8"),
