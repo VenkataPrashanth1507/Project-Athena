@@ -18,31 +18,25 @@ function makeCandles(count = 70, direction = "up", endDate = "2026-12-04") {
 }
 const instrument = {symbol:"TEST",series:"EQ",instrumentKey:"NSE_EQ|INE123456789",isin:"INE123456789"};
 
-test("performance uses fresh NSE quote for live day move and intraday-from-open", () => {
+test("performance uses completed NSE Bhavcopy daily OHLCV only", () => {
   const now = new Date("2026-12-07T04:30:00.000Z"); // Monday, 10:00 IST
   const candles = makeCandles(70,"up","2026-12-04");
-  const result = buildWatchlistPerformance({
-    instrument,
-    now,
-    candles,
-    quote:{symbol:"TEST",last:120,previousClose:115,open:117,changePct:4.3478,volume:2500,quoteFresh:true,lastTradeFresh:true,timestamp:now.toISOString(),lastTradeTimestamp:now.toISOString(),marketDataStatus:"fresh_quote_recent_trade_two_sided_book"},
-  });
+  const latest = candles.at(-1);
+  const previous = candles.at(-2);
+  const result = buildWatchlistPerformance({ instrument, now, candles, quote: null });
   assert.equal(result.sessionDate,"2026-12-04"); // Current partial daily bar is excluded during cash session.
-  assert.equal(result.quoteStatus,"fresh");
-  assert.equal(result.price,120);
-  assert.equal(result.dailyChangePct,4.35);
-  assert.equal(result.intradayChangePct,2.56);
-  assert.equal(result.strongMover,true);
-  assert.ok(result.possibleTechnicalDrivers.some((item)=>item.type==="daily_performance"));
-  assert.equal(result.volume,2500);
-  assert.equal(result.volumeSource,"NSE CM Market live quote · session-to-date");
-  assert.equal(result.volumeRatio20, 2.5);
-  assert.match(result.volumeRatioBasis,/provisional until close/i);
+  assert.equal(result.quoteStatus,"not_returned");
+  assert.equal(result.price,latest.close);
+  assert.equal(result.priceSource,"NSE Bhavcopy daily OHLCV");
+  assert.equal(result.dailyChangePct,Number((((latest.close-previous.close)/previous.close)*100).toFixed(2)));
+  assert.equal(result.intradayChangePct,Number((((latest.close-latest.open)/latest.open)*100).toFixed(2)));
+  assert.equal(result.volume,latest.volume);
+  assert.equal(result.volumeSource,"NSE Bhavcopy completed daily candle");
+  assert.match(result.volumeRatioBasis,/latest completed NSE daily volume/i);
   assert.ok(result.technical);
   assert.ok(result.support !== null);
   assert.ok(result.resistance !== null);
 });
-
 test("performance falls back only to the last completed daily candle when quote timestamps are stale", () => {
   const now = new Date("2026-12-06T10:00:00.000Z"); // Sunday; latest finished session is Friday.
   const candles = makeCandles(70,"up","2026-12-04");
