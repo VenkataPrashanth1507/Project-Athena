@@ -83,12 +83,14 @@ class UDiFFCompatibilityTests(unittest.TestCase):
         stock = "2026-12-11,CM,STK,ABC,EQ,100,101,105,99,104,104,1000,1030000,500,INE000A01001\n"
         index = "2026-12-11,CM,IDX,,,100,101,105,99,104,104,1000,1030000,500,\n"
         derivative = "2026-12-11,FO,FUTIDX,NIFTY,,100,101,105,99,104,104,1000,1030000,500,\n"
+        debt = "2026-12-11,CM,STK,865IRFC29,,100,101,105,99,104,104,1000,1030000,500,INE053F07686\n"
         canonical, fields, count = udiff_to_legacy_csv(
-            (header + stock + index + derivative).encode(), date(2026, 12, 11)
+            (header + stock + index + derivative + debt).encode(), date(2026, 12, 11)
         )
         self.assertEqual(count, 1)
         self.assertIn("ABC,EQ,11-Dec-2026", canonical.decode())
         self.assertNotIn("NIFTY", canonical.decode())
+        self.assertNotIn("865IRFC29", canonical.decode())
 
     def test_udiff_does_not_silently_drop_unidentified_cash_stock_rows(self):
         header = (
