@@ -157,6 +157,17 @@ test("native focus blocks stale session data and expired target sessions", () =>
     focus, shadow, assistantForecast: { targetSession: "2026-12-08" }, today: "2026-12-07",
   });
   assert.equal(stale.status, "stale_forecast");
+  const sixCalendarDaysOld = buildNativeFocusForecast({
+    focus: {
+      focusContractVersion: 2, discoveryStatus: "available",
+      asOf: "2026-12-08", status: "shortlist_ready",
+      candidates: [forecastResearch()],
+    },
+    shadow: { status: "shadow_rankings_only", asOf: "2026-12-08" },
+    assistantForecast: { targetSession: "2026-12-14" },
+    today: "2026-12-14",
+  });
+  assert.equal(sixCalendarDaysOld.status, "stale_forecast");
   const expiredTarget = buildNativeFocusForecast({
     focus: { ...focus, asOf: "2026-12-04" },
     shadow: { ...shadow, asOf: "2026-12-04" },
@@ -249,6 +260,22 @@ test("NSE snapshot carries target-session forecast provenance and separates rese
   assert.equal(result.rows[0].paperTradeEligible, false);
   assert.equal(result.rows[0].displayOnly, true);
   assert.equal(Object.hasOwn(result.rows[0], "radarScore"), false);
+});
+
+test("a blocked forecast preserves unknown discovery state instead of claiming zero discoveries", () => {
+  const result = buildFreeResearchSnapshot({
+    candidates: [],
+    stocks: [],
+    forecast: {
+      discoveryStatus: "data_blocked",
+      noResearchDiscoveries: null,
+      noExecutableCandidates: true,
+    },
+  });
+  assert.equal(result.status, "data_unavailable");
+  assert.equal(result.discoveryStatus, "data_blocked");
+  assert.equal(result.noResearchDiscoveries, null);
+  assert.equal(result.noExecutableCandidates, true);
 });
 
 test("an explicit no-discovery forecast produces an empty list rather than historical Radar substitutions", () => {
