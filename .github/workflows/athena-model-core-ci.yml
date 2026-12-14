@@ -20,6 +20,7 @@ on:
       - "tests/test_training_preflight.py"
       - "tests/test_nse_corporate_actions.py"
       - "tests/test_dashboard_metrics.py"
+      - "tests/test_audited_training_panel_features.py"
       - "tests/test_persist_model_challenger_report.py"
       - "tests/test_point_in_time_universe.py"
       - "tests/test_prediction_engine.py"
@@ -90,6 +91,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
+          python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
 
       - name: Validate NSE-only training admission and corporate-action gates
         run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
