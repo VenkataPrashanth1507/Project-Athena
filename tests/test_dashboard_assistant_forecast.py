@@ -55,6 +55,51 @@ class AssistantForecastContractTests(unittest.TestCase):
         self.assertTrue(result["noExecutableCandidates"])
         self.assertFalse(result["noQualifyingCandidates"])
 
+    def test_schema_v2_stale_research_list_is_withheld_as_data_blocked(self):
+        payload = {
+            "schemaVersion": 2,
+            "forecastDate": "2026-12-14",
+            "targetSession": "2026-12-14",
+            "discoveryAsOf": "2026-12-08",
+            "discoveryStatus": "available",
+            "noResearchDiscoveries": False,
+            "noExecutableCandidates": True,
+            "researchCandidates": [{"rank": 1, "symbol": "AAA", "series": "EQ", "marketCapClass": "Small Cap"}],
+            "candidates": [],
+            "dataFreshness": {
+                "status": "stale_for_current_session",
+                "latestUpstoxCorpusDate": "2026-12-08",
+                "requiredLatestCompletedSession": "2026-12-11",
+            },
+        }
+        result = self._load(payload, {"AAA": "Small Cap"})
+        self.assertEqual(result["status"], "data_blocked")
+        self.assertEqual(result["discoveryStatus"], "data_blocked")
+        self.assertIsNone(result["noResearchDiscoveries"])
+        self.assertEqual(result["researchCandidates"], [])
+        self.assertEqual(result["candidates"], [])
+        self.assertIn("stale_for_current_session", result["message"])
+
+    def test_schema_v2_freshness_status_cannot_hide_a_behind_corpus(self):
+        payload = {
+            "schemaVersion": 2,
+            "forecastDate": "2026-12-14",
+            "targetSession": "2026-12-14",
+            "discoveryAsOf": "2026-12-08",
+            "discoveryStatus": "available",
+            "researchCandidates": [{"rank": 1, "symbol": "AAA", "series": "EQ", "marketCapClass": "Small Cap"}],
+            "candidates": [],
+            "dataFreshness": {
+                "status": "fresh",
+                "latestUpstoxCorpusDate": "2026-12-08",
+                "requiredLatestCompletedSession": "2026-12-11",
+            },
+        }
+        result = self._load(payload, {"AAA": "Small Cap"})
+        self.assertEqual(result["discoveryStatus"], "data_blocked")
+        self.assertIsNone(result["noResearchDiscoveries"])
+        self.assertEqual(result["researchCandidates"], [])
+
     def test_legacy_empty_candidate_array_is_not_misreported_as_zero_discoveries(self):
         payload = {
             "forecastDate": "2026-12-07",
