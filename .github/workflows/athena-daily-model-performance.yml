@@ -1,12 +1,8 @@
 name: Athena Daily Model Performance Scorecard
 
 on:
-  # Run only after the Upstox refresh that follows successful shadow publication.
-  # Manual dispatch remains available for controlled diagnostics.
-  workflow_run:
-    workflows: ["Athena Daily Upstox Historical Refresh"]
-    types: [completed]
-    branches: [main]
+  # Legacy broker-dependent scorecard is disabled during the NSE-only migration.
+  # NSE-only scorecard generation is handled by athena-nse-only-refresh.yml.
   workflow_dispatch:
 
 permissions:
@@ -19,8 +15,7 @@ concurrency:
 
 jobs:
   evaluate:
-    if: false # Disabled while Athena operates on NSE-only data.
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: false # Prevent legacy broker-dependent scorecard execution.
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
