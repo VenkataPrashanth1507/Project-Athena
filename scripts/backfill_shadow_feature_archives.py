@@ -99,7 +99,44 @@ def ensure_turnover_cr(frame: pd.DataFrame) -> pd.DataFrame:
 
 def build(root: Path = ROOT) -> dict:
     root = Path(root).resolve()
-    prices, sessions, source_meta = load_verified_prices(root)
+    manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
+    sessions = set(manifest.get("sessions", {}))
+    shadow_paths = sorted(SHADOW_DAILY.glob("*.json"))
+    pending_paths = []
+    preserved = []
+    for shadow_path in shadow_paths:
+        session = shadow_path.stem
+        if session not in sessions:
+            continue
+        sidecar = root / "data" / "shadow" / "features" / "daily" / f"{session}.json"
+        if sidecar.exists():
+            frozen = json.loads(sidecar.read_text(encoding="utf-8"))
+            if frozen.get("asOf") != session or not isinstance(frozen.get("rows"), list):
+                raise ValueError(f"Existing feature sidecar is invalid for {session}")
+            if len(frozen["rows"]) != int(frozen.get("rowCount", -1)):
+                raise ValueError(f"Existing feature sidecar row count mismatch for {session}")
+            preserved.append({"session": session, "rows": len(frozen["rows"]), "status": "preserved"})
+        else:
+            pending_paths.append(shadow_path)
+
+    # Avoid rebuilding the entire 500+ session feature matrix on every daily run
+    # once all immutable historical sidecars have been created and validated.
+    if not pending_paths:
+        return {
+            "status": "up_to_date",
+            "sessionsWithFrozenShadow": len(preserved),
+            "sidecarsCreated": 0,
+            "sidecarsPreserved": len(preserved),
+            "sessions": preserved,
+            "sourceSessions": len(sessions),
+            "sourceFirstSession": min(sessions) if sessions else None,
+            "sourceLatestSession": max(sessions) if sessions else None,
+            "featureBasis": "same-session close-known daily features; no forward labels or future-session inputs",
+        }
+
+    prices, verified_sessions, source_meta = load_verified_prices(root)
+    if set(verified_sessions) != sessions:
+        raise ValueError("Verified price history session set differs from the NSE manifest")
     required = {"DATE", "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                 "PIT_ELIGIBLE", "PREV_CLOSE", "HIGH_PRICE", "LOW_PRICE",
                 "CLOSE_PRICE", "TTL_TRD_QNTY"}
@@ -109,11 +146,9 @@ def build(root: Path = ROOT) -> dict:
     prices = ensure_turnover_cr(prices)
     featured = add_market_session_features(prices)
     written = []
-    skipped = []
-    for path in sorted(SHADOW_DAILY.glob("*.json")):
-        session = path.stem
-        if session not in sessions:
-            continue
+    skipped = preserved
+    for shadow_path in pending_paths:
+        session = shadow_path.stem
         rows = build_session_feature_rows(featured, session)
         status = write_sidecar(session, rows, root=root)
         (written if status == "created" else skipped).append({
