@@ -1,11 +1,6 @@
 name: Athena Daily Upstox Historical Refresh
 
 on:
-  # Run once after the orchestration change is merged, then on the regular schedule.
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/athena-upstox-daily-refresh.yml"
   # 19:30 Asia/Kolkata, after the cash-market close and provider publication buffer.
   # Upstox collection is independent of the NSE archive and shadow-ranking jobs.
   schedule:
@@ -29,6 +24,18 @@ jobs:
         with:
           ref: main
           persist-credentials: true
+
+      - name: Require private repository before handling personal-use Upstox data
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          is_private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')"
+          if [ "$is_private" != "true" ]; then
+            echo "::error::Upstox personal-use data is not collected or committed while this repository is public. Set repository visibility to Private before enabling this pipeline."
+            exit 1
+          fi
+          echo "Repository privacy gate passed."
 
       - name: Set up Python
         uses: actions/setup-python@v5
