@@ -21,20 +21,9 @@ on:
       - "scripts/point_in_time_universe.py"
       - "scripts/daily_model_performance.py"
       - "scripts/build_model_performance_view.py"
-      - "scripts/run_indian_model_challenger.py"
-      - "scripts/persist_model_challenger_report.py"
-      - "tests/test_persist_model_challenger_report.py"
-      - "scripts/indian_prediction_model.py"
-      - "tests/test_indian_prediction_model.py"
-      - "scripts/upstox_historical_collector.py"
-      - "scripts/build_upstox_training_panel.py"
-      - "tests/test_upstox_training_panel.py"
-      - "tests/test_training_preflight.py"
-      - "data/upstox/**"
       - "tests/test_point_in_time_universe.py"
       - "tests/test_daily_model_performance.py"
       - "tests/test_model_performance_view.py"
-      - "tests/test_upstox_historical_collector.py"
       - "scripts/prediction_engine.py"
       - "scripts/run_parallel_shadow.py"
       - "scripts/backfill_shadow_feature_archives.py"
@@ -78,12 +67,6 @@ on:
         type: string
         required: true
         default: "500"
-  workflow_run:
-    workflows:
-      - "Upstox private historical bootstrap"
-      - "Athena Daily Upstox Historical Refresh"
-    types: [completed]
-    branches: [main]
 
 permissions:
   contents: write
@@ -94,9 +77,6 @@ concurrency:
 
 jobs:
   pipeline:
-    # A full re-bootstrap push must finish before the downstream dashboard/model
-    # pipeline runs; the workflow_run event below is the hand-off after the data commit.
-    if: ${{ !(github.event_name == 'push' && (contains(github.event.head_commit.message, '[ATHENA_UPSTOX_FULL]') || contains(github.event.head_commit.message, '[ATHENA_REFRESH_HANDOFF]'))) && (github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && ((github.event.workflow_run.name == 'Upstox private historical bootstrap' && contains(github.event.workflow_run.head_commit.message, '[ATHENA_UPSTOX_FULL]')) || github.event.workflow_run.name == 'Athena Daily Upstox Historical Refresh'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -136,10 +116,6 @@ jobs:
         run: python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
       - name: Test Athena 3.0 prediction targets, baselines and release gate
         run: python -m unittest discover -s tests -p "test_prediction_engine.py" -v
-      - name: Test Upstox historical collector and Upstox-only model source gate
-        run: |
-          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
-          python -m unittest discover -s tests -p "test_training_preflight.py" -v
       - name: Check official NSE archive connectivity
         id: nse_smoke
         continue-on-error: true
@@ -176,75 +152,6 @@ jobs:
         run: python scripts/build_dashboard.py
       - name: Build provenance-checked audit-only NSE EQ price panel
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
-      - name: Require private repository before training on personal-use Upstox data
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          is_private="$(gh api "repos/${GITHUB_REPOSITORY}" --jq '.private')"
-          if [ "$is_private" != "true" ]; then
-            echo "::error::Athena will not train or publish a model from personal-use Upstox data while this repository is public."
-            exit 1
-          fi
-          echo "Repository privacy gate passed."
-      - name: Build private Upstox-only point-in-time adjusted training panel
-        run: python scripts/build_upstox_training_panel.py --input-dir data/upstox --output-dir build/upstox-training
-      - name: Block stale or incomplete model feature sessions
-        run: |
-          python - <<'PY'
-          import json
-          from datetime import date, datetime
-          from pathlib import Path
-          from zoneinfo import ZoneInfo
-
-          report = json.loads(Path("build/upstox-training/training_readiness.json").read_text(encoding="utf-8"))
-          if report.get("status") != "panel_built_pending_model_preflight":
-              raise SystemExit(f"Upstox panel was not built: {report.get('status')}")
-          latest_text = report.get("lastSession")
-          if not latest_text:
-              raise SystemExit("Upstox training panel has no latest feature session")
-          latest = date.fromisoformat(latest_text)
-          nse_manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
-          nse_sessions = nse_manifest.get("sessions", {})
-          if not isinstance(nse_sessions, dict) or not nse_sessions:
-              raise SystemExit("Verified NSE session manifest is missing its session index")
-          latest_nse_session = max(date.fromisoformat(value) for value in nse_sessions)
-          if latest != latest_nse_session:
-              raise SystemExit(
-                  f"Upstox feature session {latest} does not match latest verified NSE session {latest_nse_session}"
-              )
-          today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
-          age_days = (today - latest).days
-          if age_days < 0 or age_days > 3:
-              raise SystemExit(
-                  f"Refusing stale/future model forecast: feature session {latest} is {age_days} calendar days from {today}"
-              )
-          if int(report.get("latestFeatureSessionRows", 0)) < 1:
-              raise SystemExit("Latest feature session has no eligible Small/Mid EQ rows")
-          if float(report.get("sourceCandleCoveragePct", 0.0)) < 90.0:
-              raise SystemExit("Upstox source candle coverage is below 90%")
-          if float(report.get("forwardLabelCoveragePct", 0.0)) < 90.0:
-              raise SystemExit("Corporate-action-adjusted next-session label coverage is below 90%")
-          print(json.dumps({
-              "status": "fresh_feature_session_validated",
-              "latest_feature_session": latest_text,
-              "latest_labeled_session": report.get("lastLabeledSession"),
-              "latest_verified_nse_session": latest_nse_session.isoformat(),
-              "age_calendar_days": age_days,
-              "latest_feature_rows": report.get("latestFeatureSessionRows"),
-              "latest_rows_without_outcome": report.get("latestFeatureSessionRowsWithoutOutcome"),
-              "forward_label_coverage_pct": report.get("forwardLabelCoveragePct"),
-              "source_candle_coverage_pct": report.get("sourceCandleCoveragePct"),
-          }, indent=2))
-          PY
-      - name: Test Upstox corporate-action adjustment and training-panel gates
-        run: python -m unittest discover -s tests -p "test_upstox_training_panel.py" -v
-      - name: Run strict Indian model preflight and walk-forward only on verified Upstox panel
-        run: python scripts/run_indian_model_challenger.py --panel build/upstox-training/training_panel.parquet --output build/upstox-training/model_training_report.json
-      - name: Test immutable research-only challenger report persistence
-        run: python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
-      - name: Persist immutable research-only challenger report
-        run: python scripts/persist_model_challenger_report.py --report build/upstox-training/model_training_report.json --readiness build/upstox-training/training_readiness.json --output-dir data/model_challenger --source-commit "$(git rev-parse HEAD)"
       - name: Build independent fail-closed Trade Filter report and dashboard panel
         run: python scripts/build_trade_filter.py
       - name: Install daily model performance workspace
@@ -260,7 +167,6 @@ jobs:
           node --check dashboard/live_platform.js
           node --check dashboard/watchlist.js
           node --check dashboard/model_performance.js
-          node --check server/upstox_intraday.js
       - name: Test automatic NSE session-aware candlestick refresh
         run: python -m unittest discover -s tests -p "test_dashboard_chart_session_mode.py" -v
       - name: Validate dashboard payload, analysis and application JavaScript
@@ -292,10 +198,9 @@ jobs:
         continue-on-error: true # The audit reports remain in workflow summary/logs if artifact storage is full.
         uses: actions/upload-artifact@v7
         with:
-          name: athena-audited-training-research-${{ github.run_number }}
+          name: athena-nse-audited-training-research-${{ github.run_number }}
           path: |
             build/athena-audit/
-            build/upstox-training/
           if-no-files-found: warn
           retention-days: 90
           compression-level: 6
