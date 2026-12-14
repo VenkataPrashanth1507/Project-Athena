@@ -1,6 +1,11 @@
 name: Athena Daily Upstox Historical Refresh
 
 on:
+  # Run once after the orchestration change is merged, then on the regular schedule.
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/athena-upstox-daily-refresh.yml"
   # 19:30 Asia/Kolkata, after the cash-market close and provider publication buffer.
   # Upstox collection is independent of the NSE archive and shadow-ranking jobs.
   schedule:
@@ -79,9 +84,11 @@ jobs:
               print("No verified candles were returned. The private corpus watermark will not advance.")
           PY
 
-      - name: Record empty provider window without advancing the corpus
+      - name: Reject an empty provider response instead of handing off stale data
         if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'false'
-        run: echo "No verified new session candles; retained the prior Upstox corpus watermark." >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "No verified new session candles; retained the prior Upstox corpus watermark." >&2
+          exit 1
 
       - name: Append only verified new sessions to the private Upstox corpus
         if: steps.range.outputs.skip != 'true' && steps.collect.outcome == 'success' && steps.candle_check.outputs.has_new_candles == 'true'
