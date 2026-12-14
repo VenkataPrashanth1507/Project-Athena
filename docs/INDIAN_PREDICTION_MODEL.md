@@ -43,7 +43,7 @@ PIT mapping is conservative: exact NSE symbol must map uniquely in the AMFI snap
 
 ## Corporate actions and target integrity
 
-The NSE corporate-action collector stores per-window coverage and raw event records. The current adjustment engine mechanically recognizes bonus ratios, face-value splits/consolidations and explicit cash-dividend amounts. It adjusts prior OHLC history, adjusts volume for stock-benefit events, and places the ex-date previous-close field on the new share basis. Unsupported rights, merger, demerger or ambiguous events contaminate the following 120 exchange sessions, and those rows are excluded. Incomplete corporate-action feed coverage blocks every row from adjusted status.
+The corporate-action importer accepts a user-supplied authorised export with exact-window coverage and rights evidence; it performs no network requests. The current adjustment engine mechanically recognizes bonus ratios, face-value splits/consolidations and explicit cash-dividend amounts. It adjusts prior OHLC history, adjusts volume for stock-benefit events, and places the ex-date previous-close field on the new share basis. Unsupported rights, merger, demerger or ambiguous events contaminate the following 120 exchange sessions, and those rows are excluded. Incomplete corporate-action feed coverage blocks every row from adjusted status.
 
 The model target uses the next session's own open and close. This prevents an overnight split/dividend gap from being mistaken for an executable intraday return, although the historical feature series still requires complete and correct corporate-action adjustment.
 
