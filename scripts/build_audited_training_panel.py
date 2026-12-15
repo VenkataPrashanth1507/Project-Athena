@@ -135,6 +135,35 @@ def add_universe_context_features(frame: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+def validate_action_coverage_rights(
+    action_coverage: dict[str, Any],
+    data_rights: dict[str, Any],
+) -> tuple[bool, dict[str, Any]]:
+    """Require the action import evidence to match its training authorisation."""
+    report = dict(action_coverage) if isinstance(action_coverage, dict) else {}
+    rights = data_rights if isinstance(data_rights, dict) else {}
+    imported_reference = str(report.get("rights_evidence") or "").strip()
+    allowed_references = set(
+        (rights.get("product_agreement_references") or {}).get(
+            "NSE_CM_CORPORATE_ACTIONS", []
+        )
+    )
+    authorised = (
+        report.get("coverage_complete") is True
+        and rights.get("training_use_verified") is True
+        and bool(imported_reference)
+        and imported_reference in allowed_references
+    )
+    if not authorised:
+        report["coverage_complete"] = False
+        report["status"] = "blocked_data_rights_mismatch"
+        report["reason"] = (
+            "Corporate-action import rights reference must exactly match a "
+            "manually reviewed, date-complete agreement that permits ML training."
+        )
+    return bool(authorised), report
+
+
 def load_price_history(
     root: Path,
     snapshots: list[dict[str, Any]] | None = None,
@@ -304,6 +333,12 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         data_rights = audit_data_rights(root, session_dates[0], session_dates[-1])
         actions, action_coverage_complete, action_coverage = load_action_data(
             root, expected_start=session_dates[0], expected_end=session_dates[-1]
+        )
+        # Corporate-action rows may be marked adjusted only when the exact
+        # import evidence reference is covered by the manually reviewed
+        # corporate-action agreement in the data-rights manifest.
+        action_coverage_complete, action_coverage = validate_action_coverage_rights(
+            action_coverage, data_rights
         )
         source_audit = verify_source_sessions(root, manifest)
         if not source_audit.get("all_verified"):
