@@ -627,12 +627,13 @@ def evaluate_forecast(
             "RRF Top-5": isinstance(shadow.get("_frozenFocusList"), dict),
             "Mean-rank consensus": isinstance(shadow.get("_frozenMeanRankConsensus"), dict),
             "Raw RRF Discovery": isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict),
-            "Entry Opportunity ranking V3" if any(
+            "Entry Opportunity V2": (
+                isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
+                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") == 2
+            ),
+            "Entry Opportunity V3": (
                 isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
                 and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") == 3
-            ) else "Entry Opportunity ranking": (
-                isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
-                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") in {2, 3}
             ),
         },
         "caseStudies": cases,
