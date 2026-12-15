@@ -71,6 +71,10 @@ No fitted production model has been trained or released. The model preflight is 
 
 The required schema, data-product names and date-coverage rules are documented in `docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md`. The manifest is excluded from Git. Its manual-review field is an operator attestation; the software cannot interpret an agreement or give a legal opinion.
 
+### ML challenger row coverage
+
+The fitted ML challenger also requires at least 75% of its 19 NSE-native features to be present on each security/session row (at least 15/19). Rows below this threshold are excluded before walk-forward fitting and latest-session scoring. The fold-local median imputer handles only the remaining missing values for rows that pass. The preflight reports row counts and eligible session counts after this gate. This 75% threshold is an explicit data-quality safeguard, not a statistically optimised hyperparameter.
+
 ### V3.1 feature coverage
 
 V3.1 requires at least 75% coverage of its eight features before ranking a security. Precision-first requires both at least two evidence families and at least 75% coverage of its eight-feature entry set. Low-coverage rows remain auditable but receive no rank and cannot influence the admitted rows' percentile distributions. This is a data-quality control, not evidence of predictive accuracy.
