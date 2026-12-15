@@ -76,7 +76,8 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     required = set(
         IDENTITY + [
             "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS", "ASSET_CLASS",
-            "CORPORATE_ACTION_ADJUSTED", TARGET,
+            "CORPORATE_ACTION_ADJUSTED", "DATA_RIGHTS_VERIFIED",
+            "DATA_RIGHTS_EVIDENCE", TARGET,
         ] + FEATURES
     )
     missing = required - set(panel.columns)
@@ -108,6 +109,11 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         & _strict_bool(out["PIT_ELIGIBLE"])
         & out["PIT_MAPPING_STATUS"].eq("verified_small_mid_eq")
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
+        # The model boundary independently enforces written permission. Do not
+        # rely only on the CLI preflight or on a caller-supplied adjusted flag.
+        & _strict_bool(out["DATA_RIGHTS_VERIFIED"])
+        & out["DATA_RIGHTS_EVIDENCE"].notna()
+        & out["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip().ne("")
         & out["SERIES"].eq("EQ")
         & out["ASSET_CLASS"].eq("Equity")
         & out["MARKET_CAP_CLASS"].isin(["Small Cap", "Mid Cap"])
@@ -459,9 +465,13 @@ def release_gate(
     beats_best_baseline: bool,
     beats_best_baseline_top5pct_recall: bool,
     locked_holdout_passed: bool,
+    data_rights_verified: bool = False,
+    expected_returns_validated: bool = False,
     calibrated_probabilities_passed: bool = False,
 ) -> dict[str, Any]:
     reasons = []
+    if not data_rights_verified:
+        reasons.append("Written data-use authorisation is not verified at the model boundary")
     if not point_in_time_universe_audited:
         reasons.append("Point-in-time AMFI universe audit incomplete")
     if not corporate_actions_adjusted:
@@ -477,5 +487,6 @@ def release_gate(
     return {
         "ready": not reasons,
         "reasons": reasons,
+        "expected_returns_allowed": bool(not reasons and expected_returns_validated),
         "probabilities_allowed": bool(not reasons and calibrated_probabilities_passed),
     }
