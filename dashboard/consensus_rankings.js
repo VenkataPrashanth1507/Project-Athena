@@ -1,4 +1,4 @@
-/* Presentation-only view for the isolated mean-rank consensus output. */
+/* Presentation-only view for the isolated versioned censored-rank consensus output. */
 (function () {
   "use strict";
 
@@ -86,7 +86,7 @@
     }
 
     els.table.innerHTML = '<table><thead><tr>' +
-      '<th>Cumulative rank</th><th>Symbol</th><th>Mean rank ↓</th>' +
+      '<th>Cumulative rank</th><th>Symbol</th><th>Censored mean ↓</th><th>Observed mean</th><th>Missing ranks</th>' +
       '<th>V2</th><th>V3</th><th>Precision-first</th>' +
       '<th>Model support</th><th>Rank dispersion</th><th>Market cap</th>' +
       '</tr></thead><tbody>' +
@@ -97,6 +97,8 @@
           '<td class="consensus-rank">' + safe(row.cumulativeRank) + "</td>" +
           '<td><strong>' + safe(row.symbol) + '</strong><span class="series">' + safe(row.series) + "</span></td>" +
           '<td><strong>' + safe(fmt(row.meanRank, 2)) + "</strong></td>" +
+          "<td>" + safe(fmt(row.observedMeanRank, 2)) + "</td>" +
+          "<td>" + safe(fmt(row.missingRankCount, 0)) + "</td>" +
           "<td>" + safe(row.v2Rank) + "</td>" +
           "<td>" + safe(row.v3Rank) + "</td>" +
           "<td>" + safe(row.precisionFirstRank) + "</td>" +
@@ -125,12 +127,14 @@
         ", but model ranks are only available through " + rankAsOf +
         ". The next shadow-ranking run has not published yet. "
       : "Shadow ranks match the latest available dashboard session. ";
+    var rankPolicy = Number(data.consensusAlgorithmVersion) >= 2
+      ? "Missing Top-50 outputs receive a censored penalty of 51 for ordering, not an invented actual rank. Observed mean is shown separately. "
+      : "Legacy consensus uses the available published ranks only. ";
     els.notice.textContent = freshNotice +
       (data.status === "available" ? rows.length + " corroborated candidates ranked from " :
         "No qualifying consensus candidates from ") +
-      names.join(", ") + ". Lower average ordinal rank is better. " +
-      "Only published ranks are averaged; a missing top-50 rank is not imputed. " +
-      "Model support measures ranking coverage, not predictive confidence.";
+      names.join(", ") + ". Lower censored mean rank is better. " +
+      rankPolicy + "Model support measures ranking coverage, not predictive confidence.";
     els.ml.innerHTML = (data.modelChallengers || []).map(function (model) {
       return '<div class="consensus-model"><strong>' + safe(model.name) +
         '</strong><span>NO LIVE RANK PUBLISHED</span><span>' +
