@@ -37,6 +37,7 @@ on:
       - "scripts/build_model_performance_view.py"
       - "scripts/daily_model_performance.py"
       - "data/manifest.json"
+      - "data/suggestions/**"
       - "data/raw/sec_bhavdata_full/**"
       - "data/normalized/**"
   workflow_dispatch:
