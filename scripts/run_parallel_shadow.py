@@ -16,6 +16,17 @@ ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DATA = ROOT / "dashboard" / "dashboard_data.json"
 SHADOW = ROOT / "data" / "shadow"
 IST = ZoneInfo("Asia/Kolkata")
+RANKING_ALGORITHM_VERSION = "athena-v3.1"
+RANKING_ARCHIVE_SUFFIX = "v3.1"
+
+
+def shadow_archive_path(as_of: str, root: Path = ROOT) -> Path:
+    return Path(root) / "data" / "shadow" / "daily" / f"{as_of}-{RANKING_ARCHIVE_SUFFIX}.json"
+
+
+def shadow_feature_archive_path(as_of: str, root: Path = ROOT) -> Path:
+    return Path(root) / "data" / "shadow" / "features" / "daily" / f"{as_of}-{RANKING_ARCHIVE_SUFFIX}.json"
+
 
 
 def parse_binary_feature(value):
@@ -195,8 +206,8 @@ def main() -> int:
                 "candidateTier": item.get("candidateTier", ""),
             })
     result = {
-        "schemaVersion": 1,
-        "rankingAlgorithmVersion": "athena-v3.1",
+        "schemaVersion": 2,
+        "rankingAlgorithmVersion": RANKING_ALGORITHM_VERSION,
         "featureCoveragePolicy": {
             "v3MinimumCoverage": 0.75,
             "precisionFirstMinimumCoverage": 0.75,
@@ -239,10 +250,11 @@ def main() -> int:
     # backfills the sidecar when a pre-upgrade daily archive already exists.
     feature_dir = SHADOW / "features" / "daily"
     feature_dir.mkdir(parents=True, exist_ok=True)
-    feature_path = feature_dir / f"{as_of}.json"
+    feature_path = shadow_feature_archive_path(as_of)
     feature_payload = {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
         "asOf": as_of,
+        "rankingAlgorithmVersion": RANKING_ALGORITHM_VERSION,
         "createdAt": now.isoformat(),
         "rowCount": len(feature_universe),
         "source": "same verified point-in-time dashboard cross-section used by V3 and Precision-first",
@@ -252,7 +264,11 @@ def main() -> int:
     }
     if feature_path.exists():
         frozen_features = json.loads(feature_path.read_text(encoding="utf-8"))
-        if frozen_features.get("asOf") != as_of or not isinstance(frozen_features.get("rows"), list):
+        if (
+            frozen_features.get("asOf") != as_of
+            or frozen_features.get("rankingAlgorithmVersion") != RANKING_ALGORITHM_VERSION
+            or not isinstance(frozen_features.get("rows"), list)
+        ):
             raise ValueError("Existing feature sidecar is invalid or has a mismatched session date")
         if len(frozen_features["rows"]) != int(frozen_features.get("rowCount", -1)):
             raise ValueError("Existing feature sidecar row count does not match its payload")
@@ -266,7 +282,7 @@ def main() -> int:
         feature_tmp.replace(feature_path)
         feature_archive_status = "created_immutable_feature_sidecar"
 
-    dated = SHADOW / "daily" / f"{as_of}.json"
+    dated = shadow_archive_path(as_of)
     dated.parent.mkdir(parents=True, exist_ok=True)
     if dated.exists():
         # Multiple successful upstream runs can fire workflow_run more than
@@ -274,8 +290,11 @@ def main() -> int:
         # idempotent by restoring the current pointer from that archive.
         frozen_text = dated.read_text(encoding="utf-8")
         frozen = json.loads(frozen_text)
-        if frozen.get("asOf") != as_of:
-            raise ValueError("Existing dated shadow archive has a mismatched session date")
+        if (
+            frozen.get("asOf") != as_of
+            or frozen.get("rankingAlgorithmVersion") != RANKING_ALGORITHM_VERSION
+        ):
+            raise ValueError("Existing versioned shadow archive has a mismatched session or algorithm version")
         (SHADOW / "current.json").write_text(frozen_text, encoding="utf-8")
         print(json.dumps({
             "status": "archive_already_frozen",

@@ -137,6 +137,48 @@ class OpportunityIntelligenceTests(unittest.TestCase):
         self.assertEqual(summary["medianFullUniverseRanks"]["V3"], 75.0)
         self.assertEqual(summary["diagnosisStatusCounts"]["full_universe_rank_incomplete"], 1)
 
+    def test_v31_opportunity_report_uses_version_specific_model_labels(self):
+        rows = [{
+            "date": "2026-12-01", "symbol": "ALPHA", "series": "EQ",
+            "isin": "INE000A01011", "marketCapClass": "Small Cap",
+            "pitEligible": True, "open": 100.0, "close": 100.0,
+        }, {
+            "date": "2026-12-02", "symbol": "ALPHA", "series": "EQ",
+            "isin": "INE000A01011", "marketCapClass": "Small Cap",
+            "pitEligible": True, "open": 100.0, "close": 120.0,
+        }]
+        shadow = {
+            "status": "shadow_rankings_only",
+            "asOf": "2026-12-01",
+            "rankingAlgorithmVersion": "athena-v3.1",
+            "predictedReturns": False,
+            "probabilities": False,
+            "v2Top50": [],
+            "v3Top50": [{
+                "V3_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
+                "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
+            }],
+            "precisionFirstTop50": [],
+            "featureUniverse": [{
+                "SYMBOL": "ALPHA", "SERIES": "EQ", "ISIN": "INE000A01011",
+                "V3_RANK": 1, "PRECISION_RANK": None,
+                "RET1": 0.1, "V3_FEATURE_COVERAGE": 1.0,
+            }],
+            "_featureUniverseMeta": {
+                "rankSource": "same_run_frozen_ranked_cross_section",
+                "rankComparableToPublished": True,
+            },
+        }
+        report = analyze_session("2026-12-01", "2026-12-02", rows, shadow, top_n=1)
+        self.assertEqual(report["schemaVersion"], 2)
+        self.assertEqual(report["rankingAlgorithmVersion"], "athena-v3.1")
+        self.assertIn("V3.1", report["modelsCompared"])
+        self.assertNotIn("V3", report["modelsCompared"])
+        winner = report["actualTopGainers"][0]
+        self.assertEqual(winner["modelRanks"]["V3.1"], 1)
+        self.assertNotIn("V3", winner["modelRanks"])
+        self.assertEqual(winner["fullUniverseRanks"]["V3.1"], 1)
+
     def test_published_model_hit_is_not_counted_as_archive_inconsistency(self):
         rows = [{
             "date": "2026-12-01", "symbol": "ALPHA", "series": "EQ",

@@ -278,6 +278,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "consensusAlgorithmVersion": 2,
         "status": "available" if consensus else "no_qualifying_consensus_candidates",
         "asOf": as_of,
+        "sourceRankingAlgorithmVersion": _text(shadow.get("rankingAlgorithmVersion")) or "legacy-v3.0",
         "generatedAt": _text(shadow.get("createdAt")) or None,
         "method": "Equal-weight ordinal aggregation across all active rankers; missing published Top-50 ranks are censored at 51. The penalty is a boundary, not an inferred actual rank.",
         "rankAggregation": {
@@ -342,7 +343,9 @@ def persist_consensus_archive(result: dict[str, Any], root: Path = ROOT) -> tupl
         raise ValueError("Cannot archive consensus without a valid session date")
     directory = Path(root) / "data" / "consensus" / "daily"
     directory.mkdir(parents=True, exist_ok=True)
-    destination = directory / f"{as_of}-v2.json"
+    source_version = _text(result.get("sourceRankingAlgorithmVersion"))
+    suffix = "-v2-v3.1" if source_version == "athena-v3.1" else "-v2"
+    destination = directory / f"{as_of}{suffix}.json"
     if destination.exists():
         frozen = json.loads(destination.read_text(encoding="utf-8"))
         if frozen.get("asOf") != as_of or not isinstance(frozen.get("candidates"), list):

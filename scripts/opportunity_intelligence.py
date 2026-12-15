@@ -17,6 +17,7 @@ from daily_model_performance import (
     _json, _rank_rows, attach_frozen_consensus_archive,
     attach_frozen_entry_ranking_archive, attach_frozen_focus_archive,
     load_verified_prices, resolve_consensus_archive_path,
+    resolve_shadow_archive_path, resolve_versioned_session_archive,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,7 +81,13 @@ def summarize_feature_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]
         else:
             medians[name] = None
     rank_medians = {}
-    for model in ("V3", "Precision-first"):
+    rank_model_names = sorted({
+        model
+        for item in feature_rows
+        if isinstance(item.get("fullUniverseRanks"), dict)
+        for model in item["fullUniverseRanks"]
+    })
+    for model in rank_model_names:
         values = [
             item.get("fullUniverseRanks", {}).get(model)
             for item in feature_rows
@@ -181,9 +188,13 @@ def analyze_session(
     gainers = sorted(returns, key=lambda x: x["returnPct"], reverse=True)[:top_n]
     losers = sorted(returns, key=lambda x: x["returnPct"])[:top_n]
     ranked = _rank_rows(shadow)
+    models = MODELS
+    if shadow.get("rankingAlgorithmVersion") == "athena-v3.1":
+        models = ("V2", "V3.1", "Precision-first v3.1", "Mean-rank consensus",
+                  "RRF Top-5", "Raw RRF Discovery", "Entry Opportunity V2")
     rank_maps = {
         model: {(x["symbol"], x["series"], x["isin"]): x["rank"] for x in ranked.get(model, [])}
-        for model in MODELS
+        for model in models
     }
     # Full-universe feature snapshots make missed-winner diagnosis possible
     # without pretending that a Top-50-only archive explains excluded names.
@@ -203,7 +214,7 @@ def analyze_session(
         result = []
         for item in items:
             key = (item["symbol"], item["series"], item["isin"])
-            ranks = {model: rank_maps.get(model, {}).get(key) for model in MODELS}
+            ranks = {model: rank_maps.get(model, {}).get(key) for model in models}
             feature_row = feature_by_key.get(key)
             item = dict(item)
             item["modelRanks"] = ranks
@@ -218,9 +229,15 @@ def analyze_session(
                 item["rankSource"] = (
                     feature_meta.get("rankSource") if isinstance(feature_meta, dict) else None
                 )
+                v3_name = "V3.1" if shadow.get("rankingAlgorithmVersion") == "athena-v3.1" else "V3"
+                precision_name = (
+                    "Precision-first v3.1"
+                    if shadow.get("rankingAlgorithmVersion") == "athena-v3.1"
+                    else "Precision-first"
+                )
                 full_ranks = {
-                    "V3": feature_row.get("V3_RANK"),
-                    "Precision-first": feature_row.get("PRECISION_RANK"),
+                    v3_name: feature_row.get("V3_RANK"),
+                    precision_name: feature_row.get("PRECISION_RANK"),
                 }
                 item["fullUniverseRanks"] = full_ranks
                 item["featureSnapshot"] = {
@@ -279,7 +296,8 @@ def analyze_session(
     annotated_gainers = annotate(gainers)
     annotated_losers = annotate(losers)
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "rankingAlgorithmVersion": shadow.get("rankingAlgorithmVersion", "legacy-v3.0"),
         "forecastDate": forecast_date,
         "actualSession": target_date,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -295,7 +313,7 @@ def analyze_session(
         "gainerFeatureDiagnostics": summarize_feature_diagnostics(annotated_gainers),
         "loserFeatureDiagnostics": summarize_feature_diagnostics(annotated_losers),
         "missedTopGainersCount": sum(x["missedByAllPublishedLists"] for x in annotated_gainers),
-        "modelsCompared": list(MODELS),
+        "modelsCompared": list(models),
         "limitations": [
             "Primary actual-mover return is target-session open-to-close; the prior-close overnight gap is reported separately.",
             "Open-to-close returns are gross of execution costs; overnight gap is excluded from the primary return.",
@@ -313,33 +331,39 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
     rows = _price_records(prices)
     output = root / "data" / "opportunity_intelligence" / "daily"
     output.mkdir(parents=True, exist_ok=True)
-    shadow_dir = root / "data" / "shadow" / "daily"
     reports = []
     for index in range(1, len(sessions)):
         forecast_date, target_date = sessions[index - 1], sessions[index]
-        path = shadow_dir / f"{forecast_date}.json"
-        if not path.exists():
+        path = resolve_shadow_archive_path(root, forecast_date)
+        if path is None:
             continue
         shadow = _json(path)
-        focus_path = root / "data" / "focus" / "daily" / f"{forecast_date}.json"
-        if focus_path.is_file():
+        ranking_version = str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0")
+        focus_path = resolve_versioned_session_archive(
+            root, "focus/daily", forecast_date, ranking_version
+        )
+        if focus_path is not None:
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
-        ranking_path = root / "data" / "focus" / "rankings" / "daily" / f"{forecast_date}.json"
-        if ranking_path.is_file():
+        ranking_path = resolve_versioned_session_archive(
+            root, "focus/rankings/daily", forecast_date, ranking_version
+        )
+        if ranking_path is not None:
             shadow = attach_frozen_entry_ranking_archive(
                 shadow, _json(ranking_path), forecast_date
             )
-        consensus_path = resolve_consensus_archive_path(root, forecast_date)
+        consensus_path = resolve_consensus_archive_path(root, forecast_date, ranking_version)
         if consensus_path is not None:
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
-        # Feature diagnostics are stored separately so legacy frozen ranking
-        # archives remain byte-for-byte immutable. Validate the session key
-        # before attaching the sidecar; never join a neighbouring session.
-        feature_path = root / "data" / "shadow" / "features" / "daily" / f"{forecast_date}.json"
+        feature_suffix = "-v3.1" if ranking_version == "athena-v3.1" else ""
+        feature_path = (
+            root / "data" / "shadow" / "features" / "daily"
+            / f"{forecast_date}{feature_suffix}.json"
+        )
         if feature_path.is_file():
             shadow = attach_feature_sidecar(shadow, _json(feature_path), forecast_date)
         report = analyze_session(forecast_date, target_date, rows, shadow, top_n)
-        destination = output / f"{target_date}.json"
+        report["rankingAlgorithmVersion"] = ranking_version
+        destination = output / f"{target_date}{feature_suffix}.json"
         destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         reports.append(report)
     latest = max(reports, key=lambda x: x["actualSession"]) if reports else None
