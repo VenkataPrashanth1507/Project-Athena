@@ -138,6 +138,22 @@ class ConsensusRankingsTests(unittest.TestCase):
             self.assertEqual(frozen["candidates"], payload["candidates"])
             self.assertEqual(json.loads(original)["asOf"], "2026-12-03")
 
+    def test_v31_consensus_uses_a_separate_immutable_archive(self):
+        import tempfile
+
+        data = shadow_fixture()
+        data["rankingAlgorithmVersion"] = "athena-v3.1"
+        payload = build_consensus_rankings(data)
+        self.assertEqual(payload["sourceRankingAlgorithmVersion"], "athena-v3.1")
+        with tempfile.TemporaryDirectory() as directory:
+            frozen, status = persist_consensus_archive(payload, Path(directory))
+            self.assertEqual(status, "created_new_immutable_archive")
+            versioned = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03-v2-v3.1.json"
+            legacy = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03-v2.json"
+            self.assertTrue(versioned.is_file())
+            self.assertFalse(legacy.exists())
+            self.assertEqual(frozen["sourceRankingAlgorithmVersion"], "athena-v3.1")
+
     def test_rejects_unexpected_probability_bearing_shadow_payload(self):
         data = shadow_fixture()
         data["probabilities"] = True
