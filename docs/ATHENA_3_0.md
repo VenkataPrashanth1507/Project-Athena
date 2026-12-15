@@ -24,6 +24,16 @@ Low-coverage securities remain in the full-universe audit with their missing fie
 
 These eight-feature weights and percentile transformations are still heuristic. They have not been statistically fitted or calibrated. They are to be evaluated chronologically against simple baselines before any weight tuning or promotion.
 
+## Versioned shadow activation
+
+V3.1 is stored as a separate immutable forecast generation. A session may now have both:
+- `data/shadow/daily/YYYY-MM-DD.json`: legacy V3.0 snapshot, preserved byte-for-byte.
+- `data/shadow/daily/YYYY-MM-DD-v3.1.json`: V3.1 snapshot with the 75% feature-coverage gates and explicit algorithm version.
+
+The associated full-universe feature sidecar, focus shortlist, full entry-opportunity ranking, consensus archive, performance report and opportunity report also use the `-v3.1` suffix. The mutable `current.json` pointers select V3.1 only after the versioned snapshot and its matching feature input have been built.
+
+The performance and opportunity evaluators select the matching generation for each forecast date. They do not attach a V3.0 focus/consensus archive to a V3.1 shadow forecast, and the scorecard labels V3.0 and V3.1 separately. This avoids both stale-archive activation and mixed-version performance statistics. Legacy archives are retained for historical traceability.
+
 ## Consensus v2
 
 Consensus v2 aggregates ranks across all active released engines. A candidate missing from a published Top-50 list is not assumed to have rank 51. Its exact rank is unknown. For ordering only, the missing output receives a **censored boundary penalty of 51**, the first ordinal position outside the published Top 50. The output preserves the observed-rank mean separately for diagnosis.
