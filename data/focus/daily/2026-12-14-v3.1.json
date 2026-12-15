@@ -1,0 +1,1832 @@
+{
+  "schemaVersion": 2,
+  "focusContractVersion": 2,
+  "status": "shortlist_ready",
+  "asOf": "2026-12-14",
+  "generatedAt": "2026-12-15T07:48:33.950556+00:00",
+  "method": "equal-weight Reciprocal Rank Fusion (RRF) for discovery; separate entry-opportunity score for visible ordering",
+  "entryScoringVersion": 2,
+  "rankConstant": 60,
+  "maximumCandidates": 5,
+  "minimumRankerSupport": 2,
+  "minimumEvidenceFamilies": 2,
+  "availableRankers": [
+    "V2",
+    "V3",
+    "Precision-first"
+  ],
+  "discoveryStatus": "available",
+  "noResearchDiscoveries": false,
+  "noQualifyingCandidates": false,
+  "sourceRowCount": 150,
+  "fullUniverseRowCount": 1943,
+  "fullUniverseCandidatesAdded": 1873,
+  "eligibleConsensusCount": 1943,
+  "entryQualifiedCandidateCount": 897,
+  "riskBlockedCandidateCount": 1046,
+  "rejectedSingleRankerOrLess": 1,
+  "rejectedInsufficientEvidence": 0,
+  "identityConflictsExcluded": 0,
+  "candidates": [
+    {
+      "symbol": "CELEBRITY",
+      "series": "EQ",
+      "isin": "INE185H01016",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 48.9579,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 126,
+        "V2": 17,
+        "V3": 115
+      },
+      "meanEngineRank": 86.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.0286,
+        "RET5": -0.0097,
+        "RET20": -0.008100000000000001,
+        "REL_VOL20": 19.14,
+        "REL_TURN20": 18.64,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6060606060606065,
+        "VOL_NORM_MOM": -0.5290428142896101,
+        "VOLATILITY20": 0.018335
+      },
+      "featureCoverageSources": {
+        "RET1": "Full-universe snapshot",
+        "RET5": "Full-universe snapshot",
+        "RET20": "Full-universe snapshot",
+        "REL_VOL20": "Full-universe snapshot",
+        "REL_TURN20": "Full-universe snapshot",
+        "BREAK20": "Full-universe snapshot",
+        "CLOSE_LOCATION": "Full-universe snapshot",
+        "VOL_NORM_MOM": "Full-universe snapshot",
+        "VOLATILITY20": "Full-universe snapshot"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 48.9579,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 48.9579,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 39,
+      "entryOpportunityRank": 5,
+      "rank": 1
+    },
+    {
+      "symbol": "ANGELONE",
+      "series": "EQ",
+      "isin": "INE732I01021",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "2/3 rankers",
+      "consensusScore": 45.9877,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 31,
+        "V3": 26
+      },
+      "meanEngineRank": 28.5,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.0472,
+        "RET5": 0.0559,
+        "RET20": 0.16329999999999997,
+        "REL_VOL20": 3.05,
+        "REL_TURN20": 3.45,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.803245436105476,
+        "VOL_NORM_MOM": 2.541602255160498,
+        "VOLATILITY20": 0.021994
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 45.9877,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 45.9877,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 42,
+      "entryOpportunityRank": 9,
+      "rank": 2
+    },
+    {
+      "symbol": "SUNTECK",
+      "series": "EQ",
+      "isin": "INE805D01034",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "2/3 rankers",
+      "consensusScore": 41.6049,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 43,
+        "V3": 33
+      },
+      "meanEngineRank": 38.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.039,
+        "RET5": 0.0706,
+        "RET20": 0.1059,
+        "REL_VOL20": 2.8,
+        "REL_TURN20": 2.98,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7062937062937082,
+        "VOL_NORM_MOM": 4.443605236656596,
+        "VOLATILITY20": 0.015888
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 41.6049,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 41.6049,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 52,
+      "entryOpportunityRank": 19,
+      "rank": 3
+    },
+    {
+      "symbol": "DOMS",
+      "series": "EQ",
+      "isin": "INE321T01012",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "2/3 rankers",
+      "consensusScore": 41.2955,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 40,
+        "V3": 37
+      },
+      "meanEngineRank": 38.5,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.028999999999999998,
+        "RET5": 0.0159,
+        "RET20": 0.185,
+        "REL_VOL20": 3.77,
+        "REL_TURN20": 3.99,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.792982456140353,
+        "VOL_NORM_MOM": 0.73241512736653,
+        "VOLATILITY20": 0.021709
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 41.2955,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 41.2955,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 54,
+      "entryOpportunityRank": 20,
+      "rank": 4
+    },
+    {
+      "symbol": "KFINTECH",
+      "series": "EQ",
+      "isin": "INE138Y01010",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "2/3 rankers",
+      "consensusScore": 40.7318,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 44,
+        "V3": 36
+      },
+      "meanEngineRank": 40.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.029500000000000002,
+        "RET5": 0.0453,
+        "RET20": 0.06849999999999999,
+        "REL_VOL20": 3.69,
+        "REL_TURN20": 3.93,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7183098591549297,
+        "VOL_NORM_MOM": 2.25698769368741,
+        "VOLATILITY20": 0.020071
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "awaiting_intraday_confirmation",
+      "entryConfirmed": false,
+      "entryReasons": [],
+      "riskFlags": [],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 40.7318,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 0,
+      "riskAdjustedResearchScore": 40.7318,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 55,
+      "entryOpportunityRank": 22,
+      "rank": 5
+    }
+  ],
+  "riskBlockedCandidates": [
+    {
+      "symbol": "APLLTD",
+      "series": "EQ",
+      "isin": "INE901L01018",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 70.2064,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 21,
+        "V2": 45,
+        "V3": 19
+      },
+      "meanEngineRank": 28.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0796,
+        "RET5": 0.055099999999999996,
+        "RET20": 0.0755,
+        "REL_VOL20": 9.82,
+        "REL_TURN20": 10.55,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8248898678414112,
+        "VOL_NORM_MOM": 3.945578231292517,
+        "VOLATILITY20": 0.013965
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 60.2064,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 10,
+      "riskAdjustedResearchScore": 60.2064,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 24,
+      "entryOpportunityRank": 1,
+      "riskReviewRank": 1
+    },
+    {
+      "symbol": "UNITEDTEA",
+      "series": "EQ",
+      "isin": "INE458F01011",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 66.4342,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 29,
+        "V2": 50,
+        "V3": 21
+      },
+      "meanEngineRank": 33.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.0565,
+        "RET5": 0.07980000000000001,
+        "RET20": 0.0315,
+        "REL_VOL20": 7.66,
+        "REL_TURN20": 8.15,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7794316644113672,
+        "VOL_NORM_MOM": 5.880185690074424,
+        "VOLATILITY20": 0.013571
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 56.4342,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 10,
+      "riskAdjustedResearchScore": 56.4342,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 29,
+      "entryOpportunityRank": 2,
+      "riskReviewRank": 2
+    },
+    {
+      "symbol": "AJAXENGG",
+      "series": "EQ",
+      "isin": "INE274Y01021",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 75.5056,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 16,
+        "V2": 31,
+        "V3": 17
+      },
+      "meanEngineRank": 21.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0716,
+        "RET5": 0.0922,
+        "RET20": 0.1275,
+        "REL_VOL20": 12.36,
+        "REL_TURN20": 13.55,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7065309584393544,
+        "VOL_NORM_MOM": 3.976023114407693,
+        "VOLATILITY20": 0.023189
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 53.5056,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 22,
+      "riskAdjustedResearchScore": 53.5056,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 20,
+      "entryOpportunityRank": 3,
+      "riskReviewRank": 3
+    },
+    {
+      "symbol": "RSYSTEMS",
+      "series": "EQ",
+      "isin": "INE411H01032",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 56.723,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 52,
+        "V2": 43,
+        "V3": 48
+      },
+      "meanEngineRank": 47.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.04,
+        "RET5": 0.10439999999999999,
+        "RET20": 0.10859999999999999,
+        "REL_VOL20": 8.58,
+        "REL_TURN20": 10.07,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.6789947842579427,
+        "VOL_NORM_MOM": 3.5198921105866487,
+        "VOLATILITY20": 0.02966
+      },
+      "featureCoverageSources": {
+        "RET1": "V3",
+        "RET5": "V3",
+        "RET20": "V3",
+        "REL_VOL20": "V3",
+        "REL_TURN20": "V3",
+        "BREAK20": "V3",
+        "CLOSE_LOCATION": "V3",
+        "VOL_NORM_MOM": "V3",
+        "VOLATILITY20": "V3"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 50.723,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 6,
+      "riskAdjustedResearchScore": 50.723,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 31,
+      "entryOpportunityRank": 4,
+      "riskReviewRank": 4
+    },
+    {
+      "symbol": "VCL",
+      "series": "EQ",
+      "isin": "INE098201036",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 70.6969,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 7,
+        "V2": 33,
+        "V3": 50
+      },
+      "meanEngineRank": 30.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.049100000000000005,
+        "RET5": 0.2579,
+        "REL_VOL20": 7.96,
+        "REL_TURN20": 9.71,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 1.0,
+        "VOL_NORM_MOM": 8.756323634264762,
+        "VOLATILITY20": 0.029453
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 7,
+        "required": 8,
+        "missing": [
+          "RET20"
+        ]
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Entry context incomplete: RET20.",
+        "Live entry confirmation, spread/depth checks and stop feasibility remain separate mandatory gates."
+      ],
+      "riskFlags": [
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Entry context incomplete: RET20."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 48.6969,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 22,
+      "riskAdjustedResearchScore": 48.6969,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 23,
+      "entryOpportunityRank": 6,
+      "riskReviewRank": 5
+    },
+    {
+      "symbol": "EXICOM",
+      "series": "EQ",
+      "isin": "INE777F01014",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 53.3048,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 62,
+        "V2": 44,
+        "V3": 59
+      },
+      "meanEngineRank": 55.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0393,
+        "RET5": 0.1047,
+        "RET20": 0.0364,
+        "REL_VOL20": 29.06,
+        "REL_TURN20": 33.98,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.46601941747572806,
+        "VOL_NORM_MOM": 2.680766079475625,
+        "VOLATILITY20": 0.039056
+      },
+      "featureCoverageSources": {
+        "RET1": "Full-universe snapshot",
+        "RET5": "Full-universe snapshot",
+        "RET20": "Full-universe snapshot",
+        "REL_VOL20": "Full-universe snapshot",
+        "REL_TURN20": "Full-universe snapshot",
+        "BREAK20": "Full-universe snapshot",
+        "CLOSE_LOCATION": "Full-universe snapshot",
+        "VOL_NORM_MOM": "Full-universe snapshot",
+        "VOLATILITY20": "Full-universe snapshot"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 47.3048,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 6,
+      "riskAdjustedResearchScore": 47.3048,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 36,
+      "entryOpportunityRank": 7,
+      "riskReviewRank": 6
+    },
+    {
+      "symbol": "TATACOMM",
+      "series": "EQ",
+      "isin": "INE151A01013",
+      "marketCapClass": "Mid Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 74.0033,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 18,
+        "V2": 36,
+        "V3": 16
+      },
+      "meanEngineRank": 23.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0864,
+        "RET5": 0.0703,
+        "RET20": 0.06280000000000001,
+        "REL_VOL20": 15.63,
+        "REL_TURN20": 16.83,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8845679012345676,
+        "VOL_NORM_MOM": 4.363207547169811,
+        "VOLATILITY20": 0.016112
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 46.0033,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 28,
+      "riskAdjustedResearchScore": 46.0033,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 21,
+      "entryOpportunityRank": 8,
+      "riskReviewRank": 7
+    },
+    {
+      "symbol": "CYBERTECH",
+      "series": "EQ",
+      "isin": "INE214A01019",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 83.5935,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 14,
+        "V2": 11,
+        "V3": 14
+      },
+      "meanEngineRank": 13.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.08539999999999999,
+        "RET5": 0.1637,
+        "RET20": 0.16449999999999998,
+        "REL_VOL20": 36.87,
+        "REL_TURN20": 43.79,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.5764061722249867,
+        "VOL_NORM_MOM": 5.8671732195978645,
+        "VOLATILITY20": 0.027901
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 45.5935,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 38,
+      "riskAdjustedResearchScore": 45.5935,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 10,
+      "entryOpportunityRank": 10,
+      "riskReviewRank": 8
+    },
+    {
+      "symbol": "ENDURANCE",
+      "series": "EQ",
+      "isin": "INE913H01037",
+      "marketCapClass": "Mid Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 77.3921,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 23,
+        "V2": 14,
+        "V3": 20
+      },
+      "meanEngineRank": 19.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0771,
+        "RET5": 0.1856,
+        "RET20": 0.16940000000000002,
+        "REL_VOL20": 27.83,
+        "REL_TURN20": 32.5,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.36351706036745446,
+        "VOL_NORM_MOM": 8.202227328972954,
+        "VOLATILITY20": 0.022628
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 45.3921,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 32,
+      "riskAdjustedResearchScore": 45.3921,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 15,
+      "entryOpportunityRank": 11,
+      "riskReviewRank": 9
+    },
+    {
+      "symbol": "MINDACORP",
+      "series": "EQ",
+      "isin": "INE842C01021",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 76.8897,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 17,
+        "V2": 27,
+        "V3": 15
+      },
+      "meanEngineRank": 19.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0785,
+        "RET5": 0.1162,
+        "RET20": 0.0604,
+        "REL_VOL20": 29.59,
+        "REL_TURN20": 32.34,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7469090909090912,
+        "VOL_NORM_MOM": 5.850956696878147,
+        "VOLATILITY20": 0.01986
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 44.8897,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 32,
+      "riskAdjustedResearchScore": 44.8897,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 16,
+      "entryOpportunityRank": 12,
+      "riskReviewRank": 10
+    },
+    {
+      "symbol": "MAMATA",
+      "series": "EQ",
+      "isin": "INE0TO701015",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 54.6719,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 68,
+        "V2": 41,
+        "V3": 49
+      },
+      "meanEngineRank": 52.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.050300000000000004,
+        "RET5": 0.09,
+        "RET20": -0.021400000000000002,
+        "REL_VOL20": 7.29,
+        "REL_TURN20": 7.55,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.8585657370517925,
+        "VOL_NORM_MOM": 4.672897196261682,
+        "VOLATILITY20": 0.01926
+      },
+      "featureCoverageSources": {
+        "RET1": "V3",
+        "RET5": "V3",
+        "RET20": "V3",
+        "REL_VOL20": "V3",
+        "REL_TURN20": "V3",
+        "BREAK20": "V3",
+        "CLOSE_LOCATION": "V3",
+        "VOL_NORM_MOM": "V3",
+        "VOLATILITY20": "V3"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 44.6719,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 10,
+      "riskAdjustedResearchScore": 44.6719,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 34,
+      "entryOpportunityRank": 13,
+      "riskReviewRank": 11
+    },
+    {
+      "symbol": "MADHUCON",
+      "series": "EQ",
+      "isin": "INE378D01032",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 88.3173,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 6,
+        "V2": 19,
+        "V3": 4
+      },
+      "meanEngineRank": 9.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.1986,
+        "RET5": 0.2072,
+        "RET20": 0.1624,
+        "REL_VOL20": 9.8,
+        "REL_TURN20": 11.59,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 1.0,
+        "VOL_NORM_MOM": 9.654272667971298,
+        "VOLATILITY20": 0.021462
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=20%: continuation needs confirmation."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=20%: continuation needs confirmation."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 44.3173,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 44,
+      "riskAdjustedResearchScore": 44.3173,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 7,
+      "entryOpportunityRank": 14,
+      "riskReviewRank": 12
+    },
+    {
+      "symbol": "ABINFRA",
+      "series": "EQ",
+      "isin": "INE00YB01025",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 81.909,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 11,
+        "V2": 20,
+        "V3": 13
+      },
+      "meanEngineRank": 14.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0904,
+        "RET5": 0.1023,
+        "REL_VOL20": 16.54,
+        "REL_TURN20": 18.66,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7441860465116278,
+        "VOL_NORM_MOM": 2.847519902020821,
+        "VOLATILITY20": 0.035926
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 7,
+        "required": 8,
+        "missing": [
+          "RET20"
+        ]
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry.",
+        "Entry context incomplete: RET20.",
+        "Live entry confirmation, spread/depth checks and stop feasibility remain separate mandatory gates."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry.",
+        "Entry context incomplete: RET20."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 43.909,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 38,
+      "riskAdjustedResearchScore": 43.909,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 13,
+      "entryOpportunityRank": 15,
+      "riskReviewRank": 13
+    },
+    {
+      "symbol": "BAJAJHCARE",
+      "series": "EQ",
+      "isin": "INE411U01027",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 89.7188,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 8,
+        "V2": 9,
+        "V3": 7
+      },
+      "meanEngineRank": 8.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.1204,
+        "RET5": 0.0873,
+        "RET20": 0.18239999999999998,
+        "REL_VOL20": 109.22,
+        "REL_TURN20": 128.21,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.7793834296724471,
+        "VOL_NORM_MOM": 4.143921773389662,
+        "VOLATILITY20": 0.021067
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 43.7188,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 46,
+      "riskAdjustedResearchScore": 43.7188,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 6,
+      "entryOpportunityRank": 16,
+      "riskReviewRank": 14
+    },
+    {
+      "symbol": "ACI",
+      "series": "EQ",
+      "isin": "INE128X01021",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 55.6516,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 47,
+        "V2": 49,
+        "V3": 53
+      },
+      "meanEngineRank": 49.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0482,
+        "RET5": 0.1818,
+        "RET20": 0.2188,
+        "REL_VOL20": 4.02,
+        "REL_TURN20": 4.47,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.8386727688787193,
+        "VOL_NORM_MOM": 4.626660558863948,
+        "VOLATILITY20": 0.039294
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Five-session advance >=10%: account for the move already completed.",
+        "Twenty-session advance >=20%: avoid paying for a mature move."
+      ],
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed.",
+        "Twenty-session advance >=20%: avoid paying for a mature move."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 43.6516,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 12,
+      "riskAdjustedResearchScore": 43.6516,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 32,
+      "entryOpportunityRank": 17,
+      "riskReviewRank": 15
+    },
+    {
+      "symbol": "HLEGLAS",
+      "series": "EQ",
+      "isin": "INE461D01028",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 52.2369,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 82,
+        "V2": 39,
+        "V3": 57
+      },
+      "meanEngineRank": 59.33,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.060700000000000004,
+        "RET5": 0.09230000000000001,
+        "RET20": -0.0155,
+        "REL_VOL20": 7.25,
+        "REL_TURN20": 7.62,
+        "BREAK20": 0.0,
+        "CLOSE_LOCATION": 0.5045317220543817,
+        "VOL_NORM_MOM": 4.164410756181195,
+        "VOLATILITY20": 0.022164
+      },
+      "featureCoverageSources": {
+        "RET1": "Full-universe snapshot",
+        "RET5": "Full-universe snapshot",
+        "RET20": "Full-universe snapshot",
+        "REL_VOL20": "Full-universe snapshot",
+        "REL_TURN20": "Full-universe snapshot",
+        "BREAK20": "Full-universe snapshot",
+        "CLOSE_LOCATION": "Full-universe snapshot",
+        "VOL_NORM_MOM": "Full-universe snapshot",
+        "VOLATILITY20": "Full-universe snapshot"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 42.2369,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 10,
+      "riskAdjustedResearchScore": 42.2369,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 37,
+      "entryOpportunityRank": 18,
+      "riskReviewRank": 16
+    },
+    {
+      "symbol": "MANAKCOAT",
+      "series": "EQ",
+      "isin": "INE830Q01018",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 83.0142,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 10,
+        "V2": 23,
+        "V3": 9
+      },
+      "meanEngineRank": 14.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.1164,
+        "RET5": 0.124,
+        "RET20": 0.122,
+        "REL_VOL20": 15.63,
+        "REL_TURN20": 18.01,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8768924302788844,
+        "VOL_NORM_MOM": 3.777378377555061,
+        "VOLATILITY20": 0.032827
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 41.0142,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 42,
+      "riskAdjustedResearchScore": 41.0142,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 11,
+      "entryOpportunityRank": 21,
+      "riskReviewRank": 17
+    },
+    {
+      "symbol": "AGRITECH",
+      "series": "EQ",
+      "isin": "INE449G01018",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 85.9491,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 13,
+        "V2": 10,
+        "V3": 10
+      },
+      "meanEngineRank": 11.0,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.133,
+        "RET5": 0.14029999999999998,
+        "RET20": 0.1276,
+        "REL_VOL20": 32.19,
+        "REL_TURN20": 37.45,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.6564344746162931,
+        "VOL_NORM_MOM": 4.96496567343761,
+        "VOLATILITY20": 0.028258
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 39.9491,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 46,
+      "riskAdjustedResearchScore": 39.9491,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 8,
+      "entryOpportunityRank": 23,
+      "riskReviewRank": 18
+    },
+    {
+      "symbol": "PARADEEP",
+      "series": "EQ",
+      "isin": "INE088F01024",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "3/3 rankers",
+      "consensusScore": 69.7996,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 3,
+      "engineRanks": {
+        "Precision-first": 27,
+        "V2": 34,
+        "V3": 22
+      },
+      "meanEngineRank": 27.67,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Breakout structure",
+        "Participation",
+        "Price trend"
+      ],
+      "candidateTier": "Tier 2 · Speculative",
+      "features": {
+        "RET1": 0.0764,
+        "RET5": 0.061,
+        "RET20": 0.057300000000000004,
+        "REL_VOL20": 64.75,
+        "REL_TURN20": 70.56,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.5485602733040503,
+        "VOL_NORM_MOM": 3.352753655051116,
+        "VOLATILITY20": 0.018194
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 37.7996,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 32,
+      "riskAdjustedResearchScore": 37.7996,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 25,
+      "entryOpportunityRank": 26,
+      "riskReviewRank": 19
+    },
+    {
+      "symbol": "MEDPLUS",
+      "series": "EQ",
+      "isin": "INE804L01022",
+      "marketCapClass": "Small Cap",
+      "confidence": "Not predictive",
+      "rankerAgreement": "2/3 rankers",
+      "consensusScore": 43.7754,
+      "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 26,
+        "V3": 41
+      },
+      "meanEngineRank": 33.5,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.027999999999999997,
+        "RET5": 0.11900000000000001,
+        "RET20": 0.0886,
+        "REL_VOL20": 4.12,
+        "REL_TURN20": 4.56,
+        "BREAK20": 1.0,
+        "CLOSE_LOCATION": 0.8680555555555535,
+        "VOL_NORM_MOM": 6.246391265550366,
+        "VOLATILITY20": 0.019051
+      },
+      "featureCoverageSources": {
+        "RET1": "Precision-first",
+        "RET5": "Precision-first",
+        "RET20": "Precision-first",
+        "REL_VOL20": "Precision-first",
+        "REL_TURN20": "Precision-first",
+        "BREAK20": "Precision-first",
+        "CLOSE_LOCATION": "Precision-first",
+        "VOL_NORM_MOM": "Precision-first",
+        "VOLATILITY20": "Precision-first"
+      },
+      "featureCompleteness": {
+        "available": 8,
+        "required": 8,
+        "missing": []
+      },
+      "entryStatus": "blocked_risk_review",
+      "entryConfirmed": false,
+      "entryReasons": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed."
+      ],
+      "entryScoringVersion": 2,
+      "entryOpportunityScore": 37.7754,
+      "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
+      "riskPenaltyPoints": 6,
+      "riskAdjustedResearchScore": 37.7754,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probability": null,
+      "consensusRank": 45,
+      "entryOpportunityRank": 27,
+      "riskReviewRank": 20
+    }
+  ],
+  "limitations": [
+    "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
+    "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
+    "The visible focus ordering uses entryOpportunityScore, a graduated rule-based overextension and context penalty; it is not a trained prediction or an expected-return estimate.",
+    "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
+    "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
+    "No more than five names are returned, and the list is not padded when fewer qualify."
+  ]
+}
