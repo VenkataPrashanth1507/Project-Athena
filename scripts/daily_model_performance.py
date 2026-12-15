@@ -114,13 +114,13 @@ def attach_frozen_entry_ranking_archive(
     ranking_payload: dict[str, Any] | None,
     expected_date: str,
 ) -> dict[str, Any]:
-    """Attach only a complete, exact-date immutable Entry Opportunity V2 ranking."""
+    """Attach only a complete, exact-date immutable Entry Opportunity ranking."""
     result = dict(shadow)
     if not isinstance(ranking_payload, dict) or ranking_payload.get("asOf") != expected_date:
         return result
     ranked = ranking_payload.get("rankedCandidates")
     if (
-        ranking_payload.get("entryScoringVersion") != 2
+        ranking_payload.get("entryScoringVersion") not in {2, 3}
         or not isinstance(ranked, list)
         or not ranked
         or ranking_payload.get("rankCount") != len(ranked)
@@ -154,16 +154,17 @@ def attach_frozen_entry_ranking_archive(
 
 
 def _version_suffix(ranking_algorithm_version: str | None) -> str:
-    return "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
+    return "-v3.2" if ranking_algorithm_version == "athena-v3.2" else "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
 
 
 def resolve_shadow_archive_path(root: Path, expected_date: str) -> Path | None:
-    """Prefer the V3.1 same-session shadow; preserve legacy V3.0 archives."""
+    """Prefer the newest versioned same-session shadow; preserve older archives."""
     directory = Path(root) / "data" / "shadow" / "daily"
-    versioned = directory / f"{expected_date}-v3.1.json"
+    for suffix in ("-v3.2", "-v3.1"):
+        versioned = directory / f"{expected_date}{suffix}.json"
+        if versioned.is_file():
+            return versioned
     legacy = directory / f"{expected_date}.json"
-    if versioned.is_file():
-        return versioned
     if legacy.is_file():
         return legacy
     return None
@@ -206,8 +207,9 @@ def resolve_consensus_archive_path(
 ) -> Path | None:
     """Resolve consensus whose source ranker version matches the shadow archive."""
     directory = Path(root) / "data" / "consensus" / "daily"
-    if ranking_algorithm_version == "athena-v3.1":
-        candidate = directory / f"{expected_date}-v2-v3.1.json"
+    if ranking_algorithm_version in {"athena-v3.1", "athena-v3.2"}:
+        suffix = "-v2-v3.2" if ranking_algorithm_version == "athena-v3.2" else "-v2-v3.1"
+        candidate = directory / f"{expected_date}{suffix}.json"
         return candidate if candidate.is_file() else None
     candidate = directory / f"{expected_date}-v2.json"
     if candidate.is_file():
@@ -264,6 +266,10 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     if shadow.get("rankingAlgorithmVersion") == "athena-v3.1":
         output["V3.1"] = output.pop("V3")
         output["Precision-first v3.1"] = output.pop("Precision-first")
+    elif shadow.get("rankingAlgorithmVersion") == "athena-v3.2":
+        output["V3.2"] = output.pop("V3")
+        output["Precision-first v3.2"] = output.pop("Precision-first")
+        output["Liquidity-aware v3.2"] = output.pop("Liquidity-aware", [])
     # Mean-rank consensus is also a published daily artifact. Do not
     # regenerate historical ranks with the latest aggregation code.
     consensus = shadow.get("_frozenMeanRankConsensus")
@@ -605,7 +611,7 @@ def evaluate_forecast(
                 "selectedAtTopK": {str(k): False for k in TOP_KS},
             })
     return {
-        "schemaVersion": 2 if shadow.get("rankingAlgorithmVersion") == "athena-v3.1" else 1,
+        "schemaVersion": 3 if shadow.get("rankingAlgorithmVersion") == "athena-v3.2" else 2 if shadow.get("rankingAlgorithmVersion") == "athena-v3.1" else 1,
         "rankingAlgorithmVersion": str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0"),
         "forecastDate": forecast_date,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -615,9 +621,9 @@ def evaluate_forecast(
             "RRF Top-5": isinstance(shadow.get("_frozenFocusList"), dict),
             "Mean-rank consensus": isinstance(shadow.get("_frozenMeanRankConsensus"), dict),
             "Raw RRF Discovery": isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict),
-            "Entry Opportunity V2": (
+            "Entry Opportunity ranking": (
                 isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
-                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") == 2
+                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") in {2, 3}
             ),
         },
         "caseStudies": cases,
