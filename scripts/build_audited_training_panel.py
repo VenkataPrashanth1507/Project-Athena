@@ -305,6 +305,29 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         actions, action_coverage_complete, action_coverage = load_action_data(
             root, expected_start=session_dates[0], expected_end=session_dates[-1]
         )
+        # Corporate-action rows may be marked adjusted only when the exact
+        # import evidence reference is covered by the manually reviewed
+        # corporate-action agreement in the data-rights manifest.
+        permitted_action_refs = set(
+            (data_rights.get("product_agreement_references") or {}).get(
+                "NSE_CM_CORPORATE_ACTIONS", []
+            )
+        )
+        imported_action_ref = str(action_coverage.get("rights_evidence") or "").strip()
+        if action_coverage_complete and (
+            not data_rights.get("training_use_verified")
+            or imported_action_ref not in permitted_action_refs
+        ):
+            action_coverage_complete = False
+            action_coverage = {
+                **action_coverage,
+                "coverage_complete": False,
+                "status": "blocked_data_rights_mismatch",
+                "reason": (
+                    "Corporate-action import rights reference does not match a "
+                    "manually reviewed, date-complete agreement that permits ML training."
+                ),
+            }
         source_audit = verify_source_sessions(root, manifest)
         if not source_audit.get("all_verified"):
             errors.append("One or more raw NSE source files failed provenance verification")
