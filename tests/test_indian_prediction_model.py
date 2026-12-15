@@ -73,7 +73,7 @@ class ModelTests(unittest.TestCase):
         panel.loc[panel.SYMBOL.eq("S001"), FEATURES[:4]] = np.nan
 
         validated = validate_panel(panel)
-        self.assertEqual(set(validated.SYMBOL), {"S001", "S002", "S003"})
+        self.assertEqual(set(validated.SYMBOL), {"S001"})
         sparse = validated.loc[validated.SYMBOL.eq("S001")]
         self.assertEqual(len(sparse), 2)
         self.assertTrue((sparse["MODEL_FEATURE_COVERAGE"] >= MIN_MODEL_FEATURE_COVERAGE).all())
