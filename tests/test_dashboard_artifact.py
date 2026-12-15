@@ -132,8 +132,8 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertTrue(all(x["modelSupport"] >= 2 for x in rows))
         self.assertTrue(all(x["series"] == "EQ" for x in rows))
         self.assertTrue(all(x["marketCapClass"] in {"Small Cap", "Mid Cap"} for x in rows))
-        means = [x["meanRank"] for x in rows]
-        self.assertEqual(means, sorted(means))
+        scores = [x["consensusScore"] for x in rows]
+        self.assertEqual(scores, sorted(scores, reverse=True))
 
     def test_trade_filter_overflow_is_contained_by_its_panel(self):
         self.assertIn(".shell{grid-template-columns:205px minmax(0,1fr)}", self.html)
