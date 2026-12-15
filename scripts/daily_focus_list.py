@@ -442,8 +442,8 @@ def build_focus_list(
     status = "shortlist_ready" if candidates else "no_qualifying_candidates"
     has_discoveries = bool(ranked)
     return {
-        "schemaVersion": 2,
-        "focusContractVersion": 2,
+        "schemaVersion": 3,
+        "focusContractVersion": 3,
         "status": status,
         "asOf": as_of,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(),
@@ -452,7 +452,7 @@ def build_focus_list(
         "entryScoringVersion": ENTRY_SCORING_VERSION,
         "rankConstant": int(rank_constant),
         "maximumCandidates": int(max_items),
-        "minimumRankerSupport": int(min_ranker_support),
+        "minimumIndependentFamilySupport": 2,
         "minimumEvidenceFamilies": 2,
         "availableRankers": available_rankers,
         "discoveryStatus": "available" if has_discoveries else "no_discoveries",
