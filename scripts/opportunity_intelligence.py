@@ -17,6 +17,7 @@ from daily_model_performance import (
     _json, _rank_rows, attach_frozen_consensus_archive,
     attach_frozen_entry_ranking_archive, attach_frozen_focus_archive,
     load_verified_prices, resolve_consensus_archive_path,
+    resolve_shadow_archive_path, resolve_versioned_session_archive,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -313,33 +314,39 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
     rows = _price_records(prices)
     output = root / "data" / "opportunity_intelligence" / "daily"
     output.mkdir(parents=True, exist_ok=True)
-    shadow_dir = root / "data" / "shadow" / "daily"
     reports = []
     for index in range(1, len(sessions)):
         forecast_date, target_date = sessions[index - 1], sessions[index]
-        path = shadow_dir / f"{forecast_date}.json"
-        if not path.exists():
+        path = resolve_shadow_archive_path(root, forecast_date)
+        if path is None:
             continue
         shadow = _json(path)
-        focus_path = root / "data" / "focus" / "daily" / f"{forecast_date}.json"
-        if focus_path.is_file():
+        ranking_version = str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0")
+        focus_path = resolve_versioned_session_archive(
+            root, "focus/daily", forecast_date, ranking_version
+        )
+        if focus_path is not None:
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
-        ranking_path = root / "data" / "focus" / "rankings" / "daily" / f"{forecast_date}.json"
-        if ranking_path.is_file():
+        ranking_path = resolve_versioned_session_archive(
+            root, "focus/rankings/daily", forecast_date, ranking_version
+        )
+        if ranking_path is not None:
             shadow = attach_frozen_entry_ranking_archive(
                 shadow, _json(ranking_path), forecast_date
             )
-        consensus_path = resolve_consensus_archive_path(root, forecast_date)
+        consensus_path = resolve_consensus_archive_path(root, forecast_date, ranking_version)
         if consensus_path is not None:
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
-        # Feature diagnostics are stored separately so legacy frozen ranking
-        # archives remain byte-for-byte immutable. Validate the session key
-        # before attaching the sidecar; never join a neighbouring session.
-        feature_path = root / "data" / "shadow" / "features" / "daily" / f"{forecast_date}.json"
+        feature_suffix = "-v3.1" if ranking_version == "athena-v3.1" else ""
+        feature_path = (
+            root / "data" / "shadow" / "features" / "daily"
+            / f"{forecast_date}{feature_suffix}.json"
+        )
         if feature_path.is_file():
             shadow = attach_feature_sidecar(shadow, _json(feature_path), forecast_date)
         report = analyze_session(forecast_date, target_date, rows, shadow, top_n)
-        destination = output / f"{target_date}.json"
+        report["rankingAlgorithmVersion"] = ranking_version
+        destination = output / f"{target_date}{feature_suffix}.json"
         destination.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         reports.append(report)
     latest = max(reports, key=lambda x: x["actualSession"]) if reports else None
