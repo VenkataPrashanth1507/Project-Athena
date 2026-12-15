@@ -1,0 +1,116 @@
+name: Athena Upstox Historical V3 collection
+
+on:
+  push:
+    branches: [feature/upstox-historical-v3-collector]
+    paths:
+      - ".github/workflows/athena-upstox-historical-v3.yml"
+      - "scripts/upstox_historical_collector.py"
+      - "scripts/build_upstox_universe.py"
+      - "tests/test_upstox_historical_collector.py"
+      - "tests/test_build_upstox_universe.py"
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: "First historical date (YYYY-MM-DD)"
+        required: true
+        default: "2024-07-06"
+        type: string
+      end_date:
+        description: "Last historical date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-15"
+        type: string
+      full_history:
+        description: "Collect all mapped historical Small/Mid ISINs"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-upstox-historical-collection
+  cancel-in-progress: false
+
+jobs:
+  upstox-historical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Run deterministic unit tests
+        run: |
+          python -m unittest discover -s tests -p "test_upstox_historical_collector.py" -v
+          python -m unittest discover -s tests -p "test_build_upstox_universe.py" -v
+      - name: Verify token and instrument-master connectivity without exposing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${UPSTOX_ACCESS_TOKEN:-}" ]; then
+            echo "::error::UPSTOX_ACCESS_TOKEN GitHub Actions secret is unavailable."
+            exit 2
+          fi
+          python - <<'PY'
+          import os, requests
+          token=os.environ["UPSTOX_ACCESS_TOKEN"]
+          response=requests.get(
+              "https://api.upstox.com/v3/historical-candle/NSE_EQ%7CINE848E01016/days/1/2026-12-15/2026-12-15",
+              headers={"Authorization":f"Bearer {token}","Accept":"application/json","Api-Version":"2.0"},
+              timeout=(15,45),
+          )
+          if response.status_code == 401:
+              raise SystemExit("Upstox token rejected (401). Refresh the GitHub secret.")
+          if response.status_code == 403:
+              raise SystemExit("Upstox API entitlement/permission rejected (403).")
+          if response.status_code == 429:
+              raise SystemExit("Upstox API rate limited the validation request (429).")
+          response.raise_for_status()
+          payload=response.json()
+          if payload.get("status") != "success":
+              raise SystemExit("Upstox returned a non-success response.")
+          print("Upstox authentication and Historical V3 endpoint: OK")
+          print("Response schema: " + ("candles-present" if isinstance(payload.get("data",{}).get("candles"),list) else "empty-session-response"))
+          PY
+      - name: Build point-in-time Small/Mid ISIN union
+        run: python scripts/build_upstox_universe.py
+      - name: Collect historical Upstox daily candles
+        shell: bash
+        run: |
+          set -euo pipefail
+          START="${{ inputs.start_date || '2024-07-06' }}"
+          END="${{ inputs.end_date || '2026-12-15' }}"
+          python scripts/upstox_historical_collector.py \
+            --universe-csv data/upstox/point_in_time_small_mid_universe.csv \
+            --start "$START" --end "$END" --min-interval 1.0
+      - name: Publish non-sensitive collection diagnostics
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          files=sorted(Path("data/upstox").glob("manifest_*.json"))
+          if not files:
+              print("### Upstox collection\nNo completed collection manifest. Inspect preceding step result.")
+          else:
+              d=json.loads(files[-1].read_text())
+              print("### Upstox collection")
+              for k in ("provider","requested_start","requested_end","universe_isins","resolved_isins","rows","unique_isins","first_candle_date","last_candle_date","corporate_action_status","research_admission"):
+                  print(f"- **{k}:** {d.get(k)}")
+              print("- Raw data remains ephemeral on the runner and is not uploaded or committed.")
+          PY
