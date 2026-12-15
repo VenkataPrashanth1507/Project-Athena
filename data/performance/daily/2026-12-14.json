@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "forecastDate": "2026-12-14",
-  "generatedAt": "2026-12-15T02:36:20.458512+00:00",
+  "generatedAt": "2026-12-15T07:27:30.586528+00:00",
   "dataAsOf": "2026-12-14",
   "models": [
     {
@@ -6421,42 +6421,6 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "QUICKHEAL",
-          "series": "EQ",
-          "isin": "INE306L01010",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 2,
           "symbol": "IVALUE",
           "series": "EQ",
           "isin": "INE056801025",
@@ -6492,43 +6456,7 @@
           ]
         },
         {
-          "rank": 3,
-          "symbol": "KALYANIFRG",
-          "series": "EQ",
-          "isin": "INE314G01014",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 4,
+          "rank": 2,
           "symbol": "MIRZAINT",
           "series": "EQ",
           "isin": "INE771A01026",
@@ -6564,10 +6492,82 @@
           ]
         },
         {
-          "rank": 5,
-          "symbol": "DIGJAMLMTD",
+          "rank": 3,
+          "symbol": "ROTO",
           "series": "EQ",
-          "isin": "INE731U01028",
+          "isin": "INE535D01037",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "symbol": "VINYLINDIA",
+          "series": "EQ",
+          "isin": "INE250B01029",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 5,
+          "symbol": "STUDDS",
+          "series": "EQ",
+          "isin": "INE00Q601028",
           "outcomes": [
             {
               "horizonSessions": 1,
@@ -6685,42 +6685,6 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "QUICKHEAL",
-          "series": "EQ",
-          "isin": "INE306L01010",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 2,
           "symbol": "IVALUE",
           "series": "EQ",
           "isin": "INE056801025",
@@ -6756,43 +6720,7 @@
           ]
         },
         {
-          "rank": 3,
-          "symbol": "KALYANIFRG",
-          "series": "EQ",
-          "isin": "INE314G01014",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 4,
+          "rank": 2,
           "symbol": "MIRZAINT",
           "series": "EQ",
           "isin": "INE771A01026",
@@ -6828,43 +6756,7 @@
           ]
         },
         {
-          "rank": 5,
-          "symbol": "DIGJAMLMTD",
-          "series": "EQ",
-          "isin": "INE731U01028",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 6,
+          "rank": 3,
           "symbol": "ROTO",
           "series": "EQ",
           "isin": "INE535D01037",
@@ -6900,7 +6792,7 @@
           ]
         },
         {
-          "rank": 7,
+          "rank": 4,
           "symbol": "VINYLINDIA",
           "series": "EQ",
           "isin": "INE250B01029",
@@ -6936,7 +6828,7 @@
           ]
         },
         {
-          "rank": 8,
+          "rank": 5,
           "symbol": "STUDDS",
           "series": "EQ",
           "isin": "INE00Q601028",
@@ -6972,7 +6864,7 @@
           ]
         },
         {
-          "rank": 9,
+          "rank": 6,
           "symbol": "BAJAJHCARE",
           "series": "EQ",
           "isin": "INE411U01027",
@@ -7008,10 +6900,118 @@
           ]
         },
         {
-          "rank": 10,
+          "rank": 7,
           "symbol": "MADHUCON",
           "series": "EQ",
           "isin": "INE378D01032",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 8,
+          "symbol": "AGRITECH",
+          "series": "EQ",
+          "isin": "INE449G01018",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 9,
+          "symbol": "LAXMICOT",
+          "series": "EQ",
+          "isin": "INE801V01019",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 10,
+          "symbol": "CYBERTECH",
+          "series": "EQ",
+          "isin": "INE214A01019",
           "outcomes": [
             {
               "horizonSessions": 1,
@@ -7129,42 +7129,6 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "QUICKHEAL",
-          "series": "EQ",
-          "isin": "INE306L01010",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 2,
           "symbol": "IVALUE",
           "series": "EQ",
           "isin": "INE056801025",
@@ -7200,43 +7164,7 @@
           ]
         },
         {
-          "rank": 3,
-          "symbol": "KALYANIFRG",
-          "series": "EQ",
-          "isin": "INE314G01014",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 4,
+          "rank": 2,
           "symbol": "MIRZAINT",
           "series": "EQ",
           "isin": "INE771A01026",
@@ -7272,43 +7200,7 @@
           ]
         },
         {
-          "rank": 5,
-          "symbol": "DIGJAMLMTD",
-          "series": "EQ",
-          "isin": "INE731U01028",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 6,
+          "rank": 3,
           "symbol": "ROTO",
           "series": "EQ",
           "isin": "INE535D01037",
@@ -7344,7 +7236,7 @@
           ]
         },
         {
-          "rank": 7,
+          "rank": 4,
           "symbol": "VINYLINDIA",
           "series": "EQ",
           "isin": "INE250B01029",
@@ -7380,7 +7272,7 @@
           ]
         },
         {
-          "rank": 8,
+          "rank": 5,
           "symbol": "STUDDS",
           "series": "EQ",
           "isin": "INE00Q601028",
@@ -7416,7 +7308,7 @@
           ]
         },
         {
-          "rank": 9,
+          "rank": 6,
           "symbol": "BAJAJHCARE",
           "series": "EQ",
           "isin": "INE411U01027",
@@ -7452,7 +7344,7 @@
           ]
         },
         {
-          "rank": 10,
+          "rank": 7,
           "symbol": "MADHUCON",
           "series": "EQ",
           "isin": "INE378D01032",
@@ -7488,7 +7380,7 @@
           ]
         },
         {
-          "rank": 11,
+          "rank": 8,
           "symbol": "AGRITECH",
           "series": "EQ",
           "isin": "INE449G01018",
@@ -7524,7 +7416,7 @@
           ]
         },
         {
-          "rank": 12,
+          "rank": 9,
           "symbol": "LAXMICOT",
           "series": "EQ",
           "isin": "INE801V01019",
@@ -7560,7 +7452,7 @@
           ]
         },
         {
-          "rank": 13,
+          "rank": 10,
           "symbol": "CYBERTECH",
           "series": "EQ",
           "isin": "INE214A01019",
@@ -7596,7 +7488,7 @@
           ]
         },
         {
-          "rank": 14,
+          "rank": 11,
           "symbol": "AVANTIFEED",
           "series": "EQ",
           "isin": "INE871C01038",
@@ -7632,10 +7524,118 @@
           ]
         },
         {
-          "rank": 15,
+          "rank": 12,
           "symbol": "MANAKCOAT",
           "series": "EQ",
           "isin": "INE830Q01018",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 13,
+          "symbol": "ABINFRA",
+          "series": "EQ",
+          "isin": "INE00YB01025",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 14,
+          "symbol": "QUICKHEAL",
+          "series": "EQ",
+          "isin": "INE306L01010",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 15,
+          "symbol": "MINDACORP",
+          "series": "EQ",
+          "isin": "INE842C01021",
           "outcomes": [
             {
               "horizonSessions": 1,
@@ -7753,42 +7753,6 @@
       "rankedCandidates": [
         {
           "rank": 1,
-          "symbol": "QUICKHEAL",
-          "series": "EQ",
-          "isin": "INE306L01010",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 2,
           "symbol": "IVALUE",
           "series": "EQ",
           "isin": "INE056801025",
@@ -7824,43 +7788,7 @@
           ]
         },
         {
-          "rank": 3,
-          "symbol": "KALYANIFRG",
-          "series": "EQ",
-          "isin": "INE314G01014",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 4,
+          "rank": 2,
           "symbol": "MIRZAINT",
           "series": "EQ",
           "isin": "INE771A01026",
@@ -7896,43 +7824,7 @@
           ]
         },
         {
-          "rank": 5,
-          "symbol": "DIGJAMLMTD",
-          "series": "EQ",
-          "isin": "INE731U01028",
-          "outcomes": [
-            {
-              "horizonSessions": 1,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 5,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 10,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            },
-            {
-              "horizonSessions": 20,
-              "entryDate": null,
-              "targetDate": null,
-              "status": "pending_target_session",
-              "returnPct": null
-            }
-          ]
-        },
-        {
-          "rank": 6,
+          "rank": 3,
           "symbol": "ROTO",
           "series": "EQ",
           "isin": "INE535D01037",
@@ -7968,7 +7860,7 @@
           ]
         },
         {
-          "rank": 7,
+          "rank": 4,
           "symbol": "VINYLINDIA",
           "series": "EQ",
           "isin": "INE250B01029",
@@ -8004,7 +7896,7 @@
           ]
         },
         {
-          "rank": 8,
+          "rank": 5,
           "symbol": "STUDDS",
           "series": "EQ",
           "isin": "INE00Q601028",
@@ -8040,7 +7932,7 @@
           ]
         },
         {
-          "rank": 9,
+          "rank": 6,
           "symbol": "BAJAJHCARE",
           "series": "EQ",
           "isin": "INE411U01027",
@@ -8076,7 +7968,7 @@
           ]
         },
         {
-          "rank": 10,
+          "rank": 7,
           "symbol": "MADHUCON",
           "series": "EQ",
           "isin": "INE378D01032",
@@ -8112,7 +8004,7 @@
           ]
         },
         {
-          "rank": 11,
+          "rank": 8,
           "symbol": "AGRITECH",
           "series": "EQ",
           "isin": "INE449G01018",
@@ -8148,7 +8040,7 @@
           ]
         },
         {
-          "rank": 12,
+          "rank": 9,
           "symbol": "LAXMICOT",
           "series": "EQ",
           "isin": "INE801V01019",
@@ -8184,7 +8076,7 @@
           ]
         },
         {
-          "rank": 13,
+          "rank": 10,
           "symbol": "CYBERTECH",
           "series": "EQ",
           "isin": "INE214A01019",
@@ -8220,7 +8112,7 @@
           ]
         },
         {
-          "rank": 14,
+          "rank": 11,
           "symbol": "AVANTIFEED",
           "series": "EQ",
           "isin": "INE871C01038",
@@ -8256,7 +8148,7 @@
           ]
         },
         {
-          "rank": 15,
+          "rank": 12,
           "symbol": "MANAKCOAT",
           "series": "EQ",
           "isin": "INE830Q01018",
@@ -8292,7 +8184,7 @@
           ]
         },
         {
-          "rank": 16,
+          "rank": 13,
           "symbol": "ABINFRA",
           "series": "EQ",
           "isin": "INE00YB01025",
@@ -8328,10 +8220,10 @@
           ]
         },
         {
-          "rank": 17,
-          "symbol": "VCL",
+          "rank": 14,
+          "symbol": "QUICKHEAL",
           "series": "EQ",
-          "isin": "INE098201036",
+          "isin": "INE306L01010",
           "outcomes": [
             {
               "horizonSessions": 1,
@@ -8364,7 +8256,7 @@
           ]
         },
         {
-          "rank": 18,
+          "rank": 15,
           "symbol": "MINDACORP",
           "series": "EQ",
           "isin": "INE842C01021",
@@ -8400,7 +8292,7 @@
           ]
         },
         {
-          "rank": 19,
+          "rank": 16,
           "symbol": "ENDURANCE",
           "series": "EQ",
           "isin": "INE913H01037",
@@ -8436,10 +8328,118 @@
           ]
         },
         {
-          "rank": 20,
+          "rank": 17,
           "symbol": "ADFFOODS",
           "series": "EQ",
           "isin": "INE982B01027",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 18,
+          "symbol": "BIGBLOC",
+          "series": "EQ",
+          "isin": "INE412U01025",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 19,
+          "symbol": "AJAXENGG",
+          "series": "EQ",
+          "isin": "INE274Y01021",
+          "outcomes": [
+            {
+              "horizonSessions": 1,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 5,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 10,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            },
+            {
+              "horizonSessions": 20,
+              "entryDate": null,
+              "targetDate": null,
+              "status": "pending_target_session",
+              "returnPct": null
+            }
+          ]
+        },
+        {
+          "rank": 20,
+          "symbol": "MODTHREAD",
+          "series": "EQ",
+          "isin": "INE794W01014",
           "outcomes": [
             {
               "horizonSessions": 1,

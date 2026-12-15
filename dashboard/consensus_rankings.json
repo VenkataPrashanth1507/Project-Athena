@@ -1,9 +1,16 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
+  "consensusAlgorithmVersion": 2,
   "status": "available",
   "asOf": "2026-12-14",
   "generatedAt": "2026-12-15T00:08:13.087005+05:30",
-  "method": "Equal-weight arithmetic mean of available ordinal ranks; lower mean rank is better.",
+  "method": "Equal-weight ordinal aggregation across all active rankers; missing published Top-50 ranks are censored at 51. The penalty is a boundary, not an inferred actual rank.",
+  "rankAggregation": {
+    "reportedMeanRank": "censored composite of every active ranker",
+    "observedMeanRank": "diagnostic only; excludes missing ranker outputs",
+    "missingRankPenalty": 51,
+    "missingRankInterpretation": "candidate not present in that ranker's published Top-50 output; exact ordinal rank is unknown"
+  },
   "rankDirection": "ascending",
   "availableRankers": [
     {
@@ -25,49 +32,27 @@
   "rankerCount": 3,
   "universeRows": 2007,
   "sourceRowCount": 150,
-  "eligibleSourceRows": 148,
+  "eligibleSourceRows": 141,
+  "lowCoverageRankerRowsExcluded": {
+    "V3": 4,
+    "Precision-first": 3
+  },
+  "rankerCoverageThresholds": {
+    "V3_FEATURE_COVERAGE": 0.75,
+    "PRECISION_FEATURE_COVERAGE": 0.75,
+    "minimumValidRankerSupport": 2
+  },
   "eligibleUnionCount": 74,
-  "consensusCandidateCount": 47,
-  "rejectedSingleRanker": 27,
+  "consensusCandidateCount": 45,
+  "rejectedSingleRanker": 29,
   "rejectedInsufficientEvidence": 0,
   "identityConflictsExcluded": 0,
   "supportCounts": {
-    "2": 20,
-    "3": 27
+    "2": 19,
+    "3": 26
   },
-  "singleRankerOnlyCount": 27,
+  "singleRankerOnlyCount": 29,
   "candidates": [
-    {
-      "symbol": "QUICKHEAL",
-      "series": "EQ",
-      "isin": "INE306L01010",
-      "marketCapClass": "Small Cap",
-      "v2Rank": 2,
-      "v3Rank": null,
-      "precisionFirstRank": 1,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 1.5,
-      "rankStdDev": 0.5,
-      "rankRange": 1,
-      "top10Votes": 2,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": 99.68,
-      "v3Score": null,
-      "precisionScore": 99.61997297532086,
-      "candidateTier": "Tier 2 · Speculative",
-      "features": {
-        "RET1": 0.1,
-        "RET5": 0.5815,
-        "RET20": 0.7152,
-        "REL_VOL20": 105.31,
-        "REL_TURN20": 181.65,
-        "BREAK20": 1.0
-      },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 1
-    },
     {
       "symbol": "IVALUE",
       "series": "EQ",
@@ -80,6 +65,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 2.0,
+      "observedMeanRank": 2.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 0.816,
       "rankRange": 2,
       "top10Votes": 3,
@@ -96,35 +84,12 @@
         "REL_TURN20": 133.43,
         "BREAK20": 1.0
       },
-      "consensusLabel": "Full agreement",
-      "cumulativeRank": 2
-    },
-    {
-      "symbol": "KALYANIFRG",
-      "series": "EQ",
-      "isin": "INE314G01014",
-      "marketCapClass": "Small Cap",
-      "v2Rank": 3,
-      "v3Rank": 6,
-      "precisionFirstRank": 2,
-      "modelSupport": 3,
-      "modelCount": 3,
-      "modelCoveragePct": 100.0,
-      "meanRank": 3.667,
-      "rankStdDev": 1.7,
-      "rankRange": 4,
-      "top10Votes": 3,
-      "evidenceFamilyCount": 2,
-      "v2DiscoveryScore": 99.55,
-      "v3Score": 98.44905913086497,
-      "precisionScore": 99.53396264758703,
-      "candidateTier": "Tier 3 · Radar only",
-      "features": {
-        "RET1": 0.1,
-        "RET5": 0.304
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
       },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 3
+      "cumulativeRank": 1
     },
     {
       "symbol": "MIRZAINT",
@@ -138,6 +103,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 4.0,
+      "observedMeanRank": 4.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 0.816,
       "rankRange": 2,
       "top10Votes": 3,
@@ -154,34 +122,12 @@
         "REL_TURN20": 57.9,
         "BREAK20": 1.0
       },
-      "consensusLabel": "Full agreement",
-      "cumulativeRank": 4
-    },
-    {
-      "symbol": "DIGJAMLMTD",
-      "series": "EQ",
-      "isin": "INE731U01028",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 1,
-      "precisionFirstRank": 8,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 4.5,
-      "rankStdDev": 3.5,
-      "rankRange": 7,
-      "top10Votes": 2,
-      "evidenceFamilyCount": 2,
-      "v2DiscoveryScore": null,
-      "v3Score": 99.47421131697547,
-      "precisionScore": 98.01440659577639,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.0499
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
       },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 5
+      "consensusLabel": "Full agreement",
+      "cumulativeRank": 2
     },
     {
       "symbol": "ROTO",
@@ -195,6 +141,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 5.333,
+      "observedMeanRank": 5.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 0.943,
       "rankRange": 2,
       "top10Votes": 3,
@@ -211,8 +160,12 @@
         "REL_TURN20": 88.96,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 6
+      "cumulativeRank": 3
     },
     {
       "symbol": "VINYLINDIA",
@@ -226,6 +179,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 6.333,
+      "observedMeanRank": 6.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 1.7,
       "rankRange": 4,
       "top10Votes": 3,
@@ -242,8 +198,12 @@
         "REL_TURN20": 40.03,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 7
+      "cumulativeRank": 4
     },
     {
       "symbol": "STUDDS",
@@ -257,6 +217,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 9.0,
+      "observedMeanRank": 9.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 2.828,
       "rankRange": 6,
       "top10Votes": 1,
@@ -273,8 +236,12 @@
         "REL_TURN20": 129.54,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 8
+      "cumulativeRank": 5
     },
     {
       "symbol": "BAJAJHCARE",
@@ -288,6 +255,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 9.667,
+      "observedMeanRank": 9.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 0.471,
       "rankRange": 1,
       "top10Votes": 3,
@@ -304,8 +274,12 @@
         "REL_TURN20": 128.21,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 9
+      "cumulativeRank": 6
     },
     {
       "symbol": "MADHUCON",
@@ -319,6 +293,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 10.333,
+      "observedMeanRank": 10.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 6.182,
       "rankRange": 14,
       "top10Votes": 2,
@@ -335,8 +312,12 @@
         "REL_TURN20": 11.59,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 10
+      "cumulativeRank": 7
     },
     {
       "symbol": "AGRITECH",
@@ -350,6 +331,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 12.667,
+      "observedMeanRank": 12.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 2.055,
       "rankRange": 5,
       "top10Votes": 1,
@@ -366,8 +350,12 @@
         "REL_TURN20": 37.45,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 11
+      "cumulativeRank": 8
     },
     {
       "symbol": "LAXMICOT",
@@ -381,6 +369,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 14.333,
+      "observedMeanRank": 14.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 6.128,
       "rankRange": 15,
       "top10Votes": 1,
@@ -397,8 +388,12 @@
         "REL_TURN20": 27.4,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 12
+      "cumulativeRank": 9
     },
     {
       "symbol": "CYBERTECH",
@@ -412,6 +407,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 14.667,
+      "observedMeanRank": 14.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 2.625,
       "rankRange": 6,
       "top10Votes": 0,
@@ -428,8 +426,12 @@
         "REL_TURN20": 43.79,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 13
+      "cumulativeRank": 10
     },
     {
       "symbol": "AVANTIFEED",
@@ -443,6 +445,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 15.333,
+      "observedMeanRank": 15.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 1.247,
       "rankRange": 3,
       "top10Votes": 0,
@@ -459,8 +464,12 @@
         "REL_TURN20": 154.16,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 14
+      "cumulativeRank": 11
     },
     {
       "symbol": "MANAKCOAT",
@@ -474,6 +483,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 15.667,
+      "observedMeanRank": 15.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 5.185,
       "rankRange": 11,
       "top10Votes": 0,
@@ -490,8 +502,12 @@
         "REL_TURN20": 18.01,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 15
+      "cumulativeRank": 12
     },
     {
       "symbol": "ABINFRA",
@@ -505,6 +521,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 16.333,
+      "observedMeanRank": 16.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 2.867,
       "rankRange": 7,
       "top10Votes": 0,
@@ -520,38 +539,49 @@
         "REL_TURN20": 18.66,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 0.94,
+        "Precision-first": 0.875
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 16
+      "cumulativeRank": 13
     },
     {
-      "symbol": "VCL",
+      "symbol": "QUICKHEAL",
       "series": "EQ",
-      "isin": "INE098201036",
+      "isin": "INE306L01010",
       "marketCapClass": "Small Cap",
-      "v2Rank": 33,
+      "v2Rank": 2,
       "v3Rank": null,
-      "precisionFirstRank": 9,
+      "precisionFirstRank": 1,
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 21.0,
-      "rankStdDev": 12.0,
-      "rankRange": 24,
-      "top10Votes": 1,
+      "meanRank": 18.0,
+      "observedMeanRank": 1.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 23.338,
+      "rankRange": 50,
+      "top10Votes": 2,
       "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": 97.48,
+      "v2DiscoveryScore": 99.68,
       "v3Score": null,
-      "precisionScore": 97.95663601404372,
-      "candidateTier": "Tier 3 · Radar only",
+      "precisionScore": 99.61997297532086,
+      "candidateTier": "Tier 2 · Speculative",
       "features": {
-        "RET1": 0.049100000000000005,
-        "RET5": 0.2579,
-        "REL_VOL20": 7.96,
-        "REL_TURN20": 9.71,
+        "RET1": 0.1,
+        "RET5": 0.5815,
+        "RET20": 0.7152,
+        "REL_VOL20": 105.31,
+        "REL_TURN20": 181.65,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 17
+      "cumulativeRank": 14
     },
     {
       "symbol": "MINDACORP",
@@ -565,6 +595,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 21.333,
+      "observedMeanRank": 21.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 4.028,
       "rankRange": 9,
       "top10Votes": 0,
@@ -581,8 +614,12 @@
         "REL_TURN20": 32.34,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 18
+      "cumulativeRank": 15
     },
     {
       "symbol": "ENDURANCE",
@@ -596,6 +633,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 21.333,
+      "observedMeanRank": 21.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 5.249,
       "rankRange": 12,
       "top10Votes": 0,
@@ -612,8 +652,12 @@
         "REL_TURN20": 32.5,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 19
+      "cumulativeRank": 16
     },
     {
       "symbol": "ADFFOODS",
@@ -627,6 +671,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 22.333,
+      "observedMeanRank": 22.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 1.886,
       "rankRange": 4,
       "top10Votes": 0,
@@ -643,8 +690,12 @@
         "REL_TURN20": 299.9,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 20
+      "cumulativeRank": 17
     },
     {
       "symbol": "BIGBLOC",
@@ -658,6 +709,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 22.667,
+      "observedMeanRank": 22.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 7.04,
       "rankRange": 17,
       "top10Votes": 0,
@@ -674,8 +728,12 @@
         "REL_TURN20": 20.42,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 21
+      "cumulativeRank": 18
     },
     {
       "symbol": "AJAXENGG",
@@ -689,6 +747,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 23.0,
+      "observedMeanRank": 23.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 5.715,
       "rankRange": 13,
       "top10Votes": 0,
@@ -705,8 +766,12 @@
         "REL_TURN20": 13.55,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 22
+      "cumulativeRank": 19
     },
     {
       "symbol": "MODTHREAD",
@@ -720,6 +785,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 24.333,
+      "observedMeanRank": 24.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 11.614,
       "rankRange": 26,
       "top10Votes": 1,
@@ -736,8 +804,12 @@
         "REL_TURN20": 35.65,
         "BREAK20": 0.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 23
+      "cumulativeRank": 20
     },
     {
       "symbol": "TATACOMM",
@@ -751,6 +823,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 25.0,
+      "observedMeanRank": 25.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 7.789,
       "rankRange": 17,
       "top10Votes": 0,
@@ -767,39 +842,12 @@
         "REL_TURN20": 16.83,
         "BREAK20": 1.0
       },
-      "consensusLabel": "Full agreement",
-      "cumulativeRank": 24
-    },
-    {
-      "symbol": "SETL",
-      "series": "EQ",
-      "isin": "INE0M4D01010",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 27,
-      "precisionFirstRank": 23,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 25.0,
-      "rankStdDev": 2.0,
-      "rankRange": 4,
-      "top10Votes": 0,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": null,
-      "v3Score": 95.24919913624727,
-      "precisionScore": 95.09825153583826,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.07150000000000001,
-        "RET5": 0.06480000000000001,
-        "RET20": 0.2391,
-        "REL_VOL20": 4.08,
-        "REL_TURN20": 4.74,
-        "BREAK20": 1.0
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
       },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 25
+      "consensusLabel": "Full agreement",
+      "cumulativeRank": 21
     },
     {
       "symbol": "TECILCHEM",
@@ -813,6 +861,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 26.0,
+      "observedMeanRank": 26.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 9.899,
       "rankRange": 21,
       "top10Votes": 0,
@@ -829,70 +880,12 @@
         "REL_TURN20": 32.98,
         "BREAK20": 0.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 26
-    },
-    {
-      "symbol": "MARSONS",
-      "series": "EQ",
-      "isin": "INE415B01044",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 29,
-      "precisionFirstRank": 28,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 28.5,
-      "rankStdDev": 0.5,
-      "rankRange": 1,
-      "top10Votes": 0,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": null,
-      "v3Score": 94.14785341495853,
-      "precisionScore": 94.2989734024577,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.086,
-        "RET5": 0.0834,
-        "RET20": 0.2888,
-        "REL_VOL20": 2.92,
-        "REL_TURN20": 3.37,
-        "BREAK20": 1.0
-      },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 27
-    },
-    {
-      "symbol": "UNITEDTEA",
-      "series": "EQ",
-      "isin": "INE458F01011",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 25,
-      "precisionFirstRank": 32,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 28.5,
-      "rankStdDev": 3.5,
-      "rankRange": 7,
-      "top10Votes": 0,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": null,
-      "v3Score": 95.41463950187065,
-      "precisionScore": 93.783155553595,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.0565,
-        "RET5": 0.07980000000000001,
-        "RET20": 0.0315,
-        "REL_VOL20": 7.66,
-        "REL_TURN20": 8.15,
-        "BREAK20": 1.0
-      },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 28
+      "cumulativeRank": 22
     },
     {
       "symbol": "PARADEEP",
@@ -906,6 +899,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 30.0,
+      "observedMeanRank": 30.0,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 3.266,
       "rankRange": 8,
       "top10Votes": 0,
@@ -922,8 +918,12 @@
         "REL_TURN20": 70.56,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 29
+      "cumulativeRank": 23
     },
     {
       "symbol": "APLLTD",
@@ -937,6 +937,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 30.333,
+      "observedMeanRank": 30.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 10.403,
       "rankRange": 23,
       "top10Votes": 0,
@@ -953,101 +956,48 @@
         "REL_TURN20": 10.55,
         "BREAK20": 1.0
       },
-      "consensusLabel": "Full agreement",
-      "cumulativeRank": 30
-    },
-    {
-      "symbol": "ANGELONE",
-      "series": "EQ",
-      "isin": "INE732I01021",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 31,
-      "precisionFirstRank": 34,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 32.5,
-      "rankStdDev": 1.5,
-      "rankRange": 3,
-      "top10Votes": 0,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": null,
-      "v3Score": 93.37140718392675,
-      "precisionScore": 93.23842066212805,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.0472,
-        "RET5": 0.0559,
-        "RET20": 0.16329999999999997,
-        "REL_VOL20": 3.05,
-        "REL_TURN20": 3.45,
-        "BREAK20": 1.0
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
       },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 31
+      "consensusLabel": "Full agreement",
+      "cumulativeRank": 24
     },
     {
-      "symbol": "MBLINFRA",
+      "symbol": "VCL",
       "series": "EQ",
-      "isin": "INE912H01013",
+      "isin": "INE098201036",
       "marketCapClass": "Small Cap",
-      "v2Rank": 25,
+      "v2Rank": 33,
       "v3Rank": null,
-      "precisionFirstRank": 40,
+      "precisionFirstRank": 9,
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 32.5,
-      "rankStdDev": 7.5,
-      "rankRange": 15,
-      "top10Votes": 0,
+      "meanRank": 31.0,
+      "observedMeanRank": 21.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 17.205,
+      "rankRange": 42,
+      "top10Votes": 1,
       "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": 98.05,
+      "v2DiscoveryScore": 97.48,
       "v3Score": null,
-      "precisionScore": 92.21653472265804,
+      "precisionScore": 97.95663601404372,
       "candidateTier": "Tier 3 · Radar only",
       "features": {
-        "RET1": 0.0436,
-        "RET5": 0.2784,
-        "RET20": 0.14429999999999998,
-        "REL_VOL20": 28.68,
-        "REL_TURN20": 37.28,
+        "RET1": 0.049100000000000005,
+        "RET5": 0.2579,
+        "REL_VOL20": 7.96,
+        "REL_TURN20": 9.71,
         "BREAK20": 1.0
       },
-      "consensusLabel": "Partial agreement",
-      "cumulativeRank": 32
-    },
-    {
-      "symbol": "DIFFNKG",
-      "series": "EQ",
-      "isin": "INE184O01015",
-      "marketCapClass": "Small Cap",
-      "v2Rank": null,
-      "v3Rank": 30,
-      "precisionFirstRank": 36,
-      "modelSupport": 2,
-      "modelCount": 3,
-      "modelCoveragePct": 66.7,
-      "meanRank": 33.0,
-      "rankStdDev": 3.0,
-      "rankRange": 6,
-      "top10Votes": 0,
-      "evidenceFamilyCount": 3,
-      "v2DiscoveryScore": null,
-      "v3Score": 94.07197858787163,
-      "precisionScore": 92.72301467742561,
-      "candidateTier": null,
-      "features": {
-        "RET1": 0.051699999999999996,
-        "RET5": 0.057800000000000004,
-        "RET20": 0.0481,
-        "REL_VOL20": 5.79,
-        "REL_TURN20": 6.2,
-        "BREAK20": 1.0
+      "rankerCoverage": {
+        "Precision-first": 0.875
       },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 33
+      "cumulativeRank": 25
     },
     {
       "symbol": "SUBEXLTD",
@@ -1061,6 +1011,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 33.667,
+      "observedMeanRank": 33.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 5.793,
       "rankRange": 14,
       "top10Votes": 0,
@@ -1077,8 +1030,12 @@
         "REL_TURN20": 12.84,
         "BREAK20": 0.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 34
+      "cumulativeRank": 26
     },
     {
       "symbol": "NELCAST",
@@ -1092,6 +1049,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 33.667,
+      "observedMeanRank": 33.667,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 14.636,
       "rankRange": 32,
       "top10Votes": 0,
@@ -1108,8 +1068,50 @@
         "REL_TURN20": 30.63,
         "BREAK20": 0.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 35
+      "cumulativeRank": 27
+    },
+    {
+      "symbol": "SETL",
+      "series": "EQ",
+      "isin": "INE0M4D01010",
+      "marketCapClass": "Small Cap",
+      "v2Rank": null,
+      "v3Rank": 27,
+      "precisionFirstRank": 23,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 33.667,
+      "observedMeanRank": 25.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 12.365,
+      "rankRange": 28,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": null,
+      "v3Score": 95.24919913624727,
+      "precisionScore": 95.09825153583826,
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.07150000000000001,
+        "RET5": 0.06480000000000001,
+        "RET20": 0.2391,
+        "REL_VOL20": 4.08,
+        "REL_TURN20": 4.74,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 28
     },
     {
       "symbol": "CHEMPLASTS",
@@ -1123,6 +1125,9 @@
       "modelCount": 3,
       "modelCoveragePct": 100.0,
       "meanRank": 34.333,
+      "observedMeanRank": 34.333,
+      "missingRankCount": 0,
+      "missingRankPenalty": 51,
       "rankStdDev": 12.12,
       "rankRange": 29,
       "top10Votes": 0,
@@ -1139,8 +1144,201 @@
         "REL_TURN20": 18.47,
         "BREAK20": 0.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Full agreement",
-      "cumulativeRank": 36
+      "cumulativeRank": 29
+    },
+    {
+      "symbol": "MARSONS",
+      "series": "EQ",
+      "isin": "INE415B01044",
+      "marketCapClass": "Small Cap",
+      "v2Rank": null,
+      "v3Rank": 29,
+      "precisionFirstRank": 28,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 36.0,
+      "observedMeanRank": 28.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 10.614,
+      "rankRange": 23,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": null,
+      "v3Score": 94.14785341495853,
+      "precisionScore": 94.2989734024577,
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.086,
+        "RET5": 0.0834,
+        "RET20": 0.2888,
+        "REL_VOL20": 2.92,
+        "REL_TURN20": 3.37,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 30
+    },
+    {
+      "symbol": "UNITEDTEA",
+      "series": "EQ",
+      "isin": "INE458F01011",
+      "marketCapClass": "Small Cap",
+      "v2Rank": null,
+      "v3Rank": 25,
+      "precisionFirstRank": 32,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 36.0,
+      "observedMeanRank": 28.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 10.985,
+      "rankRange": 26,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": null,
+      "v3Score": 95.41463950187065,
+      "precisionScore": 93.783155553595,
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.0565,
+        "RET5": 0.07980000000000001,
+        "RET20": 0.0315,
+        "REL_VOL20": 7.66,
+        "REL_TURN20": 8.15,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 31
+    },
+    {
+      "symbol": "ANGELONE",
+      "series": "EQ",
+      "isin": "INE732I01021",
+      "marketCapClass": "Small Cap",
+      "v2Rank": null,
+      "v3Rank": 31,
+      "precisionFirstRank": 34,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 38.667,
+      "observedMeanRank": 32.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 8.807,
+      "rankRange": 20,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": null,
+      "v3Score": 93.37140718392675,
+      "precisionScore": 93.23842066212805,
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.0472,
+        "RET5": 0.0559,
+        "RET20": 0.16329999999999997,
+        "REL_VOL20": 3.05,
+        "REL_TURN20": 3.45,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 32
+    },
+    {
+      "symbol": "MBLINFRA",
+      "series": "EQ",
+      "isin": "INE912H01013",
+      "marketCapClass": "Small Cap",
+      "v2Rank": 25,
+      "v3Rank": null,
+      "precisionFirstRank": 40,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 38.667,
+      "observedMeanRank": 32.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 10.656,
+      "rankRange": 26,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": 98.05,
+      "v3Score": null,
+      "precisionScore": 92.21653472265804,
+      "candidateTier": "Tier 3 · Radar only",
+      "features": {
+        "RET1": 0.0436,
+        "RET5": 0.2784,
+        "RET20": 0.14429999999999998,
+        "REL_VOL20": 28.68,
+        "REL_TURN20": 37.28,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 33
+    },
+    {
+      "symbol": "DIFFNKG",
+      "series": "EQ",
+      "isin": "INE184O01015",
+      "marketCapClass": "Small Cap",
+      "v2Rank": null,
+      "v3Rank": 30,
+      "precisionFirstRank": 36,
+      "modelSupport": 2,
+      "modelCount": 3,
+      "modelCoveragePct": 66.7,
+      "meanRank": 39.0,
+      "observedMeanRank": 33.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 8.832,
+      "rankRange": 21,
+      "top10Votes": 0,
+      "evidenceFamilyCount": 3,
+      "v2DiscoveryScore": null,
+      "v3Score": 94.07197858787163,
+      "precisionScore": 92.72301467742561,
+      "candidateTier": null,
+      "features": {
+        "RET1": 0.051699999999999996,
+        "RET5": 0.057800000000000004,
+        "RET20": 0.0481,
+        "REL_VOL20": 5.79,
+        "REL_TURN20": 6.2,
+        "BREAK20": 1.0
+      },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
+      "consensusLabel": "Partial agreement",
+      "cumulativeRank": 34
     },
     {
       "symbol": "MEDPLUS",
@@ -1153,9 +1351,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 37.5,
-      "rankStdDev": 8.5,
-      "rankRange": 17,
+      "meanRank": 42.0,
+      "observedMeanRank": 37.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 9.416,
+      "rankRange": 22,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1170,8 +1371,12 @@
         "REL_TURN20": 4.56,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 37
+      "cumulativeRank": 35
     },
     {
       "symbol": "ARIS",
@@ -1184,9 +1389,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 38.0,
-      "rankStdDev": 1.0,
-      "rankRange": 2,
+      "meanRank": 42.333,
+      "observedMeanRank": 38.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 6.182,
+      "rankRange": 14,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1201,8 +1409,12 @@
         "REL_TURN20": 3.1,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 38
+      "cumulativeRank": 36
     },
     {
       "symbol": "GMMPFAUDLR",
@@ -1215,9 +1427,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 38.0,
-      "rankStdDev": 1.0,
-      "rankRange": 2,
+      "meanRank": 42.333,
+      "observedMeanRank": 38.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 6.182,
+      "rankRange": 14,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1232,8 +1447,12 @@
         "REL_TURN20": 4.25,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 39
+      "cumulativeRank": 37
     },
     {
       "symbol": "RATNAVEER",
@@ -1246,9 +1465,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 39.0,
-      "rankStdDev": 3.0,
-      "rankRange": 6,
+      "meanRank": 43.0,
+      "observedMeanRank": 39.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 6.164,
+      "rankRange": 15,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1263,8 +1485,12 @@
         "REL_TURN20": 2.49,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 40
+      "cumulativeRank": 38
     },
     {
       "symbol": "NEULANDLAB",
@@ -1277,9 +1503,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 39.0,
-      "rankStdDev": 7.0,
-      "rankRange": 14,
+      "meanRank": 43.0,
+      "observedMeanRank": 39.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 8.042,
+      "rankRange": 19,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1294,8 +1523,12 @@
         "REL_TURN20": 3.35,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 41
+      "cumulativeRank": 39
     },
     {
       "symbol": "SBC",
@@ -1308,9 +1541,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 42.0,
-      "rankStdDev": 7.0,
-      "rankRange": 14,
+      "meanRank": 45.0,
+      "observedMeanRank": 42.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 7.118,
+      "rankRange": 16,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1325,8 +1561,12 @@
         "REL_TURN20": 2.37,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 42
+      "cumulativeRank": 40
     },
     {
       "symbol": "FORCEMOT",
@@ -1339,9 +1579,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 42.5,
-      "rankStdDev": 1.5,
-      "rankRange": 3,
+      "meanRank": 45.333,
+      "observedMeanRank": 42.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 4.19,
+      "rankRange": 10,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1356,8 +1599,12 @@
         "REL_TURN20": 2.49,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 43
+      "cumulativeRank": 41
     },
     {
       "symbol": "SUNTECK",
@@ -1370,9 +1617,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 42.5,
-      "rankStdDev": 4.5,
-      "rankRange": 9,
+      "meanRank": 45.333,
+      "observedMeanRank": 42.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 5.437,
+      "rankRange": 13,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1387,8 +1637,12 @@
         "REL_TURN20": 2.98,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 44
+      "cumulativeRank": 42
     },
     {
       "symbol": "DOMS",
@@ -1401,9 +1655,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 43.5,
-      "rankStdDev": 1.5,
-      "rankRange": 3,
+      "meanRank": 46.0,
+      "observedMeanRank": 43.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 3.742,
+      "rankRange": 9,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1418,8 +1675,12 @@
         "REL_TURN20": 3.99,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 45
+      "cumulativeRank": 43
     },
     {
       "symbol": "KFINTECH",
@@ -1432,9 +1693,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 44.5,
-      "rankStdDev": 3.5,
-      "rankRange": 7,
+      "meanRank": 46.667,
+      "observedMeanRank": 44.5,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 4.19,
+      "rankRange": 10,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1449,8 +1713,12 @@
         "REL_TURN20": 3.93,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 46
+      "cumulativeRank": 44
     },
     {
       "symbol": "SWANCORP",
@@ -1463,9 +1731,12 @@
       "modelSupport": 2,
       "modelCount": 3,
       "modelCoveragePct": 66.7,
-      "meanRank": 50.0,
-      "rankStdDev": 0.0,
-      "rankRange": 0,
+      "meanRank": 50.333,
+      "observedMeanRank": 50.0,
+      "missingRankCount": 1,
+      "missingRankPenalty": 51,
+      "rankStdDev": 0.471,
+      "rankRange": 1,
       "top10Votes": 0,
       "evidenceFamilyCount": 3,
       "v2DiscoveryScore": null,
@@ -1480,8 +1751,12 @@
         "REL_TURN20": 2.74,
         "BREAK20": 1.0
       },
+      "rankerCoverage": {
+        "V3": 1.0,
+        "Precision-first": 1.0
+      },
       "consensusLabel": "Partial agreement",
-      "cumulativeRank": 47
+      "cumulativeRank": 45
     }
   ],
   "modelChallengers": [
@@ -1518,10 +1793,11 @@
   "limitations": [
     "Only the published V2, V3 and Precision-first top-50 ranking arrays are included; this is not a full-universe model rank for every security.",
     "Candidates require at least two active rankers and at least two existing independent evidence families, matching the existing focus-list corroboration gate.",
-    "A missing rank means the candidate was outside that ranker's published top-50 list; missing ranks are not replaced with 51 or averaged as if observed.",
+    "A missing rank means the candidate was not present in that ranker's published Top-50 output. The composite assigns a censored boundary penalty of 51 for ordering, not an inferred actual rank; observedMeanRank is retained separately for audit.",
     "Rank agreement is not a probability, forecast accuracy, expected return or proof of predictive independence.",
     "The four fitted ML challengers are not included because no released current-session model ranks are available.",
     "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
     "The independent fail-closed Trade Filter remains mandatory; consensus rank does not grant tradeability."
-  ]
+  ],
+  "archiveStatus": "created_new_immutable_archive"
 }
