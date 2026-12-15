@@ -164,31 +164,6 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(report["schemaVersion"], 3)
         self.assertIn("Liquidity-aware v3.2", {row["model"] for row in report["models"]})
 
-    def test_v32_ranker_labels_and_laf_outcomes_are_kept_separate(self):
-        shadow = shadow_snapshot()
-        shadow["rankingAlgorithmVersion"] = "athena-v3.2"
-        shadow["v3Top50"] = [{
-            "V3_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
-            "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
-        }]
-        shadow["precisionFirstTop50"] = [{
-            "PRECISION_RANK": 1, "SYMBOL": "BETA", "SERIES": "EQ",
-            "ISIN": "INE000B01011", "MARKET_CAP_CLASS": "Mid Cap",
-        }]
-        shadow["liquidityAwareTop50"] = [{
-            "LAF_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
-            "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
-        }]
-        ranked = _rank_rows(shadow)
-        self.assertIn("V3.2", ranked)
-        self.assertIn("Precision-first v3.2", ranked)
-        self.assertIn("Liquidity-aware v3.2", ranked)
-        self.assertNotIn("V3", ranked)
-        lookup, universe = price_panel()
-        report = evaluate_forecast(shadow, ["2026-12-01", "2026-12-02", "2026-12-03"], lookup, universe)
-        self.assertEqual(report["schemaVersion"], 3)
-        self.assertIn("Liquidity-aware v3.2", {row["model"] for row in report["models"]})
-
     def test_scorecard_keeps_v30_and_v31_model_labels_separate(self):
         reports = [
             {"models": [{
