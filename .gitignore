@@ -53,3 +53,6 @@ data/upstox/
 # Retired provider-derived outputs and validation records must not be republished.
 data/model_challenger/
 data/validation/entry_opportunity/
+
+# Written data-use authorisations and restricted supporting documents
+data/rights/
