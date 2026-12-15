@@ -93,7 +93,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     ]
     if not available:
         return {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
+            "consensusAlgorithmVersion": 3,
             "status": "no_rankers_available",
             "asOf": as_of,
             "method": "equal-weight arithmetic mean of available ordinal ranks",
@@ -211,10 +212,16 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                 )
                 item["medianTurnoverCr"] = _number(row.get("MEDIAN_TURNOVER_CR"))
                 item["liquidityGatePassed"] = row.get("LAF_LIQUIDITY_GATE_PASSED") is True
-                for feature in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20"):
-                    value = _number(row.get(feature))
-                    if value is not None:
-                        item["features"][feature] = value
+
+            # Preserve the available source features regardless of which
+            # technical ranker supplied the row; missing values stay missing.
+            for feature in (
+                "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "MEDIAN_TURNOVER_CR",
+            ):
+                value = _number(row.get(feature))
+                if value is not None:
+                    item["features"][feature] = value
 
     consensus = []
     rejected_single = 0
@@ -322,7 +329,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     }
     ranker_descriptions = {
         "V2": "Existing six-agent discovery ensemble; heuristic ranking, not a fitted prediction model.",
-        "V3": "Athena 3.0 feature-percentile ranker; heuristic shadow ranking, not a fitted prediction model.",
+        "V3": "Feature-percentile technical baseline; part of the grouped technical evidence family."
         "Precision-first": "Evidence-family ranking heuristic; correlated with V3 and counted inside the Technical family.",
         "Liquidity-aware": "V3.2 capped-relative-activity and absolute-liquidity challenger; grouped inside the Technical family.",
     }
@@ -352,6 +359,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "rankerCount": len(available),
         "independentFamilyCount": 2,
         "independentFamilies": ["Discovery", "Technical"],
+        "statisticalIndependenceProven": False,
         "universeRows": universe_rows,
         "sourceRowCount": source_row_count,
         "eligibleSourceRows": eligible_source_rows,
@@ -392,7 +400,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "The Liquidity-aware challenger applies a 0.25 crore median-turnover floor. This is a research screen, not execution-grade liquidity certification.",
             "Rank agreement is not a probability, forecast accuracy, expected return or proof of predictive independence.",
             "The four fitted ML challengers are not included because no released current-session model ranks are available.",
-            "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
+            "The versioned RRF Top-5 focus is a separate research-prioritisation output; entry-quality review is maintained in a separate queue.",
+            "Discovery and Technical are distinct software evidence families, not statistically independent observations."
             "The independent fail-closed Trade Filter remains mandatory; consensus rank does not grant tradeability.",
         ],
     }
