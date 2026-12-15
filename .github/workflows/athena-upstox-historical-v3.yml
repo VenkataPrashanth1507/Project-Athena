@@ -39,7 +39,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN }}
+      UPSTOX_ACCESS_TOKEN: ${{ secrets.UPSTOX_ACCESS_TOKEN || secrets.UPSTOX_ANALYTICS_TOKEN }}
       PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${UPSTOX_ACCESS_TOKEN:-}" ]; then
-            echo "::error::UPSTOX_ACCESS_TOKEN GitHub Actions secret is unavailable."
+            echo "::error::Neither UPSTOX_ACCESS_TOKEN nor UPSTOX_ANALYTICS_TOKEN GitHub Actions secret is available."
             exit 2
           fi
           python - <<'PY'
