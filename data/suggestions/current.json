@@ -1,0 +1,202 @@
+{
+  "schemaVersion": 2,
+  "source": "Daily Equity Setups assistant forecast",
+  "forecastDate": "2026-12-15",
+  "targetSession": "2026-12-15",
+  "batchId": "ATHENA-20261215-075825",
+  "publishedAt": "2026-12-15T07:58:25+05:30",
+  "dataCutoff": "2026-12-15T07:58:25+05:30",
+  "discoveryStatus": "available",
+  "noResearchDiscoveries": false,
+  "noExecutableCandidates": true,
+  "predictionStatus": "not_ready",
+  "modelTrainingStatus": "blocked_data_quality",
+  "modelTrained": false,
+  "paperTradeAdmissionStatus": "none_admitted",
+  "message": "Five research discoveries retained from the fresh 2026-12-14 focus snapshot, matched to the 2026-12-14 shadow snapshot. These are research-only, not a new numerical forecast. No executable paper candidates: Upstox live quote/depth and required execution checks were not verified. Prediction model remains untrained; returns and calibrated probabilities are null. Focus-file evidence-family metadata is internally inconsistent for four rows and is preserved without repair.",
+  "discoveryAudit": {
+    "focusAsOf": "2026-12-14",
+    "focusGeneratedAt": "2026-12-14T21:16:18.103188+00:00",
+    "focusBlobSha": "3b85ebcf62c16a167b9e5f08953eadb398d043b2",
+    "shadowAsOf": "2026-12-14",
+    "shadowBlobSha": "fe60d0f28045714c0e5587bce1b0f5da4afe831e",
+    "rankers": [
+      "V2",
+      "V3",
+      "Precision-first"
+    ],
+    "focusSourceRows": 150,
+    "fullUniverseRows": 1970,
+    "eligibleConsensusCount": 1970,
+    "focusCandidateCount": 5,
+    "evidenceFamilyMetadataWarning": "CELEBRITY reports evidenceFamilyCount=3 but supplies one evidenceFamilies entry; ANGELONE, SUNTECK, DOMS and KFINTECH report evidenceFamilyCount=3 but supply empty evidenceFamilies arrays. Source values retained exactly."
+  },
+  "dataReadiness": {
+    "latestVerifiedHistoricalSession": "2026-12-14",
+    "verifiedSessionCount": 515,
+    "freshnessCheckedAt": "2026-12-15T02:43:22.718069+05:30",
+    "historicalDataFetchPerformed": false,
+    "activeRepositorySourcePolicy": "official NSE archive endpoints only",
+    "requiredPrimaryUpstoxFeed": "not verified or available in this run",
+    "dataRightsVerified": false
+  },
+  "predictionReadiness": {
+    "trainingStarted": false,
+    "eligibleRows": 0,
+    "forwardTarget": "FWD1_OPEN_TO_CLOSE",
+    "corporateActionAdjustedRows": 0,
+    "dataRightsVerifiedRows": 0,
+    "calibratedProbabilitiesAllowed": false,
+    "predictedReturnsAllowed": false
+  },
+  "paperTradeAdmission": {
+    "admittedCount": 0,
+    "reasons": [
+      "No verified Upstox full-market quote and last-trade timestamps within 120 seconds.",
+      "No verified two-sided current order-book depth or spread.",
+      "No validated impact/slippage and complete fee calculation.",
+      "No current execution-grade price-band, circuit and surveillance clearance."
+    ]
+  },
+  "researchCandidates": [
+    {
+      "rank": 1,
+      "symbol": "CELEBRITY",
+      "series": "EQ",
+      "isin": "INE185H01016",
+      "marketCapClass": "Small Cap",
+      "consensusScore": 48.1219,
+      "consensusScoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "engineRanks": {
+        "Precision-first": 134,
+        "V2": 17,
+        "V3": 121
+      },
+      "rankerSupport": 3,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [
+        "Participation"
+      ],
+      "candidateTier": "Tier 3 · Radar only",
+      "riskFlags": [],
+      "consensusRank": 39,
+      "entryOpportunityRank": 4,
+      "entryOpportunityScore": 48.1219,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probTop10Pct": null,
+      "probTop20Pct": null
+    },
+    {
+      "rank": 2,
+      "symbol": "ANGELONE",
+      "series": "EQ",
+      "isin": "INE732I01021",
+      "marketCapClass": "Small Cap",
+      "consensusScore": 43.9755,
+      "consensusScoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "engineRanks": {
+        "Precision-first": 34,
+        "V3": 31
+      },
+      "rankerSupport": 2,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "riskFlags": [],
+      "consensusRank": 45,
+      "entryOpportunityRank": 8,
+      "entryOpportunityScore": 43.9755,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probTop10Pct": null,
+      "probTop20Pct": null
+    },
+    {
+      "rank": 3,
+      "symbol": "SUNTECK",
+      "series": "EQ",
+      "isin": "INE805D01034",
+      "marketCapClass": "Small Cap",
+      "consensusScore": 39.7514,
+      "consensusScoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "engineRanks": {
+        "Precision-first": 47,
+        "V3": 38
+      },
+      "rankerSupport": 2,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "riskFlags": [],
+      "consensusRank": 56,
+      "entryOpportunityRank": 18,
+      "entryOpportunityScore": 39.7514,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probTop10Pct": null,
+      "probTop20Pct": null
+    },
+    {
+      "rank": 4,
+      "symbol": "DOMS",
+      "series": "EQ",
+      "isin": "INE321T01012",
+      "marketCapClass": "Small Cap",
+      "consensusScore": 39.2997,
+      "consensusScoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "engineRanks": {
+        "Precision-first": 45,
+        "V3": 42
+      },
+      "rankerSupport": 2,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "riskFlags": [],
+      "consensusRank": 58,
+      "entryOpportunityRank": 19,
+      "entryOpportunityScore": 39.2997,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probTop10Pct": null,
+      "probTop20Pct": null
+    },
+    {
+      "rank": 5,
+      "symbol": "KFINTECH",
+      "series": "EQ",
+      "isin": "INE138Y01010",
+      "marketCapClass": "Small Cap",
+      "consensusScore": 38.9592,
+      "consensusScoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
+      "engineRanks": {
+        "Precision-first": 48,
+        "V3": 41
+      },
+      "rankerSupport": 2,
+      "evidenceFamilyCount": 3,
+      "evidenceFamilies": [],
+      "candidateTier": null,
+      "riskFlags": [],
+      "consensusRank": 60,
+      "entryOpportunityRank": 22,
+      "entryOpportunityScore": 38.9592,
+      "paperTradeEligible": false,
+      "tradeabilityStatus": "Research only",
+      "predictedReturnPct": null,
+      "predictedClosePrice": null,
+      "probTop10Pct": null,
+      "probTop20Pct": null
+    }
+  ],
+  "candidates": []
+}
