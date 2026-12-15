@@ -57,12 +57,33 @@ The model target uses the next session's own open and close. This prevents an ov
 
 The field `beats_best_baseline_gross` compares mean selected gross returns against the best simple baseline. It is not a net-of-cost release test and is not sufficient to claim profitability.
 
-## Non-negotiable limitations
+## Admission status and remaining blockers
 
-1. Written rights evidence for training/redistribution use of the NSE historical archive is not present. Public download and source integrity do not establish those rights. The preflight requires `DATA_RIGHTS_VERIFIED=true` and a non-empty evidence reference for every row. This gate remains closed.
-2. AMFI snapshots support conservative PIT categorization, not a fully certified history of all exchange security identifiers, listings, delistings and symbol transitions.
-3. The supported corporate-action parser is deliberately limited. Unrecognized events are excluded, not guessed.
-4. No probabilities, expected returns, or live buy/sell signals are released. Model output remains research rank-only.
-5. Promotion requires at least 60 out-of-sample sessions, audited point-in-time membership, adjusted labels, baseline superiority on a locked chronological holdout, realistic Indian costs and paper execution assumptions. Probability display requires a separate calibration pass.
+No fitted production model has been trained or released. The model preflight is deliberately fail-closed.
 
-A successful unit-test or workflow run is not evidence of predictive accuracy, profitability or legal data-use permission.
+1. **Written data-use authorisation:** public download, API access, source URL and SHA-256 integrity do not establish permission for model training. The panel builder now reads the private, git-ignored `data/rights/data_use_authorisations.json` manifest. Every required input product must have a source-specific written agreement reference, complete date coverage, a manual legal-review attestation, and explicit internal-storage, ML-training and model-validation permissions. Missing or insufficient scope leaves `DATA_RIGHTS_VERIFIED=false` and evidence empty.
+2. **Simulation scope:** paper-trading simulation permission is a separate manifest permission. Training permission does not imply simulation permission. If the written agreement does not expressly permit simulation, the paper-simulation flag remains false.
+3. **Corporate actions:** the supported importer accepts a user-supplied authorised export for the exact panel window. It applies supported bonus, split/consolidation and cash-dividend factors. Unrecognised events are not guessed and contaminate the configured lookback window. No complete authorised export is currently present, so corporate-action-adjusted row count remains zero.
+4. **Point-in-time identity:** five AMFI half-year snapshots pass integrity checks. The conservative exact-symbol join admits unique Small/Mid-cap EQ mappings only; unmatched, ambiguous, transition-window and non-EQ rows remain excluded. This gives a verified eligible subset, not a complete historical mapping for every security.
+5. **No model release yet:** no fitted probabilities, expected returns or live buy/sell signals are released. V2, V3.1, Precision-first and Consensus v2 are rank-only research outputs.
+
+### Private authorisation manifest
+
+The required schema, data-product names and date-coverage rules are documented in `docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md`. The manifest is excluded from Git. Its manual-review field is an operator attestation; the software cannot interpret an agreement or give a legal opinion.
+
+### V3.1 feature coverage
+
+V3.1 requires at least 75% coverage of its eight features before ranking a security. Precision-first requires both at least two evidence families and at least 75% coverage of its eight-feature entry set. Low-coverage rows remain auditable but receive no rank and cannot influence the admitted rows' percentile distributions. This is a data-quality control, not evidence of predictive accuracy.
+
+### Promotion gates
+
+Promotion requires:
+- At least 60 chronological out-of-sample sessions after warm-up, purging and embargo.
+- Audited point-in-time membership and complete corporate-action-adjusted labels.
+- Baseline superiority on a locked chronological holdout.
+- Robustness across multiple market regimes.
+- Realistic Indian transaction costs and execution assumptions before any economic claim.
+- A separate calibration pass before probability display.
+- Written permission for every data product and intended use.
+
+A successful unit-test or workflow run is not evidence of predictive accuracy, profitability or legal data-use permission. A preflight workflow returning success means the gate executed successfully; it does not imply that training was admitted.
