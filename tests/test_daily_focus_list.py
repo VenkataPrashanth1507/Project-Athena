@@ -305,7 +305,12 @@ class DailyFocusListTests(unittest.TestCase):
             completed = subprocess.run(command, capture_output=True, text=True, check=False)
             self.assertEqual(completed.returncode, 0, completed.stderr)
             current_path = output_dir / "current.json"
-            archive_path = output_dir / "daily" / f"{result['asOf']}.json"
+            version_suffix = (
+                "-v3.1"
+                if shadow.get("rankingAlgorithmVersion") == "athena-v3.1"
+                else ""
+            )
+            archive_path = output_dir / "daily" / f"{result['asOf']}{version_suffix}.json"
             self.assertTrue(current_path.is_file())
             self.assertTrue(archive_path.is_file())
             actual = json.loads(current_path.read_text(encoding="utf-8"))
