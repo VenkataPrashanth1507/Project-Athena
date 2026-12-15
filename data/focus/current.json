@@ -3,7 +3,7 @@
   "focusContractVersion": 2,
   "status": "shortlist_ready",
   "asOf": "2026-12-14",
-  "generatedAt": "2026-12-15T07:48:33.950556+00:00",
+  "generatedAt": "2026-12-15T08:04:42.059898+00:00",
   "method": "equal-weight Reciprocal Rank Fusion (RRF) for discovery; separate entry-opportunity score for visible ordering",
   "entryScoringVersion": 2,
   "rankConstant": 60,
@@ -1830,8 +1830,8 @@
     "No more than five names are returned, and the list is not padded when fewer qualify."
   ],
   "rankingAlgorithmVersion": "athena-v3.1",
-  "archiveStatus": "created_new_immutable_archive",
+  "archiveStatus": "preserved_existing_immutable_archive",
   "archiveAsOf": "2026-12-14",
-  "rankingArchiveStatus": "created_new_immutable_archive",
+  "rankingArchiveStatus": "preserved_existing_immutable_archive",
   "rankingArchive": "data/focus/rankings/daily/2026-12-14-v3.1.json"
 }

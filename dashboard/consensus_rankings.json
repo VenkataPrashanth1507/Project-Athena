@@ -2003,5 +2003,5 @@
     "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
     "The independent fail-closed Trade Filter remains mandatory; consensus rank does not grant tradeability."
   ],
-  "archiveStatus": "created_new_immutable_archive"
+  "archiveStatus": "preserved_existing_immutable_archive"
 }
