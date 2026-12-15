@@ -333,9 +333,14 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     # raw RRF ordering versus its separate Entry Opportunity V2 ordering.
     entry_archive = shadow.get("_frozenEntryOpportunityRankings")
     entry_rows = entry_archive.get("rankedCandidates", []) if isinstance(entry_archive, dict) else []
+    entry_version = (
+        int(entry_archive.get("entryScoringVersion", 2))
+        if isinstance(entry_archive, dict) else 2
+    )
+    entry_model_name = "Entry Opportunity V3" if entry_version >= 3 else "Entry Opportunity V2"
     for model, rank_field in (
         ("Raw RRF Discovery", "consensusRank"),
-        ("Entry Opportunity V2", "entryOpportunityRank"),
+        (entry_model_name, "entryOpportunityRank"),
     ):
         rows = []
         for row in entry_rows:
@@ -503,7 +508,7 @@ def evaluate_forecast(
                 missing_archive = (
                     (model == "RRF Top-5" and not isinstance(shadow.get("_frozenFocusList"), dict))
                     or (model == "Mean-rank consensus" and not isinstance(shadow.get("_frozenMeanRankConsensus"), dict))
-                    or (model in {"Raw RRF Discovery", "Entry Opportunity V2"}
+                    or (model in {"Raw RRF Discovery", "Entry Opportunity V2", "Entry Opportunity V3"}
                         and not isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict))
                 )
                 daily_models.append({
@@ -622,7 +627,10 @@ def evaluate_forecast(
             "RRF Top-5": isinstance(shadow.get("_frozenFocusList"), dict),
             "Mean-rank consensus": isinstance(shadow.get("_frozenMeanRankConsensus"), dict),
             "Raw RRF Discovery": isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict),
-            "Entry Opportunity ranking": (
+            "Entry Opportunity ranking V3" if any(
+                isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
+                and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") == 3
+            ) else "Entry Opportunity ranking": (
                 isinstance(shadow.get("_frozenEntryOpportunityRankings"), dict)
                 and shadow["_frozenEntryOpportunityRankings"].get("entryScoringVersion") in {2, 3}
             ),
@@ -756,7 +764,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "PIT eligible universe is reconstructed from conservative AMFI validity windows and exact symbols. Unresolved/ambiguous identity rows are excluded and their coverage is reported.",
             "NSE public archive outcomes are research-only. They are not used for ML training until applicable NSE data-use rights and corporate-action-adjusted labels are independently verified.",
             "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
-            "RRF Top-5, mean-rank consensus and Entry Opportunity V2 are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
+            "RRF Top-5, mean-rank consensus and versioned Entry Opportunity rankings are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
             "Raw RRF Discovery and Entry Opportunity V2 use the same frozen candidate cohort; their paired comparison isolates the effect of the entry-risk penalties.",
             "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
         ],
