@@ -40,10 +40,10 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         precision = pd.DataFrame([
             {"PRECISION_SCORE": 85.0, "PRECISION_RANK": 1,
              "PRECISION_EVIDENCE_FAMILIES": 3, "PRECISION_FEATURE_COVERAGE": 1.0,
-             "PRECISION_MISSING_FEATURES": []},
+             "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
             {"PRECISION_SCORE": 25.0, "PRECISION_RANK": 2,
              "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 1.0,
-             "PRECISION_MISSING_FEATURES": []},
+             "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
         ], index=[10, 20])
 
         rows = build_feature_universe(ranked, precision)
