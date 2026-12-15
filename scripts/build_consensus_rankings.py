@@ -1,7 +1,7 @@
-"""Build an auditable mean-rank consensus from Athena's released shadow rankers.
+"""Build an auditable two-family consensus from Athena's released shadow rankers.
 
-This is a separate aggregation layer. It does not modify any source ranker,
-their candidate order, scores, thresholds, or the existing RRF Top-5 focus list.
+V2 Discovery is one family; V3, Precision-first and Liquidity-aware form one
+correlated Technical family. This remains an ordinal research ranking only.
 """
 from __future__ import annotations
 
@@ -66,7 +66,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     """Return every corroborated candidate ranked by arithmetic mean model rank."""
     if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
         return {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
+            "consensusAlgorithmVersion": 3,
             "status": "blocked_invalid_shadow_input",
             "asOf": None,
             "method": "version 2 censored mean rank; missing Top-50 outputs penalised at 51",
@@ -316,8 +317,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
 
     consensus.sort(key=lambda row: (
         row["meanRank"],
-        -row["modelSupport"],
         row["rankStdDev"],
+        row["rankRange"],
         row["symbol"],
     ))
     for index, candidate in enumerate(consensus, start=1):
