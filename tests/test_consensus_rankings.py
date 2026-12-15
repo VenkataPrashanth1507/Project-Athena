@@ -50,7 +50,7 @@ def shadow_fixture():
 
 
 class ConsensusRankingsTests(unittest.TestCase):
-    def test_averages_only_published_ranks_and_sorts_lowest_mean_first(self):
+    def test_grouped_two_family_rrf_sorts_by_score_and_keeps_mean_rank_diagnostic(self):
         result = build_consensus_rankings(shadow_fixture())
         self.assertEqual(result["status"], "available")
         self.assertEqual(result["schemaVersion"], 3)
@@ -66,6 +66,16 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(aaa["technicalRankerSupport"], 2)
         self.assertEqual(aaa["modelCoveragePct"], 100.0)
         self.assertEqual(aaa["cumulativeRank"], 1)
+        self.assertAlmostEqual(
+            aaa["consensusScore"],
+            100.0 * ((1.0 / 61.0 + 1.0 / 62.5) / (2.0 / 61.0)),
+            places=4,
+        )
+        self.assertLess(aaa["consensusScore"], 100.0)
+        self.assertGreater(aaa["consensusScore"], bbb["consensusScore"])
+        self.assertEqual(result["rankDirection"], "descending")
+        self.assertEqual(result["independentFamilies"], ["Discovery", "Technical"])
+        self.assertFalse(result["statisticalIndependenceProven"])
         self.assertEqual(bbb["meanRank"], 3.0)
         self.assertEqual(bbb["modelSupport"], 3)
         self.assertEqual(bbb["cumulativeRank"], 2)
@@ -91,6 +101,7 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(partial["meanRank"], 14.0)
         self.assertLess(complete["meanRank"], partial["meanRank"])
         self.assertEqual(result["rankAggregation"]["missingRankPenalty"], 51)
+        self.assertLess(partial["consensusScore"], complete["consensusScore"])
 
     def test_single_ranker_bz_and_conflicted_identity_are_not_in_consensus(self):
         result = build_consensus_rankings(shadow_fixture())
