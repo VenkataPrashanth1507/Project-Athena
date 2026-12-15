@@ -10,7 +10,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary, resolve_consensus_archive_path
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary, resolve_consensus_archive_path, resolve_shadow_archive_path, resolve_shadow_archive_dates, resolve_versioned_session_archive
 
 
 def shadow_snapshot():
@@ -116,6 +116,28 @@ class DailyModelPerformanceTests(unittest.TestCase):
             result = load_model_challenger_summary(Path(tmp))
             self.assertEqual(result["status"], "disabled_nse_only_mode")
             self.assertFalse(result["trainingStarted"])
+
+    def test_v31_ranker_labels_do_not_mix_with_legacy_v3(self):
+        shadow = shadow_snapshot()
+        shadow["rankingAlgorithmVersion"] = "athena-v3.1"
+        shadow["v3Top50"] = [{
+            "V3_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
+            "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
+        }]
+        shadow["precisionFirstTop50"] = [{
+            "PRECISION_RANK": 1, "SYMBOL": "BETA", "SERIES": "EQ",
+            "ISIN": "INE000B01011", "MARKET_CAP_CLASS": "Mid Cap",
+        }]
+        ranked = _rank_rows(shadow)
+        self.assertIn("V3.1", ranked)
+        self.assertIn("Precision-first v3.1", ranked)
+        self.assertNotIn("V3", ranked)
+        self.assertNotIn("Precision-first", ranked)
+        lookup, universe = price_panel()
+        report = evaluate_forecast(shadow, ["2026-12-01", "2026-12-02", "2026-12-03"], lookup, universe)
+        self.assertEqual(report["rankingAlgorithmVersion"], "athena-v3.1")
+        self.assertIn("V3.1", {row["model"] for row in report["models"]})
+        self.assertNotIn("V3", {row["model"] for row in report["models"]})
 
     def test_v31_shadow_archive_is_preferred_without_rewriting_v30(self):
         from daily_model_performance import resolve_shadow_archive_path, resolve_shadow_archive_dates
