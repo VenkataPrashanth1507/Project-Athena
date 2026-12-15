@@ -174,15 +174,15 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                 turnover = _number(row.get("MEDIAN_TURNOVER_CR"))
                 liquidity_ok = row.get("LAF_LIQUIDITY_GATE_PASSED") is True
                 item["rankerCoverage"][ranker_name] = coverage
+                if turnover is not None:
+                    item["medianTurnoverCr"] = turnover
+                item["liquidityGatePassed"] = bool(liquidity_ok and turnover is not None and turnover >= MIN_LAF_MEDIAN_TURNOVER_CR)
                 if (
                     coverage is None or coverage < MIN_LAF_FEATURE_COVERAGE
-                    or not liquidity_ok or turnover is None
-                    or turnover < MIN_LAF_MEDIAN_TURNOVER_CR
+                    or not item["liquidityGatePassed"]
                 ):
                     low_coverage_ranker_rows_excluded[ranker_name] += 1
                     continue
-                item["medianTurnoverCr"] = turnover
-                item["liquidityGatePassed"] = True
 
             eligible_source_rows += 1
             prior = item["ranks"].get(ranker_name)
