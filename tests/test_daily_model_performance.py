@@ -117,6 +117,43 @@ class DailyModelPerformanceTests(unittest.TestCase):
             self.assertEqual(result["status"], "disabled_nse_only_mode")
             self.assertFalse(result["trainingStarted"])
 
+    def test_v31_shadow_archive_is_preferred_without_rewriting_v30(self):
+        from daily_model_performance import resolve_shadow_archive_path, resolve_shadow_archive_dates
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "data" / "shadow" / "daily"
+            directory.mkdir(parents=True)
+            legacy = directory / "2026-12-14.json"
+            versioned = directory / "2026-12-14-v3.1.json"
+            legacy.write_text('{"asOf":"2026-12-14","rankingAlgorithmVersion":"legacy-v3.0"}', encoding="utf-8")
+            self.assertEqual(resolve_shadow_archive_path(root, "2026-12-14"), legacy)
+            versioned.write_text('{"asOf":"2026-12-14","rankingAlgorithmVersion":"athena-v3.1"}', encoding="utf-8")
+            self.assertEqual(resolve_shadow_archive_path(root, "2026-12-14"), versioned)
+            self.assertEqual(resolve_shadow_archive_dates(root), ["2026-12-14"])
+            self.assertEqual(json.loads(legacy.read_text())["rankingAlgorithmVersion"], "legacy-v3.0")
+
+    def test_v31_related_archives_never_fall_back_to_v30(self):
+        from daily_model_performance import resolve_versioned_session_archive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "data" / "focus" / "daily"
+            directory.mkdir(parents=True)
+            legacy = directory / "2026-12-14.json"
+            legacy.write_text("{}", encoding="utf-8")
+            self.assertIsNone(resolve_versioned_session_archive(
+                root, "focus/daily", "2026-12-14", "athena-v3.1"
+            ))
+            versioned = directory / "2026-12-14-v3.1.json"
+            versioned.write_text("{}", encoding="utf-8")
+            self.assertEqual(resolve_versioned_session_archive(
+                root, "focus/daily", "2026-12-14", "athena-v3.1"
+            ), versioned)
+            self.assertEqual(resolve_versioned_session_archive(
+                root, "focus/daily", "2026-12-14", "legacy-v3.0"
+            ), legacy)
+
     def test_consensus_archive_loader_prefers_version_two_then_falls_back(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
