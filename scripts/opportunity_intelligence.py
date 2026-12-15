@@ -81,7 +81,13 @@ def summarize_feature_diagnostics(items: list[dict[str, Any]]) -> dict[str, Any]
         else:
             medians[name] = None
     rank_medians = {}
-    for model in ("V3", "Precision-first"):
+    rank_model_names = sorted({
+        model
+        for item in feature_rows
+        if isinstance(item.get("fullUniverseRanks"), dict)
+        for model in item["fullUniverseRanks"]
+    })
+    for model in rank_model_names:
         values = [
             item.get("fullUniverseRanks", {}).get(model)
             for item in feature_rows
@@ -182,9 +188,13 @@ def analyze_session(
     gainers = sorted(returns, key=lambda x: x["returnPct"], reverse=True)[:top_n]
     losers = sorted(returns, key=lambda x: x["returnPct"])[:top_n]
     ranked = _rank_rows(shadow)
+    models = MODELS
+    if shadow.get("rankingAlgorithmVersion") == "athena-v3.1":
+        models = ("V2", "V3.1", "Precision-first v3.1", "Mean-rank consensus",
+                  "RRF Top-5", "Raw RRF Discovery", "Entry Opportunity V2")
     rank_maps = {
         model: {(x["symbol"], x["series"], x["isin"]): x["rank"] for x in ranked.get(model, [])}
-        for model in MODELS
+        for model in models
     }
     # Full-universe feature snapshots make missed-winner diagnosis possible
     # without pretending that a Top-50-only archive explains excluded names.
@@ -204,7 +214,7 @@ def analyze_session(
         result = []
         for item in items:
             key = (item["symbol"], item["series"], item["isin"])
-            ranks = {model: rank_maps.get(model, {}).get(key) for model in MODELS}
+            ranks = {model: rank_maps.get(model, {}).get(key) for model in models}
             feature_row = feature_by_key.get(key)
             item = dict(item)
             item["modelRanks"] = ranks
@@ -219,9 +229,15 @@ def analyze_session(
                 item["rankSource"] = (
                     feature_meta.get("rankSource") if isinstance(feature_meta, dict) else None
                 )
+                v3_name = "V3.1" if shadow.get("rankingAlgorithmVersion") == "athena-v3.1" else "V3"
+                precision_name = (
+                    "Precision-first v3.1"
+                    if shadow.get("rankingAlgorithmVersion") == "athena-v3.1"
+                    else "Precision-first"
+                )
                 full_ranks = {
-                    "V3": feature_row.get("V3_RANK"),
-                    "Precision-first": feature_row.get("PRECISION_RANK"),
+                    v3_name: feature_row.get("V3_RANK"),
+                    precision_name: feature_row.get("PRECISION_RANK"),
                 }
                 item["fullUniverseRanks"] = full_ranks
                 item["featureSnapshot"] = {
@@ -280,7 +296,8 @@ def analyze_session(
     annotated_gainers = annotate(gainers)
     annotated_losers = annotate(losers)
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "rankingAlgorithmVersion": shadow.get("rankingAlgorithmVersion", "legacy-v3.0"),
         "forecastDate": forecast_date,
         "actualSession": target_date,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
@@ -296,7 +313,7 @@ def analyze_session(
         "gainerFeatureDiagnostics": summarize_feature_diagnostics(annotated_gainers),
         "loserFeatureDiagnostics": summarize_feature_diagnostics(annotated_losers),
         "missedTopGainersCount": sum(x["missedByAllPublishedLists"] for x in annotated_gainers),
-        "modelsCompared": list(MODELS),
+        "modelsCompared": list(models),
         "limitations": [
             "Primary actual-mover return is target-session open-to-close; the prior-close overnight gap is reported separately.",
             "Open-to-close returns are gross of execution costs; overnight gap is excluded from the primary return.",
