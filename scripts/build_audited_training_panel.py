@@ -141,15 +141,16 @@ def validate_action_coverage_rights(
 ) -> tuple[bool, dict[str, Any]]:
     """Require the action import evidence to match its training authorisation."""
     report = dict(action_coverage) if isinstance(action_coverage, dict) else {}
+    rights = data_rights if isinstance(data_rights, dict) else {}
     imported_reference = str(report.get("rights_evidence") or "").strip()
     allowed_references = set(
-        (data_rights.get("product_agreement_references") or {}).get(
+        (rights.get("product_agreement_references") or {}).get(
             "NSE_CM_CORPORATE_ACTIONS", []
         )
-    ) if isinstance(data_rights, dict) else set()
+    )
     authorised = (
         report.get("coverage_complete") is True
-        and bool(data_rights.get("training_use_verified") is True)
+        and rights.get("training_use_verified") is True
         and bool(imported_reference)
         and imported_reference in allowed_references
     )
