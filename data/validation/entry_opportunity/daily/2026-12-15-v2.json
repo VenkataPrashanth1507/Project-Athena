@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_correction_addendum",
+  "sessionDate": "2026-12-15",
+  "version": 2,
+  "corrects": "data/validation/entry_opportunity/daily/2026-12-15.json",
+  "originalBlobSha": "af3a069bc8fd455f4e06fc71e4c03c0dec3fe45f",
+  "reason": "The initial record used a fallback status label for the five selected research rows. The frozen source focus archive identifies their actual status as awaiting_intraday_confirmation. The original record is preserved; this addendum supplies the exact source status and does not alter scores, ranks or outcomes.",
+  "correctedCandidateStatuses": {
+    "CELEBRITY": "awaiting_intraday_confirmation",
+    "ANGELONE": "awaiting_intraday_confirmation",
+    "SUNTECK": "awaiting_intraday_confirmation",
+    "DOMS": "awaiting_intraday_confirmation",
+    "KFINTECH": "awaiting_intraday_confirmation"
+  },
+  "scoringVersion": 2,
+  "focusBlobSha": "3b85ebcf62c16a167b9e5f08953eadb398d043b2",
+  "shadowBlobSha": "fe60d0f28045714c0e5587bce1b0f5da4afe831e",
+  "forecastBlobSha": "f615b4611cc410ce854a1062edda45ee9af8a9fc"
+}
