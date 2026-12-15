@@ -22,7 +22,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "ACCELERATION": 0.012, "CLOSE_LOCATION": 0.8667,
                 "VOL_NORM_MOM": 2.0, "RADAR_SCORE": 80.0,
                 "V3_SCORE": 90.0, "V3_RANK": 1,
-                "V3_FEATURE_COVERAGE": 1.0, "V3_MISSING_FEATURES": [],
+                "V3_FEATURE_COVERAGE": 1.0, "V3_COVERAGE_GATE_PASSED": True, "V3_MISSING_FEATURES": [],
             },
             {
                 "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
