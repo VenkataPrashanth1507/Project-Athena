@@ -22,6 +22,38 @@ ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"INE[A-Z0-9]{9}")
 
 
+def add_lagged_median_turnover(
+    frame: pd.DataFrame,
+    *,
+    window_sessions: int = 20,
+    min_periods: int = 15,
+) -> pd.DataFrame:
+    """Add the prior-session turnover median on the shared exchange calendar."""
+    required = {"DATE", "SYMBOL", "TURNOVER_CR"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError("Turnover panel missing fields: " + ", ".join(sorted(missing)))
+    if window_sessions < 1 or min_periods < 1 or min_periods > window_sessions:
+        raise ValueError("Invalid turnover rolling-window policy")
+    out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    if out["DATE"].isna().any():
+        raise ValueError("Turnover panel contains invalid dates")
+    out["SYMBOL"] = out["SYMBOL"].astype("string").str.strip().str.upper()
+    out["TURNOVER_CR"] = pd.to_numeric(out["TURNOVER_CR"], errors="coerce")
+    sessions = pd.DatetimeIndex(sorted(out["DATE"].unique()))
+    out["MEDIAN_TURNOVER_CR"] = np.nan
+    for symbol, indices in out.groupby("SYMBOL", sort=False).groups.items():
+        security = out.loc[indices].set_index("DATE")["TURNOVER_CR"].sort_index()
+        aligned = security.reindex(sessions)
+        trailing = aligned.shift(1).rolling(
+            window=window_sessions, min_periods=min_periods
+        ).median()
+        mapped = out.loc[indices, "DATE"].map(trailing)
+        out.loc[indices, "MEDIAN_TURNOVER_CR"] = mapped.to_numpy()
+    return out
+
+
 def build_session_feature_rows(featured: pd.DataFrame, session: str) -> list[dict]:
     """Recreate the exact lagged V3/Precision feature cross-section for one date."""
     date_value = pd.Timestamp(session).normalize()
@@ -151,12 +183,10 @@ def build(root: Path = ROOT) -> dict:
         raise ValueError("Verified NSE history missing feature inputs: " + ", ".join(sorted(missing)))
     prices = ensure_turnover_cr(prices)
     featured = add_market_session_features(prices)
-    featured = featured.sort_values(["SYMBOL", "DATE"]).copy()
-    # Reconstruct the preceding 20-session median turnover, excluding the
-    # forecast session itself so the absolute-liquidity feature is lagged.
-    featured["MEDIAN_TURNOVER_CR"] = (
-        featured.groupby("SYMBOL", sort=False)["TURNOVER_CR"]
-        .transform(lambda values: values.shift(1).rolling(20, min_periods=10).median())
+    # Reconstruct the prior 20 exchange-session median, aligned to the shared
+    # exchange calendar. Missing security sessions remain missing, not compressed.
+    featured = add_lagged_median_turnover(
+        featured, window_sessions=20, min_periods=15
     )
     written = []
     skipped = preserved
