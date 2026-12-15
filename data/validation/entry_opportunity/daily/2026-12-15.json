@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test",
+  "sessionDate": "2026-12-15",
+  "marketCalendar": {
+    "exchange": "NSE cash equities",
+    "status": "scheduled_trading_day",
+    "officialCalendarUrl": "https://www.nseindia.in/resources/exchange-communication-holidays",
+    "holiday": false
+  },
+  "freeze": {
+    "frozenBeforeOutcomeInspection": true,
+    "forecastDate": "2026-12-15",
+    "targetSession": "2026-12-15",
+    "publishedAt": "2026-12-15T07:58:25+05:30",
+    "dataCutoff": "2026-12-15T07:58:25+05:30",
+    "batchId": "ATHENA-20261215-075825"
+  },
+  "productionScoring": {
+    "version": 2,
+    "focusAsOf": "2026-12-14",
+    "focusGeneratedAt": "2026-12-14T21:16:18.103188+00:00",
+    "focusBlobSha": "3b85ebcf62c16a167b9e5f08953eadb398d043b2",
+    "shadowAsOf": "2026-12-14",
+    "shadowCreatedAt": "2026-12-15T00:08:13.087005+05:30",
+    "shadowBlobSha": "fe60d0f28045714c0e5587bce1b0f5da4afe831e",
+    "rankingFeatureSidecar": "embedded in frozen shadow featureUniverse",
+    "featureUniverseRows": 2007,
+    "eligibleUniverseRows": 1970,
+    "eligibleConsensusCount": 1970,
+    "entryQualifiedCount": 897,
+    "riskBlockedCount": 1073,
+    "identityConflictsExcluded": 0
+  },
+  "populations": {
+    "researchDiscoveries": 1970,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "selectedResearchCohortCount": 5,
+    "cohort": [
+      {
+        "symbol": "CELEBRITY",
+        "isin": "INE185H01016",
+        "consensusScore": 48.1219,
+        "consensusRank": 39,
+        "entryOpportunityScore": 48.1219,
+        "entryOpportunityRank": 4,
+        "candidateStatus": "entry-qualified-research",
+        "riskFlags": []
+      },
+      {
+        "symbol": "ANGELONE",
+        "isin": "INE732I01021",
+        "consensusScore": 43.9755,
+        "consensusRank": 45,
+        "entryOpportunityScore": 43.9755,
+        "entryOpportunityRank": 8,
+        "candidateStatus": "entry-qualified-research",
+        "riskFlags": []
+      },
+      {
+        "symbol": "SUNTECK",
+        "isin": "INE805D01034",
+        "consensusScore": 39.7514,
+        "consensusRank": 56,
+        "entryOpportunityScore": 39.7514,
+        "entryOpportunityRank": 18,
+        "candidateStatus": "entry-qualified-research",
+        "riskFlags": []
+      },
+      {
+        "symbol": "DOMS",
+        "isin": "INE321T01012",
+        "consensusScore": 39.2997,
+        "consensusRank": 58,
+        "entryOpportunityScore": 39.2997,
+        "entryOpportunityRank": 19,
+        "candidateStatus": "entry-qualified-research",
+        "riskFlags": []
+      },
+      {
+        "symbol": "KFINTECH",
+        "isin": "INE138Y01010",
+        "consensusScore": 38.9592,
+        "consensusRank": 60,
+        "entryOpportunityScore": 38.9592,
+        "entryOpportunityRank": 22,
+        "candidateStatus": "entry-qualified-research",
+        "riskFlags": []
+      }
+    ]
+  },
+  "sourceAudit": {
+    "forecastArchivePath": "data/suggestions/archive/2026-12-15.json",
+    "forecastArchiveBlobSha": "f615b4611cc410ce854a1062edda45ee9af8a9fc",
+    "focusReferenceMatchesFrozenBlob": true,
+    "shadowReferenceMatchesFrozenBlob": true,
+    "signalAvailableBeforeMarketOpen": true,
+    "amfiSmallMidClassification": "present in frozen ISIN-gated feature universe; per-name membership requires row-level audit",
+    "identityCoverage": "not fully independently recomputed",
+    "evidenceFamilyWarning": "CELEBRITY reports evidenceFamilyCount=3 but supplies one evidenceFamilies entry; ANGELONE, SUNTECK, DOMS and KFINTECH report evidenceFamilyCount=3 but supply empty evidenceFamilies arrays. Source values retained exactly.",
+    "upstoxHistoricalFeed": "not verified or available",
+    "dataRightsVerified": false,
+    "officialNSEArchivePolicy": "research-only; not authorised as substitute training/outcome feed"
+  },
+  "scoringAudit": {
+    "reproductionStatus": "not independently reproduced in this run",
+    "reason": "production scoring implementation and complete frozen per-candidate feature-to-penalty trace not yet independently executed; frozen scores preserved unchanged",
+    "floorCapCheck": "not established",
+    "dashboardParity": "not independently established",
+    "leakageAndTimestampAudit": "partial; forecast cutoff is pre-open, full feature timestamp audit pending"
+  },
+  "outcomes": {
+    "status": "DATA_BLOCKED",
+    "latestVerifiedHistoricalSession": "2026-12-14",
+    "source": "official NSE archive endpoints only",
+    "reason": "Authorised Upstox Historical Candle V3/corporate-action feed and data-use rights were not verified; public NSE archive is restricted to research-only and cannot be substituted as an authorised outcome/training source.",
+    "horizons": {
+      "1": {
+        "matured": false,
+        "validSamples": 0
+      },
+      "2": {
+        "matured": false,
+        "validSamples": 0
+      },
+      "3": {
+        "matured": false,
+        "validSamples": 0
+      },
+      "5": {
+        "matured": false,
+        "validSamples": 0
+      }
+    },
+    "top10PrecisionRecall": "unavailable",
+    "top20PrecisionRecall": "unavailable",
+    "ndcg": "unavailable",
+    "spearmanIC": "unavailable",
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "incomplete"
+  },
+  "comparisons": {
+    "entryOpportunityV2VsRawRRF": "not measurable without permitted realised outcomes on identical cohort",
+    "simpleBaselines": "not measurable"
+  },
+  "failureDiagnosis": [
+    "data_integrity",
+    "unavailable_market_data",
+    "evidence_family_metadata_inconsistency"
+  ],
+  "releaseGate": {
+    "validChronologicalOosSessionsEstablished": 0,
+    "required": 60,
+    "status": "not_met",
+    "productionVersionChanged": false
+  },
+  "limitations": [
+    "No outcome values inferred or treated as zero.",
+    "No weights changed.",
+    "No live orders or paper admissions.",
+    "Full universe preserved by immutable frozen focus/shadow blob references; selected five-name research cohort copied for audit."
+  ],
+  "provenance": {
+    "repository": "VenkataPrashanth1507/Project-Athena",
+    "branch": "main",
+    "focusBlobSha": "3b85ebcf62c16a167b9e5f08953eadb398d043b2",
+    "shadowBlobSha": "fe60d0f28045714c0e5587bce1b0f5da4afe831e",
+    "forecastBlobSha": "f615b4611cc410ce854a1062edda45ee9af8a9fc"
+  }
+}
