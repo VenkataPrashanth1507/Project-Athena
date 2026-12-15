@@ -153,6 +153,18 @@ def attach_frozen_entry_ranking_archive(
     return result
 
 
+def resolve_consensus_archive_path(root: Path, expected_date: str) -> Path | None:
+    """Prefer versioned consensus output; fall back to the immutable legacy archive."""
+    directory = Path(root) / "data" / "consensus" / "daily"
+    versioned = directory / f"{expected_date}-v2.json"
+    legacy = directory / f"{expected_date}.json"
+    if versioned.is_file():
+        return versioned
+    if legacy.is_file():
+        return legacy
+    return None
+
+
 def attach_frozen_consensus_archive(
     shadow: dict[str, Any],
     consensus_payload: dict[str, Any] | None,
@@ -630,8 +642,8 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             shadow = attach_frozen_entry_ranking_archive(
                 shadow, _json(ranking_path), forecast_date
             )
-        consensus_path = root / "data" / "consensus" / "daily" / f"{forecast_date}.json"
-        if consensus_path.is_file():
+        consensus_path = resolve_consensus_archive_path(root, forecast_date)
+        if consensus_path is not None:
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
         report = evaluate_forecast(shadow, sessions, lookup, eligible_by_date)
         out = output_dir / "daily" / (report["forecastDate"] + ".json")
