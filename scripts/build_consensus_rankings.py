@@ -304,7 +304,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "candidateTier": item["candidateTier"],
             "features": item["features"],
             "rankerCoverage": item["rankerCoverage"],
-            "consensusLabel": "Full agreement" if support == len(available) else "Partial agreement",
+            "consensusLabel": "Full technical agreement" if len(technical_observed) == len(technical_names) else "Partial technical agreement",
         })
 
     consensus.sort(key=lambda row: (
@@ -386,7 +386,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "historicalValidation": shadow.get("historicalValidation"),
         },
         "limitations": [
-            "Only the published V2, V3 and Precision-first top-50 ranking arrays are included; this is not a full-universe model rank for every security.",
+            "Only published V2, V3, Precision-first and Liquidity-aware top-50 arrays contribute ranker positions; full-universe features are preserved separately for diagnostics.",
             "Candidates require both V2 Discovery and the grouped Technical family; the V3, Precision-first and Liquidity-aware outputs are not treated as independent votes.",
             "The Technical-family rank uses the mean of the available technical ranks and a censored boundary of 51 for missing Top-50 outputs.",
             "The Liquidity-aware challenger applies a 0.25 crore median-turnover floor. This is a research screen, not execution-grade liquidity certification.",
