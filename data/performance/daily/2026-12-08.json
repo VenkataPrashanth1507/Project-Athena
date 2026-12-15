@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "rankingAlgorithmVersion": "legacy-v3.0",
   "forecastDate": "2026-12-08",
-  "generatedAt": "2026-12-15T08:15:37.981848+00:00",
+  "generatedAt": "2026-12-15T11:53:08.771179+00:00",
   "dataAsOf": "2026-12-14",
   "models": [
     {
@@ -14792,7 +14792,8 @@
     "RRF Top-5": true,
     "Mean-rank consensus": true,
     "Raw RRF Discovery": true,
-    "Entry Opportunity V2": true
+    "Entry Opportunity V2": true,
+    "Entry Opportunity V3": false
   },
   "caseStudies": [
     {
