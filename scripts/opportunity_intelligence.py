@@ -15,7 +15,8 @@ from typing import Any
 
 from daily_model_performance import (
     _json, _rank_rows, attach_frozen_consensus_archive,
-    attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, load_verified_prices,
+    attach_frozen_entry_ranking_archive, attach_frozen_focus_archive,
+    load_verified_prices, resolve_consensus_archive_path,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -328,8 +329,8 @@ def build(root: Path = ROOT, top_n: int = 20) -> dict[str, Any]:
             shadow = attach_frozen_entry_ranking_archive(
                 shadow, _json(ranking_path), forecast_date
             )
-        consensus_path = root / "data" / "consensus" / "daily" / f"{forecast_date}.json"
-        if consensus_path.is_file():
+        consensus_path = resolve_consensus_archive_path(root, forecast_date)
+        if consensus_path is not None:
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
         # Feature diagnostics are stored separately so legacy frozen ranking
         # archives remain byte-for-byte immutable. Validate the session key
