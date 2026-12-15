@@ -120,8 +120,8 @@ class DashboardArtifactTests(unittest.TestCase):
         # Older consensus is permitted only because the UI labels the shadow lag.
         self.assertLessEqual(consensus["asOf"], self.payload["summary"]["latest"])
         self.assertEqual(consensus["status"], "available")
-        self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first"])
-        self.assertEqual(consensus["rankerCount"], 3)
+        self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first", "Liquidity-aware"])
+        self.assertEqual(consensus["rankerCount"], 4)
         self.assertEqual(consensus["predictionStatus"]["predictedReturnsAvailable"], False)
         self.assertEqual(consensus["predictionStatus"]["calibratedProbabilitiesAvailable"], False)
         self.assertEqual(len(consensus["modelChallengers"]), 4)
@@ -132,8 +132,8 @@ class DashboardArtifactTests(unittest.TestCase):
         self.assertTrue(all(x["modelSupport"] >= 2 for x in rows))
         self.assertTrue(all(x["series"] == "EQ" for x in rows))
         self.assertTrue(all(x["marketCapClass"] in {"Small Cap", "Mid Cap"} for x in rows))
-        means = [x["meanRank"] for x in rows]
-        self.assertEqual(means, sorted(means))
+        scores = [x["consensusScore"] for x in rows]
+        self.assertEqual(scores, sorted(scores, reverse=True))
 
     def test_trade_filter_overflow_is_contained_by_its_panel(self):
         self.assertIn(".shell{grid-template-columns:205px minmax(0,1fr)}", self.html)
