@@ -605,7 +605,8 @@ def evaluate_forecast(
                 "selectedAtTopK": {str(k): False for k in TOP_KS},
             })
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2 if shadow.get("rankingAlgorithmVersion") == "athena-v3.1" else 1,
+        "rankingAlgorithmVersion": str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0"),
         "forecastDate": forecast_date,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "dataAsOf": sessions[-1],
