@@ -10,7 +10,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary, resolve_consensus_archive_path, resolve_shadow_archive_path, resolve_shadow_archive_dates, resolve_versioned_session_archive
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary, resolve_consensus_archive_path, aggregate_scorecard, resolve_shadow_archive_path, resolve_shadow_archive_dates, resolve_versioned_session_archive
 
 
 def shadow_snapshot():
@@ -138,6 +138,35 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(report["rankingAlgorithmVersion"], "athena-v3.1")
         self.assertIn("V3.1", {row["model"] for row in report["models"]})
         self.assertNotIn("V3", {row["model"] for row in report["models"]})
+
+    def test_scorecard_keeps_v30_and_v31_model_labels_separate(self):
+        reports = [
+            {"models": [{
+                "model": "V3", "topK": 10, "status": "available",
+                "horizons": [{
+                    "status": "scored", "horizonSessions": 1,
+                    "scoredCandidates": 10, "availableRankedCandidates": 10,
+                    "positiveHitRatePct": 60.0, "meanReturnPct": 2.0,
+                    "medianReturnPct": 1.5, "excessVsUniverseMeanPct": 0.5,
+                    "precisionAtKActualTopPerformersPct": 40.0,
+                    "recallAtKActualTopPerformersPct": 40.0,
+                }],
+            }]},
+            {"models": [{
+                "model": "V3.1", "topK": 10, "status": "available",
+                "horizons": [{
+                    "status": "scored", "horizonSessions": 1,
+                    "scoredCandidates": 8, "availableRankedCandidates": 8,
+                    "positiveHitRatePct": 50.0, "meanReturnPct": 1.0,
+                    "medianReturnPct": 0.8, "excessVsUniverseMeanPct": -0.2,
+                    "precisionAtKActualTopPerformersPct": 30.0,
+                    "recallAtKActualTopPerformersPct": 30.0,
+                }],
+            }]},
+        ]
+        scorecard = aggregate_scorecard(reports)
+        self.assertEqual({row["model"] for row in scorecard}, {"V3", "V3.1"})
+        self.assertEqual(len(scorecard), 2)
 
     def test_v31_shadow_archive_is_preferred_without_rewriting_v30(self):
         from daily_model_performance import resolve_shadow_archive_path, resolve_shadow_archive_dates
