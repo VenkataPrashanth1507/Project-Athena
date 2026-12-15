@@ -1,7 +1,7 @@
-"""Build an auditable mean-rank consensus from Athena's released shadow rankers.
+"""Build an auditable two-family consensus from Athena's released shadow rankers.
 
-This is a separate aggregation layer. It does not modify any source ranker,
-their candidate order, scores, thresholds, or the existing RRF Top-5 focus list.
+V2 Discovery is one family; V3, Precision-first and Liquidity-aware form one
+correlated Technical family. This remains an ordinal research ranking only.
 """
 from __future__ import annotations
 
@@ -19,13 +19,18 @@ RANKERS = (
     ("v2Top50", "rank", "V2"),
     ("v3Top50", "V3_RANK", "V3"),
     ("precisionFirstTop50", "PRECISION_RANK", "Precision-first"),
+    ("liquidityAwareTop50", "LAF_RANK", "Liquidity-aware"),
 )
 ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"^INE[A-Z0-9]{9}$")
 ML_CHALLENGERS = ("Ridge", "Extra Trees", "Random Forest", "Histogram Gradient Boosting")
 MISSING_RANK_PENALTY = 51  # first censored ordinal position after a published Top 50
+RANK_CONSTANT = 60
+MAX_TWO_FAMILY_RRF = 2.0 / (RANK_CONSTANT + 1)
 MIN_V3_FEATURE_COVERAGE = 0.75
 MIN_PRECISION_FEATURE_COVERAGE = 0.75
+MIN_LAF_FEATURE_COVERAGE = 0.80
+MIN_LAF_MEDIAN_TURNOVER_CR = 0.25
 
 
 def _text(value: Any) -> str:
@@ -63,7 +68,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     """Return every corroborated candidate ranked by arithmetic mean model rank."""
     if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
         return {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
+            "consensusAlgorithmVersion": 3,
             "status": "blocked_invalid_shadow_input",
             "asOf": None,
             "method": "version 2 censored mean rank; missing Top-50 outputs penalised at 51",
@@ -90,7 +96,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     ]
     if not available:
         return {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
+            "consensusAlgorithmVersion": 3,
             "status": "no_rankers_available",
             "asOf": as_of,
             "method": "equal-weight arithmetic mean of available ordinal ranks",
@@ -108,7 +115,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     conflicts: set[tuple[str, str]] = set()
     source_row_count = 0
     eligible_source_rows = 0
-    low_coverage_ranker_rows_excluded = {"V3": 0, "Precision-first": 0}
+    low_coverage_ranker_rows_excluded = {"V3": 0, "Precision-first": 0, "Liquidity-aware": 0}
 
     for source_key, rank_field, ranker_name in available:
         for row in shadow[source_key]:
@@ -135,9 +142,13 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                     "ranks": {},
                     "v2EvidenceFamilies": set(),
                     "precisionEvidenceFamilies": 0,
+                    "lafEvidenceFamilies": 0,
                     "v2DiscoveryScore": None,
                     "v3Score": None,
                     "precisionScore": None,
+                    "liquidityAwareScore": None,
+                    "medianTurnoverCr": None,
+                    "liquidityGatePassed": None,
                     "candidateTier": None,
                     "features": {},
                     "rankerCoverage": {},
@@ -158,6 +169,20 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                 coverage = _number(row.get("PRECISION_FEATURE_COVERAGE"))
                 item["rankerCoverage"][ranker_name] = coverage
                 if coverage is None or coverage < MIN_PRECISION_FEATURE_COVERAGE:
+                    low_coverage_ranker_rows_excluded[ranker_name] += 1
+                    continue
+            elif ranker_name == "Liquidity-aware":
+                coverage = _number(row.get("LAF_FEATURE_COVERAGE"))
+                turnover = _number(row.get("MEDIAN_TURNOVER_CR"))
+                liquidity_ok = row.get("LAF_LIQUIDITY_GATE_PASSED") is True
+                item["rankerCoverage"][ranker_name] = coverage
+                if turnover is not None:
+                    item["medianTurnoverCr"] = turnover
+                item["liquidityGatePassed"] = bool(liquidity_ok and turnover is not None and turnover >= MIN_LAF_MEDIAN_TURNOVER_CR)
+                if (
+                    coverage is None or coverage < MIN_LAF_FEATURE_COVERAGE
+                    or not item["liquidityGatePassed"]
+                ):
                     low_coverage_ranker_rows_excluded[ranker_name] += 1
                     continue
 
@@ -182,10 +207,24 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
                     item["precisionEvidenceFamilies"],
                     _rank(row.get("PRECISION_EVIDENCE_FAMILIES")) or 0,
                 )
-                for feature in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20"):
-                    value = _number(row.get(feature))
-                    if value is not None:
-                        item["features"][feature] = value
+            elif ranker_name == "Liquidity-aware":
+                item["liquidityAwareScore"] = _number(row.get("LAF_SCORE"))
+                item["lafEvidenceFamilies"] = max(
+                    item["lafEvidenceFamilies"],
+                    _rank(row.get("LAF_EVIDENCE_FAMILIES")) or 0,
+                )
+                item["medianTurnoverCr"] = _number(row.get("MEDIAN_TURNOVER_CR"))
+                item["liquidityGatePassed"] = row.get("LAF_LIQUIDITY_GATE_PASSED") is True
+
+            # Preserve the available source features regardless of which
+            # technical ranker supplied the row; missing values stay missing.
+            for feature in (
+                "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "MEDIAN_TURNOVER_CR",
+            ):
+                value = _number(row.get(feature))
+                if value is not None:
+                    item["features"][feature] = value
 
     consensus = []
     rejected_single = 0
@@ -198,48 +237,76 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         valid_union += 1
         ranks = item["ranks"]
         support = len(ranks)
+        technical_names = [
+            ranker_name for _, _, ranker_name in available
+            if ranker_name in {"V3", "Precision-first", "Liquidity-aware"}
+        ]
+        technical_observed = [ranks[name] for name in technical_names if name in ranks]
+        v2_rank = ranks.get("V2")
+        technical_rank = None
+        if technical_observed and technical_names:
+            # The Technical family is one correlated evidence family. Top-50
+            # omissions are censored within that family, not counted as new votes.
+            technical_censored = [
+                ranks.get(name, MISSING_RANK_PENALTY) for name in technical_names
+            ]
+            technical_rank = sum(technical_censored) / float(len(technical_censored))
+        family_ranks = {}
+        if v2_rank is not None:
+            family_ranks["Discovery"] = float(v2_rank)
+        if technical_rank is not None:
+            family_ranks["Technical"] = float(technical_rank)
+        family_support = len(family_ranks)
         evidence_count = max(
             len(item["v2EvidenceFamilies"]),
             item["precisionEvidenceFamilies"],
+            item["lafEvidenceFamilies"],
         )
-        if support < 2:
+        if family_support < 2:
             rejected_single += 1
             continue
         if evidence_count < 2:
             rejected_evidence += 1
             continue
 
-        observed_rank_values = list(ranks.values())
-        # Missing published Top-50 membership is censored, not an observed rank.
-        # Penalise it at the first position outside the released range while
-        # retaining the observed-rank mean separately for audit.
-        censored_rank_values = [
-            ranks.get(ranker_name, MISSING_RANK_PENALTY)
-            for _, _, ranker_name in available
-        ]
-        mean_observed_rank = sum(observed_rank_values) / len(observed_rank_values)
-        mean_rank = sum(censored_rank_values) / len(censored_rank_values)
+        mean_observed_rank = sum(ranks.values()) / float(len(ranks))
+        family_rank_values = list(family_ranks.values())
+        mean_rank = sum(family_rank_values) / float(len(family_rank_values))
         rank_std_dev = math.sqrt(
-            sum((rank - mean_rank) ** 2 for rank in censored_rank_values)
-            / len(censored_rank_values)
+            sum((rank - mean_rank) ** 2 for rank in family_rank_values)
+            / float(len(family_rank_values))
         )
-        rank_range = max(censored_rank_values) - min(censored_rank_values)
-        top10_votes = sum(rank <= 10 for rank in observed_rank_values)
+        rank_range = max(family_rank_values) - min(family_rank_values)
+        top10_votes = sum(rank <= 10 for rank in family_rank_values)
+        # Match the published discovery focus exactly: reciprocal-rank fusion
+        # of V2 Discovery plus one grouped Technical family.
+        rrf_raw = sum(1.0 / (RANK_CONSTANT + rank) for rank in family_rank_values)
+        consensus_score = 100.0 * rrf_raw / MAX_TWO_FAMILY_RRF
         consensus.append({
             "symbol": item["symbol"],
             "series": item["series"],
             "isin": item["isin"],
             "marketCapClass": item["marketCapClass"],
-            "v2Rank": ranks.get("V2"),
+            "v2Rank": v2_rank,
             "v3Rank": ranks.get("V3"),
             "precisionFirstRank": ranks.get("Precision-first"),
+            "liquidityAwareRank": ranks.get("Liquidity-aware"),
+            "technicalFamilyRank": round(technical_rank, 3) if technical_rank is not None else None,
+            "familyRanks": family_ranks,
+            "independentFamilySupport": family_support,
+            "independentFamilyCount": 2,
+            "technicalRankerSupport": len(technical_observed),
+            "technicalRankerCount": len(technical_names),
             "modelSupport": support,
             "modelCount": len(available),
             "modelCoveragePct": round(100.0 * support / len(available), 1),
             "meanRank": round(mean_rank, 3),
+            "consensusScore": round(consensus_score, 4),
+            "consensusScoreType": "Two-family RRF; not probability or expected return",
             "observedMeanRank": round(mean_observed_rank, 3),
             "missingRankCount": len(available) - support,
             "missingRankPenalty": MISSING_RANK_PENALTY,
+            "technicalMissingRankCount": len(technical_names) - len(technical_observed),
             "rankStdDev": round(rank_std_dev, 3),
             "rankRange": rank_range,
             "top10Votes": top10_votes,
@@ -247,52 +314,64 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "v2DiscoveryScore": item["v2DiscoveryScore"],
             "v3Score": item["v3Score"],
             "precisionScore": item["precisionScore"],
+            "liquidityAwareScore": item["liquidityAwareScore"],
+            "medianTurnoverCr": item["medianTurnoverCr"],
+            "liquidityGatePassed": item["liquidityGatePassed"],
             "candidateTier": item["candidateTier"],
             "features": item["features"],
             "rankerCoverage": item["rankerCoverage"],
-            "consensusLabel": "Full agreement" if support == len(available) else "Partial agreement",
+            "consensusLabel": "Full technical agreement" if len(technical_observed) == len(technical_names) else "Partial technical agreement",
         })
 
     consensus.sort(key=lambda row: (
-        row["meanRank"],
-        -row["modelSupport"],
+        -row["consensusScore"],
         row["rankStdDev"],
+        row["rankRange"],
         row["symbol"],
     ))
     for index, candidate in enumerate(consensus, start=1):
         candidate["cumulativeRank"] = index
 
     support_counts = {
-        str(support): sum(1 for row in consensus if row["modelSupport"] == support)
-        for support in range(2, len(available) + 1)
+        str(support): sum(1 for row in consensus if row["independentFamilySupport"] == support)
+        for support in range(1, 3)
     }
     ranker_descriptions = {
         "V2": "Existing six-agent discovery ensemble; heuristic ranking, not a fitted prediction model.",
-        "V3": "Athena 3.0 feature-percentile ranker; heuristic shadow ranking, not a fitted prediction model.",
-        "Precision-first": "Evidence-family ranking heuristic; not fitted or probability-calibrated.",
+        "V3": "Feature-percentile technical baseline; part of the grouped technical evidence family.",
+        "Precision-first": "Evidence-family ranking heuristic; correlated with V3 and counted inside the Technical family.",
+        "Liquidity-aware": "V3.2 capped-relative-activity and absolute-liquidity challenger; grouped inside the Technical family.",
     }
     universe = shadow.get("universe")
     universe_rows = universe.get("rows") if isinstance(universe, dict) else None
     return {
-        "schemaVersion": 2,
-        "consensusAlgorithmVersion": 2,
+        "schemaVersion": 3,
+        "consensusAlgorithmVersion": 3,
         "status": "available" if consensus else "no_qualifying_consensus_candidates",
         "asOf": as_of,
         "sourceRankingAlgorithmVersion": _text(shadow.get("rankingAlgorithmVersion")) or "legacy-v3.0",
         "generatedAt": _text(shadow.get("createdAt")) or None,
-        "method": "Equal-weight ordinal aggregation across all active rankers; missing published Top-50 ranks are censored at 51. The penalty is a boundary, not an inferred actual rank.",
+        "method": "Two-family reciprocal-rank fusion, matching the daily focus list: V2 Discovery plus one grouped Technical family. Correlated technical rankers are not counted as separate votes.",
         "rankAggregation": {
-            "reportedMeanRank": "censored composite of every active ranker",
-            "observedMeanRank": "diagnostic only; excludes missing ranker outputs",
+            "reportedRank": "descending two-family RRF score, normalised to 0-100; matches daily focus ranking",
+            "reportedMeanRank": "diagnostic equal-weight mean of the two family ranks",
+            "observedMeanRank": "diagnostic raw ranker average; not used as the consensus rank",
+            "rankConstant": RANK_CONSTANT,
+            "maximumTwoFamilyRRF": MAX_TWO_FAMILY_RRF,
+            "technicalFamilyRank": "mean technical rank; missing Top-50 ranks are censored at 51",
             "missingRankPenalty": MISSING_RANK_PENALTY,
-            "missingRankInterpretation": "candidate not present in that ranker's published Top-50 output; exact ordinal rank is unknown",
+            "missingRankInterpretation": "candidate not present in a technical ranker's published Top-50 output; exact ordinal rank is unknown",
+            "independentFamilies": ["Discovery", "Technical"],
         },
-        "rankDirection": "ascending",
+        "rankDirection": "descending",
         "availableRankers": [
             {"name": name, "sourceKey": source_key, "description": ranker_descriptions[name]}
             for source_key, _, name in available
         ],
         "rankerCount": len(available),
+        "independentFamilyCount": 2,
+        "independentFamilies": ["Discovery", "Technical"],
+        "statisticalIndependenceProven": False,
         "universeRows": universe_rows,
         "sourceRowCount": source_row_count,
         "eligibleSourceRows": eligible_source_rows,
@@ -300,7 +379,9 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "rankerCoverageThresholds": {
             "V3_FEATURE_COVERAGE": MIN_V3_FEATURE_COVERAGE,
             "PRECISION_FEATURE_COVERAGE": MIN_PRECISION_FEATURE_COVERAGE,
-            "minimumValidRankerSupport": 2,
+            "LAF_FEATURE_COVERAGE": MIN_LAF_FEATURE_COVERAGE,
+            "LAF_MIN_MEDIAN_TURNOVER_CR": MIN_LAF_MEDIAN_TURNOVER_CR,
+            "minimumIndependentFamilySupport": 2,
         },
         "eligibleUnionCount": valid_union,
         "consensusCandidateCount": len(consensus),
@@ -325,12 +406,14 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "historicalValidation": shadow.get("historicalValidation"),
         },
         "limitations": [
-            "Only the published V2, V3 and Precision-first top-50 ranking arrays are included; this is not a full-universe model rank for every security.",
-            "Candidates require at least two active rankers and at least two existing independent evidence families, matching the existing focus-list corroboration gate.",
-            "A missing rank means the candidate was not present in that ranker's published Top-50 output. The composite assigns a censored boundary penalty of 51 for ordering, not an inferred actual rank; observedMeanRank is retained separately for audit.",
+            "Only published V2, V3, Precision-first and Liquidity-aware top-50 arrays contribute ranker positions; full-universe features are preserved separately for diagnostics.",
+            "Candidates require both V2 Discovery and the grouped Technical family; the V3, Precision-first and Liquidity-aware outputs are not treated as independent votes.",
+            "The Technical-family rank uses the mean of the available technical ranks and a censored boundary of 51 for missing Top-50 outputs.",
+            "The Liquidity-aware challenger applies a 0.25 crore median-turnover floor. This is a research screen, not execution-grade liquidity certification.",
             "Rank agreement is not a probability, forecast accuracy, expected return or proof of predictive independence.",
             "The four fitted ML challengers are not included because no released current-session model ranks are available.",
-            "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
+            "The versioned RRF Top-5 focus is a separate research-prioritisation output; entry-quality review is maintained in a separate queue.",
+            "Discovery and Technical are distinct software evidence families, not statistically independent observations."
             "The independent fail-closed Trade Filter remains mandatory; consensus rank does not grant tradeability.",
         ],
     }
@@ -344,7 +427,7 @@ def persist_consensus_archive(result: dict[str, Any], root: Path = ROOT) -> tupl
     directory = Path(root) / "data" / "consensus" / "daily"
     directory.mkdir(parents=True, exist_ok=True)
     source_version = _text(result.get("sourceRankingAlgorithmVersion"))
-    suffix = "-v2-v3.1" if source_version == "athena-v3.1" else "-v2"
+    suffix = "-v2-v3.2" if source_version == "athena-v3.2" else "-v2-v3.1" if source_version == "athena-v3.1" else "-v2"
     destination = directory / f"{as_of}{suffix}.json"
     if destination.exists():
         frozen = json.loads(destination.read_text(encoding="utf-8"))

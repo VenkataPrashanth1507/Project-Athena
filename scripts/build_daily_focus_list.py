@@ -13,7 +13,7 @@ from daily_focus_list import build_focus_list  # noqa: E402
 
 
 def _version_suffix(ranking_algorithm_version: str | None) -> str:
-    return "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
+    return "-v3.2" if ranking_algorithm_version == "athena-v3.2" else "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
 
 
 def _display_path(path: Path) -> str:

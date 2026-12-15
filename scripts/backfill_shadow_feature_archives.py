@@ -12,7 +12,7 @@ import pandas as pd
 
 from dashboard_metrics import add_market_session_features
 from daily_model_performance import load_verified_prices
-from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
+from prediction_engine_v3 import add_prediction_features, rank_liquidity_aware, rank_precision_first, rank_v3
 from run_parallel_shadow import build_feature_universe
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,6 +20,38 @@ SHADOW_DAILY = ROOT / "data" / "shadow" / "daily"
 FEATURE_DAILY = ROOT / "data" / "shadow" / "features" / "daily"
 ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"INE[A-Z0-9]{9}")
+
+
+def add_lagged_median_turnover(
+    frame: pd.DataFrame,
+    *,
+    window_sessions: int = 20,
+    min_periods: int = 15,
+) -> pd.DataFrame:
+    """Add the prior-session turnover median on the shared exchange calendar."""
+    required = {"DATE", "SYMBOL", "TURNOVER_CR"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError("Turnover panel missing fields: " + ", ".join(sorted(missing)))
+    if window_sessions < 1 or min_periods < 1 or min_periods > window_sessions:
+        raise ValueError("Invalid turnover rolling-window policy")
+    out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    if out["DATE"].isna().any():
+        raise ValueError("Turnover panel contains invalid dates")
+    out["SYMBOL"] = out["SYMBOL"].astype("string").str.strip().str.upper()
+    out["TURNOVER_CR"] = pd.to_numeric(out["TURNOVER_CR"], errors="coerce")
+    sessions = pd.DatetimeIndex(sorted(out["DATE"].unique()))
+    out["MEDIAN_TURNOVER_CR"] = np.nan
+    for symbol, indices in out.groupby("SYMBOL", sort=False).groups.items():
+        security = out.loc[indices].set_index("DATE")["TURNOVER_CR"].sort_index()
+        aligned = security.reindex(sessions)
+        trailing = aligned.shift(1).rolling(
+            window=window_sessions, min_periods=min_periods
+        ).median()
+        mapped = out.loc[indices, "DATE"].map(trailing)
+        out.loc[indices, "MEDIAN_TURNOVER_CR"] = mapped.to_numpy()
+    return out
 
 
 def build_session_feature_rows(featured: pd.DataFrame, session: str) -> list[dict]:
@@ -51,14 +83,17 @@ def build_session_feature_rows(featured: pd.DataFrame, session: str) -> list[dic
     featured_daily = add_prediction_features(daily)
     ranked = rank_v3(featured_daily)
     precision_ranked = rank_precision_first(featured_daily, min_families=2)
-    return build_feature_universe(ranked, precision_ranked)
+    liquidity_ranked = rank_liquidity_aware(
+        featured_daily, min_turnover_cr=0.25, min_feature_coverage=0.80
+    )
+    return build_feature_universe(ranked, precision_ranked, liquidity_ranked)
 
 
 def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
     """Create an immutable session-keyed sidecar; never overwrite a prior snapshot."""
     directory = Path(root) / "data" / "shadow" / "features" / "daily"
     directory.mkdir(parents=True, exist_ok=True)
-    destination = directory / f"{session}.json"
+    destination = directory / f"{session}-v3.2.json"
     if destination.exists():
         frozen = json.loads(destination.read_text(encoding="utf-8"))
         if frozen.get("asOf") != session or not isinstance(frozen.get("rows"), list):
@@ -71,8 +106,8 @@ def write_sidecar(session: str, rows: list[dict], *, root: Path = ROOT) -> str:
         "asOf": session,
         "createdAt": datetime.now(timezone.utc).isoformat(),
         "rowCount": len(rows),
-        "source": "verified NSE history + point-in-time AMFI membership; lagged features only",
-        "rankSource": "historical_reconstruction_current_ranker_code",
+        "source": "verified NSE history + point-in-time AMFI membership; V3.2 lagged features only",
+        "rankSource": "V3.2 historical reconstruction; not comparable to frozen published ranks",
         "rankComparableToPublished": False,
         "rows": rows,
     }
@@ -101,14 +136,17 @@ def build(root: Path = ROOT) -> dict:
     root = Path(root).resolve()
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     sessions = set(manifest.get("sessions", {}))
-    shadow_paths = sorted(SHADOW_DAILY.glob("*.json"))
+    shadow_paths = sorted(SHADOW_DAILY.glob("*-v3.2.json"))
     pending_paths = []
     preserved = []
     for shadow_path in shadow_paths:
-        session = shadow_path.stem
+        match = re.fullmatch(r"(\\d{4}-\\d{2}-\\d{2})-v3\\.2", shadow_path.stem)
+        if not match:
+            continue
+        session = match.group(1)
         if session not in sessions:
             continue
-        sidecar = root / "data" / "shadow" / "features" / "daily" / f"{session}.json"
+        sidecar = root / "data" / "shadow" / "features" / "daily" / f"{session}-v3.2.json"
         if sidecar.exists():
             frozen = json.loads(sidecar.read_text(encoding="utf-8"))
             if frozen.get("asOf") != session or not isinstance(frozen.get("rows"), list):
@@ -145,6 +183,11 @@ def build(root: Path = ROOT) -> dict:
         raise ValueError("Verified NSE history missing feature inputs: " + ", ".join(sorted(missing)))
     prices = ensure_turnover_cr(prices)
     featured = add_market_session_features(prices)
+    # Reconstruct the prior 20 exchange-session median, aligned to the shared
+    # exchange calendar. Missing security sessions remain missing, not compressed.
+    featured = add_lagged_median_turnover(
+        featured, window_sessions=20, min_periods=15
+    )
     written = []
     skipped = preserved
     for shadow_path in pending_paths:

@@ -6,7 +6,10 @@ import pandas as pd
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_parallel_shadow import build_feature_universe, shadow_archive_path, shadow_feature_archive_path
-from backfill_shadow_feature_archives import build_session_feature_rows, ensure_turnover_cr, write_sidecar
+from backfill_shadow_feature_archives import (
+    add_lagged_median_turnover, build_session_feature_rows,
+    ensure_turnover_cr, write_sidecar,
+)
 
 
 class FeatureUniverseArchiveTests(unittest.TestCase):
@@ -18,7 +21,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "RET1": 0.02, "RET5": 0.04, "RET20": 0.08,
                 "REL_VOL20": 2.0, "REL_TURN20": 1.8, "BREAK20": 1.0,
                 "OPEN_PRICE": 10.0, "HIGH_PRICE": 11.0, "LOW_PRICE": 9.5,
-                "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02,
+                "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02, "MEDIAN_TURNOVER_CR": 2.5,
                 "ACCELERATION": 0.012, "CLOSE_LOCATION": 0.8667,
                 "VOL_NORM_MOM": 2.0, "RADAR_SCORE": 80.0,
                 "V3_SCORE": 90.0, "V3_RANK": 1,
@@ -30,7 +33,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "RET1": -0.01, "RET5": 0.01, "RET20": 0.03,
                 "REL_VOL20": 0.8, "REL_TURN20": 0.9, "BREAK20": 0.0,
                 "OPEN_PRICE": 20.0, "HIGH_PRICE": 20.5, "LOW_PRICE": 19.0,
-                "CLOSE_PRICE": 19.5, "VOLATILITY20": 0.03,
+                "CLOSE_PRICE": 19.5, "VOLATILITY20": 0.03, "MEDIAN_TURNOVER_CR": 1.2,
                 "ACCELERATION": -0.012, "CLOSE_LOCATION": 0.3333,
                 "VOL_NORM_MOM": 0.3333, "RADAR_SCORE": 40.0,
                 "V3_SCORE": 20.0, "V3_RANK": 2,
@@ -46,7 +49,15 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
              "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
         ], index=[10, 20])
 
-        rows = build_feature_universe(ranked, precision)
+        liquidity = pd.DataFrame([
+            {"LAF_SCORE": 95.0, "LAF_RANK": 1, "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_COVERAGE_GATE_PASSED": True, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "LAF_MISSING_FEATURES": []},
+            {"LAF_SCORE": 80.0, "LAF_RANK": 2, "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_COVERAGE_GATE_PASSED": True, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "LAF_MISSING_FEATURES": []},
+        ], index=[10, 20])
+        rows = build_feature_universe(ranked, precision, liquidity)
         self.assertEqual(len(rows), 2)
         self.assertEqual([row["SYMBOL"] for row in rows], ["AAA", "BBB"])
         self.assertEqual(rows[0]["V3_RANK"], 1)
@@ -69,11 +80,26 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "REL_VOL20": 2.0, "REL_TURN20": 1.8, "BREAK20": 1.0,
                 "OPEN_PRICE": 10.0, "HIGH_PRICE": 11.0, "LOW_PRICE": 9.5,
                 "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02,
+                "MEDIAN_TURNOVER_CR": 1.5,
             })
         result = build_session_feature_rows(pd.DataFrame(rows), "2026-12-01")
         self.assertEqual({row["SYMBOL"] for row in result}, {"AAA", "BBB"})
         self.assertEqual(len(result), 2)
         self.assertTrue(all(row["V3_RANK"] is not None for row in result))
+
+    def test_lagged_median_turnover_uses_shared_calendar_and_excludes_current_session(self):
+        dates = list(pd.date_range("2026-01-01", periods=21, freq="B"))
+        rows = []
+        for index, date in enumerate(dates):
+            if index == 3:
+                continue  # Missing security row remains a missing exchange session.
+            turnover = 1000.0 if index == 20 else float(index + 1)
+            rows.append({"DATE": date, "SYMBOL": "AAA", "TURNOVER_CR": turnover})
+        result = add_lagged_median_turnover(pd.DataFrame(rows), window_sessions=20, min_periods=15)
+        current = result.loc[result["DATE"].eq(dates[20])].iloc[0]
+        expected_previous = pd.Series([1, 2, 3, *range(5, 21)], dtype="float64").median()
+        self.assertEqual(current["MEDIAN_TURNOVER_CR"], expected_previous)
+        self.assertLess(current["MEDIAN_TURNOVER_CR"], 1000.0)
 
     def test_turnover_lakh_values_are_converted_to_crore_once(self):
         normalized = ensure_turnover_cr(pd.DataFrame({"TURNOVER_LACS": [1250.0, None]}))
@@ -90,7 +116,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             first = write_sidecar("2026-12-01", [{"SYMBOL": "AAA"}], root=root)
-            path = root / "data" / "shadow" / "features" / "daily" / "2026-12-01.json"
+            path = root / "data" / "shadow" / "features" / "daily" / "2026-12-01-v3.2.json"
             original = path.read_bytes()
             second = write_sidecar("2026-12-01", [{"SYMBOL": "BBB"}], root=root)
             self.assertEqual(first, "created")
@@ -112,11 +138,11 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
             legacy_features.write_text("legacy-v3.0-features", encoding="utf-8")
             self.assertEqual(
                 shadow_archive_path("2026-12-14", root),
-                root / "data" / "shadow" / "daily" / "2026-12-14-v3.1.json",
+                root / "data" / "shadow" / "daily" / "2026-12-14-v3.2.json",
             )
             self.assertEqual(
                 shadow_feature_archive_path("2026-12-14", root),
-                root / "data" / "shadow" / "features" / "daily" / "2026-12-14-v3.1.json",
+                root / "data" / "shadow" / "features" / "daily" / "2026-12-14-v3.2.json",
             )
             self.assertEqual(legacy_shadow.read_text(), "legacy-v3.0")
             self.assertEqual(legacy_features.read_text(), "legacy-v3.0-features")

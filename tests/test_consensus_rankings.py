@@ -50,21 +50,33 @@ def shadow_fixture():
 
 
 class ConsensusRankingsTests(unittest.TestCase):
-    def test_averages_only_published_ranks_and_sorts_lowest_mean_first(self):
+    def test_grouped_two_family_rrf_sorts_by_score_and_keeps_mean_rank_diagnostic(self):
         result = build_consensus_rankings(shadow_fixture())
         self.assertEqual(result["status"], "available")
-        self.assertEqual(result["schemaVersion"], 2)
-        self.assertEqual(result["consensusAlgorithmVersion"], 2)
+        self.assertEqual(result["schemaVersion"], 3)
+        self.assertEqual(result["consensusAlgorithmVersion"], 3)
         self.assertEqual(result["rankerCoverageThresholds"]["V3_FEATURE_COVERAGE"], 0.75)
         self.assertEqual(result["rankerCoverageThresholds"]["PRECISION_FEATURE_COVERAGE"], 0.75)
         self.assertEqual([row["symbol"] for row in result["candidates"]], ["AAA", "BBB"])
         aaa, bbb = result["candidates"]
-        self.assertEqual(aaa["meanRank"], 2.0)
+        self.assertEqual(aaa["meanRank"], 1.75)
         self.assertEqual((aaa["v2Rank"], aaa["v3Rank"], aaa["precisionFirstRank"]), (1, 3, 2))
         self.assertEqual(aaa["modelSupport"], 3)
+        self.assertEqual(aaa["independentFamilySupport"], 2)
+        self.assertEqual(aaa["technicalRankerSupport"], 2)
         self.assertEqual(aaa["modelCoveragePct"], 100.0)
         self.assertEqual(aaa["cumulativeRank"], 1)
-        self.assertAlmostEqual(bbb["meanRank"], 8 / 3, places=3)
+        self.assertAlmostEqual(
+            aaa["consensusScore"],
+            100.0 * ((1.0 / 61.0 + 1.0 / 62.5) / (2.0 / 61.0)),
+            places=4,
+        )
+        self.assertLess(aaa["consensusScore"], 100.0)
+        self.assertGreater(aaa["consensusScore"], bbb["consensusScore"])
+        self.assertEqual(result["rankDirection"], "descending")
+        self.assertEqual(result["independentFamilies"], ["Discovery", "Technical"])
+        self.assertFalse(result["statisticalIndependenceProven"])
+        self.assertEqual(bbb["meanRank"], 3.0)
         self.assertEqual(bbb["modelSupport"], 3)
         self.assertEqual(bbb["cumulativeRank"], 2)
 
@@ -86,9 +98,10 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(partial["missingRankCount"], 1)
         self.assertEqual(partial["missingRankPenalty"], 51)
         self.assertEqual(partial["observedMeanRank"], 1.5)
-        self.assertEqual(partial["meanRank"], 18.0)
+        self.assertEqual(partial["meanRank"], 14.0)
         self.assertLess(complete["meanRank"], partial["meanRank"])
         self.assertEqual(result["rankAggregation"]["missingRankPenalty"], 51)
+        self.assertLess(partial["consensusScore"], complete["consensusScore"])
 
     def test_single_ranker_bz_and_conflicted_identity_are_not_in_consensus(self):
         result = build_consensus_rankings(shadow_fixture())
@@ -108,7 +121,8 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertNotIn("AAA", symbols)
         self.assertEqual(result["lowCoverageRankerRowsExcluded"]["V3"], 1)
         self.assertEqual(result["lowCoverageRankerRowsExcluded"]["Precision-first"], 1)
-        self.assertEqual(result["rankerCoverageThresholds"]["minimumValidRankerSupport"], 2)
+        self.assertEqual(result["rankerCoverageThresholds"]["minimumIndependentFamilySupport"], 2)
+        self.assertEqual(result["independentFamilyCount"], 2)
 
     def test_requires_existing_evidence_gate_and_reports_ml_models_unavailable(self):
         data = shadow_fixture()
@@ -138,6 +152,42 @@ class ConsensusRankingsTests(unittest.TestCase):
             self.assertEqual(frozen["candidates"], payload["candidates"])
             self.assertEqual(json.loads(original)["asOf"], "2026-12-03")
 
+    def test_correlated_technical_rankers_count_as_one_consensus_family(self):
+        data = shadow_fixture()
+        data["rankingAlgorithmVersion"] = "athena-v3.2"
+        data["liquidityAwareTop50"] = [
+            {"LAF_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "LAF_SCORE": 95.0,
+             "LAF_FEATURE_COVERAGE": 1.0, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "MEDIAN_TURNOVER_CR": 2.5},
+            {"LAF_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "LAF_SCORE": 80.0,
+             "LAF_FEATURE_COVERAGE": 1.0, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "MEDIAN_TURNOVER_CR": 1.2},
+        ]
+        result = build_consensus_rankings(data)
+        aaa = next(row for row in result["candidates"] if row["symbol"] == "AAA")
+        self.assertEqual(result["schemaVersion"], 3)
+        self.assertEqual(aaa["independentFamilySupport"], 2)
+        self.assertEqual(aaa["technicalRankerSupport"], 3)
+        self.assertEqual(aaa["liquidityAwareRank"], 1)
+        self.assertEqual(aaa["technicalFamilyRank"], 2.0)
+        self.assertEqual(aaa["meanRank"], 1.5)
+
+    def test_liquidity_aware_candidate_fails_consensus_turnover_gate(self):
+        data = shadow_fixture()
+        data["liquidityAwareTop50"] = [
+            {"LAF_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "LAF_SCORE": 95.0,
+             "LAF_FEATURE_COVERAGE": 1.0, "LAF_LIQUIDITY_GATE_PASSED": False,
+             "LAF_EVIDENCE_FAMILIES": 5, "MEDIAN_TURNOVER_CR": 0.05},
+        ]
+        result = build_consensus_rankings(data)
+        self.assertEqual(result["lowCoverageRankerRowsExcluded"]["Liquidity-aware"], 1)
+        aaa = next(row for row in result["candidates"] if row["symbol"] == "AAA")
+        self.assertIsNone(aaa["liquidityAwareRank"])
+        self.assertIs(aaa["liquidityGatePassed"], False)
+
     def test_v31_consensus_uses_a_separate_immutable_archive(self):
         import tempfile
 
@@ -153,6 +203,22 @@ class ConsensusRankingsTests(unittest.TestCase):
             self.assertTrue(versioned.is_file())
             self.assertFalse(legacy.exists())
             self.assertEqual(frozen["sourceRankingAlgorithmVersion"], "athena-v3.1")
+
+    def test_v32_consensus_uses_a_separate_immutable_archive(self):
+        import tempfile
+
+        data = shadow_fixture()
+        data["rankingAlgorithmVersion"] = "athena-v3.2"
+        payload = build_consensus_rankings(data)
+        self.assertEqual(payload["sourceRankingAlgorithmVersion"], "athena-v3.2")
+        with tempfile.TemporaryDirectory() as directory:
+            frozen, status = persist_consensus_archive(payload, Path(directory))
+            self.assertEqual(status, "created_new_immutable_archive")
+            versioned = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03-v2-v3.2.json"
+            legacy = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03-v2.json"
+            self.assertTrue(versioned.is_file())
+            self.assertFalse(legacy.exists())
+            self.assertEqual(frozen["sourceRankingAlgorithmVersion"], "athena-v3.2")
 
     def test_rejects_unexpected_probability_bearing_shadow_payload(self):
         data = shadow_fixture()
