@@ -18,7 +18,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "RET1": 0.02, "RET5": 0.04, "RET20": 0.08,
                 "REL_VOL20": 2.0, "REL_TURN20": 1.8, "BREAK20": 1.0,
                 "OPEN_PRICE": 10.0, "HIGH_PRICE": 11.0, "LOW_PRICE": 9.5,
-                "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02,
+                "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02, "MEDIAN_TURNOVER_CR": 2.5,
                 "ACCELERATION": 0.012, "CLOSE_LOCATION": 0.8667,
                 "VOL_NORM_MOM": 2.0, "RADAR_SCORE": 80.0,
                 "V3_SCORE": 90.0, "V3_RANK": 1,
@@ -30,7 +30,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "RET1": -0.01, "RET5": 0.01, "RET20": 0.03,
                 "REL_VOL20": 0.8, "REL_TURN20": 0.9, "BREAK20": 0.0,
                 "OPEN_PRICE": 20.0, "HIGH_PRICE": 20.5, "LOW_PRICE": 19.0,
-                "CLOSE_PRICE": 19.5, "VOLATILITY20": 0.03,
+                "CLOSE_PRICE": 19.5, "VOLATILITY20": 0.03, "MEDIAN_TURNOVER_CR": 1.2,
                 "ACCELERATION": -0.012, "CLOSE_LOCATION": 0.3333,
                 "VOL_NORM_MOM": 0.3333, "RADAR_SCORE": 40.0,
                 "V3_SCORE": 20.0, "V3_RANK": 2,
@@ -46,7 +46,15 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
              "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
         ], index=[10, 20])
 
-        rows = build_feature_universe(ranked, precision)
+        liquidity = pd.DataFrame([
+            {"LAF_SCORE": 95.0, "LAF_RANK": 1, "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_COVERAGE_GATE_PASSED": True, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "LAF_MISSING_FEATURES": []},
+            {"LAF_SCORE": 80.0, "LAF_RANK": 2, "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_COVERAGE_GATE_PASSED": True, "LAF_LIQUIDITY_GATE_PASSED": True,
+             "LAF_EVIDENCE_FAMILIES": 5, "LAF_MISSING_FEATURES": []},
+        ], index=[10, 20])
+        rows = build_feature_universe(ranked, precision, liquidity)
         self.assertEqual(len(rows), 2)
         self.assertEqual([row["SYMBOL"] for row in rows], ["AAA", "BBB"])
         self.assertEqual(rows[0]["V3_RANK"], 1)
@@ -69,6 +77,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "REL_VOL20": 2.0, "REL_TURN20": 1.8, "BREAK20": 1.0,
                 "OPEN_PRICE": 10.0, "HIGH_PRICE": 11.0, "LOW_PRICE": 9.5,
                 "CLOSE_PRICE": 10.8, "VOLATILITY20": 0.02,
+                "MEDIAN_TURNOVER_CR": 1.5,
             })
         result = build_session_feature_rows(pd.DataFrame(rows), "2026-12-01")
         self.assertEqual({row["SYMBOL"] for row in result}, {"AAA", "BBB"})
@@ -90,7 +99,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             first = write_sidecar("2026-12-01", [{"SYMBOL": "AAA"}], root=root)
-            path = root / "data" / "shadow" / "features" / "daily" / "2026-12-01.json"
+            path = root / "data" / "shadow" / "features" / "daily" / "2026-12-01-v3.2.json"
             original = path.read_bytes()
             second = write_sidecar("2026-12-01", [{"SYMBOL": "BBB"}], root=root)
             self.assertEqual(first, "created")
@@ -112,7 +121,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
             legacy_features.write_text("legacy-v3.0-features", encoding="utf-8")
             self.assertEqual(
                 shadow_archive_path("2026-12-14", root),
-                root / "data" / "shadow" / "daily" / "2026-12-14-v3.1.json",
+                root / "data" / "shadow" / "daily" / "2026-12-14-v3.2.json",
             )
             self.assertEqual(
                 shadow_feature_archive_path("2026-12-14", root),
