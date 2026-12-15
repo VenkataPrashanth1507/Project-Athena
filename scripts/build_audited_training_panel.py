@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from dashboard_metrics import add_market_session_features  # noqa: E402
 from nse_corporate_actions import apply_corporate_actions, load_action_data  # noqa: E402
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe  # noqa: E402
+from nse_data_rights import audit_data_rights  # noqa: E402
 
 PRICE_REQUIRED = {
     "EXCHANGE_DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE",
@@ -139,6 +140,7 @@ def load_price_history(
     snapshots: list[dict[str, Any]] | None = None,
     actions: list[dict[str, Any]] | None = None,
     action_coverage_complete: bool = False,
+    data_rights: dict[str, Any] | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
@@ -228,13 +230,19 @@ def load_price_history(
         "point-in-time AMFI cap category; MARKET_VOL20 = rolling 20-session "
         "standard deviation of median EQ RET1."
     )
-    # This panel is derived from public NSE archives. It must never be mislabeled
-    # as Upstox private-use training data or silently admitted to that model gate.
+    # Provenance hashes do not grant data-use rights. A reviewed, source-specific
+    # authorisation manifest must explicitly cover every input and the full
+    # historical window before this panel can be admitted for model training.
+    rights = data_rights if isinstance(data_rights, dict) else {}
+    rights_verified = rights.get("training_use_verified") is True
     featured["DATA_PROVIDER"] = "NSE_BHAVCOPY_ARCHIVE"
-    # A public download and a valid SHA-256 prove provenance, not model-training rights.
-    # Keep rights unverified until an applicable written licence/permission is recorded.
-    featured["DATA_RIGHTS_VERIFIED"] = False
-    featured["DATA_RIGHTS_EVIDENCE"] = ""
+    featured["DATA_RIGHTS_VERIFIED"] = bool(rights_verified)
+    featured["DATA_RIGHTS_EVIDENCE"] = (
+        str(rights.get("evidence_reference") or "") if rights_verified else ""
+    )
+    featured["PAPER_TRADING_SIMULATION_ALLOWED"] = bool(
+        rights.get("paper_trading_simulation_allowed") is True
+    )
     meta = {
         "normalized_partitions": len(paths), "manifest_sessions": len(expected_dates),
         "normalized_sessions": len(actual_dates),
