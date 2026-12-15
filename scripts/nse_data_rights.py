@@ -152,6 +152,7 @@ def audit_data_rights(
                 })
 
     covered_products = []
+    product_agreement_references: dict[str, list[str]] = {}
     training_products_ok = True
     simulation_products_ok = True
     for product in sorted(REQUIRED_DATA_PRODUCTS):
@@ -169,6 +170,12 @@ def audit_data_rights(
             )
         else:
             covered_products.append(product)
+            product_agreement_references[product] = sorted({
+                str(item["record"].get("agreement_reference") or "").strip()
+                for item in candidates
+                if item["coverage_valid"] and item["reviewed"] and item["reference_present"]
+                and all(item["permissions"].get(permission) is True for permission in TRAINING_PERMISSIONS)
+            } - {""})
 
         valid_simulation_record = next((
             item for item in candidates
@@ -192,5 +199,6 @@ def audit_data_rights(
         "paper_trading_simulation_allowed": bool(simulation_allowed),
         "evidence_reference": "; ".join(sorted(set(references))) if training_verified else "",
         "covered_data_products": covered_products,
+        "product_agreement_references": product_agreement_references if training_verified else {},
         "errors": errors,
     }
