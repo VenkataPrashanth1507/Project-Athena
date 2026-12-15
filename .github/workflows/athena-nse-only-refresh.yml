@@ -34,6 +34,11 @@ on:
       - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/run_parallel_shadow.py"
+      - "tests/test_shadow_feature_archive.py"
+      - "tests/test_prediction_engine_v3.py"
+      - "tests/test_daily_focus_list.py"
+      - "scripts/entry_confirmation.py"
+      - "scripts/daily_focus_list.py"
       - "scripts/build_daily_focus_list.py"
       - "scripts/daily_model_performance.py"
       - "scripts/opportunity_intelligence.py"
@@ -199,7 +204,7 @@ jobs:
       - name: Run NSE-only model admission preflight (fit only if every gate passes)
         run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
 
-      - name: Generate Athena 2.0 and 3.0 NSE-only research rankings
+      - name: Generate V2, V3.2 and liquidity-aware NSE-only research rankings
         run: python scripts/run_parallel_shadow.py
 
       - name: Backfill immutable point-in-time feature archives
@@ -208,7 +213,7 @@ jobs:
       - name: Build corroborated Top-5 focus list
         run: python scripts/build_daily_focus_list.py
 
-      - name: Build independent mean-rank consensus
+      - name: Build grouped evidence-family consensus
         run: python scripts/build_consensus_rankings.py
 
       - name: Build NSE-only daily outcome scorecard
@@ -234,15 +239,23 @@ jobs:
           focus = json.loads(Path("data/focus/current.json").read_text(encoding="utf-8"))
           consensus = json.loads(Path("dashboard/consensus_rankings.json").read_text(encoding="utf-8"))
           assert shadow["asOf"] == focus["asOf"] == consensus["asOf"]
+          assert shadow["rankingAlgorithmVersion"] == "athena-v3.2"
           assert shadow["predictedReturns"] is False
           assert shadow["probabilities"] is False
           assert consensus["predictionStatus"]["predictedReturnsAvailable"] is False
           assert consensus["predictionStatus"]["calibratedProbabilitiesAvailable"] is False
+          assert consensus["independentFamilyCount"] == 2
           assert len(focus["candidates"]) <= 5
+          assert len(focus.get("entryQualifiedCandidates", [])) <= 5
+          assert all(item["independentFamilySupport"] == 2 for item in consensus["candidates"])
           assert all(item["paperTradeEligible"] is False for item in focus["candidates"])
-          print(json.dumps({"as_of": shadow["asOf"], "v2_rows": len(shadow["v2Top50"]),
-                            "v3_rows": len(shadow["v3Top50"]), "focus_candidates": len(focus["candidates"]),
+          print(json.dumps({"as_of": shadow["asOf"], "ranking_version": shadow["rankingAlgorithmVersion"],
+                            "v2_rows": len(shadow["v2Top50"]), "v3_rows": len(shadow["v3Top50"]),
+                            "liquidity_aware_rows": len(shadow.get("liquidityAwareTop50", [])),
+                            "focus_discoveries": len(focus["candidates"]),
+                            "entry_qualified": len(focus.get("entryQualifiedCandidates", [])),
                             "consensus_candidates": len(consensus["candidates"]),
+                            "consensus_independent_families": consensus["independentFamilyCount"],
                             "prediction_mode": "research rankings only; no calibrated return/probability forecast"}, indent=2))
           PY
 
