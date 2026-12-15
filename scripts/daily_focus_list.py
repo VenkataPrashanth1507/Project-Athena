@@ -280,7 +280,8 @@ def build_focus_list(
 
     if source_rows == 0 and full_universe_valid_rows == 0:
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 3,
+            "focusContractVersion": 3,
             "status": "blocked_incomplete_shadow_data",
             "discoveryStatus": "data_blocked",
             "noResearchDiscoveries": None,
