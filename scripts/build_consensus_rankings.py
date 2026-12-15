@@ -338,7 +338,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     }
     ranker_descriptions = {
         "V2": "Existing six-agent discovery ensemble; heuristic ranking, not a fitted prediction model.",
-        "V3": "Feature-percentile technical baseline; part of the grouped technical evidence family."
+        "V3": "Feature-percentile technical baseline; part of the grouped technical evidence family.",
         "Precision-first": "Evidence-family ranking heuristic; correlated with V3 and counted inside the Technical family.",
         "Liquidity-aware": "V3.2 capped-relative-activity and absolute-liquidity challenger; grouped inside the Technical family.",
     }
