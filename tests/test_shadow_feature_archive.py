@@ -125,7 +125,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
             )
             self.assertEqual(
                 shadow_feature_archive_path("2026-12-14", root),
-                root / "data" / "shadow" / "features" / "daily" / "2026-12-14-v3.1.json",
+                root / "data" / "shadow" / "features" / "daily" / "2026-12-14-v3.2.json",
             )
             self.assertEqual(legacy_shadow.read_text(), "legacy-v3.0")
             self.assertEqual(legacy_features.read_text(), "legacy-v3.0-features")
