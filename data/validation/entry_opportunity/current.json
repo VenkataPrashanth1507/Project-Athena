@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "updatedForSession": "2026-12-15",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-15.json",
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-15-v2.json",
+  "scoringVersion": 2,
+  "latestVerifiedMarketSession": "2026-12-14",
+  "forecastDate": "2026-12-15",
+  "status": "DATA_BLOCKED",
+  "maturedHorizons": {
+    "1": {
+      "validSamples": 0,
+      "status": "blocked"
+    },
+    "2": {
+      "validSamples": 0,
+      "status": "blocked"
+    },
+    "3": {
+      "validSamples": 0,
+      "status": "blocked"
+    },
+    "5": {
+      "validSamples": 0,
+      "status": "blocked"
+    }
+  },
+  "latestCohort": {
+    "eligibleUniverse": 1970,
+    "discoveries": 1970,
+    "entryQualified": 897,
+    "riskBlocked": 1073,
+    "selectedResearchCandidates": 5,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0
+  },
+  "rankingMetrics": {
+    "top10": "unavailable",
+    "top20": "unavailable",
+    "ndcg": "unavailable",
+    "spearmanIC": "unavailable",
+    "reason": "No permitted complete realised outcome panel."
+  },
+  "grossReturns": "DATA_BLOCKED",
+  "netReturns": "incomplete",
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met"
+  },
+  "sourceBlocker": "Authorised Upstox historical candles/corporate-action feed and data-use rights not verified; NSE archive source policy is research-only.",
+  "productionScoringChanged": false,
+  "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498"
+}
