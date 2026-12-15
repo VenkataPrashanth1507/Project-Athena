@@ -124,7 +124,7 @@ class DailyFocusListTests(unittest.TestCase):
             "RET1": 0.015, "RET5": 0.04, "RET20": 0.09,
             "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
             "CLOSE_LOCATION": 0.82, "VOL_NORM_MOM": 0.7,
-            "VOLATILITY20": 0.025,
+            "VOLATILITY20": 0.025, "MEDIAN_TURNOVER_CR": 1.5,
         }]
         result = build_focus_list(data)
         missed = next(x for x in result["technicalOnlyDiscoveries"] if x["symbol"] == "MISSEDWINNER")
@@ -326,8 +326,8 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             current_path = output_dir / "current.json"
             version_suffix = (
-                "-v3.1"
-                if shadow.get("rankingAlgorithmVersion") == "athena-v3.1"
+                "-v3.2" if shadow.get("rankingAlgorithmVersion") == "athena-v3.2"
+                else "-v3.1" if shadow.get("rankingAlgorithmVersion") == "athena-v3.1"
                 else ""
             )
             archive_path = output_dir / "daily" / f"{result['asOf']}{version_suffix}.json"
@@ -490,7 +490,7 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertTrue(any("median turnover below INR 0.25 crore" in x for x in result["riskFlags"]))
         self.assertFalse(result["paperTradeEligible"])
 
-    def test_entry_opportunity_v2_deprioritises_completed_surges(self):
+    def test_entry_opportunity_v3_deprioritises_completed_surges(self):
         result = assess_entry_confirmation({
             "RET1": 0.1297, "RET5": 0.3121, "RET20": 0.2934,
             "REL_VOL20": 90.23, "REL_TURN20": 119.78, "BREAK20": 1.0,
