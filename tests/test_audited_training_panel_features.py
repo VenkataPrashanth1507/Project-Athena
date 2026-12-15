@@ -10,7 +10,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from build_audited_training_panel import add_universe_context_features
+from build_audited_training_panel import add_universe_context_features, validate_action_coverage_rights
 
 
 class AuditedPanelContextFeatureTests(unittest.TestCase):
@@ -35,6 +35,34 @@ class AuditedPanelContextFeatureTests(unittest.TestCase):
         self.assertAlmostEqual(latest.loc["MID", "CAP_BUCKET_RET5"], 0.30)
         self.assertTrue(np.isfinite(latest.loc["SMALL", "MARKET_VOL20"]))
         self.assertTrue(np.isfinite(latest.loc["MID", "MARKET_VOL20"]))
+
+    def test_corporate_action_adjustment_requires_exact_training_rights_reference(self):
+        coverage = {
+            "coverage_complete": True,
+            "rights_evidence": "NSE-CA-AGREEMENT-REF",
+            "from_date": "2024-11-12",
+            "to_date": "2026-12-14",
+        }
+        rights = {
+            "training_use_verified": True,
+            "product_agreement_references": {
+                "NSE_CM_CORPORATE_ACTIONS": ["NSE-CA-AGREEMENT-REF"],
+            },
+        }
+        allowed, report = validate_action_coverage_rights(coverage, rights)
+        self.assertTrue(allowed)
+        self.assertTrue(report["coverage_complete"])
+
+        mismatch = dict(coverage, rights_evidence="UNRELATED-FREE-TEXT")
+        allowed, report = validate_action_coverage_rights(mismatch, rights)
+        self.assertFalse(allowed)
+        self.assertFalse(report["coverage_complete"])
+        self.assertEqual(report["status"], "blocked_data_rights_mismatch")
+
+        no_training_rights = dict(rights, training_use_verified=False)
+        allowed, report = validate_action_coverage_rights(coverage, no_training_rights)
+        self.assertFalse(allowed)
+        self.assertFalse(report["coverage_complete"])
 
     def test_unverified_market_cap_rows_do_not_receive_bucket_proxy(self):
         source = pd.DataFrame([
