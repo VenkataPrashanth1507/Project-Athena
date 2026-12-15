@@ -238,10 +238,10 @@ def attach_frozen_consensus_archive(
 def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
     output: dict[str, list[dict[str, Any]]] = {}
     for name, (key, rank_field, symbol_field, series_field, isin_field) in RANKERS.items():
+        if key not in shadow or not isinstance(shadow.get(key), list):
+            continue
         rows = []
-        raw = shadow.get(key, [])
-        if not isinstance(raw, list):
-            raw = []
+        raw = shadow[key]
         for row in raw:
             if not isinstance(row, dict):
                 continue
