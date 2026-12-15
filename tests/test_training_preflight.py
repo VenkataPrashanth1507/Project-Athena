@@ -78,6 +78,40 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertTrue(any("RSI14" in reason for reason in result["reasons"]))
         self.assertEqual(result["value_checks"]["feature_non_null_rows"]["RSI14"], 0)
 
+    def test_preflight_excludes_sparse_rows_but_keeps_complete_rows(self):
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        rows = []
+        for day in dates:
+            sparse = valid_training_row()
+            sparse["SYMBOL"] = "SPARSE"
+            for feature in FEATURES[:5]:
+                sparse[feature] = float("nan")
+            complete = valid_training_row()
+            complete["SYMBOL"] = "COMPLETE"
+            rows.extend([
+                {**sparse, "DATE": day.date().isoformat()},
+                {**complete, "DATE": day.date().isoformat()},
+            ])
+        result = preflight(set(rows[0]), len(rows), pd.DataFrame(rows))
+        self.assertTrue(result["ready"], result["reasons"])
+        self.assertEqual(result["value_checks"]["minimum_model_feature_coverage"], 0.75)
+        self.assertEqual(result["value_checks"]["model_feature_coverage_rows"], 145)
+        self.assertEqual(result["value_checks"]["model_eligible_rows"], 145)
+        self.assertEqual(result["value_checks"]["model_eligible_sessions"], 145)
+
+    def test_preflight_blocks_when_all_rows_have_sparse_features(self):
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        rows = []
+        for day in dates:
+            row = valid_training_row()
+            for feature in FEATURES[:5]:
+                row[feature] = float("nan")
+            rows.append({**row, "DATE": day.date().isoformat()})
+        result = preflight(set(rows[0]), len(rows), pd.DataFrame(rows))
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["value_checks"]["model_feature_coverage_rows"], 0)
+        self.assertTrue(any("75%" in reason for reason in result["reasons"]))
+
     def test_legacy_or_non_nse_provider_is_blocked(self):
         row = valid_training_row()
         row["DATA_PROVIDER"] = "Upstox"
