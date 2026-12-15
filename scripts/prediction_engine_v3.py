@@ -210,6 +210,125 @@ def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> 
 
 
 
+
+
+def rank_liquidity_aware(
+    cross_section: pd.DataFrame,
+    *,
+    min_turnover_cr: float = 0.25,
+    min_feature_coverage: float = 0.80,
+) -> pd.DataFrame:
+    """Rank a Small/Mid EQ cross-section with an explicit absolute-liquidity gate.
+
+    This is a research-ranking challenger, not a fitted model. It groups
+    correlated inputs into five evidence families and caps extreme relative
+    activity before percentile ranking. Thin names remain in the audit output
+    with no LAF score/rank rather than being silently deleted.
+    """
+    if min_turnover_cr < 0 or not 0 < min_feature_coverage <= 1:
+        raise ValueError("Invalid liquidity-aware ranking thresholds")
+    if cross_section.empty:
+        return cross_section.assign(
+            MEDIAN_TURNOVER_CR=pd.Series(dtype="float64"),
+            LAF_FEATURE_COVERAGE=pd.Series(dtype="float64"),
+            LAF_COVERAGE_GATE_PASSED=pd.Series(dtype="bool"),
+            LAF_LIQUIDITY_GATE_PASSED=pd.Series(dtype="bool"),
+            LAF_EVIDENCE_FAMILIES=pd.Series(dtype="int64"),
+            LAF_SCORE=pd.Series(dtype="float64"),
+            LAF_RANK=pd.Series(dtype="Int64"),
+            LAF_MISSING_FEATURES=pd.Series(dtype="object"),
+        )
+    if "DATE" not in cross_section or cross_section["DATE"].nunique() != 1:
+        raise ValueError("rank_liquidity_aware accepts exactly one cross-section")
+    required_identity = {"SYMBOL", "SERIES", "MARKET_CAP_CLASS", "ASSET_CLASS"}
+    missing_identity = required_identity - set(cross_section.columns)
+    if missing_identity:
+        raise ValueError("Missing liquidity-aware identity fields: " + ", ".join(sorted(missing_identity)))
+
+    data = cross_section.copy()
+    feature_names = [
+        "RET1", "RET5", "RET20", "ACCELERATION", "REL_VOL20",
+        "REL_TURN20", "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
+        "MEDIAN_TURNOVER_CR",
+    ]
+    values = pd.DataFrame(
+        {column: _num(data, column) for column in feature_names},
+        index=data.index,
+    )
+    coverage = values.notna().sum(axis=1) / float(len(feature_names))
+    liquidity = values["MEDIAN_TURNOVER_CR"]
+    eligible_identity = (
+        data["SERIES"].astype("string").str.strip().str.upper().eq("EQ")
+        & data["ASSET_CLASS"].astype("string").str.strip().eq("Equity")
+        & data["MARKET_CAP_CLASS"].astype("string").str.strip().isin(["Small Cap", "Mid Cap"])
+    )
+    coverage_gate = coverage >= min_feature_coverage
+    liquidity_gate = liquidity.ge(min_turnover_cr)
+    admitted = eligible_identity & coverage_gate & liquidity_gate
+
+    # Convert long-tailed activity and turnover measures before ranking. A
+    # single 100x anomaly must not drown out the rest of the cross-section.
+    ranked_values = {
+        "RET1": values["RET1"],
+        "RET5": values["RET5"],
+        "RET20": values["RET20"],
+        "ACCELERATION": values["ACCELERATION"],
+        "REL_VOL20": np.log1p(values["REL_VOL20"].clip(lower=0, upper=50)),
+        "REL_TURN20": np.log1p(values["REL_TURN20"].clip(lower=0, upper=50)),
+        "BREAK20": values["BREAK20"].clip(0, 1),
+        "CLOSE_LOCATION": values["CLOSE_LOCATION"].clip(0, 1),
+        "VOL_NORM_MOM": values["VOL_NORM_MOM"],
+        "MEDIAN_TURNOVER_CR": np.log1p(liquidity.clip(lower=0)),
+    }
+    family_inputs = {
+        "momentum": (("RET1", "RET5", "RET20", "ACCELERATION"), 0.25),
+        "participation": (("REL_VOL20", "REL_TURN20"), 0.20),
+        "structure": (("BREAK20", "CLOSE_LOCATION"), 0.15),
+        "volatility_adjusted": (("VOL_NORM_MOM",), 0.15),
+        "absolute_liquidity": (("MEDIAN_TURNOVER_CR",), 0.25),
+    }
+    family_scores: dict[str, pd.Series] = {}
+    for family, (columns, _weight) in family_inputs.items():
+        components = []
+        for column in columns:
+            series = ranked_values[column].where(admitted)
+            components.append(series.rank(method="average", pct=True))
+        family_frame = pd.concat(components, axis=1)
+        family_scores[family] = family_frame.mean(axis=1, skipna=True).where(
+            admitted & family_frame.notna().any(axis=1)
+        )
+
+    family_frame = pd.DataFrame(family_scores, index=data.index)
+    evidence_count = family_frame.notna().sum(axis=1).astype(int)
+    total = pd.Series(0.0, index=data.index)
+    available_weight = pd.Series(0.0, index=data.index)
+    for family, (_columns, weight) in family_inputs.items():
+        valid = family_frame[family].notna()
+        total.loc[valid] += family_frame.loc[valid, family] * weight
+        available_weight.loc[valid] += weight
+
+    eligible = admitted & evidence_count.ge(4)
+    data["MEDIAN_TURNOVER_CR"] = liquidity
+    data["LAF_FEATURE_COVERAGE"] = coverage.clip(0.0, 1.0)
+    data["LAF_COVERAGE_GATE_PASSED"] = coverage_gate.astype(bool)
+    data["LAF_LIQUIDITY_GATE_PASSED"] = (
+        eligible_identity & liquidity_gate
+    ).astype(bool)
+    data["LAF_EVIDENCE_FAMILIES"] = evidence_count
+    data["LAF_MISSING_FEATURES"] = data.apply(
+        lambda row: [name for name in feature_names if pd.isna(row.get(name))],
+        axis=1,
+    )
+    data["LAF_SCORE"] = (
+        (total / available_weight.replace(0, np.nan)) * 100.0
+    ).where(eligible)
+    data["LAF_RANK"] = data["LAF_SCORE"].rank(
+        method="first", ascending=False
+    ).astype("Int64")
+    data["LAF_MIN_TURNOVER_CR"] = float(min_turnover_cr)
+    return data.sort_values(["LAF_RANK", "SYMBOL"], na_position="last")
+
+
 def _dcg(relevance: np.ndarray) -> float:
     if len(relevance) == 0:
         return 0.0
