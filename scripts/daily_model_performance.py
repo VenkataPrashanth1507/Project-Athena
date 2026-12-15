@@ -29,6 +29,7 @@ RANKERS = {
     "V2": ("v2Top50", "rank", "symbol", "series", "isin"),
     "V3": ("v3Top50", "V3_RANK", "SYMBOL", "SERIES", "ISIN"),
     "Precision-first": ("precisionFirstTop50", "PRECISION_RANK", "SYMBOL", "SERIES", "ISIN"),
+    "Liquidity-aware": ("liquidityAwareTop50", "LAF_RANK", "SYMBOL", "SERIES", "ISIN"),
 }
 
 
