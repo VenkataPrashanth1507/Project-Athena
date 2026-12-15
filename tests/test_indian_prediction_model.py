@@ -8,7 +8,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from indian_prediction_model import (
-    FEATURES, ModelPolicy, _metric, cross_sectional_percentile_ensemble,
+    FEATURES, MIN_MODEL_FEATURE_COVERAGE, ModelPolicy, _metric, cross_sectional_percentile_ensemble,
     fit_latest_ensemble, high_activity_pullback_score, release_gate,
     validate_panel, walk_forward_validate,
 )
@@ -65,6 +65,23 @@ class ModelTests(unittest.TestCase):
         panel = panel.drop(columns=["DATA_RIGHTS_VERIFIED"])
         with self.assertRaisesRegex(ValueError, "DATA_RIGHTS_VERIFIED"):
             validate_panel(panel)
+
+    def test_model_validator_excludes_rows_below_75_percent_feature_coverage(self):
+        panel = make_panel(2, 2)
+        sparse_features = FEATURES[:5]
+        panel.loc[panel.SYMBOL.eq("S000"), sparse_features] = np.nan
+        panel.loc[panel.SYMBOL.eq("S001"), FEATURES[:4]] = np.nan
+
+        validated = validate_panel(panel)
+        self.assertEqual(set(validated.SYMBOL), {"S001"})
+        sparse = validated.loc[validated.SYMBOL.eq("S001")]
+        self.assertEqual(len(sparse), 2)
+        self.assertTrue((sparse["MODEL_FEATURE_COVERAGE"] >= MIN_MODEL_FEATURE_COVERAGE).all())
+        self.assertTrue(sparse["MODEL_FEATURE_COVERAGE_GATE_PASSED"].all())
+
+        # Four missing features leaves 15/19 (78.9%) and remains eligible;
+        # five missing leaves 14/19 (73.7%) and must be excluded.
+        self.assertAlmostEqual(float(sparse["MODEL_FEATURE_COVERAGE"].iloc[0]), 15 / 19)
 
     def test_false_strings_are_not_truthy(self):
         panel = make_panel(2, 3)

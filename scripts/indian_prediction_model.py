@@ -28,6 +28,7 @@ FEATURES = [
     "BROAD_MARKET_RET5", "CAP_BUCKET_RET5", "MARKET_VOL20",
 ]
 TARGET = "FWD1_OPEN_TO_CLOSE"
+MIN_MODEL_FEATURE_COVERAGE = 0.75
 
 
 @dataclass(frozen=True)
@@ -124,8 +125,19 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         out[column] = pd.to_numeric(out[column], errors="coerce").replace(
             [np.inf, -np.inf], np.nan
         )
-    # A trainable label and a complete identity are mandatory, but feature
-    # missingness is handled by the fold-local median imputer.
+    # Keep a row-level coverage audit. Median imputation is only used for the
+    # remaining missing values after at least 75% of the 19 inputs are present.
+    # Sparse rows are excluded from both fitting and current-session scoring.
+    required_feature_count = int(np.ceil(len(FEATURES) * MIN_MODEL_FEATURE_COVERAGE))
+    out["MODEL_FEATURE_COVERAGE"] = (
+        out[FEATURES].notna().sum(axis=1) / float(len(FEATURES))
+    ).clip(0.0, 1.0)
+    out["MODEL_FEATURE_COVERAGE_GATE_PASSED"] = (
+        out[FEATURES].notna().sum(axis=1) >= required_feature_count
+    )
+    out = out.loc[out["MODEL_FEATURE_COVERAGE_GATE_PASSED"]].copy()
+    # A trainable label and a complete identity are mandatory; fold-local
+    # median imputation handles only the residual feature gaps within the gate.
     return out
 
 
