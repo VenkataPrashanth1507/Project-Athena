@@ -63,7 +63,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     """Return every corroborated candidate ranked by arithmetic mean model rank."""
     if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "status": "blocked_invalid_shadow_input",
             "asOf": None,
             "method": "version 2 censored mean rank; missing Top-50 outputs penalised at 51",
@@ -90,7 +90,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     ]
     if not available:
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "status": "no_rankers_available",
             "asOf": as_of,
             "method": "equal-weight arithmetic mean of available ordinal ranks",
