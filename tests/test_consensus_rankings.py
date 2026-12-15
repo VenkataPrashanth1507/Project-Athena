@@ -186,7 +186,7 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertEqual(result["lowCoverageRankerRowsExcluded"]["Liquidity-aware"], 1)
         aaa = next(row for row in result["candidates"] if row["symbol"] == "AAA")
         self.assertIsNone(aaa["liquidityAwareRank"])
-        self.assertTrue(aaa["liquidityGatePassed"] is None)
+        self.assertIs(aaa["liquidityGatePassed"], False)
 
     def test_v31_consensus_uses_a_separate_immutable_archive(self):
         import tempfile
