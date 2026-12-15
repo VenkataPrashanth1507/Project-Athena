@@ -9,15 +9,15 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from prediction_engine_v3 import add_prediction_features, rank_precision_first, rank_v3
+from prediction_engine_v3 import add_prediction_features, rank_liquidity_aware, rank_precision_first, rank_v3
 from shadow_session_guard import is_recent_verified_session
 
 ROOT = Path(__file__).resolve().parents[1]
 DASHBOARD_DATA = ROOT / "dashboard" / "dashboard_data.json"
 SHADOW = ROOT / "data" / "shadow"
 IST = ZoneInfo("Asia/Kolkata")
-RANKING_ALGORITHM_VERSION = "athena-v3.1"
-RANKING_ARCHIVE_SUFFIX = "v3.1"
+RANKING_ALGORITHM_VERSION = "athena-v3.2"
+RANKING_ARCHIVE_SUFFIX = "v3.2"
 
 
 def shadow_archive_path(as_of: str, root: Path = ROOT) -> Path:
@@ -79,40 +79,76 @@ def json_safe_rows(frame: pd.DataFrame) -> list[dict]:
 FEATURE_UNIVERSE_COLUMNS = [
     "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS",
     "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
-    "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE",
+    "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE", "MEDIAN_TURNOVER_CR",
     "VOLATILITY20", "ACCELERATION", "CLOSE_LOCATION", "VOL_NORM_MOM",
     "RADAR_SCORE", "V3_SCORE", "V3_RANK", "V3_FEATURE_COVERAGE",
-    "V3_MISSING_FEATURES", "V3_COVERAGE_GATE_PASSED", "PRECISION_SCORE", "PRECISION_RANK",
-    "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED",
-    "PRECISION_MISSING_FEATURES",
+    "V3_MISSING_FEATURES", "V3_COVERAGE_GATE_PASSED",
+    "PRECISION_SCORE", "PRECISION_RANK", "PRECISION_EVIDENCE_FAMILIES",
+    "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED", "PRECISION_MISSING_FEATURES",
+    "LAF_SCORE", "LAF_RANK", "LAF_FEATURE_COVERAGE", "LAF_COVERAGE_GATE_PASSED",
+    "LAF_LIQUIDITY_GATE_PASSED", "LAF_EVIDENCE_FAMILIES", "LAF_MISSING_FEATURES",
 ]
 
 
-def build_feature_universe(ranked: pd.DataFrame, precision_ranked: pd.DataFrame) -> list[dict]:
-    """Persist point-in-time features and full-universe ranks for later error analysis.
-
-    Top-50-only archives cannot explain why a real market winner was missed.
-    Keep the complete eligible cross-section, with the exact feature snapshot
-    used for ranking, so missed winners/avoided losers can be diagnosed without
-    reconstructing today's features from future data.
-    """
+def build_feature_universe(
+    ranked: pd.DataFrame,
+    precision_ranked: pd.DataFrame,
+    liquidity_ranked: pd.DataFrame | None = None,
+) -> list[dict]:
+    """Freeze the full main-board EQ feature cross-section and all challenger ranks."""
     precision_fields = [
         "PRECISION_SCORE", "PRECISION_RANK", "PRECISION_EVIDENCE_FAMILIES",
-        "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED", "PRECISION_MISSING_FEATURES",
+        "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED",
+        "PRECISION_MISSING_FEATURES",
     ]
-    ranked_fields = [column for column in FEATURE_UNIVERSE_COLUMNS if column not in precision_fields]
+    liquidity_fields = [
+        "LAF_SCORE", "LAF_RANK", "LAF_FEATURE_COVERAGE",
+        "LAF_COVERAGE_GATE_PASSED", "LAF_LIQUIDITY_GATE_PASSED",
+        "LAF_EVIDENCE_FAMILIES", "LAF_MISSING_FEATURES",
+    ]
+    if liquidity_ranked is None:
+        raise RuntimeError("Liquidity-aware V3.2 ranks are required for a comparable feature archive.")
+    ranked_fields = [
+        column for column in FEATURE_UNIVERSE_COLUMNS
+        if column not in precision_fields + liquidity_fields
+    ]
     missing = [column for column in ranked_fields if column not in ranked]
     missing_precision = [column for column in precision_fields if column not in precision_ranked]
-    if missing or missing_precision:
+    missing_liquidity = [column for column in liquidity_fields if column not in liquidity_ranked]
+    if missing or missing_precision or missing_liquidity:
         raise RuntimeError(
-            "Cannot archive complete feature universe; missing ranked fields: "
-            + ", ".join(missing + missing_precision)
+            "Cannot archive complete feature universe; missing fields: "
+            + ", ".join(missing + missing_precision + missing_liquidity)
         )
     combined = ranked.join(precision_ranked[precision_fields], how="left")
+    combined = combined.join(liquidity_ranked[liquidity_fields], how="left")
     if len(combined) != len(ranked):
-        raise RuntimeError("Feature-universe join changed the eligible cross-section row count")
+        raise RuntimeError("Feature-universe joins changed the eligible cross-section row count")
     return json_safe_rows(combined[FEATURE_UNIVERSE_COLUMNS])
 
+
+
+
+def filter_verified_small_mid_eq(frame: pd.DataFrame) -> pd.DataFrame:
+    """Use only exact-identity, main-board Small/Mid-cap EQ rows in rank percentiles."""
+    required = {"symbol", "series", "isin", "marketCapClass", "assetClass"}
+    missing = required - set(frame.columns)
+    if missing:
+        raise ValueError("Radar identity schema missing: " + ", ".join(sorted(missing)))
+    out = frame.copy()
+    out["symbol"] = out["symbol"].astype("string").str.strip().str.upper()
+    out["series"] = out["series"].astype("string").str.strip().str.upper()
+    out["isin"] = out["isin"].astype("string").str.strip().str.upper()
+    out["marketCapClass"] = out["marketCapClass"].astype("string").str.strip()
+    out["assetClass"] = out["assetClass"].astype("string").str.strip()
+    mask = (
+        out["symbol"].notna() & out["symbol"].ne("")
+        & out["series"].eq("EQ")
+        & out["assetClass"].eq("Equity")
+        & out["marketCapClass"].isin(["Small Cap", "Mid Cap"])
+        & out["isin"].str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+    )
+    return out.loc[mask].copy()
 
 def main() -> int:
     now = datetime.now(IST)
@@ -146,7 +182,8 @@ def main() -> int:
         raise RuntimeError("Verified dashboard snapshot has no eligible Radar cross-section")
     frame = pd.DataFrame(rows)
     required = {"symbol", "series", "isin", "marketCapClass", "assetClass",
-                "ret1", "ret5", "ret20", "relVol", "relTurn", "breakout", "score"}
+                "ret1", "ret5", "ret20", "relVol", "relTurn", "breakout", "score",
+                "medianTurnover"}
     missing = required - set(frame.columns)
     if missing:
         raise RuntimeError("Dashboard Radar schema missing: " + ", ".join(sorted(missing)))
@@ -162,15 +199,20 @@ def main() -> int:
     frame["CLOSE_PRICE"] = pd.to_numeric(frame["close"], errors="coerce")
     frame["VOLATILITY20"] = pd.to_numeric(frame.get("volatility20"), errors="coerce")
     frame["RADAR_SCORE"] = pd.to_numeric(frame["score"], errors="coerce")
+    frame["MEDIAN_TURNOVER_CR"] = pd.to_numeric(frame["medianTurnover"], errors="coerce")
     frame["DATE"] = pd.Timestamp(as_of)
     frame["SYMBOL"] = frame["symbol"].astype(str).str.upper()
     frame["SERIES"] = frame["series"].astype(str).str.upper()
     frame["ISIN"] = frame["isin"].astype(str).str.upper()
     frame["MARKET_CAP_CLASS"] = frame["marketCapClass"].astype(str)
     frame["ASSET_CLASS"] = frame["assetClass"].astype(str)
+    frame = filter_verified_small_mid_eq(frame)
+    if frame.empty:
+        raise RuntimeError("No verified Small/Mid-cap main-board EQ rows remain after the ranking-universe gate")
     featured = add_prediction_features(frame)
     ranked = rank_v3(featured)
     precision_ranked = rank_precision_first(featured, min_families=2)
+    liquidity_ranked = rank_liquidity_aware(featured, min_turnover_cr=0.25, min_feature_coverage=0.80)
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
                   "V3_FEATURE_COVERAGE", "V3_COVERAGE_GATE_PASSED", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
@@ -186,12 +228,34 @@ def main() -> int:
                          "VOL_NORM_MOM", "VOLATILITY20"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
     precision_rows = json_safe_rows(precision_candidates[precision_columns])
-    feature_universe = build_feature_universe(ranked, precision_ranked)
-    # V2 control candidates come from its actual independent discovery-ensemble
-    # output, not from the dashboard's separate legacy weighted Radar score.
+    liquidity_columns = [
+        "SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "MEDIAN_TURNOVER_CR",
+        "LAF_RANK", "LAF_SCORE", "LAF_FEATURE_COVERAGE", "LAF_COVERAGE_GATE_PASSED",
+        "LAF_LIQUIDITY_GATE_PASSED", "LAF_EVIDENCE_FAMILIES", "LAF_MISSING_FEATURES",
+        "RET1", "RET5", "RET20", "ACCELERATION", "REL_VOL20", "REL_TURN20",
+        "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20",
+    ]
+    liquidity_rows = json_safe_rows(
+        liquidity_ranked.dropna(subset=["LAF_SCORE"]).head(50)[liquidity_columns]
+    )
+    feature_universe = build_feature_universe(ranked, precision_ranked, liquidity_ranked)
+    # V2 control candidates come from its own discovery-ensemble output. Restrict
+    # its cohort to the same main-board EQ universe as the V3.2 challengers.
     v2_source = pd.DataFrame(payload.get("suggestions", []))
     v2_rows = []
     if not v2_source.empty:
+        required_v2 = {"symbol", "series", "isin", "marketCapClass"}
+        if not required_v2.issubset(v2_source.columns):
+            raise RuntimeError("V2 discovery snapshot is missing identity fields")
+        v2_source["symbol"] = v2_source["symbol"].astype("string").str.strip().str.upper()
+        v2_source["series"] = v2_source["series"].astype("string").str.strip().str.upper()
+        v2_source["isin"] = v2_source["isin"].astype("string").str.strip().str.upper()
+        v2_source["marketCapClass"] = v2_source["marketCapClass"].astype("string").str.strip()
+        v2_source = v2_source.loc[
+            v2_source["series"].eq("EQ")
+            & v2_source["marketCapClass"].isin(["Small Cap", "Mid Cap"])
+            & v2_source["isin"].str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+        ].copy()
         score_col = "ensembleScore" if "ensembleScore" in v2_source else "score"
         v2_source["__V2_SCORE"] = pd.to_numeric(v2_source.get(score_col), errors="coerce")
         v2_source = v2_source.sort_values(["__V2_SCORE", "symbol"], ascending=[False, True]).head(50)
@@ -211,14 +275,19 @@ def main() -> int:
         "featureCoveragePolicy": {
             "v3MinimumCoverage": 0.75,
             "precisionFirstMinimumCoverage": 0.75,
-            "coverageDenominator": "8 point-in-time features",
-            "lowCoverageRows": "retained in full-universe audit with null score/rank; excluded from top-50 rankers",
+            "liquidityAwareMinimumCoverage": 0.80,
+            "liquidityAwareMinimumMedianTurnoverCr": 0.25,
+            "liquidityAwareWeights": {
+                "momentum": 0.25, "participation": 0.20, "structure": 0.15,
+                "volatilityAdjusted": 0.15, "absoluteLiquidity": 0.25,
+            },
+            "lowCoverageRows": "retained in full-universe audit with null score/rank; excluded from the corresponding top-50 challenger",
         },
         "status": "shadow_rankings_only",
         "asOf": as_of,
         "createdAt": now.isoformat(),
         "control": "Athena 2.0 existing RADAR_SCORE ranking",
-        "challenger": "Athena 3.0 independent feature-percentile ranking",
+        "challenger": "Athena 3.2 liquidity-aware feature-family ranking challenger",
         "targetSession": None,
         "sessionAgeCalendarDays": session_age_days,
         "predictedReturns": False,
@@ -233,15 +302,19 @@ def main() -> int:
         "v2Top50": v2_rows,
         "v3Top50": v3_rows,
         "precisionFirstTop50": precision_rows,
+        "liquidityAwareTop50": liquidity_rows,
         "featureUniverse": feature_universe,
         "featureUniverseRows": len(feature_universe),
         "featureUniversePurpose": "Frozen point-in-time cross-section for missed-winner and false-positive diagnostics; not used as a future-data training label.",
-        "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure plus at least 75% coverage of the eight-feature entry set; heuristic only, not fitted or calibrated.",
+        "precisionObjective": "Existing evidence-family ranking retained as a challenger; heuristic only, not fitted or calibrated.",
+        "liquidityAwareObjective": "Main-board EQ only; five evidence families with a 0.25 crore 20-session median-turnover floor, 80% feature coverage, capped log relative activity and explicit absolute-liquidity contribution; heuristic only, not fitted or calibrated.",
         "limitations": [
             "Daily ranking comparison only; no next-session return prediction.",
-            "Precision-first list is an untrained heuristic challenger and must be evaluated chronologically before promotion.",
-            "V3 score is a research ranking, not a probability or expected return.",
-            "Historical category-specific validation is disabled until point-in-time AMFI and ISIN membership is audited.",
+            "V3.2 liquidity-aware score is an untrained heuristic challenger and must be evaluated chronologically before promotion.",
+            "Relative volume and relative turnover are capped/log-transformed in V3.2; this limits, but does not eliminate, event and corporate-action distortions.",
+            "Median turnover is a historical liquidity proxy, not bid/ask depth or proof of execution capacity.",
+            "Rank scores are research rankings, not probabilities or expected returns.",
+            "PIT Small/Mid-cap EQ mappings are exact-symbol AMFI joins; unmatched/ambiguous rows are excluded.",
             "Spread, depth, order flow, price-band headroom and execution feasibility are not inferred from daily OHLCV.",
         ],
     }
