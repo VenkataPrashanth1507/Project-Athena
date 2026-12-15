@@ -70,6 +70,10 @@ class NseDataRightsTests(unittest.TestCase):
         self.assertFalse(result["paper_trading_simulation_allowed"])
         self.assertEqual(len(result["covered_data_products"]), 3)
         self.assertIn("NSE-WRITTEN-AGREEMENT-REF", result["evidence_reference"])
+        self.assertEqual(
+            result["product_agreement_references"]["NSE_CM_CORPORATE_ACTIONS"],
+            ["NSE-WRITTEN-AGREEMENT-REF"],
+        )
 
     def test_missing_product_permission_blocks_training(self):
         payload = rights_manifest()
