@@ -120,8 +120,8 @@ class DashboardArtifactTests(unittest.TestCase):
         # Older consensus is permitted only because the UI labels the shadow lag.
         self.assertLessEqual(consensus["asOf"], self.payload["summary"]["latest"])
         self.assertEqual(consensus["status"], "available")
-        self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first"])
-        self.assertEqual(consensus["rankerCount"], 3)
+        self.assertEqual([x["name"] for x in consensus["availableRankers"]], ["V2", "V3", "Precision-first", "Liquidity-aware"])
+        self.assertEqual(consensus["rankerCount"], 4)
         self.assertEqual(consensus["predictionStatus"]["predictedReturnsAvailable"], False)
         self.assertEqual(consensus["predictionStatus"]["calibratedProbabilitiesAvailable"], False)
         self.assertEqual(len(consensus["modelChallengers"]), 4)
