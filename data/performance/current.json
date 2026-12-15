@@ -3,7 +3,7 @@
   "status": "available",
   "maturedForecastDateCount": 7,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-15T08:05:08.566967+00:00",
+  "updatedAt": "2026-12-15T08:15:38.026309+00:00",
   "marketData": {
     "verified_sessions": 515,
     "first_session": "2024-11-12",
@@ -44,7 +44,7 @@
     "schemaVersion": 2,
     "rankingAlgorithmVersion": "athena-v3.1",
     "forecastDate": "2026-12-14",
-    "generatedAt": "2026-12-15T08:05:08.556398+00:00",
+    "generatedAt": "2026-12-15T08:15:38.018503+00:00",
     "dataAsOf": "2026-12-14",
     "models": [
       {
