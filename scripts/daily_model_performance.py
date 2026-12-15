@@ -261,6 +261,9 @@ def _rank_rows(shadow: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
             if rows[-1]["marketCapClass"] not in {"Small Cap", "Mid Cap"}:
                 rows.pop()
         output[name] = sorted(rows, key=lambda x: (x["rank"], x["symbol"]))
+    if shadow.get("rankingAlgorithmVersion") == "athena-v3.1":
+        output["V3.1"] = output.pop("V3")
+        output["Precision-first v3.1"] = output.pop("Precision-first")
     # Mean-rank consensus is also a published daily artifact. Do not
     # regenerate historical ranks with the latest aggregation code.
     consensus = shadow.get("_frozenMeanRankConsensus")
