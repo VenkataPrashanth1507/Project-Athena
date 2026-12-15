@@ -164,17 +164,24 @@ def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> 
     }
     family_weights = {"momentum": 0.40, "participation": 0.40, "structure": 0.20}
     family_scores = {}
+    family_presence = {}
     for family, columns in family_inputs.items():
-        ranked_columns = []
-        for column in columns:
-            ranked_columns.append(values[column].where(admitted).rank(method="average", pct=True))
+        raw_family_values = pd.concat([values[column] for column in columns], axis=1)
+        family_presence[family] = raw_family_values.notna().any(axis=1)
+
+        ranked_columns = [
+            values[column].where(admitted).rank(method="average", pct=True)
+            for column in columns
+        ]
         ranked = pd.concat(ranked_columns, axis=1)
         family_scores[family] = ranked.mean(axis=1, skipna=True).where(
             admitted & ranked.notna().any(axis=1)
         )
 
     family_frame = pd.DataFrame(family_scores, index=data.index)
-    evidence_count = family_frame.notna().sum(axis=1)
+    # Preserve the raw evidence-family count for diagnostics even when a row
+    # fails the overall coverage gate and is therefore not eligible to rank.
+    evidence_count = pd.DataFrame(family_presence, index=data.index).sum(axis=1)
     weighted_total = pd.Series(0.0, index=data.index)
     available_weight = pd.Series(0.0, index=data.index)
     for family, family_weight in family_weights.items():
