@@ -10,15 +10,16 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, evaluate_rankings
+from prediction_engine_v3 import add_prediction_features, rank_v3, rank_precision_first, rank_liquidity_aware, evaluate_rankings
+from run_parallel_shadow import filter_verified_small_mid_eq
 from run_parallel_shadow import parse_binary_feature, json_safe_rows
 
 
 def sample():
     return pd.DataFrame([
-        {"DATE":"2026-01-02","SYMBOL":"A","SERIES":"EQ","ISIN":"INE000000001","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":50,"RET1":.08,"RET5":.12,"RET20":.15,"REL_VOL20":4.0,"REL_TURN20":3.5,"BREAK20":1,"HIGH_PRICE":110,"LOW_PRICE":95,"CLOSE_PRICE":109,"VOLATILITY20":.04,"FWD1":.02,"PIT_ELIGIBLE":True},
-        {"DATE":"2026-01-02","SYMBOL":"B","SERIES":"EQ","ISIN":"INE000000002","MARKET_CAP_CLASS":"Mid Cap","ASSET_CLASS":"Equity","RADAR_SCORE":75,"RET1":.01,"RET5":.02,"RET20":.03,"REL_VOL20":1.1,"REL_TURN20":1.0,"BREAK20":0,"HIGH_PRICE":105,"LOW_PRICE":95,"CLOSE_PRICE":99,"VOLATILITY20":.02,"FWD1":.08,"PIT_ELIGIBLE":True},
-        {"DATE":"2026-01-02","SYMBOL":"C","SERIES":"EQ","ISIN":"INE000000003","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":25,"RET1":.03,"RET5":.04,"RET20":.05,"REL_VOL20":2.0,"REL_TURN20":2.1,"BREAK20":0,"HIGH_PRICE":108,"LOW_PRICE":95,"CLOSE_PRICE":106,"VOLATILITY20":.03,"FWD1":-.01,"PIT_ELIGIBLE":True},
+        {"DATE":"2026-01-02","SYMBOL":"A","SERIES":"EQ","ISIN":"INE000000001","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":50,"RET1":.08,"RET5":.12,"RET20":.15,"REL_VOL20":4.0,"REL_TURN20":3.5,"BREAK20":1,"HIGH_PRICE":110,"LOW_PRICE":95,"CLOSE_PRICE":109,"VOLATILITY20":.04,"MEDIAN_TURNOVER_CR":2.5,"FWD1":.02,"PIT_ELIGIBLE":True},
+        {"DATE":"2026-01-02","SYMBOL":"B","SERIES":"EQ","ISIN":"INE000000002","MARKET_CAP_CLASS":"Mid Cap","ASSET_CLASS":"Equity","RADAR_SCORE":75,"RET1":.01,"RET5":.02,"RET20":.03,"REL_VOL20":1.1,"REL_TURN20":1.0,"BREAK20":0,"HIGH_PRICE":105,"LOW_PRICE":95,"CLOSE_PRICE":99,"VOLATILITY20":.02,"MEDIAN_TURNOVER_CR":0.05,"FWD1":.08,"PIT_ELIGIBLE":True},
+        {"DATE":"2026-01-02","SYMBOL":"C","SERIES":"EQ","ISIN":"INE000000003","MARKET_CAP_CLASS":"Small Cap","ASSET_CLASS":"Equity","RADAR_SCORE":25,"RET1":.03,"RET5":.04,"RET20":.05,"REL_VOL20":2.0,"REL_TURN20":2.1,"BREAK20":0,"HIGH_PRICE":108,"LOW_PRICE":95,"CLOSE_PRICE":106,"VOLATILITY20":.03,"MEDIAN_TURNOVER_CR":1.2,"FWD1":-.01,"PIT_ELIGIBLE":True},
     ])
 
 
@@ -95,6 +96,37 @@ class PredictionEngineV3Tests(unittest.TestCase):
         self.assertTrue(
             precision.loc[precision.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all()
         )
+
+    def test_liquidity_aware_ranker_blocks_thin_names_without_dropping_audit_rows(self):
+        frame = add_prediction_features(sample().drop(columns=["FWD1"]))
+        ranked = rank_liquidity_aware(frame, min_turnover_cr=0.25, min_feature_coverage=0.80)
+        thin = ranked.loc[ranked.SYMBOL.eq("B")].iloc[0]
+        self.assertFalse(bool(thin["LAF_LIQUIDITY_GATE_PASSED"]))
+        self.assertTrue(pd.isna(thin["LAF_SCORE"]))
+        self.assertTrue(pd.isna(thin["LAF_RANK"]))
+        liquid = ranked.loc[ranked.SYMBOL.isin(["A", "C"])]
+        self.assertTrue(liquid["LAF_SCORE"].notna().all())
+        self.assertTrue(liquid["LAF_RANK"].notna().all())
+        self.assertTrue((liquid["LAF_SCORE"].between(0, 100)).all())
+
+    def test_liquidity_aware_ranker_rejects_non_eq_and_large_cap_rows(self):
+        frame = add_prediction_features(sample().drop(columns=["FWD1"]))
+        frame.loc[frame.SYMBOL.eq("C"), "SERIES"] = "BZ"
+        frame.loc[frame.SYMBOL.eq("B"), "MARKET_CAP_CLASS"] = "Large Cap"
+        ranked = rank_liquidity_aware(frame)
+        self.assertTrue(ranked.loc[ranked.SYMBOL.isin(["B", "C"]), "LAF_SCORE"].isna().all())
+        self.assertTrue(ranked.loc[ranked.SYMBOL.eq("A"), "LAF_SCORE"].notna().all())
+
+    def test_ranking_universe_filters_bz_large_cap_and_invalid_identity_before_percentiles(self):
+        rows = pd.DataFrame([
+            {"symbol":"AAA","series":"EQ","isin":"INE000A01011","marketCapClass":"Small Cap","assetClass":"Equity"},
+            {"symbol":"BBB","series":"BZ","isin":"INE000B01011","marketCapClass":"Small Cap","assetClass":"Equity"},
+            {"symbol":"CCC","series":"EQ","isin":"INE000C01011","marketCapClass":"Large Cap","assetClass":"Equity"},
+            {"symbol":"DDD","series":"EQ","isin":"BAD","marketCapClass":"Mid Cap","assetClass":"Equity"},
+        ])
+        filtered = filter_verified_small_mid_eq(rows)
+        self.assertEqual(filtered["symbol"].tolist(), ["AAA"])
+        self.assertTrue(filtered["series"].eq("EQ").all())
 
     def test_precision_first_rejects_invalid_family_threshold(self):
         with self.assertRaisesRegex(ValueError, "min_families"):
