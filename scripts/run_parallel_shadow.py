@@ -164,7 +164,9 @@ def main() -> int:
                   "V3_FEATURE_COVERAGE", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "RADAR_SCORE"]
-    v3_rows = json_safe_rows(ranked.head(50)[v3_columns])
+    v3_rows = json_safe_rows(
+        ranked.dropna(subset=["V3_SCORE"]).head(50)[v3_columns]
+    )
     precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                          "PRECISION_RANK", "PRECISION_SCORE",
                          "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
@@ -194,6 +196,13 @@ def main() -> int:
             })
     result = {
         "schemaVersion": 1,
+        "rankingAlgorithmVersion": "athena-v3.1",
+        "featureCoveragePolicy": {
+            "v3MinimumCoverage": 0.75,
+            "precisionFirstMinimumCoverage": 0.75,
+            "coverageDenominator": "8 point-in-time features",
+            "lowCoverageRows": "retained in full-universe audit with null score/rank; excluded from top-50 rankers",
+        },
         "status": "shadow_rankings_only",
         "asOf": as_of,
         "createdAt": now.isoformat(),
