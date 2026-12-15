@@ -18,9 +18,10 @@ ENTRY_REQUIRED_FEATURES = (
     "BREAK20",
     "CLOSE_LOCATION",
     "VOL_NORM_MOM",
+    "MEDIAN_TURNOVER_CR",
 )
 
-ENTRY_SCORING_VERSION = 2
+ENTRY_SCORING_VERSION = 3
 ENTRY_PENALTY_CAP = 100
 
 
@@ -49,6 +50,7 @@ def assess_entry_confirmation(
     ret20 = observed["RET20"]
     rel_vol = observed["REL_VOL20"]
     close_location = observed["CLOSE_LOCATION"]
+    median_turnover = observed["MEDIAN_TURNOVER_CR"]
 
     risk_flags: list[str] = []
     penalty = 0
@@ -137,6 +139,20 @@ def assess_entry_confirmation(
         penalty += 12
         risk_flags.append("Close in the bottom quarter of the daily range: weak close-location confirmation.")
 
+    if median_turnover is not None:
+        if median_turnover < 0.25:
+            penalty += 30
+            risk_flags.append(
+                "20-session median turnover below INR 0.25 crore: liquidity floor failed; "
+                "retain as a discovery but do not treat as entry-qualified."
+            )
+        elif median_turnover < 1.0:
+            penalty += 5
+            risk_flags.append(
+                "20-session median turnover below INR 1 crore: lower-liquidity caution; "
+                "live spread/depth checks remain essential."
+            )
+
     if missing:
         penalty += min(24, 4 * len(missing))
         risk_flags.append("Entry context incomplete: " + ", ".join(missing) + ".")
@@ -178,5 +194,7 @@ def assess_entry_confirmation(
         "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
         "riskPenaltyPoints": penalty,
         "riskAdjustedResearchScore": adjusted_score,
+        "medianTurnoverCr": median_turnover,
+        "minimumMedianTurnoverCrForEntryQueue": 0.25,
         "paperTradeEligible": False,
     }
