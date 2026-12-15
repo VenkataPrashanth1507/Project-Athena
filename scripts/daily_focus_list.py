@@ -23,7 +23,11 @@ SOURCES = (
     ("v2Top50", "rank", "V2"),
     ("v3Top50", "V3_RANK", "V3"),
     ("precisionFirstTop50", "PRECISION_RANK", "Precision-first"),
+    ("liquidityAwareTop50", "LAF_RANK", "Liquidity-aware"),
 )
+TECHNICAL_RANKERS = ("V3", "Precision-first", "Liquidity-aware")
+MIN_LAF_FEATURE_COVERAGE = 0.80
+MIN_LAF_MEDIAN_TURNOVER_CR = 0.25
 
 
 def _positive_rank(value: Any) -> int | None:
@@ -124,9 +128,10 @@ def build_focus_list(
                     "engineRanks": {},
                     "evidenceFamilies": set(),
                     "evidenceFamilyCount": 0,
+                    "lafEvidenceFamilyCount": 0,
                     "candidateTier": None,
                     "features": {},
-                "featureCoverageSources": {},
+                    "featureCoverageSources": {},
                 },
             )
             if item["isin"] != isin or item["marketCapClass"] != category:
@@ -146,18 +151,50 @@ def build_focus_list(
                 if tier:
                     item["candidateTier"] = tier
             if source_name == "Precision-first":
+                coverage = row.get("PRECISION_FEATURE_COVERAGE")
                 try:
+                    if coverage is None or float(coverage) < 0.75:
+                        item["engineRanks"].pop(source_name, None)
+                        continue
                     count = int(row.get("PRECISION_EVIDENCE_FAMILIES") or 0)
-                except (TypeError, ValueError):
-                    count = 0
+                except (TypeError, ValueError, OverflowError):
+                    item["engineRanks"].pop(source_name, None)
+                    continue
                 item["evidenceFamilyCount"] = max(item["evidenceFamilyCount"], count)
+            if source_name == "V3":
+                coverage = row.get("V3_FEATURE_COVERAGE")
+                try:
+                    if coverage is None or float(coverage) < 0.75:
+                        item["engineRanks"].pop(source_name, None)
+                        continue
+                except (TypeError, ValueError, OverflowError):
+                    item["engineRanks"].pop(source_name, None)
+                    continue
+            if source_name == "Liquidity-aware":
+                coverage = row.get("LAF_FEATURE_COVERAGE")
+                turnover = row.get("MEDIAN_TURNOVER_CR")
+                if row.get("LAF_LIQUIDITY_GATE_PASSED") is not True:
+                    item["engineRanks"].pop(source_name, None)
+                    continue
+                try:
+                    if coverage is None or float(coverage) < MIN_LAF_FEATURE_COVERAGE:
+                        item["engineRanks"].pop(source_name, None)
+                        continue
+                    if turnover is None or float(turnover) < MIN_LAF_MEDIAN_TURNOVER_CR:
+                        item["engineRanks"].pop(source_name, None)
+                        continue
+                    laf_families = int(row.get("LAF_EVIDENCE_FAMILIES") or 0)
+                except (TypeError, ValueError, OverflowError):
+                    item["engineRanks"].pop(source_name, None)
+                    continue
+                item["lafEvidenceFamilyCount"] = max(item["lafEvidenceFamilyCount"], laf_families)
 
             # Carry every feature actually emitted by the rankers into the
             # entry-quality layer. Missing values stay missing; they are never
             # inferred from other fields or filled with zero.
             for feature in (
                 "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
-                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "MEDIAN_TURNOVER_CR",
             ):
                 value = row.get(feature)
                 if value is not None:
@@ -180,11 +217,12 @@ def build_focus_list(
             category = _clean_text(row.get("MARKET_CAP_CLASS"))
             v3_rank = _positive_rank(row.get("V3_RANK"))
             precision_rank = _positive_rank(row.get("PRECISION_RANK"))
+            laf_rank = _positive_rank(row.get("LAF_RANK"))
             if (
                 not symbol or series != "EQ"
                 or not ISIN_PATTERN.fullmatch(isin)
                 or category not in ELIGIBLE_CLASSES
-                or v3_rank is None or precision_rank is None
+                or (v3_rank is None and precision_rank is None and laf_rank is None)
             ):
                 continue
             full_universe_valid_rows += 1
@@ -197,6 +235,7 @@ def build_focus_list(
                     "symbol": symbol, "series": series, "isin": isin,
                     "marketCapClass": category, "engineRanks": {},
                     "evidenceFamilies": set(), "evidenceFamilyCount": 0,
+                    "lafEvidenceFamilyCount": 0,
                     "candidateTier": None, "features": {},
                     "featureCoverageSources": {},
                 },
@@ -204,8 +243,19 @@ def build_focus_list(
             if item["isin"] != isin or item["marketCapClass"] != category:
                 conflicts.add(key)
                 continue
-            item["engineRanks"].setdefault("V3", v3_rank)
-            item["engineRanks"].setdefault("Precision-first", precision_rank)
+            if v3_rank is not None:
+                item["engineRanks"].setdefault("V3", v3_rank)
+            if precision_rank is not None:
+                item["engineRanks"].setdefault("Precision-first", precision_rank)
+            if laf_rank is not None and row.get("LAF_LIQUIDITY_GATE_PASSED") is True:
+                item["engineRanks"].setdefault("Liquidity-aware", laf_rank)
+                try:
+                    item["lafEvidenceFamilyCount"] = max(
+                        item["lafEvidenceFamilyCount"],
+                        int(row.get("LAF_EVIDENCE_FAMILIES") or 0),
+                    )
+                except (TypeError, ValueError, OverflowError):
+                    pass
             try:
                 item["evidenceFamilyCount"] = max(
                     item["evidenceFamilyCount"],
@@ -218,6 +268,7 @@ def build_focus_list(
                 ("REL_VOL20", "REL_VOL20"), ("REL_TURN20", "REL_TURN20"),
                 ("BREAK20", "BREAK20"), ("CLOSE_LOCATION", "CLOSE_LOCATION"),
                 ("VOL_NORM_MOM", "VOL_NORM_MOM"), ("VOLATILITY20", "VOLATILITY20"),
+                ("MEDIAN_TURNOVER_CR", "MEDIAN_TURNOVER_CR"),
             ):
                 value = row.get(source_key)
                 if value is not None:
@@ -237,64 +288,112 @@ def build_focus_list(
             "message": "Ranker files and the full-universe feature snapshot contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
         }
 
-    max_possible_rrf = len(SOURCES) / (rank_constant + 1)
+    available_technical = [
+        name for name in available_rankers if name in TECHNICAL_RANKERS
+    ]
+    if "V2" not in available_rankers or not available_technical:
+        return {
+            "schemaVersion": 2,
+            "status": "blocked_incomplete_shadow_data",
+            "discoveryStatus": "data_blocked",
+            "noResearchDiscoveries": None,
+            "asOf": as_of,
+            "availableRankers": available_rankers,
+            "candidates": [],
+            "message": "Both the V2 Discovery family and at least one Technical-family ranker are required.",
+        }
+
+    max_possible_rrf = 2.0 / (rank_constant + 1)
     ranked: list[dict[str, Any]] = []
+    technical_only: list[dict[str, Any]] = []
     rejected_support = 0
     rejected_evidence = 0
     for key, item in records.items():
         if key in conflicts:
             continue
         ranks = item["engineRanks"]
-        support = len(ranks)
-        if support < min_ranker_support:
+        v2_rank = ranks.get("V2")
+        technical_observed = [ranks[name] for name in available_technical if name in ranks]
+        technical_rank = None
+        if technical_observed:
+            technical_rank = sum(
+                ranks.get(name, 51) for name in available_technical
+            ) / float(len(available_technical))
+
+        if v2_rank is None or technical_rank is None:
             rejected_support += 1
+            if v2_rank is None and technical_rank is not None:
+                technical_only.append({
+                    "symbol": item["symbol"], "series": item["series"],
+                    "isin": item["isin"], "marketCapClass": item["marketCapClass"],
+                    "technicalFamilyRank": round(technical_rank, 3),
+                    "technicalRankerSupport": len(technical_observed),
+                    "technicalRankerCount": len(available_technical),
+                    "engineRanks": dict(sorted(ranks.items())),
+                    "features": dict(item["features"]),
+                    "discoveryStatus": "technical_only_unconfirmed",
+                    "probability": None, "predictedReturnPct": None,
+                })
             continue
-        family_count = max(len(item["evidenceFamilies"]), item["evidenceFamilyCount"])
+
+        family_count = max(
+            len(item["evidenceFamilies"]),
+            item["evidenceFamilyCount"],
+            item["lafEvidenceFamilyCount"],
+        )
         if family_count < 2:
             rejected_evidence += 1
             continue
-        rrf = sum(1.0 / (rank_constant + rank) for rank in ranks.values())
+
+        # V2 is the Discovery family. V3/PF/Liquidity-aware are correlated and
+        # averaged into a single Technical family before reciprocal-rank fusion.
+        rrf = (
+            1.0 / (rank_constant + v2_rank)
+            + 1.0 / (rank_constant + technical_rank)
+        )
         consensus_score = 100.0 * rrf / max_possible_rrf
-        ordered_ranks = sorted(ranks.values())
-        mean_rank = sum(ordered_ranks) / len(ordered_ranks)
-        top10_votes = sum(rank <= 10 for rank in ranks.values())
+        family_ranks = {"V2 Discovery": float(v2_rank), "Technical": float(technical_rank)}
+        mean_rank = sum(family_ranks.values()) / 2.0
         score = round(consensus_score, 4)
         entry = assess_entry_confirmation(item["features"], consensus_score=score)
-        agreement = f"{support}/{len(SOURCES)} rankers"
-        ranked.append(
-            {
-                "symbol": item["symbol"],
-                "series": item["series"],
-                "isin": item["isin"],
-                "marketCapClass": item["marketCapClass"],
-                # Agreement is descriptive. It is deliberately not called
-                # confidence because the rankers share feature families.
-                "confidence": "Not predictive",
-                "rankerAgreement": agreement,
-                "consensusScore": score,
-                "scoreType": "Uncalibrated Reciprocal Rank Fusion score; not a probability or expected return",
-                "rankerSupport": support,
-                "engineRanks": dict(sorted(ranks.items())),
-                "meanEngineRank": round(mean_rank, 2),
-                "evidenceFamilyCount": family_count,
-                "evidenceFamilies": sorted(item["evidenceFamilies"]),
-                "candidateTier": item["candidateTier"],
-                "features": dict(item["features"]),
-                "featureCoverageSources": dict(item["featureCoverageSources"]),
-                **entry,
-                "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
-                "predictedReturnPct": None,
-                "predictedClosePrice": None,
-                "probability": None,
-            }
-        )
+        technical_support = len(technical_observed)
+        agreement = "2/2 evidence families (" + str(1 + technical_support) + "/" + str(1 + len(available_technical)) + " rankers)"
+        ranked.append({
+            "symbol": item["symbol"],
+            "series": item["series"],
+            "isin": item["isin"],
+            "marketCapClass": item["marketCapClass"],
+            "confidence": "Not predictive",
+            "rankerAgreement": agreement,
+            "consensusScore": score,
+            "scoreType": "Grouped two-family RRF score; not a probability or expected return",
+            "rankerSupport": 2,
+            "independentFamilySupport": 2,
+            "rankerVotes": 1 + technical_support,
+            "rankerCount": 1 + len(available_technical),
+            "familyRanks": family_ranks,
+            "engineRanks": dict(sorted(ranks.items())),
+            "technicalFamilyRank": round(technical_rank, 3),
+            "technicalRankerSupport": technical_support,
+            "technicalRankerCount": len(available_technical),
+            "meanEngineRank": round(mean_rank, 2),
+            "evidenceFamilyCount": family_count,
+            "evidenceFamilies": sorted(item["evidenceFamilies"]),
+            "candidateTier": item["candidateTier"],
+            "features": dict(item["features"]),
+            "featureCoverageSources": dict(item["featureCoverageSources"]),
+            **entry,
+            "tradeabilityStatus": "Research only; entry confirmation and Trade Filter not passed",
+            "predictedReturnPct": None,
+            "predictedClosePrice": None,
+            "probability": None,
+        })
 
-    # Preserve raw RRF order as the discovery audit trail. The visible focus
-    # and risk-review queues are ordered by the separate entry-opportunity score.
+    # Discovery ranking and entry-quality ranking are separate outputs.
     ranked.sort(
         key=lambda row: (
             -row["consensusScore"],
-            -row["rankerSupport"],
+            -row["technicalRankerSupport"],
             -row["evidenceFamilyCount"],
             row["meanEngineRank"],
             row["symbol"],
@@ -303,35 +402,42 @@ def build_focus_list(
     for index, candidate in enumerate(ranked, start=1):
         candidate["consensusRank"] = index
 
-    ranked.sort(
+    entry_ordered = sorted(
+        ranked,
         key=lambda row: (
             -(row["entryOpportunityScore"] if row["entryOpportunityScore"] is not None else -1.0),
             -row["consensusScore"],
-            -row["rankerSupport"],
-            row["meanEngineRank"],
             row["symbol"],
-        )
+        ),
     )
-    for index, candidate in enumerate(ranked, start=1):
+    for index, candidate in enumerate(entry_ordered, start=1):
         candidate["entryOpportunityRank"] = index
 
-    # A blocked late-extension or incomplete-context candidate remains a
-    # discovery, but it must not occupy one of the five primary focus slots.
-    # Keep it visible in a separate review queue rather than silently deleting it.
     risk_blocked = [
-        row for row in ranked
+        row for row in entry_ordered
         if str(row.get("entryStatus", "")).startswith("blocked_")
     ]
     entry_qualified = [
-        row for row in ranked
+        row for row in entry_ordered
         if not str(row.get("entryStatus", "")).startswith("blocked_")
     ]
-    candidates = entry_qualified[: int(max_items)]
+    candidates = ranked[: int(max_items)]
+    entry_qualified_candidates = entry_qualified[: int(max_items)]
     risk_blocked_candidates = risk_blocked[:20]
     for index, candidate in enumerate(candidates, start=1):
         candidate["rank"] = index
+    for index, candidate in enumerate(entry_qualified_candidates, start=1):
+        candidate["entryQualifiedRank"] = index
     for index, candidate in enumerate(risk_blocked_candidates, start=1):
         candidate["riskReviewRank"] = index
+    technical_only.sort(
+        key=lambda row: (
+            row["technicalFamilyRank"],
+            -row["technicalRankerSupport"],
+            row["symbol"],
+        )
+    )
+    technical_only = technical_only[:20]
 
     status = "shortlist_ready" if candidates else "no_qualifying_candidates"
     has_discoveries = bool(ranked)
@@ -341,7 +447,8 @@ def build_focus_list(
         "status": status,
         "asOf": as_of,
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(),
-        "method": "equal-weight Reciprocal Rank Fusion (RRF) for discovery; separate entry-opportunity score for visible ordering",
+        "method": "two-family mean-ranked RRF for discovery; separate entry-quality queue",
+        "independentFamilies": ["V2 Discovery", "Technical (V3/PF/Liquidity-aware grouped)"],
         "entryScoringVersion": ENTRY_SCORING_VERSION,
         "rankConstant": int(rank_constant),
         "maximumCandidates": int(max_items),
@@ -362,13 +469,16 @@ def build_focus_list(
         "identityConflictsExcluded": len(conflicts),
         "rankedCandidates": ranked,
         "candidates": candidates,
+        "entryQualifiedCandidates": entry_qualified_candidates,
+        "technicalOnlyDiscoveries": technical_only,
         "riskBlockedCandidates": risk_blocked_candidates,
         "limitations": [
-            "Research-priority ranking only; the source rankers are related heuristic systems, not statistically independent votes.",
-            "ConsensusScore is an RRF ranking score, not a probability, expected return or accuracy estimate.",
-            "The visible focus ordering uses entryOpportunityScore, a graduated rule-based overextension and context penalty; it is not a trained prediction or an expected-return estimate.",
+            "Discovery rank combines V2 Discovery with one grouped Technical family; V3, Precision-first and Liquidity-aware are correlated and do not count as independent votes.",
+            "ConsensusScore is an ordinal research-priority score, not a probability, expected return or accuracy estimate.",
+            "The main Top-5 is the strongest corroborated discovery list; entryQualifiedCandidates is a separate risk-screened queue.",
             "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
             "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
-            "No more than five names are returned, and the list is not padded when fewer qualify.",
+            "Liquidity-aware ranking requires 0.25 crore median 20-session turnover; low-liquidity discoveries remain separately visible as technical-only or risk-reviewed.",
+            "No more than five names are returned in each primary queue, and lists are not padded when fewer qualify.",
         ],
     }
