@@ -153,16 +153,67 @@ def attach_frozen_entry_ranking_archive(
     return result
 
 
-def resolve_consensus_archive_path(root: Path, expected_date: str) -> Path | None:
-    """Prefer versioned consensus output; fall back to the immutable legacy archive."""
-    directory = Path(root) / "data" / "consensus" / "daily"
-    versioned = directory / f"{expected_date}-v2.json"
+def _version_suffix(ranking_algorithm_version: str | None) -> str:
+    return "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
+
+
+def resolve_shadow_archive_path(root: Path, expected_date: str) -> Path | None:
+    """Prefer the V3.1 same-session shadow; preserve legacy V3.0 archives."""
+    directory = Path(root) / "data" / "shadow" / "daily"
+    versioned = directory / f"{expected_date}-v3.1.json"
     legacy = directory / f"{expected_date}.json"
     if versioned.is_file():
         return versioned
     if legacy.is_file():
         return legacy
     return None
+
+
+def resolve_shadow_archive_dates(root: Path) -> list[str]:
+    """Return one session key per date, ignoring version suffix duplicates."""
+    directory = Path(root) / "data" / "shadow" / "daily"
+    dates: set[str] = set()
+    for path in directory.glob("*.json"):
+        stem = path.stem
+        candidate = stem[:10]
+        try:
+            if len(candidate) == 10:
+                pd.Timestamp(candidate)
+                if pd.Timestamp(candidate).strftime("%Y-%m-%d") == candidate:
+                    dates.add(candidate)
+        except (TypeError, ValueError, OverflowError):
+            continue
+    return sorted(dates)
+
+
+def resolve_versioned_session_archive(
+    root: Path,
+    subdirectory: str,
+    expected_date: str,
+    ranking_algorithm_version: str | None,
+) -> Path | None:
+    """Resolve an exact-version daily archive; never attach V3.0 to V3.1."""
+    directory = Path(root) / "data" / subdirectory
+    suffix = _version_suffix(ranking_algorithm_version)
+    candidate = directory / f"{expected_date}{suffix}.json"
+    return candidate if candidate.is_file() else None
+
+
+def resolve_consensus_archive_path(
+    root: Path,
+    expected_date: str,
+    ranking_algorithm_version: str | None = None,
+) -> Path | None:
+    """Resolve consensus whose source ranker version matches the shadow archive."""
+    directory = Path(root) / "data" / "consensus" / "daily"
+    if ranking_algorithm_version == "athena-v3.1":
+        candidate = directory / f"{expected_date}-v2-v3.1.json"
+        return candidate if candidate.is_file() else None
+    candidate = directory / f"{expected_date}-v2.json"
+    if candidate.is_file():
+        return candidate
+    legacy = directory / f"{expected_date}.json"
+    return legacy if legacy.is_file() else None
 
 
 def attach_frozen_consensus_archive(
@@ -628,25 +679,32 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     output_dir.mkdir(parents=True, exist_ok=True)
     prices, sessions, source_meta = load_verified_prices(root)
     lookup, eligible_by_date = _row_lookup(prices)
-    shadow_dir = root / "data" / "shadow" / "daily"
     reports = []
-    focus_dir = root / "data" / "focus" / "daily"
-    for path in sorted(shadow_dir.glob("*.json")):
+    for forecast_date in resolve_shadow_archive_dates(root):
+        path = resolve_shadow_archive_path(root, forecast_date)
+        if path is None:
+            continue
         shadow = _json(path)
-        forecast_date = str(shadow.get("asOf") or "")
-        focus_path = focus_dir / f"{forecast_date}.json"
-        if focus_path.is_file():
+        ranking_version = str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0")
+        focus_path = resolve_versioned_session_archive(
+            root, "focus/daily", forecast_date, ranking_version
+        )
+        if focus_path is not None:
             shadow = attach_frozen_focus_archive(shadow, _json(focus_path), forecast_date)
-        ranking_path = root / "data" / "focus" / "rankings" / "daily" / f"{forecast_date}.json"
-        if ranking_path.is_file():
+        ranking_path = resolve_versioned_session_archive(
+            root, "focus/rankings/daily", forecast_date, ranking_version
+        )
+        if ranking_path is not None:
             shadow = attach_frozen_entry_ranking_archive(
                 shadow, _json(ranking_path), forecast_date
             )
-        consensus_path = resolve_consensus_archive_path(root, forecast_date)
+        consensus_path = resolve_consensus_archive_path(root, forecast_date, ranking_version)
         if consensus_path is not None:
             shadow = attach_frozen_consensus_archive(shadow, _json(consensus_path), forecast_date)
         report = evaluate_forecast(shadow, sessions, lookup, eligible_by_date)
-        out = output_dir / "daily" / (report["forecastDate"] + ".json")
+        report["rankingAlgorithmVersion"] = ranking_version
+        suffix = _version_suffix(ranking_version)
+        out = output_dir / "daily" / (report["forecastDate"] + suffix + ".json")
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
         reports.append(report)
