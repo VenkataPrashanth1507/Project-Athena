@@ -12,6 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daily_focus_list import build_focus_list  # noqa: E402
 
 
+def _version_suffix(ranking_algorithm_version: str | None) -> str:
+    return "-v3.1" if ranking_algorithm_version == "athena-v3.1" else ""
+
+
 def _display_path(path: Path) -> str:
     try:
         return str(path.resolve().relative_to(ROOT.resolve()))
@@ -37,9 +41,11 @@ def main() -> int:
     # Immutable shadow archives predate inline feature-universe support. Join
     # the matching immutable sidecar by exact session date; never use the
     # latest sidecar for an older forecast snapshot.
+    ranking_version = str(shadow.get("rankingAlgorithmVersion") or "legacy-v3.0")
+    version_suffix = _version_suffix(ranking_version)
     feature_path = args.feature_input or (
         ROOT / "data" / "shadow" / "features" / "daily"
-        / f"{shadow.get('asOf', '')}.json"
+        / f"{shadow.get('asOf', '')}{version_suffix}.json"
     )
     if feature_path.is_file():
         try:
@@ -82,7 +88,7 @@ def main() -> int:
     as_of = result["asOf"]
     archive_dir = args.output_dir / "daily"
     archive_dir.mkdir(parents=True, exist_ok=True)
-    archive = archive_dir / f"{as_of}.json"
+    archive = archive_dir / f"{as_of}{version_suffix}.json"
     current = args.output_dir / "current.json"
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -105,7 +111,7 @@ def main() -> int:
 
     ranking_dir = args.output_dir / "rankings" / "daily"
     ranking_dir.mkdir(parents=True, exist_ok=True)
-    ranking_archive = ranking_dir / f"{as_of}.json"
+    ranking_archive = ranking_dir / f"{as_of}{version_suffix}.json"
     ranking_fields = (
         "symbol", "series", "isin", "marketCapClass",
         "consensusRank", "entryOpportunityRank", "consensusScore",
@@ -118,8 +124,9 @@ def main() -> int:
         for row in ranked_candidates if isinstance(row, dict)
     ]
     ranking_payload = {
-        "schemaVersion": 1,
+        "schemaVersion": 2 if version_suffix else 1,
         "asOf": as_of,
+        "rankingAlgorithmVersion": ranking_version,
         "generatedAt": result.get("generatedAt"),
         "entryScoringVersion": result.get("entryScoringVersion"),
         "rankCount": len(compact_ranked_candidates),
@@ -157,6 +164,7 @@ def main() -> int:
     # current schema/entry-risk logic, so an old archive schema cannot break CI
     # or pin the live pointer to obsolete annotations.
     current_payload = dict(result)
+    current_payload["rankingAlgorithmVersion"] = ranking_version
     current_payload["archiveStatus"] = archive_status
     current_payload["archiveAsOf"] = as_of
     current_payload["rankingArchiveStatus"] = ranking_archive_status
