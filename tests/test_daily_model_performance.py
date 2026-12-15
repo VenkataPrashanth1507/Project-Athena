@@ -164,6 +164,31 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertEqual(report["schemaVersion"], 3)
         self.assertIn("Liquidity-aware v3.2", {row["model"] for row in report["models"]})
 
+    def test_v32_ranker_labels_and_laf_outcomes_are_kept_separate(self):
+        shadow = shadow_snapshot()
+        shadow["rankingAlgorithmVersion"] = "athena-v3.2"
+        shadow["v3Top50"] = [{
+            "V3_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
+            "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
+        }]
+        shadow["precisionFirstTop50"] = [{
+            "PRECISION_RANK": 1, "SYMBOL": "BETA", "SERIES": "EQ",
+            "ISIN": "INE000B01011", "MARKET_CAP_CLASS": "Mid Cap",
+        }]
+        shadow["liquidityAwareTop50"] = [{
+            "LAF_RANK": 1, "SYMBOL": "ALPHA", "SERIES": "EQ",
+            "ISIN": "INE000A01011", "MARKET_CAP_CLASS": "Small Cap",
+        }]
+        ranked = _rank_rows(shadow)
+        self.assertIn("V3.2", ranked)
+        self.assertIn("Precision-first v3.2", ranked)
+        self.assertIn("Liquidity-aware v3.2", ranked)
+        self.assertNotIn("V3", ranked)
+        lookup, universe = price_panel()
+        report = evaluate_forecast(shadow, ["2026-12-01", "2026-12-02", "2026-12-03"], lookup, universe)
+        self.assertEqual(report["schemaVersion"], 3)
+        self.assertIn("Liquidity-aware v3.2", {row["model"] for row in report["models"]})
+
     def test_scorecard_keeps_v30_and_v31_model_labels_separate(self):
         reports = [
             {"models": [{
@@ -192,6 +217,21 @@ class DailyModelPerformanceTests(unittest.TestCase):
         scorecard = aggregate_scorecard(reports)
         self.assertEqual({row["model"] for row in scorecard}, {"V3", "V3.1"})
         self.assertEqual(len(scorecard), 2)
+
+    def test_v32_shadow_archive_is_preferred_over_v31_and_v30(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "data" / "shadow" / "daily"
+            directory.mkdir(parents=True)
+            legacy = directory / "2026-12-14.json"
+            v31 = directory / "2026-12-14-v3.1.json"
+            v32 = directory / "2026-12-14-v3.2.json"
+            legacy.write_text('{"rankingAlgorithmVersion":"legacy-v3.0"}', encoding="utf-8")
+            v31.write_text('{"rankingAlgorithmVersion":"athena-v3.1"}', encoding="utf-8")
+            self.assertEqual(resolve_shadow_archive_path(root, "2026-12-14"), v31)
+            v32.write_text('{"rankingAlgorithmVersion":"athena-v3.2"}', encoding="utf-8")
+            self.assertEqual(resolve_shadow_archive_path(root, "2026-12-14"), v32)
+            self.assertEqual(resolve_shadow_archive_dates(root), ["2026-12-14"])
 
     def test_v32_shadow_archive_is_preferred_over_v31_and_v30(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -244,6 +284,32 @@ class DailyModelPerformanceTests(unittest.TestCase):
             self.assertEqual(resolve_versioned_session_archive(
                 root, "focus/daily", "2026-12-14", "legacy-v3.0"
             ), legacy)
+
+    def test_v32_session_and_consensus_archives_do_not_fall_back_to_v31(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            focus = root / "data" / "focus" / "daily"
+            consensus = root / "data" / "consensus" / "daily"
+            focus.mkdir(parents=True)
+            consensus.mkdir(parents=True)
+            (focus / "2026-12-14-v3.1.json").write_text("{}", encoding="utf-8")
+            (consensus / "2026-12-14-v2-v3.1.json").write_text("{}", encoding="utf-8")
+            self.assertIsNone(resolve_versioned_session_archive(
+                root, "focus/daily", "2026-12-14", "athena-v3.2"
+            ))
+            self.assertIsNone(resolve_consensus_archive_path(
+                root, "2026-12-14", "athena-v3.2"
+            ))
+            focus_v32 = focus / "2026-12-14-v3.2.json"
+            consensus_v32 = consensus / "2026-12-14-v2-v3.2.json"
+            focus_v32.write_text("{}", encoding="utf-8")
+            consensus_v32.write_text("{}", encoding="utf-8")
+            self.assertEqual(resolve_versioned_session_archive(
+                root, "focus/daily", "2026-12-14", "athena-v3.2"
+            ), focus_v32)
+            self.assertEqual(resolve_consensus_archive_path(
+                root, "2026-12-14", "athena-v3.2"
+            ), consensus_v32)
 
     def test_v32_session_and_consensus_archives_do_not_fall_back_to_v31(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -402,7 +468,18 @@ class DailyModelPerformanceTests(unittest.TestCase):
         )
         self.assertEqual(entry_top5["rankedCandidates"][0]["symbol"], "ALPHA")
 
-    def test_entry_opportunity_archive_requires_exact_date_and_version_two(self):
+    def test_entry_opportunity_v3_is_labelled_separately_from_v2(self):
+        payload = entry_ranking_archive()
+        payload["entryScoringVersion"] = 3
+        shadow = attach_frozen_entry_ranking_archive(
+            shadow_snapshot(), payload, "2026-12-01"
+        )
+        ranked = _rank_rows(shadow)
+        self.assertIn("Entry Opportunity V3", ranked)
+        self.assertNotIn("Entry Opportunity V2", ranked)
+        self.assertEqual([row["symbol"] for row in ranked["Entry Opportunity V3"]], ["ALPHA", "BETA"])
+
+    def test_entry_opportunity_archive_requires_exact_date_and_supported_version(self):
         shadow = shadow_snapshot()
         stale = entry_ranking_archive()
         stale["asOf"] = "2026-12-02"
@@ -438,6 +515,7 @@ class DailyModelPerformanceTests(unittest.TestCase):
         self.assertFalse(report["archiveAvailability"]["RRF Top-5"])
         self.assertFalse(report["archiveAvailability"]["Mean-rank consensus"])
         self.assertFalse(report["archiveAvailability"]["Entry Opportunity V2"])
+        self.assertFalse(report["archiveAvailability"]["Entry Opportunity V3"])
         self.assertFalse(report["archiveAvailability"]["Entry Opportunity V3"])
         entry = next(
             x for x in report["models"]
