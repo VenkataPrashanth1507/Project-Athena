@@ -140,6 +140,18 @@ def build_focus_list(
             if item["isin"] != isin or item["marketCapClass"] != category:
                 conflicts.add(key)
                 continue
+            # Preserve any observed risk features even when this row fails
+            # a ranker's coverage/liquidity gate. Partial data must never earn
+            # a rank, but it can still explain why entry review is blocked.
+            for feature in (
+                "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "MEDIAN_TURNOVER_CR",
+            ):
+                value = row.get(feature)
+                if value is not None and feature not in item["features"]:
+                    item["features"][feature] = value
+                    item["featureCoverageSources"][feature] = source_name
+
             prior = item["engineRanks"].get(source_name)
             if prior is None or rank < prior:
                 item["engineRanks"][source_name] = rank
@@ -192,17 +204,6 @@ def build_focus_list(
                     continue
                 item["lafEvidenceFamilyCount"] = max(item["lafEvidenceFamilyCount"], laf_families)
 
-            # Carry every feature actually emitted by the rankers into the
-            # entry-quality layer. Missing values stay missing; they are never
-            # inferred from other fields or filled with zero.
-            for feature in (
-                "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
-                "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "MEDIAN_TURNOVER_CR",
-            ):
-                value = row.get(feature)
-                if value is not None:
-                    item["features"][feature] = value
-                    item["featureCoverageSources"][feature] = source_name
 
     # Expand discovery beyond the published Top-50 lists using the frozen
     # point-in-time cross-section. These rows carry full-universe V3 and
