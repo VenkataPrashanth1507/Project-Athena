@@ -30,6 +30,8 @@ def make_panel(nd=155, ns=15):
                 "MARKET_CAP_CLASS": "Small Cap" if security % 2 else "Mid Cap",
                 "ASSET_CLASS": "Equity",
                 "CORPORATE_ACTION_ADJUSTED": True,
+                "DATA_RIGHTS_VERIFIED": True,
+                "DATA_RIGHTS_EVIDENCE": "SYNTHETIC-TEST-ONLY-PERMISSION",
                 "FWD1_OPEN_TO_CLOSE": (
                     0.002 * features["RET1"]
                     + 0.001 * features["REL_VOL20"]
@@ -47,6 +49,22 @@ class ModelTests(unittest.TestCase):
         panel.loc[panel.SYMBOL.eq("S001"), "PIT_ELIGIBLE"] = False
         panel.loc[panel.SYMBOL.eq("S002"), "CORPORATE_ACTION_ADJUSTED"] = False
         self.assertTrue(validate_panel(panel).empty)
+
+    def test_model_validator_requires_written_rights_evidence_directly(self):
+        panel = make_panel(2, 3)
+        panel["DATA_RIGHTS_VERIFIED"] = False
+        validated = validate_panel(panel)
+        self.assertTrue(validated.empty)
+
+        panel = make_panel(2, 3)
+        panel["DATA_RIGHTS_EVIDENCE"] = ""
+        validated = validate_panel(panel)
+        self.assertTrue(validated.empty)
+
+        panel = make_panel(2, 3)
+        panel = panel.drop(columns=["DATA_RIGHTS_VERIFIED"])
+        with self.assertRaisesRegex(ValueError, "DATA_RIGHTS_VERIFIED"):
+            validate_panel(panel)
 
     def test_false_strings_are_not_truthy(self):
         panel = make_panel(2, 3)
@@ -189,9 +207,39 @@ class ModelTests(unittest.TestCase):
             beats_best_baseline=True,
             beats_best_baseline_top5pct_recall=True,
             locked_holdout_passed=True,
+            data_rights_verified=True,
         )
         self.assertTrue(result["ready"])
+        self.assertFalse(result["expected_returns_allowed"])
         self.assertFalse(result["probabilities_allowed"])
+
+    def test_release_gate_blocks_without_rights_and_separates_return_and_probability_release(self):
+        common = {
+            "point_in_time_universe_audited": True,
+            "corporate_actions_adjusted": True,
+            "out_of_sample_sessions": 100,
+            "beats_best_baseline": True,
+            "beats_best_baseline_top5pct_recall": True,
+            "locked_holdout_passed": True,
+        }
+        without_rights = release_gate(**common)
+        self.assertFalse(without_rights["ready"])
+        self.assertFalse(without_rights["expected_returns_allowed"])
+        self.assertTrue(any("data-use authorisation" in r for r in without_rights["reasons"]))
+
+        return_validated = release_gate(
+            **common, data_rights_verified=True, expected_returns_validated=True
+        )
+        self.assertTrue(return_validated["ready"])
+        self.assertTrue(return_validated["expected_returns_allowed"])
+        self.assertFalse(return_validated["probabilities_allowed"])
+
+        probabilities_calibrated = release_gate(
+            **common, data_rights_verified=True,
+            expected_returns_validated=True, calibrated_probabilities_passed=True
+        )
+        self.assertTrue(probabilities_calibrated["expected_returns_allowed"])
+        self.assertTrue(probabilities_calibrated["probabilities_allowed"])
 
 
 if __name__ == "__main__":
