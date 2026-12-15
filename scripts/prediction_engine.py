@@ -157,9 +157,12 @@ def evaluate_rankings(frame: pd.DataFrame, score_map: dict[str, pd.Series],
 
 def release_gate(*, point_in_time_snapshots_audited: bool, corporate_actions_adjusted: bool,
                  out_of_sample_sessions: int, beats_best_baseline: bool,
-                 locked_holdout_passed: bool, probability_calibration_passed: bool = False) -> GateResult:
-    """Forecast release gate. Probabilities require a separate calibration pass."""
+                 locked_holdout_passed: bool, data_rights_verified: bool = False,
+                 probability_calibration_passed: bool = False) -> GateResult:
+    """Forecast release gate. Written data rights and calibration are independent controls."""
     reasons = []
+    if not data_rights_verified:
+        reasons.append("Written data-use authorisation is not verified for every model input")
     if not point_in_time_snapshots_audited:
         reasons.append("Point-in-time AMFI constituent snapshots are not audited")
     if not corporate_actions_adjusted:
@@ -173,6 +176,10 @@ def release_gate(*, point_in_time_snapshots_audited: bool, corporate_actions_adj
     return GateResult(ready=not reasons, reasons=tuple(reasons))
 
 
-def probability_release_allowed(calibration_passed: bool, holdout_passed: bool) -> bool:
-    """Never infer probability from rank score or model confidence."""
-    return bool(calibration_passed and holdout_passed)
+def probability_release_allowed(
+    calibration_passed: bool,
+    holdout_passed: bool,
+    data_rights_verified: bool = False,
+) -> bool:
+    """Never infer probability from rank score or model confidence or unlicensed inputs."""
+    return bool(calibration_passed and holdout_passed and data_rights_verified)

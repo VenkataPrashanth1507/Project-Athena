@@ -66,13 +66,23 @@ class PredictionEngineTests(unittest.TestCase):
         passed = release_gate(
             point_in_time_snapshots_audited=True, corporate_actions_adjusted=True,
             out_of_sample_sessions=90, beats_best_baseline=True, locked_holdout_passed=True,
+            data_rights_verified=True,
         )
         self.assertTrue(passed.ready)
 
-    def test_probabilities_require_calibration_and_holdout(self):
-        self.assertFalse(probability_release_allowed(False, True))
-        self.assertFalse(probability_release_allowed(True, False))
-        self.assertTrue(probability_release_allowed(True, True))
+    def test_release_gate_rejects_missing_written_data_rights(self):
+        result = release_gate(
+            point_in_time_snapshots_audited=True, corporate_actions_adjusted=True,
+            out_of_sample_sessions=90, beats_best_baseline=True, locked_holdout_passed=True,
+        )
+        self.assertFalse(result.ready)
+        self.assertTrue(any("data-use authorisation" in reason for reason in result.reasons))
+
+    def test_probabilities_require_calibration_holdout_and_data_rights(self):
+        self.assertFalse(probability_release_allowed(False, True, True))
+        self.assertFalse(probability_release_allowed(True, False, True))
+        self.assertFalse(probability_release_allowed(True, True))
+        self.assertTrue(probability_release_allowed(True, True, True))
 
 
 if __name__ == "__main__":

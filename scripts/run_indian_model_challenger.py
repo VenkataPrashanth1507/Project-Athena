@@ -186,6 +186,12 @@ def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
                         method.get("beats_best_baseline_top5pct_recall", False)
                     ),
                     locked_holdout_passed=False,
+                    # The preflight that reached this branch validated all
+                    # product-specific written-rights evidence. The locked
+                    # holdout still independently blocks release.
+                    data_rights_verified=True,
+                    expected_returns_validated=False,
+                    calibrated_probabilities_passed=False,
                 )
                 fit_completed = (
                     metrics.get("status") == "evaluated"
@@ -201,7 +207,9 @@ def run(panel_path: Path, output_path: Path) -> dict[str, Any]:
                     "training_started": bool(fit_completed), "rows_seen": int(len(panel)),
                     "eligible_rows": int(len(eligible)), "walk_forward": metrics,
                     "latest_fit": fit, "release_gate": release,
-                    "probabilities_allowed": False, "predicted_returns_allowed": False,
+                    "expected_returns_allowed": bool(release.get("expected_returns_allowed", False)),
+                    "probabilities_allowed": bool(release.get("probabilities_allowed", False)),
+                    "predicted_returns_allowed": bool(release.get("expected_returns_allowed", False)),
                     "note": "A completed walk-forward and latest rank fit are research evidence only; locked holdout and execution-cost release gates remain mandatory.",
                 }
     output_path.parent.mkdir(parents=True, exist_ok=True)
