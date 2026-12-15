@@ -247,6 +247,7 @@ class DailyFocusListTests(unittest.TestCase):
         data = snapshot()
         data["v3Top50"] = data["v3Top50"][:1]
         data["precisionFirstTop50"] = data["precisionFirstTop50"][:1]
+        data["liquidityAwareTop50"] = data["liquidityAwareTop50"][:1]
         result = build_focus_list(data)
         self.assertEqual(len(result["candidates"]), 1)
 
@@ -341,6 +342,7 @@ class DailyFocusListTests(unittest.TestCase):
         data = snapshot()
         data["v3Top50"] = None
         data["precisionFirstTop50"] = None
+        data["liquidityAwareTop50"] = None
         result = build_focus_list(data)
         self.assertEqual(result["status"], "blocked_incomplete_shadow_data")
         self.assertEqual(result["discoveryStatus"], "data_blocked")
@@ -351,6 +353,7 @@ class DailyFocusListTests(unittest.TestCase):
         data["v2Top50"] = []
         data["v3Top50"] = []
         data["precisionFirstTop50"] = []
+        data["liquidityAwareTop50"] = []
         result = build_focus_list(data)
         self.assertEqual(result["status"], "blocked_incomplete_shadow_data")
         self.assertEqual(result["discoveryStatus"], "data_blocked")
@@ -379,10 +382,11 @@ class DailyFocusListTests(unittest.TestCase):
 
     def test_all_blocked_discoveries_do_not_masquerade_as_no_discoveries(self):
         data = snapshot()
-        for row in data["precisionFirstTop50"][:2]:
-            for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
-                        "CLOSE_LOCATION", "VOL_NORM_MOM"):
-                row.pop(key, None)
+        for source in (data["precisionFirstTop50"][:2], data["liquidityAwareTop50"][:2]):
+            for row in source:
+                for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
+                            "CLOSE_LOCATION", "VOL_NORM_MOM", "MEDIAN_TURNOVER_CR"):
+                    row.pop(key, None)
         result = build_focus_list(data)
         self.assertTrue(result["candidates"])
         self.assertEqual(result["entryQualifiedCandidates"], [])
@@ -395,9 +399,10 @@ class DailyFocusListTests(unittest.TestCase):
         data = snapshot()
         # Give all rankers enough metadata to discover AAA, but leave daily
         # confirmation context incomplete.
-        for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
-                    "CLOSE_LOCATION", "VOL_NORM_MOM"):
-            data["precisionFirstTop50"][0].pop(key, None)
+        for source in (data["precisionFirstTop50"], data["liquidityAwareTop50"]):
+            for key in ("RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20", "BREAK20",
+                        "CLOSE_LOCATION", "VOL_NORM_MOM", "MEDIAN_TURNOVER_CR"):
+                source[0].pop(key, None)
         result = build_focus_list(data)
         aaa = next(x for x in result["candidates"] if x["symbol"] == "AAA")
         self.assertEqual(aaa["entryStatus"], "blocked_incomplete_features")
@@ -413,13 +418,15 @@ class DailyFocusListTests(unittest.TestCase):
         data["precisionFirstTop50"][0].update({
             "RET1": 0.02, "RET5": 0.05, "RET20": 0.10,
             "REL_VOL20": 1.5, "REL_TURN20": 1.3, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.5,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.5, "MEDIAN_TURNOVER_CR": 2.5,
         })
         data["precisionFirstTop50"][1].update({
             "RET1": 0.16, "RET5": 0.35, "RET20": 0.45,
             "REL_VOL20": 40.0, "REL_TURN20": 35.0, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.5,
+            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.5, "MEDIAN_TURNOVER_CR": 1.2,
         })
+        data["liquidityAwareTop50"][0].update(data["precisionFirstTop50"][0])
+        data["liquidityAwareTop50"][1].update(data["precisionFirstTop50"][1])
         result = build_focus_list(data)
         rows = {x["symbol"]: x for x in result["entryQualifiedCandidates"]}
         blocked = {x["symbol"]: x for x in result["riskBlockedCandidates"]}
