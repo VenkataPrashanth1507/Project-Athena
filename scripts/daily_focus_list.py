@@ -328,6 +328,7 @@ def build_focus_list(
         if v2_rank is None or technical_rank is None:
             rejected_support += 1
             if v2_rank is None and technical_rank is not None:
+                technical_entry = assess_entry_confirmation(item["features"])
                 technical_only.append({
                     "symbol": item["symbol"], "series": item["series"],
                     "isin": item["isin"], "marketCapClass": item["marketCapClass"],
@@ -336,6 +337,14 @@ def build_focus_list(
                     "technicalRankerCount": len(available_technical),
                     "engineRanks": dict(sorted(ranks.items())),
                     "features": dict(item["features"]),
+                    "featureCoverageSources": dict(item["featureCoverageSources"]),
+                    "evidenceFamilyCount": max(
+                        len(item["evidenceFamilies"]),
+                        item["evidenceFamilyCount"],
+                        item["lafEvidenceFamilyCount"],
+                    ),
+                    **technical_entry,
+                    "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
                     "discoveryStatus": "technical_only_unconfirmed",
                     "probability": None, "predictedReturnPct": None,
                 })
@@ -388,7 +397,7 @@ def build_focus_list(
             "features": dict(item["features"]),
             "featureCoverageSources": dict(item["featureCoverageSources"]),
             **entry,
-            "tradeabilityStatus": "Research only; entry confirmation and Trade Filter not passed",
+            "tradeabilityStatus": "Research only · entry confirmation and Trade Filter not passed",
             "predictedReturnPct": None,
             "predictedClosePrice": None,
             "probability": None,
