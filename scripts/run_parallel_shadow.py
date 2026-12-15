@@ -216,7 +216,7 @@ def main() -> int:
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
                   "V3_FEATURE_COVERAGE", "V3_COVERAGE_GATE_PASSED", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
-                  "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "RADAR_SCORE"]
+                  "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "MEDIAN_TURNOVER_CR", "RADAR_SCORE"]
     v3_rows = json_safe_rows(
         ranked.dropna(subset=["V3_SCORE"]).head(50)[v3_columns]
     )
@@ -225,7 +225,7 @@ def main() -> int:
                          "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED",
                          "PRECISION_MISSING_FEATURES", "RET1", "RET5", "RET20",
                          "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
-                         "VOL_NORM_MOM", "VOLATILITY20"]
+                         "VOL_NORM_MOM", "VOLATILITY20", "MEDIAN_TURNOVER_CR"]
     precision_candidates = precision_ranked.dropna(subset=["PRECISION_SCORE"]).head(50)
     precision_rows = json_safe_rows(precision_candidates[precision_columns])
     liquidity_columns = [
