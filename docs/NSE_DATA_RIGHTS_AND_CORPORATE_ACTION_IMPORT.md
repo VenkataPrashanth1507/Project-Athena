@@ -111,7 +111,7 @@ The importer writes two local, git-ignored files:
 - `data/corporate_actions/nse_equity_actions.json`
 - `data/corporate_actions/coverage.json`
 
-The audit builder checks exact start/end alignment, matching source identifiers, completeness and a non-empty written-rights reference. It applies supported bonus, split/consolidation and cash-dividend adjustments. Unparsed actions remain unadjusted and prevent affected rows passing the training gate.
+The audit builder checks exact start/end alignment, matching source identifiers and completeness. The import's `rights_evidence` value must exactly match an `agreement_reference` on a manually reviewed, date-complete `NSE_CM_CORPORATE_ACTIONS` authorisation record whose permissions include internal storage, ML training and validation. A non-empty free-text reference by itself is insufficient. It applies supported bonus, split/consolidation and cash-dividend adjustments. Unparsed actions remain unadjusted and prevent affected rows passing the training gate.
 
 ## 3. What happens after the evidence is supplied
 
