@@ -9,6 +9,7 @@ on:
       - "scripts/indian_prediction_model.py"
       - "scripts/build_audited_training_panel.py"
       - "scripts/nse_corporate_actions.py"
+      - "scripts/nse_data_rights.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
@@ -19,6 +20,7 @@ on:
       - "tests/test_indian_prediction_model.py"
       - "tests/test_training_preflight.py"
       - "tests/test_nse_corporate_actions.py"
+      - "tests/test_nse_data_rights.py"
       - "tests/test_dashboard_metrics.py"
       - "tests/test_audited_training_panel_features.py"
       - "tests/test_persist_model_challenger_report.py"
@@ -33,6 +35,7 @@ on:
       - "scripts/indian_prediction_model.py"
       - "scripts/build_audited_training_panel.py"
       - "scripts/nse_corporate_actions.py"
+      - "scripts/nse_data_rights.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
@@ -43,6 +46,7 @@ on:
       - "tests/test_indian_prediction_model.py"
       - "tests/test_training_preflight.py"
       - "tests/test_nse_corporate_actions.py"
+      - "tests/test_nse_data_rights.py"
       - "tests/test_dashboard_metrics.py"
       - "tests/test_audited_training_panel_features.py"
       - "tests/test_persist_model_challenger_report.py"
@@ -97,6 +101,9 @@ jobs:
           python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
           python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
+
+      - name: Validate written data-use authorisation gate
+        run: python -m unittest discover -s tests -p "test_nse_data_rights.py" -v
 
       - name: Validate NSE-only training admission and corporate-action gates
         run: python -m unittest discover -s tests -p "test_training_preflight.py" -v

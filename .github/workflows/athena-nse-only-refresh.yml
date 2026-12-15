@@ -26,6 +26,11 @@ on:
       - "tests/test_dashboard_metrics.py"
       - "tests/test_audited_training_panel_features.py"
       - "scripts/indian_prediction_model.py"
+      - "scripts/prediction_engine_v3.py"
+      - "scripts/nse_data_rights.py"
+      - "tests/test_nse_data_rights.py"
+      - "tests/test_daily_model_performance.py"
+      - "docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md"
       - "tests/test_training_preflight.py"
       - "scripts/discovery_ensemble.py"
       - "scripts/run_parallel_shadow.py"
@@ -94,10 +99,12 @@ jobs:
           python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
           python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
+          python -m unittest discover -s tests -p "test_nse_data_rights.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
           python -m unittest discover -s tests -p "test_opportunity_intelligence.py" -v
+          python -m unittest discover -s tests -p "test_daily_model_performance.py" -v
           python -m unittest discover -s tests -p "test_daily_focus_list.py" -v
           python -m unittest discover -s tests -p "test_consensus_rankings.py" -v
           python -m unittest discover -s tests -p "test_dashboard_artifact.py" -v

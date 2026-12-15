@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from dashboard_metrics import add_market_session_features  # noqa: E402
 from nse_corporate_actions import apply_corporate_actions, load_action_data  # noqa: E402
 from point_in_time_universe import load_amfi_snapshots, reconstruct_point_in_time_universe  # noqa: E402
+from nse_data_rights import audit_data_rights  # noqa: E402
 
 PRICE_REQUIRED = {
     "EXCHANGE_DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE",
@@ -139,6 +140,7 @@ def load_price_history(
     snapshots: list[dict[str, Any]] | None = None,
     actions: list[dict[str, Any]] | None = None,
     action_coverage_complete: bool = False,
+    data_rights: dict[str, Any] | None = None,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     manifest = json.loads((root / "data" / "manifest.json").read_text(encoding="utf-8"))
     paths = sorted((root / "data" / "normalized").glob("sec_bhavdata_full_*.parquet"))
@@ -228,13 +230,19 @@ def load_price_history(
         "point-in-time AMFI cap category; MARKET_VOL20 = rolling 20-session "
         "standard deviation of median EQ RET1."
     )
-    # This panel is derived from public NSE archives. It must never be mislabeled
-    # as Upstox private-use training data or silently admitted to that model gate.
+    # Provenance hashes do not grant data-use rights. A reviewed, source-specific
+    # authorisation manifest must explicitly cover every input and the full
+    # historical window before this panel can be admitted for model training.
+    rights = data_rights if isinstance(data_rights, dict) else {}
+    rights_verified = rights.get("training_use_verified") is True
     featured["DATA_PROVIDER"] = "NSE_BHAVCOPY_ARCHIVE"
-    # A public download and a valid SHA-256 prove provenance, not model-training rights.
-    # Keep rights unverified until an applicable written licence/permission is recorded.
-    featured["DATA_RIGHTS_VERIFIED"] = False
-    featured["DATA_RIGHTS_EVIDENCE"] = ""
+    featured["DATA_RIGHTS_VERIFIED"] = bool(rights_verified)
+    featured["DATA_RIGHTS_EVIDENCE"] = (
+        str(rights.get("evidence_reference") or "") if rights_verified else ""
+    )
+    featured["PAPER_TRADING_SIMULATION_ALLOWED"] = bool(
+        rights.get("paper_trading_simulation_allowed") is True
+    )
     meta = {
         "normalized_partitions": len(paths), "manifest_sessions": len(expected_dates),
         "normalized_sessions": len(actual_dates),
@@ -254,6 +262,7 @@ def load_price_history(
         ],
         "feature_context_policy": "NSE EQ breadth and AMFI cap-bucket proxies; no fabricated sector, NIFTY or VIX fields.",
         "point_in_time_universe": pit_meta,
+        "data_rights": data_rights if isinstance(data_rights, dict) else {},
     }
     return featured, meta
 
@@ -265,6 +274,13 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
     errors, price_meta, panel_rows = [], {}, 0
     panel_path, report_path = output_dir / "price_panel_audit.parquet", output_dir / "training_readiness.json"
     source_audit = {"all_verified": False}
+    data_rights = {
+        "status": "not_evaluated",
+        "training_use_verified": False,
+        "paper_trading_simulation_allowed": False,
+        "evidence_reference": "",
+        "errors": ["NSE session coverage is unavailable; data-use rights cannot be matched to the panel window."],
+    }
     actions, action_coverage_complete = [], False
     action_coverage = {
         "coverage_complete": False,
@@ -285,6 +301,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         session_dates = sorted(manifest.get("sessions", {}))
         if not session_dates:
             raise RuntimeError("NSE session manifest is empty")
+        data_rights = audit_data_rights(root, session_dates[0], session_dates[-1])
         actions, action_coverage_complete, action_coverage = load_action_data(
             root, expected_start=session_dates[0], expected_end=session_dates[-1]
         )
@@ -294,8 +311,10 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         panel, price_meta = load_price_history(
             root, snapshots=snapshots, actions=actions,
             action_coverage_complete=action_coverage_complete,
+            data_rights=data_rights,
         )
         price_meta["corporate_action_coverage"] = action_coverage
+        price_meta["data_rights"] = data_rights
         panel.to_parquet(panel_path, index=False, compression="zstd")
         panel_rows = len(panel)
     except Exception as exc:
@@ -306,7 +325,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "Only mapped Small/Mid-cap EQ rows are model-eligible; Large-cap, transition-window, unmatched and non-EQ rows are excluded.",
         "Corporate-action adjustment coverage must be complete and all unparsed actions must be outside the 120-session feature-contamination window.",
         "The next-session open-to-close target is generated directly from same-session NSE open/close prices; it is not a close-to-close return.",
-        "NSE public-archive provenance does not establish permission for machine-learning training or redistribution. Written rights evidence is still required.",
+        "NSE public-archive provenance does not establish permission for machine-learning training. A manually reviewed, source-specific authorisation manifest covering the complete window and required products is mandatory.",
     ]
     report = {
         "schema_version": 1,
@@ -317,6 +336,7 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
         "price_panel": price_meta,
         "point_in_time_universe": price_meta.get("point_in_time_universe", {}),
         "amfi_history": amfi,
+        "data_rights": data_rights,
         "dataset": {
             "path": str(panel_path.relative_to(root)) if panel_path.exists() else None,
             "rows": int(panel_rows),
@@ -330,13 +350,15 @@ def build(root: Path, output_dir: Path) -> dict[str, Any]:
             "point_in_time_category_join_verified": False,
             "corporate_action_coverage_complete": bool(action_coverage_complete),
             "corporate_action_coverage": action_coverage,
+            "data_rights_verified_for_training": bool(data_rights.get("training_use_verified")),
+            "paper_trading_simulation_allowed": bool(data_rights.get("paper_trading_simulation_allowed")),
         },
         "model_training": {
             "status": "blocked_data_quality", "training_started": False, "eligible_rows": 0,
             "reasons": block_reasons,
         },
         "audit_errors": errors,
-        "important": "This is an audit/research panel. The target is next-session open-to-close. Training remains disabled until corporate-action, PIT identity and written NSE data-use rights gates pass.",
+        "important": "This is an audit/research panel. The target is next-session open-to-close. Training remains disabled until corporate-action, PIT identity and the manually reviewed written data-use authorisation manifest pass.",
     }
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     return report

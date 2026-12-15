@@ -23,8 +23,9 @@ RANKERS = (
 ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"^INE[A-Z0-9]{9}$")
 ML_CHALLENGERS = ("Ridge", "Extra Trees", "Random Forest", "Histogram Gradient Boosting")
-MIN_V3_FEATURE_COVERAGE = 0.50
-MIN_PRECISION_FEATURE_COVERAGE = 0.50
+MISSING_RANK_PENALTY = 51  # first censored ordinal position after a published Top 50
+MIN_V3_FEATURE_COVERAGE = 0.75
+MIN_PRECISION_FEATURE_COVERAGE = 0.75
 
 
 def _text(value: Any) -> str:
@@ -62,10 +63,10 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     """Return every corroborated candidate ranked by arithmetic mean model rank."""
     if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "status": "blocked_invalid_shadow_input",
             "asOf": None,
-            "method": "equal-weight arithmetic mean of available ordinal ranks",
+            "method": "version 2 censored mean rank; missing Top-50 outputs penalised at 51",
             "availableRankers": [],
             "rankerCount": 0,
             "candidates": [],
@@ -85,11 +86,11 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     available = [
         (source_key, rank_field, name)
         for source_key, rank_field, name in RANKERS
-        if isinstance(shadow.get(source_key), list) and shadow[source_key]
+        if isinstance(shadow.get(source_key), list)
     ]
     if not available:
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "status": "no_rankers_available",
             "asOf": as_of,
             "method": "equal-weight arithmetic mean of available ordinal ranks",
@@ -208,13 +209,22 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             rejected_evidence += 1
             continue
 
-        rank_values = list(ranks.values())
-        mean_rank = sum(rank_values) / len(rank_values)
+        observed_rank_values = list(ranks.values())
+        # Missing published Top-50 membership is censored, not an observed rank.
+        # Penalise it at the first position outside the released range while
+        # retaining the observed-rank mean separately for audit.
+        censored_rank_values = [
+            ranks.get(ranker_name, MISSING_RANK_PENALTY)
+            for _, _, ranker_name in available
+        ]
+        mean_observed_rank = sum(observed_rank_values) / len(observed_rank_values)
+        mean_rank = sum(censored_rank_values) / len(censored_rank_values)
         rank_std_dev = math.sqrt(
-            sum((rank - mean_rank) ** 2 for rank in rank_values) / len(rank_values)
+            sum((rank - mean_rank) ** 2 for rank in censored_rank_values)
+            / len(censored_rank_values)
         )
-        rank_range = max(rank_values) - min(rank_values)
-        top10_votes = sum(rank <= 10 for rank in rank_values)
+        rank_range = max(censored_rank_values) - min(censored_rank_values)
+        top10_votes = sum(rank <= 10 for rank in observed_rank_values)
         consensus.append({
             "symbol": item["symbol"],
             "series": item["series"],
@@ -227,6 +237,9 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "modelCount": len(available),
             "modelCoveragePct": round(100.0 * support / len(available), 1),
             "meanRank": round(mean_rank, 3),
+            "observedMeanRank": round(mean_observed_rank, 3),
+            "missingRankCount": len(available) - support,
+            "missingRankPenalty": MISSING_RANK_PENALTY,
             "rankStdDev": round(rank_std_dev, 3),
             "rankRange": rank_range,
             "top10Votes": top10_votes,
@@ -261,11 +274,18 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     universe = shadow.get("universe")
     universe_rows = universe.get("rows") if isinstance(universe, dict) else None
     return {
-        "schemaVersion": 1,
+        "schemaVersion": 2,
+        "consensusAlgorithmVersion": 2,
         "status": "available" if consensus else "no_qualifying_consensus_candidates",
         "asOf": as_of,
         "generatedAt": _text(shadow.get("createdAt")) or None,
-        "method": "Equal-weight arithmetic mean of available ordinal ranks; lower mean rank is better.",
+        "method": "Equal-weight ordinal aggregation across all active rankers; missing published Top-50 ranks are censored at 51. The penalty is a boundary, not an inferred actual rank.",
+        "rankAggregation": {
+            "reportedMeanRank": "censored composite of every active ranker",
+            "observedMeanRank": "diagnostic only; excludes missing ranker outputs",
+            "missingRankPenalty": MISSING_RANK_PENALTY,
+            "missingRankInterpretation": "candidate not present in that ranker's published Top-50 output; exact ordinal rank is unknown",
+        },
         "rankDirection": "ascending",
         "availableRankers": [
             {"name": name, "sourceKey": source_key, "description": ranker_descriptions[name]}
@@ -306,7 +326,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "limitations": [
             "Only the published V2, V3 and Precision-first top-50 ranking arrays are included; this is not a full-universe model rank for every security.",
             "Candidates require at least two active rankers and at least two existing independent evidence families, matching the existing focus-list corroboration gate.",
-            "A missing rank means the candidate was outside that ranker's published top-50 list; missing ranks are not replaced with 51 or averaged as if observed.",
+            "A missing rank means the candidate was not present in that ranker's published Top-50 output. The composite assigns a censored boundary penalty of 51 for ordering, not an inferred actual rank; observedMeanRank is retained separately for audit.",
             "Rank agreement is not a probability, forecast accuracy, expected return or proof of predictive independence.",
             "The four fitted ML challengers are not included because no released current-session model ranks are available.",
             "The existing Reciprocal Rank Fusion Top-5 focus list remains unchanged and is a separate research-prioritisation output.",
@@ -322,7 +342,7 @@ def persist_consensus_archive(result: dict[str, Any], root: Path = ROOT) -> tupl
         raise ValueError("Cannot archive consensus without a valid session date")
     directory = Path(root) / "data" / "consensus" / "daily"
     directory.mkdir(parents=True, exist_ok=True)
-    destination = directory / f"{as_of}.json"
+    destination = directory / f"{as_of}-v2.json"
     if destination.exists():
         frozen = json.loads(destination.read_text(encoding="utf-8"))
         if frozen.get("asOf") != as_of or not isinstance(frozen.get("candidates"), list):
@@ -348,6 +368,7 @@ def main() -> int:
     if result["status"] in {"blocked_invalid_shadow_input", "no_rankers_available"}:
         raise SystemExit("Cannot publish consensus ranking: " + result["status"])
     frozen_result, archive_status = persist_consensus_archive(result)
+    frozen_result["archiveStatus"] = archive_status
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     temporary = OUTPUT_PATH.with_suffix(".json.tmp")
     temporary.write_text(

@@ -20,6 +20,9 @@ FEATURES = {
     "volatility_scaled_momentum": ("VOL_NORM_MOM", 0.06),
 }
 
+MIN_V3_FEATURE_COVERAGE = 0.75
+MIN_PRECISION_FEATURE_COVERAGE = 0.75
+
 BASELINES = {
     "dashboard_weighted_radar_score": "RADAR_SCORE",
     "previous_session_momentum": "RET1",
@@ -68,42 +71,66 @@ def _rank_pct(values: pd.Series) -> pd.Series:
 
 
 def rank_v3(cross_section: pd.DataFrame) -> pd.DataFrame:
-    """Rank one date's eligible cross-section; never reads forward labels."""
+    """Rank one forecast-date cross-section after a minimum feature-coverage gate.
+
+    Low-coverage securities remain in the returned audit frame, but do not
+    receive a score or rank and do not affect the percentile distributions of
+    admitted securities. A sparse row must never become a top-ranked name by
+    renormalising one or two attractive features.
+    """
     if cross_section.empty:
-        return cross_section.assign(V3_SCORE=pd.Series(dtype="float64"), V3_RANK=pd.Series(dtype="int64"))
+        return cross_section.assign(
+            V3_FEATURE_COVERAGE=pd.Series(dtype="float64"),
+            V3_COVERAGE_GATE_PASSED=pd.Series(dtype="bool"),
+            V3_SCORE=pd.Series(dtype="float64"),
+            V3_RANK=pd.Series(dtype="Int64"),
+        )
     if cross_section["DATE"].nunique() != 1:
         raise ValueError("rank_v3 accepts exactly one forecast date")
     data = cross_section.copy()
+    feature_names = [column for column, _ in FEATURES.values()]
+    values = pd.DataFrame(
+        {column: _num(data, column) for column in feature_names},
+        index=data.index,
+    )
+    coverage = values.notna().sum(axis=1) / float(len(feature_names))
+    admitted = coverage >= MIN_V3_FEATURE_COVERAGE
+
     total = pd.Series(0.0, index=data.index)
     weight = pd.Series(0.0, index=data.index)
-    for _, (column, w) in FEATURES.items():
-        values = _num(data, column)
-        ranked = _rank_pct(values)
-        valid = values.notna()
-        total.loc[valid] += ranked.loc[valid] * w
-        weight.loc[valid] += w
-    total_feature_weight = sum(feature_weight for _, feature_weight in FEATURES.values())
-    data["V3_FEATURE_COVERAGE"] = (weight / total_feature_weight).clip(0.0, 1.0)
-    feature_names = [column for column, _ in FEATURES.values()]
+    for column, feature_weight in FEATURES.values():
+        # Percentile distributions are calculated only among rows that pass
+        # the same coverage gate. Missingness cannot change another stock's
+        # percentile merely by entering the cross-section with one feature.
+        eligible_values = values[column].where(admitted)
+        ranked = eligible_values.rank(method="average", pct=True)
+        valid = admitted & eligible_values.notna()
+        total.loc[valid] += ranked.loc[valid] * feature_weight
+        weight.loc[valid] += feature_weight
+
+    data["V3_FEATURE_COVERAGE"] = coverage.clip(0.0, 1.0)
+    data["V3_COVERAGE_GATE_PASSED"] = admitted.astype(bool)
     data["V3_MISSING_FEATURES"] = data.apply(
-        lambda row: [column for column in feature_names
-                     if column not in data.columns or pd.isna(row.get(column))],
+        lambda row: [
+            column for column in feature_names
+            if column not in data.columns or pd.isna(row.get(column))
+        ],
         axis=1,
     )
-    # The existing cross-sectional score remains a discovery heuristic. Coverage
-    # is published beside it so a renormalised score cannot masquerade as complete.
-    data["V3_SCORE"] = (total / weight.replace(0, np.nan)) * 100.0
-    data["V3_RANK"] = data["V3_SCORE"].rank(method="first", ascending=False).astype("Int64")
+    data["V3_SCORE"] = ((total / weight.replace(0, np.nan)) * 100.0).where(admitted)
+    data["V3_RANK"] = data["V3_SCORE"].rank(
+        method="first", ascending=False
+    ).astype("Int64")
     return data.sort_values(["V3_RANK", "SYMBOL"], na_position="last")
 
 
-
 def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> pd.DataFrame:
-    """Precision-oriented cross-sectional screen; heuristic only, never a probability.
+    """Precision-oriented rank with independent-family and coverage gates.
 
-    Independent evidence families are momentum, participation, and structure.
-    A row must have at least min_families populated. Family scores are percentile
-    ranks, with equal family weights renormalized over available families.
+    The minimum coverage is evaluated across the complete eight-feature entry
+    set. Only admitted rows participate in within-feature percentile ranks.
+    Family count alone is insufficient: two correlated values in an otherwise
+    mostly missing row must not masquerade as a complete evidence snapshot.
     """
     if min_families < 1 or min_families > 3:
         raise ValueError("min_families must be between 1 and 3")
@@ -112,11 +139,24 @@ def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> 
             PRECISION_SCORE=pd.Series(dtype="float64"),
             PRECISION_RANK=pd.Series(dtype="Int64"),
             PRECISION_EVIDENCE_FAMILIES=pd.Series(dtype="int64"),
+            PRECISION_FEATURE_COVERAGE=pd.Series(dtype="float64"),
+            PRECISION_COVERAGE_GATE_PASSED=pd.Series(dtype="bool"),
         )
     if "DATE" not in cross_section or cross_section["DATE"].nunique() != 1:
-        raise ValueError("rank_precision_first accepts exactly one forecast date")
+        raise ValueError("rank_precision_first accepts exactly one cross-section")
 
     data = cross_section.copy()
+    entry_features = [
+        "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
+        "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
+    ]
+    values = pd.DataFrame(
+        {column: _num(data, column) for column in entry_features},
+        index=data.index,
+    )
+    coverage = values.notna().sum(axis=1) / float(len(entry_features))
+    admitted = coverage >= MIN_PRECISION_FEATURE_COVERAGE
+
     family_inputs = {
         "momentum": ["RET1", "RET5", "RET20"],
         "participation": ["REL_VOL20", "REL_TURN20"],
@@ -124,51 +164,49 @@ def rank_precision_first(cross_section: pd.DataFrame, min_families: int = 2) -> 
     }
     family_weights = {"momentum": 0.40, "participation": 0.40, "structure": 0.20}
     family_scores = {}
+    family_presence = {}
     for family, columns in family_inputs.items():
-        available = [c for c in columns if c in data.columns]
-        if not available:
-            family_scores[family] = pd.Series(np.nan, index=data.index, dtype="float64")
-            continue
-        ranked = pd.concat(
-            [_rank_pct(_num(data, c)) for c in available], axis=1
+        raw_family_values = pd.concat([values[column] for column in columns], axis=1)
+        family_presence[family] = raw_family_values.notna().any(axis=1)
+
+        ranked_columns = [
+            values[column].where(admitted).rank(method="average", pct=True)
+            for column in columns
+        ]
+        ranked = pd.concat(ranked_columns, axis=1)
+        family_scores[family] = ranked.mean(axis=1, skipna=True).where(
+            admitted & ranked.notna().any(axis=1)
         )
-        family_scores[family] = ranked.mean(axis=1, skipna=True).where(ranked.notna().any(axis=1))
 
     family_frame = pd.DataFrame(family_scores, index=data.index)
-    evidence_count = family_frame.notna().sum(axis=1)
+    # Preserve the raw evidence-family count for diagnostics even when a row
+    # fails the overall coverage gate and is therefore not eligible to rank.
+    evidence_count = pd.DataFrame(family_presence, index=data.index).sum(axis=1)
     weighted_total = pd.Series(0.0, index=data.index)
     available_weight = pd.Series(0.0, index=data.index)
-    for family, weight in family_weights.items():
+    for family, family_weight in family_weights.items():
         valid = family_frame[family].notna()
-        weighted_total.loc[valid] += family_frame.loc[valid, family] * weight
-        available_weight.loc[valid] += weight
+        weighted_total.loc[valid] += family_frame.loc[valid, family] * family_weight
+        available_weight.loc[valid] += family_weight
 
     data["PRECISION_EVIDENCE_FAMILIES"] = evidence_count.astype(int)
-    entry_features = [
-        "RET1", "RET5", "RET20", "REL_VOL20", "REL_TURN20",
-        "BREAK20", "CLOSE_LOCATION", "VOL_NORM_MOM",
-    ]
-    available_entry_features = [column for column in entry_features if column in data.columns]
-    valid_entry_count = (
-        pd.concat([_num(data, column) for column in available_entry_features], axis=1)
-        .notna().sum(axis=1)
-        if available_entry_features else pd.Series(0, index=data.index)
-    )
-    data["PRECISION_FEATURE_COVERAGE"] = valid_entry_count / len(entry_features)
+    data["PRECISION_FEATURE_COVERAGE"] = coverage.clip(0.0, 1.0)
+    data["PRECISION_COVERAGE_GATE_PASSED"] = admitted.astype(bool)
     data["PRECISION_MISSING_FEATURES"] = data.apply(
-        lambda row: [column for column in entry_features
-                     if column not in data.columns or pd.isna(row.get(column))],
+        lambda row: [
+            column for column in entry_features
+            if column not in data.columns or pd.isna(row.get(column))
+        ],
         axis=1,
     )
+    valid_score = admitted & evidence_count.ge(min_families)
     data["PRECISION_SCORE"] = (
         weighted_total / available_weight.replace(0, np.nan)
-    ).where(evidence_count >= min_families) * 100.0
+    ).where(valid_score) * 100.0
     data["PRECISION_RANK"] = data["PRECISION_SCORE"].rank(
         method="first", ascending=False
     ).astype("Int64")
-    return data.sort_values(
-        ["PRECISION_RANK", "SYMBOL"], na_position="last"
-    )
+    return data.sort_values(["PRECISION_RANK", "SYMBOL"], na_position="last")
 
 
 

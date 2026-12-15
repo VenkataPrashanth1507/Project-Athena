@@ -67,6 +67,35 @@ class PredictionEngineV3Tests(unittest.TestCase):
         self.assertTrue(ranked.loc[ranked.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all())
         self.assertEqual(ranked.loc[ranked.PRECISION_SCORE.notna(), "PRECISION_RANK"].min(), 1)
 
+    def test_low_feature_coverage_cannot_receive_a_rank_even_with_three_families(self):
+        frame = sample().drop(columns=["FWD1"])
+        # A has an attractive but sparse momentum/participation/structure
+        # combination. It covers only 2/8 V3 inputs and 3/8 entry inputs.
+        frame.loc[frame.SYMBOL.eq("A"), [
+            "RET5", "RET20", "REL_TURN20", "HIGH_PRICE", "LOW_PRICE",
+            "CLOSE_PRICE", "VOLATILITY20",
+        ]] = np.nan
+        featured = add_prediction_features(frame)
+
+        v3 = rank_v3(featured)
+        a_v3 = v3.loc[v3.SYMBOL.eq("A")].iloc[0]
+        self.assertAlmostEqual(a_v3["V3_FEATURE_COVERAGE"], 2 / 8)
+        self.assertFalse(bool(a_v3["V3_COVERAGE_GATE_PASSED"]))
+        self.assertTrue(pd.isna(a_v3["V3_SCORE"]))
+        self.assertTrue(pd.isna(a_v3["V3_RANK"]))
+        self.assertTrue(v3.loc[v3.SYMBOL.isin(["B", "C"]), "V3_SCORE"].notna().all())
+
+        precision = rank_precision_first(featured, min_families=2)
+        a_precision = precision.loc[precision.SYMBOL.eq("A")].iloc[0]
+        self.assertEqual(int(a_precision["PRECISION_EVIDENCE_FAMILIES"]), 3)
+        self.assertAlmostEqual(a_precision["PRECISION_FEATURE_COVERAGE"], 3 / 8)
+        self.assertFalse(bool(a_precision["PRECISION_COVERAGE_GATE_PASSED"]))
+        self.assertTrue(pd.isna(a_precision["PRECISION_SCORE"]))
+        self.assertTrue(pd.isna(a_precision["PRECISION_RANK"]))
+        self.assertTrue(
+            precision.loc[precision.SYMBOL.isin(["B", "C"]), "PRECISION_SCORE"].notna().all()
+        )
+
     def test_precision_first_rejects_invalid_family_threshold(self):
         with self.assertRaisesRegex(ValueError, "min_families"):
             rank_precision_first(sample(), min_families=4)

@@ -10,7 +10,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary
+from daily_model_performance import _rank_rows, _row_lookup, attach_frozen_consensus_archive, attach_frozen_entry_ranking_archive, attach_frozen_focus_archive, evaluate_forecast, load_model_challenger_summary, resolve_consensus_archive_path
 
 
 def shadow_snapshot():
@@ -116,6 +116,19 @@ class DailyModelPerformanceTests(unittest.TestCase):
             result = load_model_challenger_summary(Path(tmp))
             self.assertEqual(result["status"], "disabled_nse_only_mode")
             self.assertFalse(result["trainingStarted"])
+
+    def test_consensus_archive_loader_prefers_version_two_then_falls_back(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "data" / "consensus" / "daily"
+            directory.mkdir(parents=True)
+            legacy = directory / "2026-12-01.json"
+            versioned = directory / "2026-12-01-v2.json"
+            legacy.write_text("{}", encoding="utf-8")
+            self.assertEqual(resolve_consensus_archive_path(root, "2026-12-01"), legacy)
+            versioned.write_text("{}", encoding="utf-8")
+            self.assertEqual(resolve_consensus_archive_path(root, "2026-12-01"), versioned)
+            self.assertIsNone(resolve_consensus_archive_path(root, "2026-12-02"))
 
     def test_mean_rank_consensus_uses_frozen_published_archive(self):
         shadow = shadow_snapshot()

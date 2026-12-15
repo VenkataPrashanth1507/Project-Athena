@@ -53,6 +53,10 @@ class ConsensusRankingsTests(unittest.TestCase):
     def test_averages_only_published_ranks_and_sorts_lowest_mean_first(self):
         result = build_consensus_rankings(shadow_fixture())
         self.assertEqual(result["status"], "available")
+        self.assertEqual(result["schemaVersion"], 2)
+        self.assertEqual(result["consensusAlgorithmVersion"], 2)
+        self.assertEqual(result["rankerCoverageThresholds"]["V3_FEATURE_COVERAGE"], 0.75)
+        self.assertEqual(result["rankerCoverageThresholds"]["PRECISION_FEATURE_COVERAGE"], 0.75)
         self.assertEqual([row["symbol"] for row in result["candidates"]], ["AAA", "BBB"])
         aaa, bbb = result["candidates"]
         self.assertEqual(aaa["meanRank"], 2.0)
@@ -63,6 +67,28 @@ class ConsensusRankingsTests(unittest.TestCase):
         self.assertAlmostEqual(bbb["meanRank"], 8 / 3, places=3)
         self.assertEqual(bbb["modelSupport"], 3)
         self.assertEqual(bbb["cumulativeRank"], 2)
+
+    def test_missing_rank_is_censored_and_not_averaged_as_if_observed(self):
+        data = shadow_fixture()
+        data["v2Top50"].append({
+            "rank": 2, "symbol": "PARTIAL", "series": "EQ", "isin": "INE000F01011",
+            "marketCapClass": "Small Cap", "evidenceFamilies": ["Price", "Volume"],
+        })
+        data["precisionFirstTop50"].append({
+            "PRECISION_RANK": 1, "SYMBOL": "PARTIAL", "SERIES": "EQ",
+            "ISIN": "INE000F01011", "MARKET_CAP_CLASS": "Small Cap",
+            "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 1.0,
+        })
+        result = build_consensus_rankings(data)
+        partial = next(row for row in result["candidates"] if row["symbol"] == "PARTIAL")
+        complete = next(row for row in result["candidates"] if row["symbol"] == "AAA")
+        self.assertEqual(partial["modelSupport"], 2)
+        self.assertEqual(partial["missingRankCount"], 1)
+        self.assertEqual(partial["missingRankPenalty"], 51)
+        self.assertEqual(partial["observedMeanRank"], 1.5)
+        self.assertEqual(partial["meanRank"], 18.0)
+        self.assertLess(complete["meanRank"], partial["meanRank"])
+        self.assertEqual(result["rankAggregation"]["missingRankPenalty"], 51)
 
     def test_single_ranker_bz_and_conflicted_identity_are_not_in_consensus(self):
         result = build_consensus_rankings(shadow_fixture())
@@ -102,7 +128,7 @@ class ConsensusRankingsTests(unittest.TestCase):
             payload = build_consensus_rankings(shadow_fixture())
             first, status = persist_consensus_archive(payload, Path(directory))
             self.assertEqual(status, "created_new_immutable_archive")
-            path = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03.json"
+            path = Path(directory) / "data" / "consensus" / "daily" / "2026-12-03-v2.json"
             original = path.read_bytes()
             changed = dict(payload)
             changed["candidates"] = []

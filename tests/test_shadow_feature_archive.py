@@ -22,7 +22,7 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
                 "ACCELERATION": 0.012, "CLOSE_LOCATION": 0.8667,
                 "VOL_NORM_MOM": 2.0, "RADAR_SCORE": 80.0,
                 "V3_SCORE": 90.0, "V3_RANK": 1,
-                "V3_FEATURE_COVERAGE": 1.0, "V3_MISSING_FEATURES": [],
+                "V3_FEATURE_COVERAGE": 1.0, "V3_COVERAGE_GATE_PASSED": True, "V3_MISSING_FEATURES": [],
             },
             {
                 "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
@@ -40,10 +40,10 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         precision = pd.DataFrame([
             {"PRECISION_SCORE": 85.0, "PRECISION_RANK": 1,
              "PRECISION_EVIDENCE_FAMILIES": 3, "PRECISION_FEATURE_COVERAGE": 1.0,
-             "PRECISION_MISSING_FEATURES": []},
+             "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
             {"PRECISION_SCORE": 25.0, "PRECISION_RANK": 2,
              "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 1.0,
-             "PRECISION_MISSING_FEATURES": []},
+             "PRECISION_COVERAGE_GATE_PASSED": True, "PRECISION_MISSING_FEATURES": []},
         ], index=[10, 20])
 
         rows = build_feature_universe(ranked, precision)

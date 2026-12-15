@@ -71,8 +71,8 @@ FEATURE_UNIVERSE_COLUMNS = [
     "OPEN_PRICE", "HIGH_PRICE", "LOW_PRICE", "CLOSE_PRICE",
     "VOLATILITY20", "ACCELERATION", "CLOSE_LOCATION", "VOL_NORM_MOM",
     "RADAR_SCORE", "V3_SCORE", "V3_RANK", "V3_FEATURE_COVERAGE",
-    "V3_MISSING_FEATURES", "PRECISION_SCORE", "PRECISION_RANK",
-    "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
+    "V3_MISSING_FEATURES", "V3_COVERAGE_GATE_PASSED", "PRECISION_SCORE", "PRECISION_RANK",
+    "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED",
     "PRECISION_MISSING_FEATURES",
 ]
 
@@ -87,7 +87,7 @@ def build_feature_universe(ranked: pd.DataFrame, precision_ranked: pd.DataFrame)
     """
     precision_fields = [
         "PRECISION_SCORE", "PRECISION_RANK", "PRECISION_EVIDENCE_FAMILIES",
-        "PRECISION_FEATURE_COVERAGE", "PRECISION_MISSING_FEATURES",
+        "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED", "PRECISION_MISSING_FEATURES",
     ]
     ranked_fields = [column for column in FEATURE_UNIVERSE_COLUMNS if column not in precision_fields]
     missing = [column for column in ranked_fields if column not in ranked]
@@ -161,13 +161,15 @@ def main() -> int:
     ranked = rank_v3(featured)
     precision_ranked = rank_precision_first(featured, min_families=2)
     v3_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS", "V3_RANK", "V3_SCORE",
-                  "V3_FEATURE_COVERAGE", "V3_MISSING_FEATURES", "ACCELERATION",
+                  "V3_FEATURE_COVERAGE", "V3_COVERAGE_GATE_PASSED", "V3_MISSING_FEATURES", "ACCELERATION",
                   "REL_VOL20", "REL_TURN20", "RET1", "RET5", "RET20", "BREAK20",
                   "CLOSE_LOCATION", "VOL_NORM_MOM", "VOLATILITY20", "RADAR_SCORE"]
-    v3_rows = json_safe_rows(ranked.head(50)[v3_columns])
+    v3_rows = json_safe_rows(
+        ranked.dropna(subset=["V3_SCORE"]).head(50)[v3_columns]
+    )
     precision_columns = ["SYMBOL", "SERIES", "ISIN", "MARKET_CAP_CLASS",
                          "PRECISION_RANK", "PRECISION_SCORE",
-                         "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE",
+                         "PRECISION_EVIDENCE_FAMILIES", "PRECISION_FEATURE_COVERAGE", "PRECISION_COVERAGE_GATE_PASSED",
                          "PRECISION_MISSING_FEATURES", "RET1", "RET5", "RET20",
                          "REL_VOL20", "REL_TURN20", "BREAK20", "CLOSE_LOCATION",
                          "VOL_NORM_MOM", "VOLATILITY20"]
@@ -194,6 +196,13 @@ def main() -> int:
             })
     result = {
         "schemaVersion": 1,
+        "rankingAlgorithmVersion": "athena-v3.1",
+        "featureCoveragePolicy": {
+            "v3MinimumCoverage": 0.75,
+            "precisionFirstMinimumCoverage": 0.75,
+            "coverageDenominator": "8 point-in-time features",
+            "lowCoverageRows": "retained in full-universe audit with null score/rank; excluded from top-50 rankers",
+        },
         "status": "shadow_rankings_only",
         "asOf": as_of,
         "createdAt": now.isoformat(),
@@ -216,7 +225,7 @@ def main() -> int:
         "featureUniverse": feature_universe,
         "featureUniverseRows": len(feature_universe),
         "featureUniversePurpose": "Frozen point-in-time cross-section for missed-winner and false-positive diagnostics; not used as a future-data training label.",
-        "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure; heuristic only, not fitted or calibrated.",
+        "precisionObjective": "Evidence-family consensus ranking; minimum two of momentum, participation, structure plus at least 75% coverage of the eight-feature entry set; heuristic only, not fitted or calibrated.",
         "limitations": [
             "Daily ranking comparison only; no next-session return prediction.",
             "Precision-first list is an untrained heuristic challenger and must be evaluated chronologically before promotion.",
