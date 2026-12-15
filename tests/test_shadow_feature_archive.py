@@ -6,7 +6,10 @@ import pandas as pd
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from run_parallel_shadow import build_feature_universe, shadow_archive_path, shadow_feature_archive_path
-from backfill_shadow_feature_archives import build_session_feature_rows, ensure_turnover_cr, write_sidecar
+from backfill_shadow_feature_archives import (
+    add_lagged_median_turnover, build_session_feature_rows,
+    ensure_turnover_cr, write_sidecar,
+)
 
 
 class FeatureUniverseArchiveTests(unittest.TestCase):
@@ -83,6 +86,20 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
         self.assertEqual({row["SYMBOL"] for row in result}, {"AAA", "BBB"})
         self.assertEqual(len(result), 2)
         self.assertTrue(all(row["V3_RANK"] is not None for row in result))
+
+    def test_lagged_median_turnover_uses_shared_calendar_and_excludes_current_session(self):
+        dates = list(pd.date_range("2026-01-01", periods=21, freq="B"))
+        rows = []
+        for index, date in enumerate(dates):
+            if index == 3:
+                continue  # Missing security row remains a missing exchange session.
+            turnover = 1000.0 if index == 20 else float(index + 1)
+            rows.append({"DATE": date, "SYMBOL": "AAA", "TURNOVER_CR": turnover})
+        result = add_lagged_median_turnover(pd.DataFrame(rows), window_sessions=20, min_periods=15)
+        current = result.loc[result["DATE"].eq(dates[20])].iloc[0]
+        expected_previous = pd.Series([1, 2, 3, *range(5, 21)], dtype="float64").median()
+        self.assertEqual(current["MEDIAN_TURNOVER_CR"], expected_previous)
+        self.assertLess(current["MEDIAN_TURNOVER_CR"], 1000.0)
 
     def test_turnover_lakh_values_are_converted_to_crore_once(self):
         normalized = ensure_turnover_cr(pd.DataFrame({"TURNOVER_LACS": [1250.0, None]}))
