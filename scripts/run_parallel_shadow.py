@@ -251,10 +251,21 @@ def main() -> int:
         v2_source["series"] = v2_source["series"].astype("string").str.strip().str.upper()
         v2_source["isin"] = v2_source["isin"].astype("string").str.strip().str.upper()
         v2_source["marketCapClass"] = v2_source["marketCapClass"].astype("string").str.strip()
+        # V2 is an independently generated discovery ensemble, but it must rank
+        # the exact same verified current-session Small/Mid EQ identities. A
+        # syntactically valid ISIN is not enough to establish a matching Radar row.
+        eligible_identities = set(zip(
+            frame["SYMBOL"], frame["SERIES"], frame["ISIN"], frame["MARKET_CAP_CLASS"]
+        ))
+        v2_source["_IDENTITY_KEY"] = list(zip(
+            v2_source["symbol"], v2_source["series"], v2_source["isin"], v2_source["marketCapClass"]
+        ))
+        identity_ok = v2_source["_IDENTITY_KEY"].isin(eligible_identities)
         v2_source = v2_source.loc[
             v2_source["series"].eq("EQ")
             & v2_source["marketCapClass"].isin(["Small Cap", "Mid Cap"])
             & v2_source["isin"].str.fullmatch(r"INE[A-Z0-9]{9}", na=False)
+            & identity_ok
         ].copy()
         score_col = "ensembleScore" if "ensembleScore" in v2_source else "score"
         v2_source["__V2_SCORE"] = pd.to_numeric(v2_source.get(score_col), errors="coerce")
