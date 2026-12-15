@@ -86,7 +86,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
     available = [
         (source_key, rank_field, name)
         for source_key, rank_field, name in RANKERS
-        if isinstance(shadow.get(source_key), list) and shadow[source_key]
+        if isinstance(shadow.get(source_key), list)
     ]
     if not available:
         return {
