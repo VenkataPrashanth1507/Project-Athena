@@ -12,7 +12,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from indian_prediction_model import FEATURES, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
+from indian_prediction_model import FEATURES, MIN_MODEL_FEATURE_COVERAGE, ModelPolicy, fit_latest_ensemble, release_gate, validate_panel, walk_forward_validate  # noqa: E402
 
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS",
@@ -118,13 +118,42 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         value_checks["eligible_label_sessions"] = int(
             pd.to_datetime(panel.loc[eligible_label_rows, "DATE"], errors="coerce").nunique()
         ) if "DATE" in panel else 0
+
+        feature_matrix = pd.DataFrame({
+            name: pd.to_numeric(panel[name], errors="coerce")
+            .replace([float("inf"), float("-inf")], float("nan"))
+            for name in FEATURES if name in panel
+        }, index=panel.index)
+        if len(feature_matrix.columns) == len(FEATURES):
+            row_feature_coverage = feature_matrix.notna().sum(axis=1) / float(len(FEATURES))
+            coverage_ok = row_feature_coverage >= MIN_MODEL_FEATURE_COVERAGE
+        else:
+            row_feature_coverage = pd.Series(0.0, index=panel.index)
+            coverage_ok = pd.Series(False, index=panel.index)
+        model_eligible_rows = (
+            eligible_label_rows & provider_ok & rights_ok & rights_evidence_ok & coverage_ok
+        )
+        value_checks["minimum_model_feature_coverage"] = MIN_MODEL_FEATURE_COVERAGE
+        value_checks["model_feature_coverage_rows"] = int(coverage_ok.sum())
+        value_checks["model_eligible_rows"] = int(model_eligible_rows.sum())
+        value_checks["model_eligible_sessions"] = int(
+            pd.to_datetime(panel.loc[model_eligible_rows, "DATE"], errors="coerce").nunique()
+        ) if "DATE" in panel else 0
+
         if not eligible_label_rows.any():
             reasons.append("No rows simultaneously pass ISIN, point-in-time Small/Mid-cap, corporate-action and forward-target checks.")
-        elif value_checks["eligible_label_sessions"] < ModelPolicy().min_train_sessions + ModelPolicy().embargo_sessions + ModelPolicy().min_test_sessions:
+        if not coverage_ok.any():
             reasons.append(
-                "Insufficient corporate-action-adjusted, point-in-time eligible sessions for chronological validation: "
-                f"{value_checks['eligible_label_sessions']} available; "
-                f"{ModelPolicy().min_train_sessions + ModelPolicy().embargo_sessions + ModelPolicy().min_test_sessions} required."
+                f"No training rows meet the minimum {MIN_MODEL_FEATURE_COVERAGE:.0%} feature-coverage requirement."
+            )
+        required_sessions = (
+            ModelPolicy().min_train_sessions + ModelPolicy().embargo_sessions
+            + ModelPolicy().min_test_sessions
+        )
+        if model_eligible_rows.any() and value_checks["model_eligible_sessions"] < required_sessions:
+            reasons.append(
+                "Insufficient rights-cleared, corporate-action-adjusted, point-in-time and feature-complete sessions: "
+                f"{value_checks['model_eligible_sessions']} available; {required_sessions} required."
             )
 
     if panel is None:
