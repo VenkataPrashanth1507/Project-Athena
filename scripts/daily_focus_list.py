@@ -1,8 +1,8 @@
-"""Consensus Top-5 focus ranking from Athena's three shadow rankers.
+"""Versioned Top-5 Small/Mid-cap discovery and separate entry-quality review.
 
-This is a transparent research-prioritisation layer, not a trained probability
-model, return forecast, or execution approval. It uses Reciprocal Rank Fusion
-(RRF) to combine ordinal rankings without mixing incomparable raw score scales.
+This is a transparent research-ranking layer, not a trained probability model,
+return forecast or execution approval. V2 Discovery is combined with one grouped
+Technical family; correlated technical rankers are not counted as separate votes.
 """
 from __future__ import annotations
 
@@ -53,7 +53,8 @@ def build_focus_list(
     """Build up to five corroborated Small/Mid-cap EQ research candidates."""
     if not isinstance(shadow, dict) or shadow.get("status") != "shadow_rankings_only":
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 3,
+            "focusContractVersion": 3,
             "status": "blocked_invalid_shadow_input",
             "candidates": [],
             "message": "A valid Athena shadow-ranking snapshot is required.",
@@ -61,7 +62,8 @@ def build_focus_list(
     as_of = _clean_text(shadow.get("asOf"))
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", as_of):
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 3,
+            "focusContractVersion": 3,
             "status": "blocked_invalid_shadow_date",
             "asOf": as_of or None,
             "candidates": [],
@@ -69,8 +71,8 @@ def build_focus_list(
         }
     if not 1 <= int(max_items) <= MAX_FOCUS_ITEMS:
         raise ValueError(f"max_items must be between 1 and {MAX_FOCUS_ITEMS}")
-    if not 2 <= int(min_ranker_support) <= len(SOURCES):
-        raise ValueError("min_ranker_support must be between 2 and the number of rankers")
+    if int(min_ranker_support) != 2:
+        raise ValueError("V3.2 requires both distinct evidence families; min_ranker_support is fixed at 2")
     if int(rank_constant) < 1:
         raise ValueError("rank_constant must be a positive integer")
 
@@ -82,14 +84,15 @@ def build_focus_list(
     ]
     if len(available_rankers) < 2:
         return {
-            "schemaVersion": 1,
+            "schemaVersion": 3,
+            "focusContractVersion": 3,
             "status": "blocked_incomplete_shadow_data",
             "discoveryStatus": "data_blocked",
             "noResearchDiscoveries": None,
             "asOf": as_of,
             "availableRankers": available_rankers,
             "candidates": [],
-            "message": "Fewer than two independent ranker outputs are available; zero candidates cannot be interpreted as zero discoveries.",
+            "message": "Fewer than two ranker outputs are present; zero candidates cannot be interpreted as zero discoveries.",
         }
 
     # Use symbol+series as the join key and explicitly reject identity conflicts.
@@ -293,7 +296,8 @@ def build_focus_list(
     ]
     if "V2" not in available_rankers or not available_technical:
         return {
-            "schemaVersion": 2,
+            "schemaVersion": 3,
+            "focusContractVersion": 3,
             "status": "blocked_incomplete_shadow_data",
             "discoveryStatus": "data_blocked",
             "noResearchDiscoveries": None,
@@ -449,6 +453,7 @@ def build_focus_list(
         "generatedAt": generated_at or datetime.now(timezone.utc).isoformat(),
         "method": "two-family mean-ranked RRF for discovery; separate entry-quality queue",
         "independentFamilies": ["V2 Discovery", "Technical (V3/PF/Liquidity-aware grouped)"],
+        "statisticalIndependenceProven": False,
         "entryScoringVersion": ENTRY_SCORING_VERSION,
         "rankConstant": int(rank_constant),
         "maximumCandidates": int(max_items),
@@ -475,7 +480,8 @@ def build_focus_list(
         "limitations": [
             "Discovery rank combines V2 Discovery with one grouped Technical family; V3, Precision-first and Liquidity-aware are correlated and do not count as independent votes.",
             "ConsensusScore is an ordinal research-priority score, not a probability, expected return or accuracy estimate.",
-            "The main Top-5 is the strongest corroborated discovery list; entryQualifiedCandidates is a separate risk-screened queue.",
+            "The main Top-5 is the strongest corroborated discovery list; entryQualifiedCandidates is a separate risk-screened queue, not trade approval.",
+            "V2 Discovery and Technical are distinct software evidence families, not statistically independent observations."
             "Entry confirmation remains blocked when daily context is incomplete or late-extension/event-volume risks are present; no daily ranking can approve an entry.",
             "No candidate is tradeable by virtue of appearing here; the separate Trade Filter remains mandatory and fail-closed.",
             "Liquidity-aware ranking requires 0.25 crore median 20-session turnover; low-liquidity discoveries remain separately visible as technical-only or risk-reviewed.",
