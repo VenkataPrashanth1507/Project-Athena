@@ -25,6 +25,8 @@ ELIGIBLE_CLASSES = {"Small Cap", "Mid Cap"}
 ISIN_PATTERN = re.compile(r"^INE[A-Z0-9]{9}$")
 ML_CHALLENGERS = ("Ridge", "Extra Trees", "Random Forest", "Histogram Gradient Boosting")
 MISSING_RANK_PENALTY = 51  # first censored ordinal position after a published Top 50
+RANK_CONSTANT = 60
+MAX_TWO_FAMILY_RRF = 2.0 / (RANK_CONSTANT + 1)
 MIN_V3_FEATURE_COVERAGE = 0.75
 MIN_PRECISION_FEATURE_COVERAGE = 0.75
 MIN_LAF_FEATURE_COVERAGE = 0.80
@@ -276,6 +278,10 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         )
         rank_range = max(family_rank_values) - min(family_rank_values)
         top10_votes = sum(rank <= 10 for rank in family_rank_values)
+        # Match the published discovery focus exactly: reciprocal-rank fusion
+        # of V2 Discovery plus one grouped Technical family.
+        rrf_raw = sum(1.0 / (RANK_CONSTANT + rank) for rank in family_rank_values)
+        consensus_score = 100.0 * rrf_raw / MAX_TWO_FAMILY_RRF
         consensus.append({
             "symbol": item["symbol"],
             "series": item["series"],
@@ -295,6 +301,8 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
             "modelCount": len(available),
             "modelCoveragePct": round(100.0 * support / len(available), 1),
             "meanRank": round(mean_rank, 3),
+            "consensusScore": round(consensus_score, 4),
+            "consensusScoreType": "Two-family RRF; not probability or expected return",
             "observedMeanRank": round(mean_observed_rank, 3),
             "missingRankCount": len(available) - support,
             "missingRankPenalty": MISSING_RANK_PENALTY,
@@ -316,7 +324,7 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         })
 
     consensus.sort(key=lambda row: (
-        row["meanRank"],
+        -row["consensusScore"],
         row["rankStdDev"],
         row["rankRange"],
         row["symbol"],
@@ -343,16 +351,19 @@ def build_consensus_rankings(shadow: dict[str, Any]) -> dict[str, Any]:
         "asOf": as_of,
         "sourceRankingAlgorithmVersion": _text(shadow.get("rankingAlgorithmVersion")) or "legacy-v3.0",
         "generatedAt": _text(shadow.get("createdAt")) or None,
-        "method": "Equal-weight mean rank across V2 Discovery and one grouped Technical family; V3, Precision-first and Liquidity-aware ranks are correlated and are not counted as independent votes.",
+        "method": "Two-family reciprocal-rank fusion, matching the daily focus list: V2 Discovery plus one grouped Technical family. Correlated technical rankers are not counted as separate votes.",
         "rankAggregation": {
-            "reportedMeanRank": "equal-weight mean of V2 Discovery rank and grouped Technical-family rank",
+            "reportedRank": "descending two-family RRF score, normalised to 0-100; matches daily focus ranking",
+            "reportedMeanRank": "diagnostic equal-weight mean of the two family ranks",
             "observedMeanRank": "diagnostic raw ranker average; not used as the consensus rank",
+            "rankConstant": RANK_CONSTANT,
+            "maximumTwoFamilyRRF": MAX_TWO_FAMILY_RRF,
             "technicalFamilyRank": "mean technical rank; missing Top-50 ranks are censored at 51",
             "missingRankPenalty": MISSING_RANK_PENALTY,
             "missingRankInterpretation": "candidate not present in a technical ranker's published Top-50 output; exact ordinal rank is unknown",
             "independentFamilies": ["Discovery", "Technical"],
         },
-        "rankDirection": "ascending",
+        "rankDirection": "descending",
         "availableRankers": [
             {"name": name, "sourceKey": source_key, "description": ranker_descriptions[name]}
             for source_key, _, name in available
