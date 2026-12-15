@@ -28,26 +28,42 @@ def snapshot():
         ],
         "v3Top50": [
             {"V3_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
-             "MARKET_CAP_CLASS": "Small Cap"},
+             "MARKET_CAP_CLASS": "Small Cap", "V3_FEATURE_COVERAGE": 1.0},
             {"V3_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
-             "MARKET_CAP_CLASS": "Mid Cap"},
+             "MARKET_CAP_CLASS": "Mid Cap", "V3_FEATURE_COVERAGE": 1.0},
             {"V3_RANK": 3, "SYMBOL": "CCC", "SERIES": "EQ", "ISIN": "INE000C01011",
-             "MARKET_CAP_CLASS": "Small Cap"},
+             "MARKET_CAP_CLASS": "Small Cap", "V3_FEATURE_COVERAGE": 1.0},
         ],
         "precisionFirstTop50": [
             {"PRECISION_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
-             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3,
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 3, "PRECISION_FEATURE_COVERAGE": 1.0,
+             "RET1": 0.02, "RET5": 0.05, "RET20": 0.10, "REL_VOL20": 1.5,
+             "REL_TURN20": 1.3, "BREAK20": 1.0, "CLOSE_LOCATION": 0.8,
+             "VOL_NORM_MOM": 0.5, "MEDIAN_TURNOVER_CR": 2.5},
+            {"PRECISION_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 1.0,
+             "RET1": 0.03, "RET5": 0.07, "RET20": 0.12, "REL_VOL20": 1.7,
+             "REL_TURN20": 1.5, "BREAK20": 1.0, "CLOSE_LOCATION": 0.7,
+             "VOL_NORM_MOM": 0.6, "MEDIAN_TURNOVER_CR": 1.2},
+            {"PRECISION_RANK": 3, "SYMBOL": "CCC", "SERIES": "EQ", "ISIN": "INE000C01011",
+             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 2, "PRECISION_FEATURE_COVERAGE": 0.125,
+             "RET1": 0.18, "MEDIAN_TURNOVER_CR": 1.5},
+        ],
+        "liquidityAwareTop50": [
+            {"LAF_RANK": 1, "SYMBOL": "AAA", "SERIES": "EQ", "ISIN": "INE000A01011",
+             "MARKET_CAP_CLASS": "Small Cap", "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_LIQUIDITY_GATE_PASSED": True, "LAF_EVIDENCE_FAMILIES": 5,
+             "LAF_SCORE": 95.0, "MEDIAN_TURNOVER_CR": 2.5,
              "RET1": 0.02, "RET5": 0.05, "RET20": 0.10, "REL_VOL20": 1.5,
              "REL_TURN20": 1.3, "BREAK20": 1.0, "CLOSE_LOCATION": 0.8,
              "VOL_NORM_MOM": 0.5},
-            {"PRECISION_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
-             "MARKET_CAP_CLASS": "Mid Cap", "PRECISION_EVIDENCE_FAMILIES": 2,
+            {"LAF_RANK": 2, "SYMBOL": "BBB", "SERIES": "EQ", "ISIN": "INE000B01011",
+             "MARKET_CAP_CLASS": "Mid Cap", "LAF_FEATURE_COVERAGE": 1.0,
+             "LAF_LIQUIDITY_GATE_PASSED": True, "LAF_EVIDENCE_FAMILIES": 5,
+             "LAF_SCORE": 80.0, "MEDIAN_TURNOVER_CR": 1.2,
              "RET1": 0.03, "RET5": 0.07, "RET20": 0.12, "REL_VOL20": 1.7,
              "REL_TURN20": 1.5, "BREAK20": 1.0, "CLOSE_LOCATION": 0.7,
              "VOL_NORM_MOM": 0.6},
-            {"PRECISION_RANK": 3, "SYMBOL": "CCC", "SERIES": "EQ", "ISIN": "INE000C01011",
-             "MARKET_CAP_CLASS": "Small Cap", "PRECISION_EVIDENCE_FAMILIES": 2,
-             "RET1": 0.18},
         ],
     }
 
@@ -57,7 +73,7 @@ class DailyFocusListTests(unittest.TestCase):
         result = assess_entry_confirmation({
             "RET1": 0.0655, "RET5": 0.1153, "RET20": 0.2235,
             "REL_VOL20": 5.74, "REL_TURN20": 6.99, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.816, "VOL_NORM_MOM": 4.64,
+            "CLOSE_LOCATION": 0.816, "VOL_NORM_MOM": 4.64, "MEDIAN_TURNOVER_CR": 1.5,
         }, consensus_score=80.0)
         self.assertEqual(result["entryStatus"], "blocked_risk_review")
         self.assertGreaterEqual(result["riskPenaltyPoints"], 12)
@@ -69,7 +85,7 @@ class DailyFocusListTests(unittest.TestCase):
         result = assess_entry_confirmation({
             "RET1": 0.05, "RET5": 0.08, "RET20": 0.12,
             "REL_VOL20": 12.0, "REL_TURN20": 13.0, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 1.0, "MEDIAN_TURNOVER_CR": 1.5,
         }, consensus_score=75.0)
         self.assertEqual(result["entryStatus"], "blocked_risk_review")
         self.assertTrue(any("Relative volume >=10x" in flag for flag in result["riskFlags"]))
@@ -78,7 +94,7 @@ class DailyFocusListTests(unittest.TestCase):
         result = assess_entry_confirmation({
             "RET1": 0.02, "RET5": 0.06, "RET20": 0.12,
             "REL_VOL20": 2.0, "REL_TURN20": 2.2, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.7,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.7, "MEDIAN_TURNOVER_CR": 1.5,
         }, consensus_score=75.0)
         self.assertEqual(result["entryStatus"], "awaiting_intraday_confirmation")
         self.assertEqual(result["riskPenaltyPoints"], 0)
@@ -86,12 +102,13 @@ class DailyFocusListTests(unittest.TestCase):
     def test_reciprocal_rank_fusion_and_top_five_cap(self):
         result = build_focus_list(snapshot(), generated_at="2026-12-01T03:00:00+00:00")
         self.assertEqual(result["status"], "shortlist_ready")
-        self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB"])
+        self.assertEqual([x["symbol"] for x in result["candidates"]], ["AAA", "BBB", "CCC"])
         self.assertEqual([x["symbol"] for x in result["riskBlockedCandidates"]], ["CCC"])
-        self.assertTrue(all(x["rankerSupport"] == 3 for x in result["candidates"]))
+        self.assertEqual([x["symbol"] for x in result["entryQualifiedCandidates"]], ["AAA", "BBB"])
+        self.assertTrue(all(x["rankerSupport"] == 2 and x["independentFamilySupport"] == 2 for x in result["candidates"]))
         self.assertTrue(all(x["probability"] is None for x in result["candidates"]))
         self.assertEqual(result["candidates"][0]["confidence"], "Not predictive")
-        self.assertEqual(result["candidates"][0]["rankerAgreement"], "3/3 rankers")
+        self.assertEqual(result["candidates"][0]["rankerAgreement"], "2/2 evidence families (4/4 rankers)")
         self.assertEqual(len(result["rankedCandidates"]), result["eligibleConsensusCount"])
         self.assertEqual(
             sorted(row["entryOpportunityRank"] for row in result["rankedCandidates"]),
@@ -110,10 +127,11 @@ class DailyFocusListTests(unittest.TestCase):
             "VOLATILITY20": 0.025,
         }]
         result = build_focus_list(data)
-        missed = next(x for x in result["candidates"] if x["symbol"] == "MISSEDWINNER")
+        missed = next(x for x in result["technicalOnlyDiscoveries"] if x["symbol"] == "MISSEDWINNER")
         self.assertEqual(missed["engineRanks"]["V3"], 75)
         self.assertEqual(missed["engineRanks"]["Precision-first"], 82)
-        self.assertEqual(missed["rankerSupport"], 2)
+        self.assertEqual(missed["technicalRankerSupport"], 2)
+        self.assertEqual(missed["discoveryStatus"], "technical_only_unconfirmed")
         self.assertEqual(missed["featureCoverageSources"]["RET1"], "Full-universe snapshot")
         self.assertEqual(missed["entryStatus"], "awaiting_intraday_confirmation")
 
@@ -161,7 +179,7 @@ class DailyFocusListTests(unittest.TestCase):
             completed = subprocess.run(command, capture_output=True, text=True, check=False)
             self.assertEqual(completed.returncode, 0, completed.stderr)
             current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
-            found = next(x for x in current["candidates"] if x["symbol"] == "MISSEDWINNER")
+            found = next(x for x in current["technicalOnlyDiscoveries"] if x["symbol"] == "MISSEDWINNER")
             self.assertEqual(found["engineRanks"]["V3"], 75)
             self.assertEqual(found["engineRanks"]["Precision-first"], 82)
 
@@ -261,7 +279,7 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertTrue(ranking_archive.is_file())
             original_ranking_archive = ranking_archive.read_bytes()
             ranking_payload = json.loads(original_ranking_archive.decode("utf-8"))
-            self.assertEqual(ranking_payload["entryScoringVersion"], 2)
+            self.assertEqual(ranking_payload["entryScoringVersion"], 3)
             self.assertEqual(ranking_payload["rankCount"], len(ranking_payload["rankedCandidates"]))
             self.assertNotIn("features", ranking_payload["rankedCandidates"][0])
             self.assertNotIn("rankedCandidates", json.loads(current.read_text(encoding="utf-8")))
@@ -274,7 +292,7 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertEqual(ranking_archive.read_bytes(), original_ranking_archive)
             current_payload = json.loads(current.read_text(encoding="utf-8"))
             self.assertEqual(current_payload["candidates"][0]["symbol"], "BBB")
-            self.assertEqual(current_payload["focusContractVersion"], 2)
+            self.assertEqual(current_payload["focusContractVersion"], 3)
             self.assertIn("discoveryStatus", current_payload)
 
     def test_real_repository_shadow_snapshot_is_compatible(self):
@@ -288,6 +306,7 @@ class DailyFocusListTests(unittest.TestCase):
         for candidate in result["candidates"]:
             self.assertEqual(candidate["series"], "EQ")
             self.assertIn(candidate["marketCapClass"], {"Small Cap", "Mid Cap"})
+            self.assertEqual(candidate["independentFamilySupport"], 2)
             self.assertGreaterEqual(candidate["rankerSupport"], 2)
             self.assertGreaterEqual(candidate["evidenceFamilyCount"], 2)
             self.assertIsNone(candidate["probability"])
@@ -365,7 +384,8 @@ class DailyFocusListTests(unittest.TestCase):
                         "CLOSE_LOCATION", "VOL_NORM_MOM"):
                 row.pop(key, None)
         result = build_focus_list(data)
-        self.assertEqual(result["candidates"], [])
+        self.assertTrue(result["candidates"])
+        self.assertEqual(result["entryQualifiedCandidates"], [])
         self.assertGreater(result["riskBlockedCandidateCount"], 0)
         self.assertEqual(result["discoveryStatus"], "available")
         self.assertFalse(result["noResearchDiscoveries"])
@@ -379,7 +399,7 @@ class DailyFocusListTests(unittest.TestCase):
                     "CLOSE_LOCATION", "VOL_NORM_MOM"):
             data["precisionFirstTop50"][0].pop(key, None)
         result = build_focus_list(data)
-        aaa = next(x for x in result["riskBlockedCandidates"] if x["symbol"] == "AAA")
+        aaa = next(x for x in result["candidates"] if x["symbol"] == "AAA")
         self.assertEqual(aaa["entryStatus"], "blocked_incomplete_features")
         self.assertGreater(aaa["featureCompleteness"]["missing"].__len__(), 0)
         self.assertFalse(aaa["entryConfirmed"])
@@ -401,13 +421,14 @@ class DailyFocusListTests(unittest.TestCase):
             "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.5,
         })
         result = build_focus_list(data)
-        rows = {x["symbol"]: x for x in result["candidates"]}
+        rows = {x["symbol"]: x for x in result["entryQualifiedCandidates"]}
         blocked = {x["symbol"]: x for x in result["riskBlockedCandidates"]}
         self.assertIn("AAA", rows)
         self.assertIn("BBB", blocked)
         self.assertLess(blocked["BBB"]["riskAdjustedResearchScore"], blocked["BBB"]["consensusScore"])
         self.assertLess(blocked["BBB"]["entryOpportunityScore"], rows["AAA"]["entryOpportunityScore"])
         self.assertEqual(blocked["BBB"]["consensusRank"], 1)
+        self.assertIn("BBB", {x["symbol"] for x in result["candidates"]})
         self.assertLess(rows["AAA"]["entryOpportunityRank"], blocked["BBB"]["entryOpportunityRank"])
         self.assertEqual(rows["AAA"]["entryStatus"], "awaiting_intraday_confirmation")
         self.assertFalse(rows["AAA"]["entryConfirmed"])
@@ -439,7 +460,7 @@ class DailyFocusListTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertEqual(archive.read_bytes(), legacy_bytes)
             current = json.loads((output_dir / "current.json").read_text(encoding="utf-8"))
-            self.assertEqual(current["focusContractVersion"], 2)
+            self.assertEqual(current["focusContractVersion"], 3)
             self.assertEqual(current["discoveryStatus"], "available")
             self.assertFalse(current["noResearchDiscoveries"])
             self.assertNotEqual(current["candidates"][0]["symbol"], "LEGACY")
@@ -450,13 +471,25 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(result["candidates"], [])
 
 
+    def test_absolute_turnover_floor_moves_thin_discovery_to_review_queue(self):
+        result = assess_entry_confirmation({
+            "RET1": 0.02, "RET5": 0.03, "RET20": 0.08,
+            "REL_VOL20": 2.0, "REL_TURN20": 2.0, "BREAK20": 1.0,
+            "CLOSE_LOCATION": 0.8, "VOL_NORM_MOM": 0.6,
+            "MEDIAN_TURNOVER_CR": 0.05,
+        }, consensus_score=80.0)
+        self.assertEqual(result["entryScoringVersion"], 3)
+        self.assertEqual(result["entryStatus"], "blocked_risk_review")
+        self.assertTrue(any("median turnover below INR 0.25 crore" in x for x in result["riskFlags"]))
+        self.assertFalse(result["paperTradeEligible"])
+
     def test_entry_opportunity_v2_deprioritises_completed_surges(self):
         result = assess_entry_confirmation({
             "RET1": 0.1297, "RET5": 0.3121, "RET20": 0.2934,
             "REL_VOL20": 90.23, "REL_TURN20": 119.78, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.0,
+            "CLOSE_LOCATION": 0.9, "VOL_NORM_MOM": 1.0, "MEDIAN_TURNOVER_CR": 2.0,
         }, consensus_score=100.0)
-        self.assertEqual(result["entryScoringVersion"], 2)
+        self.assertEqual(result["entryScoringVersion"], 3)
         self.assertEqual(result["riskPenaltyPoints"], 88)
         self.assertEqual(result["entryOpportunityScore"], 12.0)
         self.assertEqual(result["riskAdjustedResearchScore"], result["entryOpportunityScore"])
@@ -467,7 +500,7 @@ class DailyFocusListTests(unittest.TestCase):
         result = assess_entry_confirmation({
             "RET1": 0.20, "RET5": 0.50, "RET20": 0.50,
             "REL_VOL20": 100.0, "REL_TURN20": 100.0, "BREAK20": 1.0,
-            "CLOSE_LOCATION": 0.1, "VOL_NORM_MOM": 2.0,
+            "CLOSE_LOCATION": 0.1, "VOL_NORM_MOM": 2.0, "MEDIAN_TURNOVER_CR": 2.0,
         }, consensus_score=100.0)
         self.assertEqual(result["riskPenaltyPoints"], 100)
         self.assertEqual(result["entryOpportunityScore"], 0.0)
