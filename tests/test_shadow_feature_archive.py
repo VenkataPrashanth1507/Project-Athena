@@ -5,7 +5,7 @@ import pandas as pd
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from run_parallel_shadow import build_feature_universe
+from run_parallel_shadow import build_feature_universe, shadow_archive_path, shadow_feature_archive_path
 from backfill_shadow_feature_archives import build_session_feature_rows, ensure_turnover_cr, write_sidecar
 
 
@@ -97,6 +97,29 @@ class FeatureUniverseArchiveTests(unittest.TestCase):
             self.assertEqual(second, "preserved")
             self.assertEqual(path.read_bytes(), original)
             self.assertEqual(json.loads(original)["rows"], [{"SYMBOL": "AAA"}])
+
+    def test_v31_shadow_and_feature_archives_have_separate_immutable_names(self):
+        from pathlib import Path
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            legacy_shadow = root / "data" / "shadow" / "daily" / "2026-12-14.json"
+            legacy_features = root / "data" / "shadow" / "features" / "daily" / "2026-12-14.json"
+            legacy_shadow.parent.mkdir(parents=True)
+            legacy_features.parent.mkdir(parents=True)
+            legacy_shadow.write_text("legacy-v3.0", encoding="utf-8")
+            legacy_features.write_text("legacy-v3.0-features", encoding="utf-8")
+            self.assertEqual(
+                shadow_archive_path("2026-12-14", root),
+                root / "data" / "shadow" / "daily" / "2026-12-14-v3.1.json",
+            )
+            self.assertEqual(
+                shadow_feature_archive_path("2026-12-14", root),
+                root / "data" / "shadow" / "features" / "daily" / "2026-12-14-v3.1.json",
+            )
+            self.assertEqual(legacy_shadow.read_text(), "legacy-v3.0")
+            self.assertEqual(legacy_features.read_text(), "legacy-v3.0-features")
 
     def test_refuses_incomplete_feature_archive(self):
         ranked = pd.DataFrame([{"SYMBOL": "AAA"}])
