@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "model": "Athena Research Challenger Tournament",
+  "modelVersion": "research-intraday-0.3-rights-gated",
+  "status": "training_blocked",
+  "predictionStatus": "training_admission_blocked",
+  "researchOnly": true,
+  "modelTrained": false,
+  "probabilitiesCalibratedForResearch": false,
+  "productionRelease": false,
+  "productionGateChanged": false,
+  "asOf": "2026-12-16",
+  "forecastDate": "2026-12-17",
+  "targetSession": "2026-12-17",
+  "runSlot": "nightly-2000",
+  "generatedAt": "2026-12-17T01:34:57.387238+05:30",
+  "predictionScope": "Next NSE session open-to-close return.",
+  "sourceAudit": {
+    "manifestLatestSession": "2026-12-16",
+    "panelLatestSession": "2026-12-16",
+    "panelRows": 1190285,
+    "panelSessions": 517,
+    "pricePanelPath": "build/athena-audit/price_panel_audit.parquet",
+    "source": "Verified NSE full Bhavcopy normalized Parquet",
+    "readinessReport": "build/athena-audit/training_readiness.json",
+    "rawSourceHashesVerified": true,
+    "rawArchivesChecked": 517,
+    "rawArchivesExpected": 517,
+    "latestSession": "2026-12-16",
+    "normalizedSessions": 517,
+    "duplicateRows": 0,
+    "invalidOhlcRows": 0,
+    "mainboardEqRows": 1190285,
+    "trainingRightsIndependentlyVerified": false,
+    "corporateActionCoverageComplete": false,
+    "trainingAdmissionReady": false,
+    "trainingBlockers": [
+      "Written, source-specific NSE ML-training and validation permission covering the complete panel window is missing or unverified.",
+      "A complete, rights-matched corporate-action export covering the complete panel window is missing or unverified."
+    ],
+    "productionAdmissionChanged": false
+  },
+  "training": {
+    "status": "blocked_before_fit",
+    "trainingStarted": false,
+    "rows": 0,
+    "sessions": 0,
+    "blockers": [
+      "Written, source-specific NSE ML-training and validation permission covering the complete panel window is missing or unverified.",
+      "A complete, rights-matched corporate-action export covering the complete panel window is missing or unverified."
+    ],
+    "trainingRightsStatus": "not_verified",
+    "corporateActionCoverageComplete": false
+  },
+  "validation": {
+    "status": "not_run"
+  },
+  "universe": {
+    "currentCandidatesScored": 0,
+    "liquidCandidates": 0,
+    "topFiveCount": 0
+  },
+  "candidates": [],
+  "message": "Training blocked before model fitting. No numerical predictions or probabilities were generated because mandatory data-rights and/or corporate-action evidence is incomplete."
+}
