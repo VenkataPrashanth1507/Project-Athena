@@ -1,0 +1,475 @@
+#!/usr/bin/env python3
+"""Fetch private Upstox NSE EQ history and corporate actions into Athena's Neon DB.
+
+No Upstox market data, token, raw responses, or predictions are written to Git.
+The only public workflow output is aggregate ingestion health.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import os
+import sys
+import time
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+from urllib.parse import quote
+
+import requests
+
+ROOT = Path(__file__).resolve().parents[1]
+API_BASE = "https://api.upstox.com"
+INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+DEFAULT_FROM_DATE = "2024-11-12"
+BATCH_SIZE = 8
+MIN_API_INTERVAL_SECONDS = 1.05
+MAX_RETRIES = 5
+TIMEOUT = (15, 60)
+
+
+class UpstoxApiError(RuntimeError):
+    def __init__(self, message: str, status_code: int | None = None):
+        super().__init__(message)
+        self.status_code = status_code
+
+
+class RateLimiter:
+    def __init__(self, interval: float):
+        self.interval = interval
+        self.last_request = 0.0
+
+    def wait(self) -> None:
+        now = time.monotonic()
+        delay = self.interval - (now - self.last_request)
+        if delay > 0:
+            time.sleep(delay)
+        self.last_request = time.monotonic()
+
+
+def read_json(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_pit_small_mid_universe() -> tuple[dict[str, list[dict[str, str]]], int]:
+    manifest = read_json(ROOT / "data" / "amfi_history" / "manifest.json")
+    membership: dict[str, list[dict[str, str]]] = {}
+    seen_snapshots = 0
+    for record in manifest.get("snapshots", []):
+        snapshot_id = str(record.get("snapshot_id") or "")
+        snapshot_path = ROOT / "data" / "amfi_history" / (snapshot_id + ".json")
+        if not snapshot_path.is_file():
+            raise RuntimeError(f"AMFI point-in-time snapshot is missing: {snapshot_id}")
+        snapshot = read_json(snapshot_path)
+        if snapshot.get("snapshot_id") != snapshot_id:
+            raise RuntimeError(f"AMFI snapshot identity mismatch: {snapshot_id}")
+        seen_snapshots += 1
+        seen: set[str] = set()
+        for row in snapshot.get("rows", []):
+            isin = str(row.get("isin") or "").strip().upper()
+            category = str(row.get("category") or "").strip()
+            if category not in {"Small Cap", "Mid Cap"}:
+                continue
+            if not isin.startswith("INE") or len(isin) != 12:
+                continue
+            if isin in seen:
+                raise RuntimeError(f"Duplicate ISIN in AMFI snapshot {snapshot_id}")
+            seen.add(isin)
+            membership.setdefault(isin, []).append({
+                "snapshot_id": snapshot_id,
+                "valid_from": str(snapshot.get("valid_from_conservative") or ""),
+                "valid_to": str(snapshot.get("valid_to") or ""),
+                "category": category,
+                "nse_symbol": str(row.get("nse_symbol") or "").strip().upper(),
+            })
+    if seen_snapshots < 2 or not membership:
+        raise RuntimeError("Insufficient verified AMFI point-in-time history.")
+    return membership, seen_snapshots
+
+
+def latest_verified_nse_session() -> str:
+    manifest_path = ROOT / "data" / "manifest.json"
+    if not manifest_path.is_file():
+        raise RuntimeError("NSE calendar manifest is missing; cannot align Upstox session coverage.")
+    manifest = read_json(manifest_path)
+    sessions = sorted(str(value) for value in (manifest.get("sessions") or {}))
+    if not sessions:
+        raise RuntimeError("NSE calendar manifest has no verified sessions.")
+    return sessions[-1]
+
+
+def load_upstox_instrument_master(session: requests.Session) -> tuple[dict[str, dict[str, Any]], str]:
+    response = session.get(INSTRUMENTS_URL, timeout=TIMEOUT)
+    response.raise_for_status()
+    try:
+        raw = gzip.decompress(response.content)
+        rows = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Upstox NSE instrument master is not valid gzip JSON.") from exc
+    if not isinstance(rows, list) or not rows:
+        raise RuntimeError("Upstox NSE instrument master is empty or has an unexpected schema.")
+    as_of = datetime.now(timezone.utc).date().isoformat()
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("segment") != "NSE_EQ" or row.get("instrument_type") != "EQ":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        if not isin.startswith("INE") or len(isin) != 12 or key != "NSE_EQ|" + isin or not symbol:
+            continue
+        result[isin] = {
+            "isin": isin,
+            "instrument_key": key,
+            "trading_symbol": symbol,
+            "instrument_name": str(row.get("name") or symbol),
+            "segment": "NSE_EQ",
+            "instrument_type": "EQ",
+            "source_master_asof": as_of,
+            "lot_size": row.get("lot_size"),
+            "tick_size": row.get("tick_size"),
+        }
+    return result, as_of
+
+
+def parse_api_response(response: requests.Response) -> dict[str, Any]:
+    try:
+        payload = response.json()
+    except ValueError as exc:
+        raise UpstoxApiError("Upstox returned a non-JSON response.", response.status_code) from exc
+    if response.status_code in (401, 403):
+        raise UpstoxApiError("Upstox rejected the Analytics Token.", response.status_code)
+    if response.status_code == 429:
+        raise UpstoxApiError("Upstox rate limit reached.", 429)
+    if response.status_code >= 500:
+        raise UpstoxApiError("Upstox server error.", response.status_code)
+    if response.status_code >= 400:
+        raise UpstoxApiError("Upstox rejected an instrument or request.", response.status_code)
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        raise UpstoxApiError("Upstox response did not pass its success/schema check.", response.status_code)
+    return payload
+
+
+def upstox_get(
+    session: requests.Session,
+    url: str,
+    token: str,
+    limiter: RateLimiter,
+) -> dict[str, Any]:
+    last_error: Exception | None = None
+    for attempt in range(MAX_RETRIES):
+        limiter.wait()
+        try:
+            response = session.get(
+                url,
+                headers={"Accept": "application/json", "Authorization": "Bearer " + token},
+                timeout=TIMEOUT,
+            )
+            return parse_api_response(response)
+        except UpstoxApiError as exc:
+            last_error = exc
+            if exc.status_code in (401, 403):
+                raise
+            if exc.status_code == 429:
+                time.sleep(min(90, 30 * (attempt + 1)))
+                continue
+            if exc.status_code is not None and 400 <= exc.status_code < 500:
+                raise
+        except requests.RequestException as exc:
+            last_error = exc
+        time.sleep(min(30, 2 ** attempt))
+    raise RuntimeError("Upstox request failed after retries: " + type(last_error).__name__)
+
+
+def fetch_candles(
+    session: requests.Session,
+    token: str,
+    instrument_key: str,
+    from_date: str,
+    to_date: str,
+    limiter: RateLimiter,
+) -> list[list[Any]]:
+    key = quote(instrument_key, safe="")
+    url = (
+        f"{API_BASE}/v3/historical-candle/{key}/days/1/"
+        f"{to_date}/{from_date}"
+    )
+    payload = upstox_get(session, url, token, limiter)
+    rows = payload.get("data", {}).get("candles")
+    if not isinstance(rows, list):
+        raise UpstoxApiError("Historical Candle V3 returned an unexpected candle collection.")
+    return rows
+
+
+def fetch_corporate_actions(
+    session: requests.Session,
+    token: str,
+    isin: str,
+    limiter: RateLimiter,
+) -> list[dict[str, Any]]:
+    payload = upstox_get(
+        session,
+        f"{API_BASE}/v2/fundamentals/{isin}/corporate-actions",
+        token,
+        limiter,
+    )
+    rows = payload.get("data")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise UpstoxApiError("Corporate Actions API returned an unexpected event collection.")
+    return rows
+
+
+def post_private(
+    session: requests.Session,
+    app_url: str,
+    token: str,
+    path: str,
+    payload: dict[str, Any],
+) -> dict[str, Any]:
+    response = session.post(
+        app_url.rstrip("/") + path,
+        headers={"Accept": "application/json", "Content-Type": "application/json",
+                 "Authorization": "Bearer " + token},
+        json=payload,
+        timeout=(15, 120),
+    )
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise RuntimeError("Private Athena endpoint returned a non-JSON response.") from exc
+    if not response.ok:
+        # Do not echo the request, credentials, market data or full upstream body.
+        raise RuntimeError(
+            "Private Athena endpoint rejected the batch (HTTP "
+            + str(response.status_code) + "; status="
+            + str(data.get("status", "unknown")) + ")."
+        )
+    if not isinstance(data, dict):
+        raise RuntimeError("Private Athena endpoint returned an invalid response.")
+    return data
+
+
+def main() -> int:
+    token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
+    app_url = os.environ.get(
+        "ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com"
+    ).strip()
+    if not token:
+        print(json.dumps({"status": "missing_secret", "secret": "UPSTOX_ANALYTICS_TOKEN"}))
+        return 2
+    if not app_url.startswith("https://"):
+        print(json.dumps({"status": "invalid_private_endpoint"}))
+        return 2
+
+    from_date = os.environ.get("ATHENA_FROM_DATE", DEFAULT_FROM_DATE).strip()
+    try:
+        date.fromisoformat(from_date)
+    except ValueError:
+        print(json.dumps({"status": "invalid_from_date"}))
+        return 2
+    to_date = latest_verified_nse_session()
+    if from_date > to_date:
+        print(json.dumps({"status": "invalid_date_window", "from_date": from_date, "to_date": to_date}))
+        return 2
+
+    run_id = str(uuid.uuid4())
+    http = requests.Session()
+    limiter = RateLimiter(MIN_API_INTERVAL_SECONDS)
+    pit_membership, snapshot_count = load_pit_small_mid_universe()
+    instruments, master_asof = load_upstox_instrument_master(http)
+    candidates = [
+        {**instruments[isin], "pit_membership": rows}
+        for isin, rows in sorted(pit_membership.items())
+        if isin in instruments
+    ]
+    unavailable = sorted(set(pit_membership) - set(instruments))
+    sync_state_response = post_private(
+        http, app_url, token, "/api/internal/upstox/sync-state", {}
+    )
+    if sync_state_response.get("status") != "connected":
+        raise RuntimeError("Athena private corpus status endpoint is not ready.")
+    sync_state = sync_state_response.get("syncState") or {}
+
+    processed = 0
+    candle_rows = 0
+    corporate_rows = 0
+    api_errors = 0
+    missing = []
+    pending: list[dict[str, Any]] = []
+    started = time.monotonic()
+    for index, instrument in enumerate(candidates, start=1):
+        isin = instrument["isin"]
+        previous = sync_state.get(isin) or {}
+        last_session = previous.get("latest_session")
+        actions_checked = previous.get("corporate_actions_checked_at")
+        action_due = True
+        if actions_checked:
+            try:
+                checked_at = datetime.fromisoformat(str(actions_checked).replace("Z", "+00:00"))
+                action_due = datetime.now(timezone.utc) - checked_at >= timedelta(days=7)
+            except ValueError:
+                action_due = True
+
+        needs_candles = not last_session or str(last_session) < to_date
+        needs_actions = action_due
+        candles: list[list[Any]] = []
+        actions: list[dict[str, Any]] = []
+        instrument_error = False
+        try:
+            if needs_candles:
+                if last_session:
+                    overlap = date.fromisoformat(str(last_session)) - timedelta(days=7)
+                    candle_from = max(date.fromisoformat(from_date), overlap).isoformat()
+                else:
+                    candle_from = from_date
+                candles = fetch_candles(
+                    http, token, instrument["instrument_key"], candle_from, to_date, limiter
+                )
+                returned_dates = [
+                    str(row[0])[:10] for row in candles
+                    if isinstance(row, list) and row and row[0]
+                ]
+                if candles and max(returned_dates) > to_date:
+                    raise RuntimeError("Upstox returned a candle beyond the verified NSE session.")
+            if needs_actions:
+                actions = fetch_corporate_actions(http, token, isin, limiter)
+        except UpstoxApiError as exc:
+            if exc.status_code in (401, 403):
+                raise
+            api_errors += 1
+            instrument_error = True
+        except Exception:
+            api_errors += 1
+            instrument_error = True
+
+        if instrument_error:
+            missing.append(isin)
+            continue
+
+        if needs_candles or needs_actions or not previous:
+            pending.append({
+                **instrument,
+                "candles": candles,
+                "corporate_actions": actions,
+                "corporate_actions_checked": needs_actions,
+            })
+        processed += 1
+        candle_rows += len(candles)
+        corporate_rows += len(actions)
+
+        if len(pending) >= BATCH_SIZE:
+            post_private(
+                http, app_url, token, "/api/internal/upstox/ingest",
+                {
+                    "schemaVersion": 1, "runId": run_id,
+                    "fromDate": from_date, "toDate": to_date,
+                    "universeIsins": len(pit_membership),
+                    "matchedInstruments": len(candidates),
+                    "instruments": pending,
+                },
+            )
+            pending = []
+        if index % 50 == 0:
+            elapsed = round(time.monotonic() - started)
+            print(json.dumps({
+                "progress": "ingesting",
+                "instruments_checked": index,
+                "instruments_total": len(candidates),
+                "processed": processed,
+                "missing": len(missing),
+                "api_errors": api_errors,
+                "elapsed_seconds": elapsed,
+            }))
+
+    if pending:
+        post_private(
+            http, app_url, token, "/api/internal/upstox/ingest",
+            {
+                "schemaVersion": 1, "runId": run_id,
+                "fromDate": from_date, "toDate": to_date,
+                "universeIsins": len(pit_membership),
+                "matchedInstruments": len(candidates),
+                "instruments": pending,
+            },
+        )
+
+    status = "complete" if not missing and len(candidates) == len(pit_membership) else "partial"
+    manifest = {
+        "provider": "Upstox",
+        "price_api": "Historical Candle V3",
+        "corporate_actions_api": "Fundamentals Corporate Actions",
+        "source_master": "Upstox NSE BOD JSON",
+        "source_master_asof": master_asof,
+        "pit_source": "AMFI half-year snapshots, joined by ISIN",
+        "pit_snapshots": snapshot_count,
+        "historical_window": {"from": from_date, "to": to_date},
+        "unmatched_historical_isins": unavailable,
+        "failed_isins": missing,
+        "data_storage": "Private Neon PostgreSQL; no market data committed to GitHub",
+        "all_rows_are_upstox": True,
+        "point_in_time_limitations": [
+            "The current Upstox BOD master excludes delisted instruments and expired contracts.",
+            "Historical Small/Mid-cap membership is retained by snapshot validity intervals.",
+            "Missing/delisted historical ISINs remain explicitly counted and block a complete-history claim.",
+            "Upstox daily candles are not assumed corporate-action-adjusted; the adjustment audit is a separate gate.",
+        ],
+    }
+    result = post_private(
+        http, app_url, token, "/api/internal/upstox/complete",
+        {
+            "runId": run_id, "status": status,
+            "fromDate": from_date, "toDate": to_date,
+            "universeIsins": len(pit_membership),
+            "matchedInstruments": len(candidates),
+            "processedInstruments": processed,
+            "missingInstruments": len(unavailable) + len(missing),
+            "candleRows": candle_rows,
+            "corporateActionRows": corporate_rows,
+            "apiErrors": api_errors,
+            "manifest": manifest,
+        },
+    )
+    print(json.dumps({
+        "status": status,
+        "run_id": run_id,
+        "historical_window": {"from": from_date, "to": to_date},
+        "pit_small_mid_unique_isins": len(pit_membership),
+        "upstox_nse_eq_matches": len(candidates),
+        "processed_instruments": processed,
+        "unmatched_historical_isins": len(unavailable),
+        "failed_instruments": len(missing),
+        "api_errors": api_errors,
+        "candles_received": candle_rows,
+        "corporate_action_events_received": corporate_rows,
+        "private_store_status": result.get("status"),
+        "elapsed_seconds": round(time.monotonic() - started),
+        "raw_market_data_committed_to_github": False,
+        "token_value_exposed": False,
+    }, indent=2))
+    if api_errors and processed == 0:
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except UpstoxApiError as exc:
+        print(json.dumps({
+            "status": "upstox_api_failure",
+            "http_status": exc.status_code,
+            "error": str(exc),
+            "token_value_exposed": False,
+        }))
+        raise SystemExit(1)
+    except Exception as exc:
+        print(json.dumps({
+            "status": "ingestion_failed",
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:300],
+            "token_value_exposed": False,
+        }))
+        raise SystemExit(1)
