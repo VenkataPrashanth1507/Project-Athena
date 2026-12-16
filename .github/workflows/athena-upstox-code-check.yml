@@ -38,6 +38,11 @@ jobs:
         run: |
           node --check server/index.js
           node --check server/upstox_store.js
+      - name: Smoke-test server imports and startup
+        env:
+          PORT: "0"
+        run: |
+          node --input-type=module -e 'await import("./server/index.js"); await new Promise(resolve => setTimeout(resolve, 1000)); process.exit(0)'
       - name: Run server contract and security tests
         run: npm test
       - name: Compile private Upstox ingestion scripts
