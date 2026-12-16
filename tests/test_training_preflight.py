@@ -28,6 +28,7 @@ def valid_training_row():
         "DATA_RIGHTS_VERIFIED": True,
         "DATA_RIGHTS_EVIDENCE": "NSE-LICENSE-REFERENCE-TEST",
         "DATA_RIGHTS_SCOPE": "private individual research only",
+        "UNIVERSE_COVERAGE_VERIFIED": True,
     })
     return row
 
@@ -60,6 +61,16 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertTrue(result["ready"], result["reasons"])
         self.assertEqual(result["value_checks"]["upstox_provider_rows"], 145)
         self.assertEqual(result["value_checks"]["private_use_scope_rows"], 145)
+
+    def test_upstox_incomplete_instrument_universe_is_blocked(self):
+        row = valid_training_row()
+        row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
+        row["DATA_RIGHTS_EVIDENCE"] = "https://upstox.com/developer/api-documentation/api-usage-policy/"
+        row["UNIVERSE_COVERAGE_VERIFIED"] = False
+        result = preflight(set(row), 1, pd.DataFrame([row]))
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["value_checks"]["complete_upstox_universe_rows"], 0)
+        self.assertTrue(any("universe is incomplete" in reason for reason in result["reasons"]))
 
     def test_upstox_requires_exact_policy_evidence_reference(self):
         row = valid_training_row()
