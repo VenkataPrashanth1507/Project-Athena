@@ -273,6 +273,13 @@ jobs:
               assert report.get("targetSession")
               assert report.get("candidates")
               assert all(row.get("entryPrice") is None and row.get("stopLossPrice") is None for row in report["candidates"])
+          elif report["status"] == "training_blocked":
+              assert report.get("modelTrained") is False
+              assert report.get("probabilitiesCalibratedForResearch") is False
+              assert report.get("training", {}).get("status") == "blocked_before_fit"
+              assert report.get("training", {}).get("trainingStarted") is False
+              assert report.get("training", {}).get("rows") == 0
+              assert report.get("candidates") == []
           print(json.dumps({
               "status": report["status"],
               "as_of": report.get("asOf"),
