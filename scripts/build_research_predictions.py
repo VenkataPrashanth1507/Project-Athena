@@ -407,6 +407,12 @@ def _current_candidates(
     )
     if scored.empty:
         raise ValueError("No current Small/Mid-cap EQ discovery rows matched the latest NSE feature panel")
+    for column in ["ISIN", "MARKET_CAP_CLASS", "ASSET_CLASS"]:
+        discovery_column = column + "_DISCOVERY"
+        scored["CANDIDATE_" + column] = (
+            scored[discovery_column] if discovery_column in scored.columns
+            else scored[column] if column in scored.columns else pd.NA
+        )
     meta = {
         "sidecarRows": len(candidates),
         "smallMidEqRows": len(eligible),
@@ -421,45 +427,9 @@ def _current_candidates(
 def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
     now = datetime.now(ZoneInfo("Asia/Kolkata"))
     today = now.date()
-    if now.hour < 9 or (now.hour == 9 and now.minute < 15):
-        target = today
-        cutoff = "pre-open"
-    else:
-        target = today
-        cutoff = "after-open"
+    pre_open = (now.hour, now.minute) < (9, 15)
     calendar_path = root / "data" / "calendar" / "nse_cash_equity_calendar.json"
-    if calendar_path.is_file():
-        calendar = json.loads(calendar_path.read_text(encoding="utf-8"))
-        holidays = {
-            str(item.get("date")) for item in calendar.get("holidays", [])
-            if isinstance(item, dict)
-        }
-        special = {
-            str(item.get("date")) for item in calendar.get("specialSessions", [])
-            if isinstance(item, dict)
-        }
-        if target.isoformat() in holidays and target.isoformat() not in special:
-            return {
-                "targetSession": None,
-                "status": "non_trading_day",
-                "message": "The official NSE cash-equity calendar marks today as a holiday.",
-                "calendarCoverageEnd": calendar.get("coverageEnd"),
-            }
-        if target.weekday() >= 5 and target.isoformat() not in special:
-            return {
-                "targetSession": None,
-                "status": "non_trading_day",
-                "message": "No official NSE special session is recorded for today.",
-                "calendarCoverageEnd": calendar.get("coverageEnd"),
-            }
-        if str(calendar.get("coverageEnd") or "") < target.isoformat():
-            return {
-                "targetSession": None,
-                "status": "calendar_out_of_coverage",
-                "message": "The published NSE cash-equity calendar does not yet cover today.",
-                "calendarCoverageEnd": calendar.get("coverageEnd"),
-            }
-    else:
+    if not calendar_path.is_file():
         return {
             "targetSession": None,
             "status": "calendar_unavailable",
@@ -467,27 +437,77 @@ def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
             "calendarCoverageEnd": None,
         }
 
-    latest = pd.Timestamp(as_of).date()
-    if cutoff == "pre-open":
-        if latest >= target:
+    calendar = json.loads(calendar_path.read_text(encoding="utf-8"))
+    coverage_end = str(calendar.get("coverageEnd") or "")
+    holidays = {
+        str(item.get("date")) for item in calendar.get("holidays", [])
+        if isinstance(item, dict)
+    }
+    special = {
+        str(item.get("date")) for item in calendar.get("specialSessions", [])
+        if isinstance(item, dict)
+    }
+
+    def is_session(day: date) -> bool:
+        value = day.isoformat()
+        if value in special:
+            return True
+        return day.weekday() < 5 and value not in holidays
+
+    if pre_open:
+        target = today
+        cutoff = "pre-open"
+        if not is_session(target):
             return {
                 "targetSession": None,
-                "status": "forecast_cutoff_passed",
-                "message": "The latest stored session is already today's session; a pre-open forecast cannot be backdated.",
-                "calendarCoverageEnd": None,
+                "status": "non_trading_day",
+                "message": "The official NSE calendar does not list a cash-equity session today.",
+                "calendarCoverageEnd": coverage_end,
             }
-    elif latest < target:
+        previous = target - pd.Timedelta(days=1)
+        for _ in range(10):
+            previous = previous.date() if isinstance(previous, pd.Timestamp) else previous
+            if is_session(previous):
+                break
+            previous = previous - pd.Timedelta(days=1)
+        if pd.Timestamp(as_of).date() != previous:
+            return {
+                "targetSession": None,
+                "status": "latest_session_stale",
+                "message": f"Pre-open forecast requires the immediately preceding NSE session ({previous.isoformat()}); stored panel ends {as_of}.",
+                "calendarCoverageEnd": coverage_end,
+            }
+    else:
+        # After 09:15 a same-day pre-open forecast is no longer valid. Today's
+        # close must already be present before forecasting the next session.
+        if pd.Timestamp(as_of).date() != today:
+            return {
+                "targetSession": None,
+                "status": "latest_session_not_yet_collected",
+                "message": "Today's NSE session is not yet present in the verified archive; no stale forecast is published.",
+                "calendarCoverageEnd": coverage_end,
+            }
+        target = today + pd.Timedelta(days=1)
+        for _ in range(10):
+            target = target.date() if isinstance(target, pd.Timestamp) else target
+            if is_session(target):
+                break
+            target = target + pd.Timedelta(days=1)
+        cutoff = "after-close"
+
+    target_iso = target.isoformat()
+    if coverage_end < target_iso:
         return {
             "targetSession": None,
-            "status": "latest_session_not_yet_collected",
-            "message": "Today's NSE session has not yet been collected. No stale pre-open forecast will be presented as current.",
-            "calendarCoverageEnd": None,
+            "status": "calendar_out_of_coverage",
+            "message": "The published NSE cash-equity calendar does not yet cover the target session.",
+            "calendarCoverageEnd": coverage_end,
         }
     return {
-        "targetSession": target.isoformat(),
+        "targetSession": target_iso,
         "status": "forecast_window_open",
         "cutoff": cutoff,
-        "calendarCoverageEnd": calendar.get("coverageEnd") if calendar_path.is_file() else None,
+        "calendarCoverageEnd": coverage_end,
     }
 
 
@@ -574,12 +594,13 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         scored["MEDIAN_INTRADAY_RANGE_20"].clip(lower=0.005, upper=0.10) * 1.5 * 100
     )
     scored.loc[scored["MEDIAN_INTRADAY_RANGE_20"].isna(), "RISK_DISTANCE_PCT"] = np.nan
-    scored = scored.sort_values(
+    liquidity_pool = scored.loc[scored["MEDIAN_TURNOVER_CR"].ge(MIN_TURNOVER_CR)].copy()
+    liquidity_pool = liquidity_pool.sort_values(
         ["PREDICTED_RETURN", "TOP20_PROBABILITY", "MEDIAN_TURNOVER_CR"],
         ascending=[False, False, False],
         na_position="last",
     )
-    top = scored.head(5)
+    top = liquidity_pool.head(5)
     interval = validation.get("p75AbsoluteErrorPct")
     predictions = []
     for rank, row in enumerate(top.to_dict("records"), start=1):
@@ -589,8 +610,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "rank": rank,
             "symbol": str(row["SYMBOL"]),
             "series": str(row["SERIES"]),
-            "isin": str(row.get("ISIN") or row.get("ISIN_DISCOVERY") or ""),
-            "marketCapClass": str(row.get("MARKET_CAP_CLASS") or row.get("MARKET_CAP_CLASS_DISCOVERY") or "Unverified"),
+            "isin": str(row.get("CANDIDATE_ISIN") or ""),
+            "marketCapClass": str(row.get("CANDIDATE_MARKET_CAP_CLASS") or "Unverified"),
             "predictedIntradayReturnPct": round(predicted_return_pct, 3),
             "predictedReturnIntervalPct": (
                 [round(predicted_return_pct - interval_pct, 3), round(predicted_return_pct + interval_pct, 3)]
@@ -644,6 +665,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "minimumMedianTurnoverCr": MIN_TURNOVER_CR,
             **candidate_meta,
             "currentCandidatesScored": int(len(scored)),
+            "liquidCandidates": int(len(liquidity_pool)),
+            "belowLiquidityFloor": int(len(scored) - len(liquidity_pool)),
             "topFiveCount": int(len(predictions)),
         },
         "training": {
