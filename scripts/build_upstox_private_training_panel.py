@@ -38,6 +38,7 @@ def private_corpus_status():
         raise RuntimeError(f"Private Upstox corpus status failed: HTTP {response.status_code}")
     payload = response.json()
     corpus = payload.get("corpus") or {}
+    corpus["dataRightsConfirmed"] = payload.get("dataRightsConfirmed") is True
     latest = corpus.get("toDate")
     if not latest:
         raise RuntimeError("Private Upstox corpus has no verified latest session date.")
@@ -241,7 +242,8 @@ def main():
     df["SYMBOL"]=df["trading_symbol"].astype(str).str.upper()
     df["SERIES"]="EQ"
     df["DATA_PROVIDER"]="UPSTOX_HISTORICAL_CANDLE_V3"
-    df["DATA_RIGHTS_VERIFIED"]=True
+    data_rights_confirmed = corpus.get("dataRightsConfirmed") is True
+    df["DATA_RIGHTS_VERIFIED"]=data_rights_confirmed
     df["DATA_RIGHTS_EVIDENCE"]=RIGHTS_EVIDENCE
     df["DATA_RIGHTS_SCOPE"]=RIGHTS_SCOPE
     df["UNIVERSE_COVERAGE_VERIFIED"]=universe_coverage_verified
@@ -306,7 +308,8 @@ def main():
       "corporate_action_audit":action_audit,
       "corporate_action_coverage_verified":False,
       "corporate_action_coverage_blocker":"Upstox corporate-actions documentation does not declare a complete historical coverage window or the ratio semantics required for split/bonus OHLCV transformations; raw candles remain unadjusted.",
-      "training_use_verified":True,
+      "training_use_verified":data_rights_confirmed,
+      "user_private_use_confirmation_received":data_rights_confirmed,
       "model_training_allowed":False,
       "public_display_or_redistribution_allowed":False,"raw_data_written_to_repo":False,
       "panel_path":str(target.relative_to(ROOT))
