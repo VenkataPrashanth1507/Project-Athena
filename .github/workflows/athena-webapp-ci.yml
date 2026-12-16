@@ -1,0 +1,64 @@
+name: Athena web application CI
+
+on:
+  push:
+    branches: [main, athena-unified-webapp]
+    paths:
+      - ".github/workflows/athena-webapp-ci.yml"
+      - "dashboard/**"
+      - "server/**"
+      - "package.json"
+      - "render.yaml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/athena-webapp-ci.yml"
+      - "dashboard/**"
+      - "server/**"
+      - "package.json"
+      - "render.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-webapp-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-webapp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run backend and dashboard contract tests
+        run: npm test
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find dashboard server -type f -name '*.js' -print0)
+
+      - name: Publish validation summary
+        if: always()
+        run: |
+          {
+            echo "## Athena web application validation"
+            echo "- This workflow validates the dashboard and Node.js service only."
+            echo "- It does not collect NSE data, rebuild historical archives, train models, or publish forecasts."
+            echo "- NSE research remains in the separately scheduled research workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
