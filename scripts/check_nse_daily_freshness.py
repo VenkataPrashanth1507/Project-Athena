@@ -29,9 +29,9 @@ def _as_date(value: str, label: str) -> date:
 def latest_expected_session(
     now: datetime,
     calendar: dict,
-    publish_cutoff: time = time(19, 0),
+    publish_cutoff: time = time(17, 30),
 ) -> date:
-    """Return the most recent expected cash session after the archive cutoff."""
+    """Return the most recent expected cash session after the conservative archive-availability cutoff (IST)."""
     if now.tzinfo is None:
         raise ValueError("now must be timezone-aware")
     local_now = now.astimezone(IST)
@@ -74,7 +74,7 @@ def build_freshness_report(
     manifest: dict,
     calendar: dict,
     now: datetime | None = None,
-    publish_cutoff: time = time(19, 0),
+    publish_cutoff: time = time(17, 30),
 ) -> dict:
     now = now or datetime.now(IST)
     expected = latest_expected_session(now, calendar, publish_cutoff)
@@ -116,7 +116,7 @@ def main() -> int:
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--now", help="Optional timezone-aware ISO timestamp for reproducible checks")
-    parser.add_argument("--publish-cutoff", default="19:00", help="Asia/Kolkata archive cutoff (HH:MM)")
+    parser.add_argument("--publish-cutoff", default="17:30", help="Asia/Kolkata archive cutoff after the NSE cash-market close (HH:MM)")
     args = parser.parse_args()
 
     try:
