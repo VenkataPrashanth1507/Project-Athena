@@ -26,7 +26,7 @@ BASE = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.co
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
 PAGE_SIZE = 10000
 RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/api-usage-policy/"
-RIGHTS_SCOPE = "Private individual analysis, backtesting and ML research only; no public display, redistribution, or serving data to third parties."
+RIGHTS_SCOPE = "Private individual research only; includes analysis, backtesting and ML research; no public display, redistribution, or serving data to third parties."
 
 def private_corpus_status():
     response = requests.get(
