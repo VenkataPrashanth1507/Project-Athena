@@ -28,6 +28,21 @@ PAGE_SIZE = 10000
 RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/usage-policy/"
 RIGHTS_SCOPE = "Private individual analysis, backtesting and ML research only; no public display, redistribution, or serving data to third parties."
 
+def latest_corpus_session():
+    response = requests.get(
+        BASE + "/api/internal/upstox/sync-state",
+        headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
+        timeout=(20, 60),
+    )
+    if response.status_code != 200:
+        raise RuntimeError(f"Private Upstox corpus status failed: HTTP {response.status_code}")
+    payload = response.json()
+    latest = ((payload.get("corpus") or {}).get("toDate"))
+    if not latest:
+        raise RuntimeError("Private Upstox corpus has no verified latest session date.")
+    date.fromisoformat(str(latest))
+    return str(latest)
+
 def api_get(kind: str, offset: int, **params):
     query = {"kind": kind, "offset": offset, "limit": PAGE_SIZE, **params}
     response = requests.get(
@@ -205,8 +220,10 @@ def main():
     date.fromisoformat(START)
     instruments=fetch_all("instruments")
     actions=fetch_all("actions")
-    candle_params={"fromDate":START}
-    if END: candle_params["toDate"]=END
+    verified_end = END or latest_corpus_session()
+    if verified_end < START:
+        raise RuntimeError("Private Upstox corpus ends before the requested panel start.")
+    candle_params={"fromDate":START,"toDate":verified_end}
     candles=fetch_all("candles",**candle_params)
     if not candles: raise RuntimeError("Private Upstox candle corpus is empty.")
     inst={str(x["isin"]):x for x in instruments}
