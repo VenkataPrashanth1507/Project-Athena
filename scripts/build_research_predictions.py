@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -109,26 +109,38 @@ def add_research_features(panel: pd.DataFrame) -> pd.DataFrame:
     span = (out["HIGH_PRICE"] - out["LOW_PRICE"]).where(
         (out["HIGH_PRICE"] - out["LOW_PRICE"]) > 0
     )
-    out["INTRADAY_RETURN"] = out["CLOSE_PRICE"].div(open_price).sub(1)
-    out["INTRADAY_RANGE_PCT"] = (out["HIGH_PRICE"] - out["LOW_PRICE"]).div(open_price)
-    out["GAP_PCT"] = open_price.div(prev_close).sub(1)
+    out["INTRADAY_RETURN"] = out["CLOSE_PRICE"].div(open_price).sub(1).clip(-0.50, 0.50)
+    out["INTRADAY_RANGE_PCT"] = (
+        (out["HIGH_PRICE"] - out["LOW_PRICE"]).div(open_price).clip(0, 0.50)
+    )
+    # Large ex-date gaps can be caused by splits/bonuses as well as market
+    # repricing. Cap their feature influence; never claim this replaces a
+    # complete corporate-action adjustment history.
+    out["GAP_PCT"] = open_price.div(prev_close).sub(1).clip(-0.25, 0.25)
     out["CLOSE_LOCATION"] = (
         (out["CLOSE_PRICE"] - out["LOW_PRICE"]).div(span).clip(0, 1)
     )
 
-    # NSE's session PREV_CLOSE field is used for daily returns. Long-horizon
-    # raw close/close indicators are intentionally not imported into this model.
+    # Use exact common NSE session endpoints and do not compress a security's
+    # missing sessions into shorter lookbacks. Returns are capped to limit the
+    # impact of unadjusted corporate-action jumps in this experimental model.
     out["DAILY_RET"] = out["RET1"].clip(-0.25, 0.25)
-    group = out.groupby(KEYS, sort=False, observed=True)
-    out["MOMENTUM_5"] = group["DAILY_RET"].transform(
-        lambda values: values.rolling(5, min_periods=3).sum()
-    )
-    out["MOMENTUM_20"] = group["DAILY_RET"].transform(
-        lambda values: values.rolling(20, min_periods=12).sum()
-    )
-    out["MEDIAN_INTRADAY_RANGE_20"] = group["INTRADAY_RANGE_PCT"].transform(
-        lambda values: values.rolling(20, min_periods=10).median()
-    )
+    session_index = pd.DatetimeIndex(sorted(out["DATE"].unique()))
+    out["MOMENTUM_5"] = np.nan
+    out["MOMENTUM_20"] = np.nan
+    out["MEDIAN_INTRADAY_RANGE_20"] = np.nan
+    for row_indices in out.groupby(KEYS, sort=False, observed=True).groups.values():
+        stock = out.loc[row_indices].set_index("DATE").sort_index()
+        aligned_return = stock["DAILY_RET"].reindex(session_index)
+        aligned_range = stock["INTRADAY_RANGE_PCT"].reindex(session_index)
+        momentum_5 = aligned_return.rolling(5, min_periods=4).sum()
+        momentum_20 = aligned_return.rolling(20, min_periods=16).sum()
+        median_range_20 = aligned_range.rolling(20, min_periods=10).median()
+        current_dates = out.loc[row_indices, "DATE"]
+        out.loc[row_indices, "MOMENTUM_5"] = current_dates.map(momentum_5).to_numpy()
+        out.loc[row_indices, "MOMENTUM_20"] = current_dates.map(momentum_20).to_numpy()
+        out.loc[row_indices, "MEDIAN_INTRADAY_RANGE_20"] = current_dates.map(median_range_20).to_numpy()
+    out["VOLATILITY20"] = out["VOLATILITY20"].clip(lower=0, upper=0.20)
 
     out["REL_TURN20_LOG"] = np.log1p(out["REL_TURN20"].clip(lower=0, upper=100))
     out["TURNOVER_CR_LOG"] = np.log1p(out["TURNOVER_CR"].clip(lower=0))
@@ -464,12 +476,11 @@ def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
                 "message": "The official NSE calendar does not list a cash-equity session today.",
                 "calendarCoverageEnd": coverage_end,
             }
-        previous = target - pd.Timedelta(days=1)
+        previous = target - timedelta(days=1)
         for _ in range(10):
-            previous = previous.date() if isinstance(previous, pd.Timestamp) else previous
             if is_session(previous):
                 break
-            previous = previous - pd.Timedelta(days=1)
+            previous = previous - timedelta(days=1)
         if pd.Timestamp(as_of).date() != previous:
             return {
                 "targetSession": None,
@@ -487,12 +498,11 @@ def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
                 "message": "Today's NSE session is not yet present in the verified archive; no stale forecast is published.",
                 "calendarCoverageEnd": coverage_end,
             }
-        target = today + pd.Timedelta(days=1)
+        target = today + timedelta(days=1)
         for _ in range(10):
-            target = target.date() if isinstance(target, pd.Timestamp) else target
             if is_session(target):
                 break
-            target = target + pd.Timedelta(days=1)
+            target = target + timedelta(days=1)
         cutoff = "after-close"
 
     target_iso = target.isoformat()
