@@ -44,6 +44,76 @@ jobs:
       - name: Run research-model regression tests
         run: python -m unittest discover -s tests -p "test_research_predictions.py" -v
 
+      - name: Recover missing latest NSE cash session before pre-open forecast
+        id: collect
+        continue-on-error: true
+        env:
+          TZ: Asia/Kolkata
+        run: |
+          set -euo pipefail
+          # Pre-open forecasts must use the last completed exchange session,
+          # never today's not-yet-completed session.
+          end_date="$(TZ=Asia/Kolkata date -d 'yesterday' +%F)"
+          latest_session="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = manifest.get("sessions", {})
+          if not isinstance(sessions, dict) or not sessions:
+              raise SystemExit("No verified NSE history exists; refusing to bootstrap over an unknown baseline.")
+          print(max(sessions))
+          PY
+          )"
+          echo "Latest verified NSE session before recovery: $latest_session"
+          echo "Latest completed calendar date eligible for pre-open recovery: $end_date"
+          if [[ "$latest_session" < "$end_date" ]]; then
+            start_date="$(python - "$latest_session" <<'PY'
+          import sys
+          from datetime import date, timedelta
+          print((date.fromisoformat(sys.argv[1]) + timedelta(days=1)).isoformat())
+          PY
+          )"
+            python scripts/nse_historical_collector.py collect \\
+              --date "$end_date" \\
+              --start-date "$start_date" \\
+              --sessions 10 \\
+              --incremental \\
+              --max-calendar-days 14
+          else
+            echo "Verified NSE archive already reaches the latest completed calendar date."
+          fi
+
+      - name: Rebuild missing exact-date discovery feature sidecar
+        if: always()
+        run: |
+          set -euo pipefail
+          sidecar_state="$(python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          sessions = manifest.get("sessions", {})
+          latest = max(sessions) if sessions else None
+          if not latest:
+              print("missing")
+              raise SystemExit(0)
+          path = Path("data/shadow/features/daily") / f"{latest}-v3.2.json"
+          try:
+              payload = json.loads(path.read_text(encoding="utf-8"))
+              valid = payload.get("asOf") == latest and isinstance(payload.get("rows"), list) and len(payload["rows"]) == int(payload.get("rowCount", -1))
+          except Exception:
+              valid = False
+          print("valid" if valid else "missing")
+          PY
+          )"
+          if [[ "$sidecar_state" == "missing" ]]; then
+            echo "Exact-date feature sidecar missing or invalid; rebuilding from verified NSE history."
+            python scripts/build_dashboard.py
+            python scripts/run_parallel_shadow.py
+            python scripts/backfill_shadow_feature_archives.py
+          else
+            echo "Exact-date feature sidecar is already valid."
+          fi
+
       - name: Validate latest NSE session and discovery sidecar
         id: source
         run: |
@@ -165,6 +235,14 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("dashboard/research_predictions.json").read_text(encoding="utf-8"))
+          manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
+          latest = max(manifest.get("sessions", {}))
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          today_ist = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+          assert report.get("asOf") == latest, f"Forecast source date {report.get('asOf')} != latest verified NSE session {latest}"
+          assert report.get("forecastDate") == today_ist, f"Forecast date {report.get('forecastDate')} != current IST date {today_ist}"
+          assert report.get("runSlot") in {"0600", "0800", "manual"}, f"Unexpected run slot: {report.get('runSlot')}"
           assert report["researchOnly"] is True
           assert report["productionRelease"] is False
           assert report["productionGateChanged"] is False
@@ -191,7 +269,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dashboard/research_predictions.json data/predictions/
+          git add data/manifest.json data/raw/sec_bhavdata_full data/normalized data/reports dashboard/research_predictions.json data/predictions/
           if git diff --cached --quiet; then
             echo "No forecast changes to persist."
             exit 0
