@@ -1,6 +1,12 @@
 name: Athena private Upstox historical corpus
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/sync_upstox_private.py"
+      - ".github/workflows/athena-upstox-private-corpus.yml"
   schedule:
     # 19:30 Asia/Kolkata, after the NSE cash session and provider data finalisation.
     - cron: "0 14 * * 1-5"
