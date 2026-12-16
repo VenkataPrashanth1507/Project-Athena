@@ -9,7 +9,7 @@
       "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
     ],
     "calendarVersion": 1,
-    "checkedAtIST": "2026-12-17T05:19:06.091886+05:30",
+    "checkedAtIST": "2026-12-17T05:24:17.185357+05:30",
     "coverageEnd": "2026-12-16",
     "coverageStart": "2024-11-12",
     "expectedSessions": 517,
@@ -490,7 +490,7 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-16T23:49:05.512390+00:00",
+    "updated_utc": "2026-12-16T23:54:16.520847+00:00",
     "verified_sessions_total": 517
   },
   "not_yet_published_dates": {
@@ -519,10 +519,10 @@
       "original_record_type": "unavailable_dates"
     },
     "2026-12-17": {
-      "checked_at_ist": "2026-12-17T05:19:06.091886+05:30",
+      "checked_at_ist": "2026-12-17T05:24:17.185357+05:30",
       "classification": "not_yet_published_or_not_yet_completed",
       "original_record": {
-        "checked_utc": "2026-12-16T23:48:57.446931+00:00",
+        "checked_utc": "2026-12-16T23:54:06.426724+00:00",
         "fallback_http_status": 404,
         "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_17122026.csv",
         "http_status": 404,
