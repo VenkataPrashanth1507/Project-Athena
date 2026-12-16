@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "model": "Athena Experimental Intraday Gradient Boosting",
+  "modelVersion": "research-intraday-0.1",
+  "status": "pipeline_error",
+  "predictionStatus": "not_generated",
+  "researchOnly": true,
+  "modelTrained": false,
+  "probabilitiesCalibratedForResearch": false,
+  "productionRelease": false,
+  "productionGateChanged": false,
+  "asOf": null,
+  "forecastDate": "2026-12-16",
+  "targetSession": null,
+  "runSlot": "nightly-2000",
+  "generatedAt": "2026-12-16T17:43:16.894786+05:30",
+  "training": {
+    "status": "not_completed"
+  },
+  "validation": {
+    "status": "not_run"
+  },
+  "universe": {
+    "currentCandidatesScored": 0,
+    "liquidCandidates": 0,
+    "topFiveCount": 0
+  },
+  "candidates": [],
+  "message": "The experimental model did not complete successfully. No current predictions are available; Discovery Radar is independent."
+}

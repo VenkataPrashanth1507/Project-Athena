@@ -2,8 +2,8 @@
   "schemaVersion": 3,
   "rankingAlgorithmVersion": "athena-v3.2",
   "forecastDate": "2026-12-14",
-  "generatedAt": "2026-12-16T10:48:51.742822+00:00",
-  "dataAsOf": "2026-12-15",
+  "generatedAt": "2026-12-16T12:13:37.862126+00:00",
+  "dataAsOf": "2026-12-16",
   "models": [
     {
       "model": "V2",

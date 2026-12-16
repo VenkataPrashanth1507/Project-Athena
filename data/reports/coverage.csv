@@ -515,3 +515,4 @@ date,rows,symbol_count,series_count,turnover_lacs,sec_sha256,sme_downloaded,sour
 2026-12-11,3746,3743,62,10982472.2183997,563078caadcc1ac311e12255c3f67e21085b52fa9ffc6c07c1ccf24722a188f4,False,https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261211_F_0000.csv.zip
 2026-12-14,3744,3741,55,10772040.3108106,aa7b0e399c0de9c881645c7f619a7ce7afda04904be33648188dc9d67a421375,False,https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261214_F_0000.csv.zip
 2026-12-15,3734,3733,54,11022205.3934627,6e81fc78cb52d325279e9b60a94e73b168f5961066afadba5b2be2b98e407bed,False,https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261215_F_0000.csv.zip
+2026-12-16,3713,3712,56,10760017.558872,d2185b610a39f4ca1c5aeb6033b68610a16d6af9ba55c6d6f7e29ec7b526e0e4,False,https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261216_F_0000.csv.zip

@@ -1,0 +1,1208 @@
+{
+  "schemaVersion": 2,
+  "asOf": "2026-12-16",
+  "rankingAlgorithmVersion": "athena-v3.2",
+  "generatedAt": "2026-12-16T12:13:16.967417+00:00",
+  "entryScoringVersion": 3,
+  "rankCount": 48,
+  "rankedCandidates": [
+    {
+      "symbol": "BAJAJHCARE",
+      "series": "EQ",
+      "isin": "INE411U01027",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 1,
+      "entryOpportunityRank": 42,
+      "consensusScore": 91.0314,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 98,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Twenty-session advance >=40%: materially extended from its recent base.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 37,
+        "Precision-first": 3,
+        "V2": 1,
+        "V3": 3
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "INA",
+      "series": "EQ",
+      "isin": "INE0LGX01024",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 2,
+      "entryOpportunityRank": 39,
+      "consensusScore": 90.1935,
+      "entryOpportunityScore": 6.1935,
+      "riskPenaltyPoints": 84,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Twenty-session advance >=20%: avoid paying for a mature move.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 36,
+        "Precision-first": 2,
+        "V2": 3,
+        "V3": 1
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "QUICKHEAL",
+      "series": "EQ",
+      "isin": "INE306L01010",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 3,
+      "entryOpportunityRank": 43,
+      "consensusScore": 88.3229,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 90,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Twenty-session advance >=40%: materially extended from its recent base.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 35,
+        "Precision-first": 1,
+        "V2": 4,
+        "V3": 9
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "WAKEFIT",
+      "series": "EQ",
+      "isin": "INE0E7301029",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 4,
+      "entryOpportunityRank": 25,
+      "consensusScore": 82.5669,
+      "entryOpportunityScore": 22.5669,
+      "riskPenaltyPoints": 60,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 61,
+        "Precision-first": 4,
+        "V2": 7,
+        "V3": 2
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "ARROWGREEN",
+      "series": "EQ",
+      "isin": "INE570D01018",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 5,
+      "entryOpportunityRank": 26,
+      "consensusScore": 82.2357,
+      "entryOpportunityScore": 22.2357,
+      "riskPenaltyPoints": 60,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 62,
+        "Precision-first": 7,
+        "V2": 6,
+        "V3": 5
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "DATAPATTNS",
+      "series": "EQ",
+      "isin": "INE0IX101010",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 6,
+      "entryOpportunityRank": 1,
+      "consensusScore": 81.5042,
+      "entryOpportunityScore": 65.5042,
+      "riskPenaltyPoints": 16,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 1,
+        "Precision-first": 9,
+        "V2": 27,
+        "V3": 7
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "INCREDIBLE",
+      "series": "EQ",
+      "isin": "INE452L01012",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 7,
+      "entryOpportunityRank": 44,
+      "consensusScore": 80.4666,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 90,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 11,
+        "V2": 10,
+        "V3": 6
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SOLARA",
+      "series": "EQ",
+      "isin": "INE624Z01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 8,
+      "entryOpportunityRank": 5,
+      "consensusScore": 80.4113,
+      "entryOpportunityScore": 52.4113,
+      "riskPenaltyPoints": 28,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 9,
+        "Precision-first": 13,
+        "V2": 21,
+        "V3": 12
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "JAIBALAJI",
+      "series": "EQ",
+      "isin": "INE091G01026",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 9,
+      "entryOpportunityRank": 27,
+      "consensusScore": 79.7047,
+      "entryOpportunityScore": 19.7047,
+      "riskPenaltyPoints": 60,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=15%: severe late-entry risk; wait for a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 55,
+        "Precision-first": 10,
+        "V2": 11,
+        "V3": 4
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "HPL",
+      "series": "EQ",
+      "isin": "INE495S01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 10,
+      "entryOpportunityRank": 45,
+      "consensusScore": 79.4916,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 88,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Twenty-session advance >=20%: avoid paying for a mature move.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 79,
+        "Precision-first": 23,
+        "V2": 2,
+        "V3": 20
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "RICOAUTO",
+      "series": "EQ",
+      "isin": "INE209B01025",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 11,
+      "entryOpportunityRank": 15,
+      "consensusScore": 78.2566,
+      "entryOpportunityScore": 40.2566,
+      "riskPenaltyPoints": 38,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 31,
+        "Precision-first": 14,
+        "V2": 16,
+        "V3": 15
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "VINYLINDIA",
+      "series": "EQ",
+      "isin": "INE250B01029",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 12,
+      "entryOpportunityRank": 40,
+      "consensusScore": 77.7312,
+      "entryOpportunityScore": 4.7312,
+      "riskPenaltyPoints": 73,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Twenty-session advance >=30%: trend may be extended.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data.",
+        "20-session median turnover below INR 1 crore: lower-liquidity caution; live spread/depth checks remain essential."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 101,
+        "Precision-first": 8,
+        "V2": 5,
+        "V3": 8
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "JAYKAY",
+      "series": "EQ",
+      "isin": "INE903A01025",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 13,
+      "entryOpportunityRank": 7,
+      "consensusScore": 77.2337,
+      "entryOpportunityScore": 49.2337,
+      "riskPenaltyPoints": 28,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 24,
+        "Precision-first": 12,
+        "V2": 23,
+        "V3": 10
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "BLS",
+      "series": "EQ",
+      "isin": "INE153T01027",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 14,
+      "entryOpportunityRank": 11,
+      "consensusScore": 76.0139,
+      "entryOpportunityScore": 44.0139,
+      "riskPenaltyPoints": 32,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 10,
+        "Precision-first": 21,
+        "V2": 25,
+        "V3": 17
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "FIBERWEB",
+      "series": "EQ",
+      "isin": "INE296C01020",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 15,
+      "entryOpportunityRank": 41,
+      "consensusScore": 73.7999,
+      "entryOpportunityScore": 1.7999,
+      "riskPenaltyPoints": 72,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 18,
+        "V2": 19,
+        "V3": 11
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "HUBTOWN",
+      "series": "EQ",
+      "isin": "INE703H01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 16,
+      "entryOpportunityRank": 8,
+      "consensusScore": 72.2847,
+      "entryOpportunityScore": 46.2847,
+      "riskPenaltyPoints": 26,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Twenty-session advance >=40%: materially extended from its recent base."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 2,
+        "Precision-first": 15,
+        "V2": 44,
+        "V3": 16
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "EMUDHRA",
+      "series": "EQ",
+      "isin": "INE01QM01018",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 17,
+      "entryOpportunityRank": 17,
+      "consensusScore": 72.0883,
+      "entryOpportunityScore": 38.0883,
+      "riskPenaltyPoints": 34,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Twenty-session advance >=40%: materially extended from its recent base."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 22,
+        "Precision-first": 5,
+        "V2": 32,
+        "V3": 28
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "JUNIPER",
+      "series": "EQ",
+      "isin": "INE696F01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 18,
+      "entryOpportunityRank": 6,
+      "consensusScore": 71.7157,
+      "entryOpportunityScore": 49.7157,
+      "riskPenaltyPoints": 22,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 68,
+        "Precision-first": 19,
+        "V2": 17,
+        "V3": 18
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "SUYOG",
+      "series": "EQ",
+      "isin": "INE442P01014",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 19,
+      "entryOpportunityRank": 32,
+      "consensusScore": 71.6149,
+      "entryOpportunityScore": 16.6149,
+      "riskPenaltyPoints": 55,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review.",
+        "20-session median turnover below INR 1 crore: lower-liquidity caution; live spread/depth checks remain essential."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 92,
+        "Precision-first": 16,
+        "V2": 14,
+        "V3": 13
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "GRMOVER",
+      "series": "EQ",
+      "isin": "INE192H01020",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 20,
+      "entryOpportunityRank": 21,
+      "consensusScore": 69.7563,
+      "entryOpportunityScore": 31.7563,
+      "riskPenaltyPoints": 38,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 51,
+        "Precision-first": 72,
+        "V2": 12,
+        "V3": 31
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "HLEGLAS",
+      "series": "EQ",
+      "isin": "INE461D01028",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 21,
+      "entryOpportunityRank": 12,
+      "consensusScore": 66.9894,
+      "entryOpportunityScore": 42.9894,
+      "riskPenaltyPoints": 24,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=20%: continuation needs confirmation.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 69,
+        "Precision-first": 17,
+        "V2": 20,
+        "V3": 51
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "LORDSCHLO",
+      "series": "EQ",
+      "isin": "INE846D01012",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 22,
+      "entryOpportunityRank": 28,
+      "consensusScore": 65.0777,
+      "entryOpportunityScore": 19.0777,
+      "riskPenaltyPoints": 46,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Five-session advance >=10%: account for the move already completed.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 22,
+        "V2": 39,
+        "V3": 14
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SINDHUTRAD",
+      "series": "EQ",
+      "isin": "INE325D01025",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 23,
+      "entryOpportunityRank": 46,
+      "consensusScore": 63.5005,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 70,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=10%: materially late; require a fresh base or orderly retest.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 52,
+        "V2": 30,
+        "V3": 26
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "GUJAPOLLO",
+      "series": "EQ",
+      "isin": "INE826C01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 24,
+      "entryOpportunityRank": 20,
+      "consensusScore": 62.6236,
+      "entryOpportunityScore": 32.6236,
+      "riskPenaltyPoints": 30,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 130,
+        "V2": 13,
+        "V3": 78
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "PARADEEP",
+      "series": "EQ",
+      "isin": "INE088F01024",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 25,
+      "entryOpportunityRank": 2,
+      "consensusScore": 62.4073,
+      "entryOpportunityScore": 62.4073,
+      "riskPenaltyPoints": 0,
+      "entryStatus": "awaiting_intraday_confirmation",
+      "riskFlags": [],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 26,
+        "Precision-first": 40,
+        "V2": 43,
+        "V3": 33
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "KOLTEPATIL",
+      "series": "EQ",
+      "isin": "INE094I01018",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 26,
+      "entryOpportunityRank": 18,
+      "consensusScore": 61.868,
+      "entryOpportunityScore": 35.868,
+      "riskPenaltyPoints": 26,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 81,
+        "Precision-first": 28,
+        "V2": 34,
+        "V3": 22
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "TECILCHEM",
+      "series": "EQ",
+      "isin": "INE014B01011",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 27,
+      "entryOpportunityRank": 47,
+      "consensusScore": 60.0443,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 100,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Five-session advance >=40%: severely extended.",
+        "Twenty-session advance >=30%: trend may be extended.",
+        "Late-extension cluster: >=5% one-session, >=10% five-session and >=20% twenty-session advance with >=5x relative volume; require consolidation or an orderly retest.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 6,
+        "V2": 29,
+        "V3": 118
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "BANSWRAS",
+      "series": "EQ",
+      "isin": "INE629D01020",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 28,
+      "entryOpportunityRank": 22,
+      "consensusScore": 59.902,
+      "entryOpportunityScore": 29.902,
+      "riskPenaltyPoints": 30,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 38,
+        "V2": 42,
+        "V3": 36
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "USHAMART",
+      "series": "EQ",
+      "isin": "INE228A01035",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 29,
+      "entryOpportunityRank": 9,
+      "consensusScore": 57.6201,
+      "entryOpportunityScore": 45.6201,
+      "riskPenaltyPoints": 12,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 83,
+        "Precision-first": 91,
+        "V2": 26,
+        "V3": 59
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "MANAKSIA",
+      "series": "EQ",
+      "isin": "INE015D01022",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 30,
+      "entryOpportunityRank": 37,
+      "consensusScore": 57.4913,
+      "entryOpportunityScore": 9.4913,
+      "riskPenaltyPoints": 48,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed.",
+        "Close in the bottom quarter of the daily range: weak close-location confirmation.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 32,
+        "V2": 38,
+        "V3": 84
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "KIRLOSENG",
+      "series": "EQ",
+      "isin": "INE146L01010",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 31,
+      "entryOpportunityRank": 14,
+      "consensusScore": 57.3295,
+      "entryOpportunityScore": 41.3295,
+      "riskPenaltyPoints": 16,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 39,
+        "Precision-first": 76,
+        "V2": 36,
+        "V3": 63
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "MIRZAINT",
+      "series": "EQ",
+      "isin": "INE771A01026",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 32,
+      "entryOpportunityRank": 48,
+      "consensusScore": 55.3137,
+      "entryOpportunityScore": 0.0,
+      "riskPenaltyPoints": 60,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=25%: materially extended; require consolidation.",
+        "Twenty-session advance >=30%: trend may be extended.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 30,
+        "V2": 28,
+        "V3": 182
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "CRISIL",
+      "series": "EQ",
+      "isin": "INE007A01025",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 33,
+      "entryOpportunityRank": 3,
+      "consensusScore": 53.446,
+      "entryOpportunityScore": 53.446,
+      "riskPenaltyPoints": 0,
+      "entryStatus": "awaiting_intraday_confirmation",
+      "riskFlags": [],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 157,
+        "Precision-first": 214,
+        "V2": 15,
+        "V3": 165
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SICALLOG",
+      "series": "EQ",
+      "isin": "INE075B01020",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 34,
+      "entryOpportunityRank": 36,
+      "consensusScore": 53.0295,
+      "entryOpportunityScore": 11.0295,
+      "riskPenaltyPoints": 42,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Close in the bottom quarter of the daily range: weak close-location confirmation.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 236,
+        "V2": 18,
+        "V3": 190
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "JGCHEM",
+      "series": "EQ",
+      "isin": "INE0MB501011",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 35,
+      "entryOpportunityRank": 4,
+      "consensusScore": 52.5211,
+      "entryOpportunityScore": 52.5211,
+      "riskPenaltyPoints": 0,
+      "entryStatus": "awaiting_intraday_confirmation",
+      "riskFlags": [],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 409,
+        "Precision-first": 313,
+        "V2": 9,
+        "V3": 198
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "AARNAV",
+      "series": "EQ",
+      "isin": "INE750R01016",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 36,
+      "entryOpportunityRank": 35,
+      "consensusScore": 51.9226,
+      "entryOpportunityScore": 11.9226,
+      "riskPenaltyPoints": 40,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Five-session advance >=10%: account for the move already completed.",
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified.",
+        "Entry context incomplete: RET20."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 45,
+        "V2": 45,
+        "V3": 124
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "DYCL",
+      "series": "EQ",
+      "isin": "INE600Y01019",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 37,
+      "entryOpportunityRank": 30,
+      "consensusScore": 50.4999,
+      "entryOpportunityScore": 18.4999,
+      "riskPenaltyPoints": 32,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 109,
+        "Precision-first": 83,
+        "V2": 47,
+        "V3": 44
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "MAPMYINDIA",
+      "series": "EQ",
+      "isin": "INE0BV301023",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 38,
+      "entryOpportunityRank": 31,
+      "consensusScore": 50.3864,
+      "entryOpportunityScore": 18.3864,
+      "riskPenaltyPoints": 32,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=8%: do not chase without fresh entry structure.",
+        "Relative volume >=20x with a >=4% prior-session move: event-volume anomaly requires independent review."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 199,
+        "Precision-first": 164,
+        "V2": 24,
+        "V3": 107
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "LANDMARK",
+      "series": "EQ",
+      "isin": "INE559R01029",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 39,
+      "entryOpportunityRank": 23,
+      "consensusScore": 50.1366,
+      "entryOpportunityScore": 28.1366,
+      "riskPenaltyPoints": 22,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "Relative volume >=10x with a >=4% prior-session move: verify event context and liquidity before entry."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 116,
+        "Precision-first": 75,
+        "V2": 49,
+        "V3": 42
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "BOROSCI",
+      "series": "EQ",
+      "isin": "INE02L001032",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 40,
+      "entryOpportunityRank": 13,
+      "consensusScore": 46.6883,
+      "entryOpportunityScore": 41.6883,
+      "riskPenaltyPoints": 5,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 1 crore: lower-liquidity caution; live spread/depth checks remain essential."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 216,
+        "Precision-first": 62,
+        "V2": 48,
+        "V3": 38
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 2 · Speculative"
+    },
+    {
+      "symbol": "PANACEABIO",
+      "series": "EQ",
+      "isin": "INE922B01023",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 41,
+      "entryOpportunityRank": 10,
+      "consensusScore": 44.2387,
+      "entryOpportunityScore": 44.2387,
+      "riskPenaltyPoints": 0,
+      "entryStatus": "awaiting_intraday_confirmation",
+      "riskFlags": [],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 269,
+        "Precision-first": 121,
+        "V2": 40,
+        "V3": 96
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SRGHFL",
+      "series": "EQ",
+      "isin": "INE559N01010",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 42,
+      "entryOpportunityRank": 33,
+      "consensusScore": 43.5079,
+      "entryOpportunityScore": 13.5079,
+      "riskPenaltyPoints": 30,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 240,
+        "V2": 46,
+        "V3": 150
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "HINDOILEXP",
+      "series": "EQ",
+      "isin": "INE345A01011",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 43,
+      "entryOpportunityRank": 19,
+      "consensusScore": 43.199,
+      "entryOpportunityScore": 33.199,
+      "riskPenaltyPoints": 10,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 190,
+        "Precision-first": 324,
+        "V2": 31,
+        "V3": 251
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SADBHIN",
+      "series": "EQ",
+      "isin": "INE764L01010",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 44,
+      "entryOpportunityRank": 34,
+      "consensusScore": 42.7949,
+      "entryOpportunityScore": 12.7949,
+      "riskPenaltyPoints": 30,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 792,
+        "V2": 22,
+        "V3": 611
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SILVERTUC",
+      "series": "EQ",
+      "isin": "INE625X01026",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 45,
+      "entryOpportunityRank": 16,
+      "consensusScore": 39.7176,
+      "entryOpportunityScore": 39.7176,
+      "riskPenaltyPoints": 0,
+      "entryStatus": "awaiting_intraday_confirmation",
+      "riskFlags": [],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 432,
+        "Precision-first": 304,
+        "V2": 35,
+        "V3": 286
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "PATANJALI",
+      "series": "EQ",
+      "isin": "INE619A01035",
+      "marketCapClass": "Mid Cap",
+      "consensusRank": 46,
+      "entryOpportunityRank": 24,
+      "consensusScore": 39.2122,
+      "entryOpportunityScore": 27.2122,
+      "riskPenaltyPoints": 12,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Close in the bottom quarter of the daily range: weak close-location confirmation."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 339,
+        "Precision-first": 562,
+        "V2": 33,
+        "V3": 345
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "BLUECOAST",
+      "series": "EQ",
+      "isin": "INE472B01011",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 47,
+      "entryOpportunityRank": 38,
+      "consensusScore": 37.1764,
+      "entryOpportunityScore": 7.1764,
+      "riskPenaltyPoints": 30,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "20-session median turnover below INR 0.25 crore: liquidity floor failed; retain as a discovery but do not treat as entry-qualified."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Precision-first": 737,
+        "V2": 37,
+        "V3": 628
+      },
+      "evidenceFamilyCount": 3,
+      "candidateTier": "Tier 3 · Radar only"
+    },
+    {
+      "symbol": "SUPREMEINF",
+      "series": "EQ",
+      "isin": "INE550H01011",
+      "marketCapClass": "Small Cap",
+      "consensusRank": 48,
+      "entryOpportunityRank": 29,
+      "consensusScore": 33.9327,
+      "entryOpportunityScore": 18.9327,
+      "riskPenaltyPoints": 15,
+      "entryStatus": "blocked_risk_review",
+      "riskFlags": [
+        "Prior-session surge >=5%: continuation needs fresh entry confirmation.",
+        "20-session median turnover below INR 1 crore: lower-liquidity caution; live spread/depth checks remain essential."
+      ],
+      "rankerSupport": 2,
+      "engineRanks": {
+        "Liquidity-aware": 767,
+        "Precision-first": 896,
+        "V2": 41,
+        "V3": 607
+      },
+      "evidenceFamilyCount": 5,
+      "candidateTier": "Tier 3 · Radar only"
+    }
+  ],
+  "rankBasis": "Frozen same-session V2/V3/Precision-first outputs plus exact-date feature sidecar where available",
+  "featureUniverseRankComparable": true
+}
