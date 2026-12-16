@@ -1,0 +1,59 @@
+name: Athena private Upstox historical corpus
+
+on:
+  schedule:
+    # 19:30 Asia/Kolkata, after the NSE cash session and provider data finalisation.
+    - cron: "0 14 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      from_date:
+        description: "Historical backfill start date (YYYY-MM-DD)"
+        required: false
+        default: "2024-11-12"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-private-upstox-corpus
+  cancel-in-progress: false
+
+jobs:
+  ingest-private-upstox-data:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      TZ: Asia/Kolkata
+      UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+      ATHENA_APP_URL: https://project-athena-dashboard.onrender.com
+      ATHENA_FROM_DATE: ${{ inputs.from_date || '2024-11-12' }}
+    steps:
+      - name: Check out Athena code and AMFI point-in-time snapshots
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install HTTP client
+        run: python -m pip install "requests>=2.32,<3"
+      - name: Validate required credentials without exposing them
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${UPSTOX_ANALYTICS_TOKEN:-}" ]; then
+            echo "::error::UPSTOX_ANALYTICS_TOKEN is missing."
+            exit 1
+          fi
+          echo "Upstox Analytics Token is configured."
+      - name: Ingest private Upstox history and corporate actions
+        run: python scripts/sync_upstox_private.py
+      - name: Confirm no private market data was staged in Git
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::Unexpected working-tree changes detected. Private corpus data must never be committed."
+            git status --short
+            exit 1
+          fi
+          echo "No private Upstox market data was written to the repository."
