@@ -283,7 +283,7 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
         test["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(test[FEATURES])[:, 1]
         test["FOLD"] = fold_index
         oof_parts.append(test[[
-            "DATE", "SYMBOL", "SERIES", "MODEL_TARGET", "IS_TOP20",
+            "DATE", "SYMBOL", "SERIES", "MODEL_TARGET", "IS_TOP20", "FOLD",
             "PREDICTED_RETURN", "RAW_TOP20_PROBABILITY", "DAILY_RET", "REL_TURN20",
         ]])
 
