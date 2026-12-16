@@ -203,14 +203,122 @@ class ResearchPredictionTests(unittest.TestCase):
 
         with patch.object(
             model, "fit_pair", return_value=(FakeRegressor(), FakeClassifier())
+        ), patch.object(
+            model,
+            "fit_alternative_regressors",
+            return_value={"extra_trees": FakeRegressor(), "ridge": FakeRegressor()},
         ):
             validation, calibrator = model.evaluate_walk_forward(panel)
 
         self.assertEqual(validation["status"], "evaluated")
         self.assertEqual(validation["folds"], 3)
+        self.assertEqual(validation["selectionFolds"], [1, 2])
         self.assertEqual(validation["finalHoldoutFold"], 3)
         self.assertGreater(validation["validationSessions"], 0)
         self.assertIsNotNone(calibrator)
+        self.assertFalse(validation["championValidated"])
+        self.assertIsNone(validation["championModel"])
+        self.assertEqual(validation["researchAssessment"], "no_edge")
+
+    def test_challenger_is_accepted_only_after_beating_locked_baseline_on_final_holdout(self):
+        rows = []
+        dates = pd.bdate_range("2025-01-01", periods=240)
+        for day_index, day in enumerate(dates):
+            for rank in range(10):
+                target = (rank - 4.5) / 1000.0 + (day_index % 7 - 3) / 100000.0
+                row = {
+                    "DATE": day,
+                    "SYMBOL": f"SYM{rank:02d}",
+                    "SERIES": "EQ",
+                    "MODEL_TARGET": target,
+                    "DAILY_RET": -target,
+                    "MOMENTUM_5": -target,
+                    "MOMENTUM_20": -target,
+                    "REL_TURN20": 1.5 + rank / 10.0,
+                    "INTRADAY_RETURN": target,
+                }
+                for feature in model.FEATURES:
+                    row.setdefault(feature, 0.1 + rank / 100.0)
+                rows.append(row)
+        panel = pd.DataFrame(rows)
+
+        class SignalRegressor:
+            def predict(self, frame):
+                return frame["INTRADAY_RETURN"].to_numpy(dtype=float)
+
+        class SignalClassifier:
+            def predict_proba(self, frame):
+                score = frame["INTRADAY_RETURN"].to_numpy(dtype=float)
+                positive = 1.0 / (1.0 + np.exp(-1000.0 * score))
+                return np.column_stack([1.0 - positive, positive])
+
+        with patch.object(
+            model, "fit_pair", return_value=(SignalRegressor(), SignalClassifier())
+        ), patch.object(
+            model,
+            "fit_alternative_regressors",
+            return_value={"extra_trees": SignalRegressor(), "ridge": SignalRegressor()},
+        ):
+            validation, _ = model.evaluate_walk_forward(panel)
+
+        self.assertTrue(validation["championValidated"])
+        self.assertEqual(validation["championModel"], "hist_gradient_boosting")
+        self.assertEqual(validation["challengerTournament"]["selectionBaseline"], "one_session_momentum")
+        self.assertGreater(validation["top5LiftPercentagePoints"], 0)
+        self.assertGreater(validation["rankIcSpearman"], 0)
+        self.assertEqual(validation["finalHoldoutFold"], 3)
+
+    def test_challenger_tournament_reports_all_models_and_simple_baselines(self):
+        rows = []
+        dates = pd.bdate_range("2025-01-01", periods=240)
+        for day_index, day in enumerate(dates):
+            for rank in range(10):
+                target = (rank - 4.5) / 1000.0 + (day_index % 7 - 3) / 100000.0
+                row = {
+                    "DATE": day,
+                    "SYMBOL": f"SYM{rank:02d}",
+                    "SERIES": "EQ",
+                    "MODEL_TARGET": target,
+                    "DAILY_RET": target,
+                    "MOMENTUM_5": target * 0.5,
+                    "MOMENTUM_20": target * 0.25,
+                    "REL_TURN20": 1.5 + rank / 10.0,
+                    "INTRADAY_RETURN": target,
+                }
+                for feature in model.FEATURES:
+                    row.setdefault(feature, 0.1 + rank / 100.0)
+                rows.append(row)
+        panel = pd.DataFrame(rows)
+
+        class BaselineRegressor:
+            def predict(self, frame):
+                return frame["DAILY_RET"].to_numpy(dtype=float)
+
+        class BaselineClassifier:
+            def predict_proba(self, frame):
+                score = frame["DAILY_RET"].to_numpy(dtype=float)
+                positive = 1.0 / (1.0 + np.exp(-1000.0 * score))
+                return np.column_stack([1.0 - positive, positive])
+
+        with patch.object(
+            model, "fit_pair", return_value=(BaselineRegressor(), BaselineClassifier())
+        ), patch.object(
+            model,
+            "fit_alternative_regressors",
+            return_value={"extra_trees": BaselineRegressor(), "ridge": BaselineRegressor()},
+        ):
+            validation, _ = model.evaluate_walk_forward(panel)
+
+        tournament = validation["challengerTournament"]
+        self.assertEqual(
+            {item["model"] for item in tournament["models"]},
+            {"hist_gradient_boosting", "extra_trees", "ridge"},
+        )
+        self.assertIn(
+            tournament["selectionBaseline"],
+            {"one_session_momentum", "five_session_momentum", "twenty_session_momentum"},
+        )
+        self.assertIn("untouched final holdout", tournament["decisionRule"])
 
     def test_walk_forward_folds_have_label_maturity_embargo(self):
         dates = list(pd.bdate_range("2024-01-01", periods=240))
