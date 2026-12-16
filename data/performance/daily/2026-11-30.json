@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "rankingAlgorithmVersion": "legacy-v3.0",
   "forecastDate": "2026-11-30",
-  "generatedAt": "2026-12-15T11:53:08.430805+00:00",
-  "dataAsOf": "2026-12-14",
+  "generatedAt": "2026-12-16T10:48:51.219682+00:00",
+  "dataAsOf": "2026-12-15",
   "models": [
     {
       "model": "V2",

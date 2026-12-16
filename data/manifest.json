@@ -1,6 +1,6 @@
 {
   "calendarAudit": {
-    "actualSessions": 515,
+    "actualSessions": 516,
     "calendarSources": [
       "https://nsearchives.nseindia.com/content/circulars/CMTR59722.pdf",
       "https://nsearchives.nseindia.com/content/circulars/CMTR64960.pdf",
@@ -9,13 +9,14 @@
       "https://archives.nseindia.com/content/circulars/CMTR76941.pdf"
     ],
     "calendarVersion": 1,
-    "checkedAtIST": "2026-12-15T17:19:56.681509+05:30",
-    "coverageEnd": "2026-12-14",
+    "checkedAtIST": "2026-12-16T16:15:40.971870+05:30",
+    "coverageEnd": "2026-12-15",
     "coverageStart": "2024-11-12",
-    "expectedSessions": 515,
+    "expectedSessions": 516,
     "missingSessions": [],
     "notYetPublishedDates": [
-      "2026-12-15"
+      "2026-12-15",
+      "2026-12-16"
     ],
     "officialHolidayDatesClassified": [],
     "segment": "Capital Market cash equities",
@@ -457,9 +458,9 @@
     }
   },
   "last_collection": {
-    "attempted_weekdays": 1,
-    "end_date": "2026-12-14",
-    "newly_added_sessions": 0,
+    "attempted_weekdays": 2,
+    "end_date": "2026-12-16",
+    "newly_added_sessions": 1,
     "normalized_partitions_written": [
       "data/normalized/sec_bhavdata_full_2024-11.parquet",
       "data/normalized/sec_bhavdata_full_2024-12.parquet",
@@ -488,8 +489,8 @@
       "data/normalized/sec_bhavdata_full_2026-11.parquet",
       "data/normalized/sec_bhavdata_full_2026-12.parquet"
     ],
-    "updated_utc": "2026-12-14T19:36:35.083047+00:00",
-    "verified_sessions_total": 515
+    "updated_utc": "2026-12-16T10:45:40.343282+00:00",
+    "verified_sessions_total": 516
   },
   "not_yet_published_dates": {
     "2026-12-15": {
@@ -501,6 +502,18 @@
         "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_15122026.csv",
         "http_status": 404,
         "url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261215_F_0000.csv.zip"
+      },
+      "original_record_type": "unavailable_dates"
+    },
+    "2026-12-16": {
+      "checked_at_ist": "2026-12-16T16:15:40.971870+05:30",
+      "classification": "not_yet_published_or_not_yet_completed",
+      "original_record": {
+        "checked_utc": "2026-12-16T10:45:31.315855+00:00",
+        "fallback_http_status": 404,
+        "fallback_url": "https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_16122026.csv",
+        "http_status": 404,
+        "url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261216_F_0000.csv.zip"
       },
       "original_record_type": "unavailable_dates"
     }
@@ -16463,6 +16476,39 @@
       "sme_error": "non_csv_response",
       "symbol_count": 3741,
       "turnover_lacs": 10772040.3108106,
+      "validated_columns": [
+        "SYMBOL",
+        "SERIES",
+        "DATE1",
+        "PREV_CLOSE",
+        "OPEN_PRICE",
+        "HIGH_PRICE",
+        "LOW_PRICE",
+        "CLOSE_PRICE",
+        "LAST_PRICE",
+        "TTL_TRD_QNTY",
+        "TURNOVER_LACS",
+        "NO_OF_TRADES",
+        "ISIN",
+        "AVG_PRICE",
+        "DELIV_QTY",
+        "DELIV_PER"
+      ]
+    },
+    "2026-12-15": {
+      "exchange_date": "2026-12-15",
+      "raw_bytes": 208562,
+      "rows": 3734,
+      "sec_content_type": "application/zip",
+      "sec_raw_path": "data/raw/sec_bhavdata_full/2026/12/20261215.zip.gz",
+      "sec_sha256": "6e81fc78cb52d325279e9b60a94e73b168f5961066afadba5b2be2b98e407bed",
+      "sec_source_format": "nse_udiff_zip",
+      "sec_status": 200,
+      "sec_url": "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261215_F_0000.csv.zip",
+      "series_count": 54,
+      "sme_error": "non_csv_response",
+      "symbol_count": 3733,
+      "turnover_lacs": 11022205.3934627,
       "validated_columns": [
         "SYMBOL",
         "SERIES",
