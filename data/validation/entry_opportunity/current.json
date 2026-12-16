@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updatedForSession": "2026-12-15",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-15.json",
+  "updatedForSession": "2026-12-16",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-16.json",
   "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-15-v2.json",
   "scoringVersion": 2,
   "latestVerifiedMarketSession": "2026-12-14",
@@ -48,7 +48,27 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Authorised Upstox historical candles/corporate-action feed and data-use rights not verified; NSE archive source policy is research-only.",
+  "sourceBlocker": "Authorised Upstox Historical Candle V3/corporate-action feed and data-use rights remain unverified. In addition, no valid pre-open forecast archive exists for 2026-12-16. NSE public/raw archive outcomes are not substituted for this private adjusted-outcome test.",
   "productionScoringChanged": false,
-  "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498"
+  "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
+  "latestAttempt": {
+    "sessionDate": "2026-12-16",
+    "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SIGNAL",
+    "productionEntryScoringVersionObserved": 3,
+    "productionShadowVersionObserved": "athena-v3.2",
+    "diagnosticCounts": {
+      "eligibleConsensus": 48,
+      "entryQualified": 5,
+      "riskBlocked": 43,
+      "eligibleUniverseRows": 1942
+    },
+    "cohortFrozen": false,
+    "reason": "No matching 2026-12-16 pre-open suggestions archive. Focus and feature snapshots were generated after the cash-market close; do not use them as a signal."
+  },
+  "latestProductionScoringObserved": {
+    "focusEntryScoringVersion": 3,
+    "shadowRankingAlgorithmVersion": "athena-v3.2",
+    "validationAggregateVersion": 2,
+    "versionMismatch": true
+  }
 }
