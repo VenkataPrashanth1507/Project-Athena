@@ -1402,7 +1402,27 @@ async function loadResearchPredictions(){
    card("MAE",validation.maePct===null||validation.maePct===undefined?"Not measured":pc(validation.maePct), "Absolute error in next-session intraday return")
   ].join("");
   if(!rows.length){
-   tableEl.innerHTML='<div class="fine">'+h(data.message||"No candidates were published for this target session.")+'</div>';
+   var tournament=validation.challengerTournament||{};
+   var challengerRows=Array.isArray(tournament.models)?tournament.models:[];
+   var emptyHtml='<div class="fine">'+h(data.message||"No candidates were published for this target session.")+'</div>';
+   if(challengerRows.length){
+    emptyHtml+='<div class="eyebrow" style="margin-top:14px">CHALLENGER TOURNAMENT · LOCKED BASELINE: '+h(tournament.selectionBaseline||"Not available")+'</div>';
+    emptyHtml+='<div class="fine">Selection metrics use earlier folds. The final chronological holdout is used only to accept or reject the preselected model.</div>';
+    emptyHtml+='<table><thead><tr><th>Challenger</th><th>Selection lift</th><th>Selection rank IC</th><th>Holdout lift</th><th>Holdout rank IC</th><th>Decision</th></tr></thead><tbody>';
+    challengerRows.forEach(function(row){
+     var decision=row.holdoutPass&&row.selectionPass?"PASS":row.selectionPass?"FAILED HOLDOUT":"NOT SELECTED";
+     var selectionLift=row.selectionTop5LiftVsLockedBaselinePp;
+     var holdoutLift=row.holdoutTop5LiftVsLockedBaselinePp;
+     emptyHtml+='<tr><td><strong>'+h(row.model)+'</strong></td>'+
+      '<td>'+((selectionLift===null||selectionLift===undefined)?"—":pc(selectionLift))+'</td>'+
+      '<td>'+((row.selectionRankIcSpearman===null||row.selectionRankIcSpearman===undefined)?"—":f(row.selectionRankIcSpearman,3))+'</td>'+
+      '<td>'+((holdoutLift===null||holdoutLift===undefined)?"—":pc(holdoutLift))+'</td>'+
+      '<td>'+((row.holdoutRankIcSpearman===null||row.holdoutRankIcSpearman===undefined)?"—":f(row.holdoutRankIcSpearman,3))+'</td>'+
+      '<td>'+h(decision)+'</td></tr>';
+    });
+    emptyHtml+='</tbody></table>';
+   }
+   tableEl.innerHTML=emptyHtml;
   }else{
    var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Predicted next-session open→close</th><th>Top-20% return chance</th><th>Discovery rank</th><th>Median turnover</th><th>Holdout P75 absolute error</th><th>Historical range context</th></tr></thead><tbody>";
    rows.forEach(function(row){
