@@ -13,7 +13,7 @@
   "forecastDate": "2026-12-17",
   "targetSession": "2026-12-17",
   "runSlot": "nightly-2000",
-  "generatedAt": "2026-12-17T05:17:13.027956+05:30",
+  "generatedAt": "2026-12-17T05:21:59.925910+05:30",
   "predictionScope": "Next NSE session open-to-close return.",
   "sourceAudit": {
     "manifestLatestSession": "2026-12-16",
