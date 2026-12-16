@@ -353,6 +353,8 @@ def main() -> int:
     missing: list[str] = []
     legacy_missing: list[str] = []
     corporate_action_missing: list[str] = []
+    candle_failure_codes: dict[str, str] = {}
+    corporate_action_failure_codes: dict[str, str] = {}
     pending: list[dict[str, Any]] = []
     started = time.monotonic()
     for index, instrument in enumerate(candidates, start=1):
@@ -401,11 +403,15 @@ def main() -> int:
                     raise
                 api_errors += 1
                 candle_api_errors += 1
+                candle_failure_codes[isin] = str(exc.status_code)
                 candle_failed = True
-            except Exception:
+            except Exception as exc:
                 api_errors += 1
                 candle_api_errors += 1
+                candle_failure_codes[isin] = type(exc).__name__
                 candle_failed = True
+            if candle_failed and isin not in candle_failure_codes:
+                candle_failure_codes[isin] = "empty_candle_response"
 
         if needs_actions:
             try:
@@ -415,10 +421,12 @@ def main() -> int:
                     raise
                 api_errors += 1
                 corporate_action_api_errors += 1
+                corporate_action_failure_codes[isin] = str(exc.status_code)
                 action_failed = True
-            except Exception:
+            except Exception as exc:
                 api_errors += 1
                 corporate_action_api_errors += 1
+                corporate_action_failure_codes[isin] = type(exc).__name__
                 action_failed = True
 
         if candle_failed:
@@ -509,7 +517,9 @@ def main() -> int:
         "legacy_isin_key_history_resolved": legacy_resolved,
         "unmatched_historical_isins": legacy_missing,
         "failed_isins": missing,
+        "candle_failure_codes": candle_failure_codes,
         "corporate_action_failed_isins": corporate_action_missing,
+        "corporate_action_failure_codes": corporate_action_failure_codes,
         "candle_api_errors": candle_api_errors,
         "corporate_action_api_errors": corporate_action_api_errors,
         "data_storage": "Private Neon PostgreSQL; no market data committed to GitHub",
