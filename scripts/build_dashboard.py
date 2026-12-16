@@ -722,7 +722,7 @@ def main():
     compact=json.dumps(payload,ensure_ascii=False,separators=(",",":"),allow_nan=False)
     compact=compact.replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
     (OUT/"dashboard_data.json").write_text(pretty,encoding="utf-8")
-    (OUT/"dashboard_app.js").write_text(APP_JS.rstrip()+"\n",encoding="utf-8")
+    # Preserve the modular dashboard client in dashboard/dashboard_app.js; do not overwrite it with the legacy inline client.
     (OUT/"market_cap_universe.json").write_text(
         json.dumps(market_cap_map, ensure_ascii=False, separators=(",", ":"), allow_nan=False),
         encoding="utf-8",
@@ -889,9 +889,9 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 #themeToggle:hover{filter:brightness(1.08)}
 #themeToggle:focus-visible{outline:2px solid var(--c);outline-offset:2px}
 @media(max-width:520px){header{gap:10px;padding:11px}.header-actions{gap:6px;flex-wrap:wrap}.tag{font-size:9px;padding:5px 7px}#themeToggle{font-size:10px;padding:6px 8px;min-height:31px}.brand strong{font-size:12px}.brand .sub{font-size:8px}}
-</style></head><body>
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sc-status{display:flex;flex-direction:column;gap:6px;min-height:100px}.sc-status strong{font-size:13px}.sc-status span{font-size:10px;color:var(--m);line-height:1.5}.sc-status.good{border-color:#326b59}.sc-status.good strong{color:var(--g)}.sc-status.warn{border-color:#685735}.sc-status.warn strong{color:var(--a)}.sc-status.bad{border-color:#75454a}.sc-status.bad strong{color:var(--r)}.sc-run{display:inline-block;padding:3px 7px;border-radius:12px;background:#263945;color:var(--m);font-size:9px}.sc-run.success{color:var(--g);background:#163a31}.sc-run.failure,.sc-run.cancelled{color:var(--r);background:#40262b}.sc-run.in_progress,.sc-run.queued{color:var(--a);background:#3d321e}#system-control button{background:#18333b;border:1px solid #35586a;color:var(--t);border-radius:8px;padding:8px 11px;cursor:pointer;font:inherit;font-size:10px}#system-control button:disabled{opacity:.6;cursor:wait}@media(max-width:700px){.sc-grid{grid-template-columns:1fr}#system-control .head{display:block}#system-control .head>div:last-child{margin-top:10px}}</style></head><body>
 <header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><div class="header-actions"><button id="themeToggle" type="button" aria-label="Switch to light mode" aria-pressed="false">☀ Light mode</button><span class="tag" id="datetag">Loading dataset…</span></div></header>
-<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
+<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button><button data-tab="performance"><b>07</b> Model Performance</button><button data-tab="watchlist"><b>08</b> Watchlist</button><button data-tab="system-control"><b>09</b> Command Center</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
 <main>
 <section class="section active" id="overview"><div class="head"><div><div class="eyebrow">01 / MARKET PULSE</div><h2>Market overview</h2><p id="daterange"></p></div></div><div class="cards" id="kpis"></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
@@ -905,7 +905,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 <div class="card"><div class="label">Top observed move</div><div class="value">—</div><div class="hint">No live quote received</div></div>
 <div class="card"><div class="label">Feed source</div><div class="value" style="font-size:15px">Not configured</div><div class="hint">Provider credentials stay server-side</div></div>
 <div class="card"><div class="label">Last update</div><div class="value" style="font-size:15px">—</div><div class="hint">No live timestamp</div></div>
-<div class="card"><div class="label">Refresh cycle</div><div class="value">30 sec</div><div class="hint">NSE CM Market informational cache</div></div>
+<div class="card"><div class="label">Refresh cycle</div><div class="value">45 sec</div><div class="hint">NSE CM Market informational cache</div></div>
 </div>
 <div class="notice" id="liveNotice">NSE CM Market delayed informational snapshots are used for the native focus list. Quotes are display-only, never feed into model scoring, and do not certify trade execution or order-book depth.</div>
 <div class="panel"><div class="panel-head"><div><h3>Small-/Mid-cap live movers</h3><div class="desc">The backend must apply the AMFI Small/Mid-cap universe gate before returning quotes.</div></div><div class="live-actions"><span class="pill" id="liveChecked">Not checked yet</span><button id="refreshLive" type="button">Refresh now ↻</button></div></div><div id="liveTable" class="fine">Waiting for an authorised live-data endpoint. No prices are being simulated.</div></div>
@@ -964,9 +964,112 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 <section class="section" id="activity"><div class="head"><div><div class="eyebrow">04 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Equity securities compared with their own preceding 20 NSE market sessions.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing 20-session median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing 20-session median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
 <section class="section" id="backtest"><div class="head"><div><div class="eyebrow">05 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
 <section class="section" id="quality"><div class="head"><div><div class="eyebrow">06 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div class="desc">Unique symbols per reported NSE series</div><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div class="desc">Equity universe · trailing median turnover</div><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="grid2"><div class="panel"><h3>Instrument classification</h3><div class="desc">Historical symbol membership by classified instrument type</div><div id="assetbars" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Unclassified NSE series</h3><div class="desc">These remain stored but are excluded from the stock Radar</div><div id="unknownbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
+
+<section class="section" id="performance">
+  <div class="head">
+    <div><div class="eyebrow">07 / MODEL VALIDATION</div><h2>Daily model performance</h2>
+      <p>Frozen end-of-day rankings matched against later verified NSE exchange-session closes.</p>
+    </div>
+    <span class="pill" id="performanceAsOf">Awaiting scorecard</span>
+  </div>
+  <div class="notice">This scorecard measures what each frozen ranker actually selected and what happened afterwards. Returns are currently raw and unadjusted; they are not trading P&amp;L, corporate-action-adjusted returns, or calibrated probability scores.</div>
+  <div class="cards" id="performanceKpis">
+    <div class="card"><div class="label">Forecast dates</div><div class="value">—</div><div class="hint">Frozen daily snapshots</div></div>
+    <div class="card"><div class="label">Latest market session</div><div class="value">—</div><div class="hint">Verified NSE close</div></div>
+    <div class="card"><div class="label">Matured scorecard rows</div><div class="value">—</div><div class="hint">Model × Top-K × horizon</div></div>
+    <div class="card"><div class="label">Return basis</div><div class="value" style="font-size:15px">Raw</div><div class="hint">Corporate actions not adjusted</div></div>
+    <div class="card"><div class="label">Prediction status</div><div class="value" style="font-size:15px">Rank-only</div><div class="hint">No calibrated return forecasts</div></div>
+  </div>
+  <div class="panel" style="margin-bottom:13px">
+    <div class="panel-head"><div><h3>Aggregated model scorecard</h3><div class="desc">Top 5 / 10 / 15 / 20; one, five, ten and twenty subsequent NSE sessions.</div></div><span class="pill" id="performanceStatus">Loading</span></div>
+    <div id="performanceTable" class="fine">Loading model outcomes…</div>
+  </div>
+  <div class="grid2">
+    <div class="panel"><h3>Latest forecast · outcome maturity</h3><div id="performanceLatest" class="fine">Waiting for daily report.</div></div>
+    <div class="panel"><h3>Case studies · ranker inclusion</h3><div id="performanceCases" class="fine">Waiting for daily report.</div></div>
+  </div>
+  <div class="panel" style="margin-top:13px"><h3>Methodology and limitations</h3><div id="performanceLimitations" class="fine">Scorecard metrics will be displayed with their data-quality limitations.</div></div>
+</section>
+
+<section class="section" id="watchlist">
+  <div class="head">
+    <div><div class="eyebrow">08 / PERSONAL MARKET TRACKER</div><h2>Watchlist</h2>
+      <p>Save Athena discoveries or add any verified Small/Mid-cap NSE EQ/BZ Radar instrument. Select a saved stock to open its chart.</p>
+    </div>
+    <span class="pill"><strong id="watchlist-count">0</strong>&nbsp; saved stocks</span>
+  </div>
+  <div id="watchlist-alert" class="watchlist-alert" role="alert" aria-live="assertive" hidden></div>
+    <div class="panel" style="margin-bottom:13px">
+    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">NSE daily session changes, volume and distance to verified daily support/resistance.</div></div>
+      <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
+    </div>
+        <div class="cards" id="watchlist-performance-kpis">
+      <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
+      <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
+      <div class="card"><div class="label">Strong movers</div><div class="value">—</div><div class="hint">Daily gain ≥ 2%</div></div>
+      <div class="card"><div class="label">NSE EOD history coverage</div><div class="value">—</div><div class="hint">Verified daily Bhavcopy histories</div></div>
+    </div>
+    <div class="tablewrap" style="margin-top:10px">
+      <table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>
+        <tbody id="watchlist-performance-rows"><tr><td colspan="9" class="watchlist-empty">Save a stock to begin monitoring its performance.</td></tr></tbody>
+      </table>
+    </div>
+    <div id="watchlist-performance-detail" class="watchlist-performance-detail fine" aria-live="polite">Select Analyse on a stock to inspect its technical evidence, levels, indicators and available news context.</div>
+  </div>
+  <div class="panel" id="watchlist-eod-review" style="margin-bottom:13px">
+    <div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed NSE session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>
+        <div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div>
+  </div>
+  <div class="panel" style="margin-bottom:13px">
+    <form id="watchlist-search-form" class="watchlist-search-form">
+      <div><label for="watchlist-search-input">Add an NSE stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. DOMS" required></div>
+      <button type="submit">Search NSE stocks</button>
+    </form>
+    <div id="watchlist-search-results" class="watchlist-search-results"></div>
+  </div>
+  <div class="watchlist-layout">
+    <div class="panel watchlist-list-panel">
+      <div class="panel-head"><div><h3>Saved stocks</h3><div class="desc">Select a symbol to view its chart.</div></div></div>
+      <div id="watchlist-items" class="watchlist-items"><div class="watchlist-empty">Loading saved stocks…</div></div>
+    </div>
+    <div class="panel watchlist-chart-panel">
+      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">NSE Bhavcopy daily candles only</div></div>
+        <div class="watchlist-chart-controls">
+          <select id="watchlist-timeframe" aria-label="Watchlist chart timeframe">
+            <option value="1D">1D · NSE Daily</option>
+          </select>
+          <button type="button" id="watchlist-chart-refresh" aria-label="Refresh watchlist chart" title="Refresh chart">↻</button>
+        </div>
+      </div>
+      <div id="watchlist-chart" class="watchlist-chart"><div class="watchlist-empty">Choose a saved stock to display its candlestick chart.</div></div>
+      <div id="watchlist-chart-note" class="fine">NSE Bhavcopy daily OHLCV only. Intraday broker candles are disabled in NSE-only mode; daily prices are not automatically adjusted for corporate actions.</div>
+    </div>
+  </div>
+</section>
+<section class="section" id="system-control">
+  <div class="head">
+    <div><div class="eyebrow">09 / SYSTEM OPERATIONS</div><h2>Command Center</h2>
+      <p>One place to inspect the hosted app, NSE provider connectivity, research endpoints, watchlist storage and recent GitHub Actions runs.</p>
+    </div>
+    <div><span class="pill" id="sc-run-count">Loading workflow history</span> <button type="button" id="sc-refresh">Refresh system status</button></div>
+  </div>
+  <div class="notice">Operational visibility only. This workspace does not start, stop or modify research pipelines. A healthy web app does not imply that a model is production-approved or that a trade is eligible.</div>
+  <div class="sc-grid">
+    <div class="panel sc-status unknown" id="sc-app"><strong>Checking web application</strong><span>Waiting for health response</span></div>
+    <div class="panel sc-status unknown" id="sc-market"><strong>Checking NSE providers</strong><span>Checking CM Market and Bhavcopy connectivity</span></div>
+    <div class="panel sc-status unknown" id="sc-research"><strong>Checking research feed</strong><span>Checking current discovery snapshot</span></div>
+    <div class="panel sc-status unknown" id="sc-trade"><strong>Checking Trade Filter</strong><span>Checking fail-closed eligibility status</span></div>
+    <div class="panel sc-status unknown" id="sc-watchlist"><strong>Checking Watchlist storage</strong><span>Checking database connection</span></div>
+  </div>
+  <div class="panel" style="margin-top:14px">
+    <div class="panel-head"><div><h3>Recent GitHub Actions</h3><div class="desc">Latest repository workflow runs, including scheduled research and data-refresh jobs.</div></div><a href="https://github.com/VenkataPrashanth1507/Project-Athena/actions" target="_blank" rel="noopener noreferrer">Open all workflows ↗</a></div>
+    <div class="tablewrap"><table><thead><tr><th>Workflow</th><th>Trigger</th><th>Result</th><th>Created</th><th>Details</th></tr></thead><tbody id="sc-runs"><tr><td colspan="5">Loading recent GitHub Actions runs…</td></tr></tbody></table></div>
+    <div class="fine" id="sc-checked">System checks have not run yet.</div>
+  </div>
+</section>
 <footer>Project Athena · Built <span id="built"></span> · Official NSE Full Bhavcopy · Live market quotes are separately sourced and must show feed freshness · Historical research only, not financial advice.</footer>
 </main></div>
-<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">__DATA__</script><script src="dashboard_app.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script></body></html>'''
+<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">__DATA__</script><script src="dashboard_app.js" defer></script><script src="trade_filter.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script><script src="model_performance.js" defer></script><script src="watchlist.js" defer></script><script src="system_control.js" defer></script></body></html>'''
 
 APP_JS = r"""var D=JSON.parse(document.getElementById("payload").textContent),S=D.summary;
 function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
