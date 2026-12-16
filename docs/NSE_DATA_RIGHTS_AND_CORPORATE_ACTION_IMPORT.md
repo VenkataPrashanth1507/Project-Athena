@@ -113,7 +113,20 @@ The importer writes two local, git-ignored files:
 
 The audit builder checks exact start/end alignment, matching source identifiers and completeness. The import's `rights_evidence` value must exactly match an `agreement_reference` on a manually reviewed, date-complete `NSE_CM_CORPORATE_ACTIONS` authorisation record whose permissions include internal storage, ML training and validation. A non-empty free-text reference by itself is insufficient. It applies supported bonus, split/consolidation and cash-dividend adjustments. Unparsed actions remain unadjusted and prevent affected rows passing the training gate.
 
-## 3. What happens after the evidence is supplied
+## 3. GitHub Actions private-input bridge
+
+The public repository intentionally ignores `data/rights/` and `data/corporate_actions/`. The NSE-only GitHub Actions workflow can now load those files into its ephemeral runner from two repository Actions secrets:
+
+- `ATHENA_DATA_USE_AUTHORIZATIONS_JSON`: the complete UTF-8 JSON text of the reviewed authorisation manifest.
+- `ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64`: base64-encoded gzip-compressed UTF-8 JSON for the complete authorised corporate-action export.
+
+The loader derives the required coverage window from the current NSE session manifest, runs the existing source-specific rights audit, and accepts the action export only when its date range exactly matches and its rights reference matches an admitted NSE corporate-action agreement. It never prints secret values, and the private files are not committed to the public repository.
+
+Missing secrets do not create or infer permissions. The training audit remains blocked until actual evidence is supplied. Malformed or mismatched private inputs fail the workflow rather than being silently accepted.
+
+Add the two values under the repository's GitHub **Settings → Secrets and variables → Actions**. Do not place signed agreements or restricted export files in public repository paths.
+
+## 4. What happens after the evidence is supplied
 
 The next NSE-only refresh will:
 1. Audit the private data-use authorisation manifest against the full current archive window.
