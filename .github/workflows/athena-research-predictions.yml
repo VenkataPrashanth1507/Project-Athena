@@ -23,7 +23,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: athena-preopen-research-predictions
+  # Serialize with the NSE-only refresh: both workflows commit shared prediction/dashboard files.
+  group: athena-nse-only-main
   cancel-in-progress: false
 
 jobs:
