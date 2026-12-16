@@ -1,0 +1,35 @@
+name: Athena Upstox authentication check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/check_upstox_auth.py"
+      - ".github/workflows/upstox-auth-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: athena-upstox-auth-check
+  cancel-in-progress: false
+
+jobs:
+  validate-analytics-token:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install HTTP client
+        run: python -m pip install "requests>=2.32,<3"
+      - name: Validate token against Historical Candle V3
+        env:
+          UPSTOX_ANALYTICS_TOKEN: \${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+          TZ: Asia/Kolkata
+        run: python scripts/check_upstox_auth.py
