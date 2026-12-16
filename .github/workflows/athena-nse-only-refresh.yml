@@ -28,7 +28,9 @@ on:
       - "scripts/indian_prediction_model.py"
       - "scripts/prediction_engine_v3.py"
       - "scripts/nse_data_rights.py"
+      - "scripts/load_private_training_inputs.py"
       - "tests/test_nse_data_rights.py"
+      - "tests/test_load_private_training_inputs.py"
       - "tests/test_daily_model_performance.py"
       - "docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md"
       - "tests/test_training_preflight.py"
@@ -90,6 +92,12 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
+      - name: Load private training inputs from GitHub Actions secrets
+        env:
+          ATHENA_DATA_USE_AUTHORIZATIONS_JSON: ${{ secrets.ATHENA_DATA_USE_AUTHORIZATIONS_JSON }}
+          ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64: ${{ secrets.ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64 }}
+        run: python scripts/load_private_training_inputs.py
+
       - name: Set up Node.js for NSE dashboard tests
         uses: actions/setup-node@v4
         with:
@@ -111,6 +119,7 @@ jobs:
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
           python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
           python -m unittest discover -s tests -p "test_nse_data_rights.py" -v
+          python -m unittest discover -s tests -p "test_load_private_training_inputs.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
@@ -136,8 +145,30 @@ jobs:
           print(f"Latest stored session: {max(sessions)}")
           PY
 
-      - name: Require the latest expected NSE cash session before publishing research
-        run: python scripts/check_nse_daily_freshness.py --output build/nse-freshness/freshness.json
+      - name: Check latest NSE session freshness
+        id: freshness
+        run: |
+          set +e
+          python scripts/check_nse_daily_freshness.py --output build/nse-freshness/freshness.json
+          freshness_exit=$?
+          set -e
+          if [ ! -f build/nse-freshness/freshness.json ]; then
+            echo "::error::NSE freshness report was not created."
+            exit 1
+          fi
+          freshness_status="$(python -c 'import json; print(json.load(open("build/nse-freshness/freshness.json", encoding="utf-8")).get("status", "error"))')"
+          if [ "$freshness_status" = "fresh" ]; then
+            echo "fresh=true" >> "$GITHUB_OUTPUT"
+            echo "NSE data is current; publishing rankings is permitted."
+          elif [ "$freshness_status" = "stale" ]; then
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::NSE archive is stale. Historical training audit will continue, but no new dashboard rankings or forecasts will be published."
+            echo "## NSE archive freshness" >> "$GITHUB_STEP_SUMMARY"
+            echo "The latest archive is stale. Historical model admission and training diagnostics will still run; fresh rankings and forecasts are suppressed." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "::error::NSE freshness audit returned $freshness_status (exit $freshness_exit)."
+            exit 1
+          fi
 
       - name: Reconcile official holidays and special NSE trading sessions
         run: python scripts/reconcile_nse_calendar.py
@@ -157,8 +188,8 @@ jobs:
           latest = max(date.fromisoformat(value) for value in sessions)
           today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
           age = (today - latest).days
-          if age < 0 or age > 4:
-              raise SystemExit(f"Latest verified NSE session is stale/future-dated: {latest}; age={age}")
+          if age < 0:
+              raise SystemExit(f"Latest verified NSE session is future-dated: {latest}; age={age}")
           if latest < date(2026, 12, 14):
               raise SystemExit(f"December 14 latest-session recovery is still missing: latest={latest}")
           audit = manifest.get("calendarAudit", {})
@@ -188,6 +219,7 @@ jobs:
                             "calendar_audit": audit}, indent=2))
           PY
       - name: Rebuild NSE research dashboard
+        if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/build_dashboard.py
 
       - name: Confirm corporate-action import is supplied by an authorised source
@@ -205,18 +237,23 @@ jobs:
         run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
 
       - name: Generate V2, V3.2 and liquidity-aware NSE-only research rankings
+        if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/run_parallel_shadow.py
 
       - name: Backfill immutable point-in-time feature archives
+        if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/backfill_shadow_feature_archives.py
 
       - name: Build corroborated Top-5 focus list
+        if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/build_daily_focus_list.py
 
       - name: Build grouped evidence-family consensus
+        if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/build_consensus_rankings.py
 
       - name: Build NSE-only daily outcome scorecard
+        if: steps.freshness.outputs.fresh == 'true'
         run: |
           set -euo pipefail
           if python scripts/daily_model_performance.py; then
@@ -226,11 +263,13 @@ jobs:
           fi
 
       - name: Build fail-closed trade filter and model performance panels
+        if: steps.freshness.outputs.fresh == 'true'
         run: |
           python scripts/build_trade_filter.py
           python scripts/build_model_performance_view.py
 
       - name: Validate fresh research outputs and prohibit fabricated predictions
+        if: steps.freshness.outputs.fresh == 'true'
         run: |
           python - <<'PY'
           import json
@@ -259,8 +298,20 @@ jobs:
                             "prediction_mode": "research rankings only; no calibrated return/probability forecast"}, indent=2))
           PY
 
+      - name: Upload model training audit even when the market archive is stale
+        if: always() && steps.freshness.outputs.fresh != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-model-training-audit-${{ github.run_number }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            build/nse-freshness/freshness.json
+            build/athena-audit/training_readiness.json
+            build/athena-audit/model_training_report.json
+
       - name: Upload fresh dashboard and audit bundle
-        if: success()
+        if: success() && steps.freshness.outputs.fresh == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: athena-nse-only-dashboard-${{ github.run_number }}
@@ -290,7 +341,7 @@ jobs:
             build/athena-audit/model_training_report.json
 
       - name: Persist verified NSE data, rankings and dashboard
-        if: success()
+        if: success() && steps.freshness.outputs.fresh == 'true'
         shell: bash
         run: |
           set -euo pipefail
