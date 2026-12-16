@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test",
+  "sessionDate": "2026-12-16",
+  "marketCalendar": {
+    "exchange": "NSE cash equities",
+    "status": "scheduled_trading_day",
+    "holiday": false,
+    "officialCalendarUrl": "https://www.nseindia.in/resources/exchange-communication-holidays",
+    "checkedAt": "2026-12-16",
+    "note": "Wednesday; not listed among 2026 NSE cash-equity holidays."
+  },
+  "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SIGNAL",
+  "signalEligibility": {
+    "valid": false,
+    "reason": "No immutable forecast archive for 2026-12-16. data/suggestions/current.json and archive latest remain forecastDate/targetSession 2026-12-15. The 2026-12-16 focus snapshot was generated at 2026-12-16T17:43:16.967+05:30 (after 15:30 close), so it cannot be treated as a pre-open signal. The shadow/features sidecar was created at 17:42:45+05:30, also after close.",
+    "signalAvailableBeforeMarketOpen": false
+  },
+  "observedProductionState": {
+    "branch": "main",
+    "focus": {
+      "path": "data/focus/daily/2026-12-16-v3.2.json",
+      "blobSha": "2d9e5ba3a1d4e52f539351026ee0868f69943d73",
+      "asOf": "2026-12-16",
+      "generatedAt": "2026-12-16T12:13:16.967417+00:00",
+      "entryScoringVersion": 3,
+      "eligibleConsensusCount": 48,
+      "entryQualifiedCandidateCount": 5,
+      "riskBlockedCandidateCount": 43,
+      "fullUniverseRowCount": 1942
+    },
+    "shadow": {
+      "path": "data/shadow/daily/2026-12-16-v3.2.json",
+      "blobSha": "6f5b90d7f83e4f8150119ff67b7ec0c923fc61c4",
+      "asOf": "2026-12-16",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rankingAlgorithmVersion": "athena-v3.2",
+      "targetSession": null,
+      "universeRows": 1967
+    },
+    "featureSidecar": {
+      "path": "data/shadow/features/daily/2026-12-16-v3.2.json",
+      "blobSha": "9b8b939fb6e07abb63a9e4fcd7105f411e73e164",
+      "asOf": "2026-12-16",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rows": 1942,
+      "pointInTimePreOpenEligible": false
+    },
+    "forecastCurrent": {
+      "path": "data/suggestions/current.json",
+      "blobSha": "f615b4611cc410ce854a1062edda45ee9af8a9fc",
+      "forecastDate": "2026-12-15",
+      "targetSession": "2026-12-15",
+      "publishedAt": "2026-12-15T07:58:25+05:30"
+    },
+    "forecastArchiveLatest": "data/suggestions/archive/2026-12-15.json"
+  },
+  "populations": {
+    "researchDiscoveries": 48,
+    "entryQualified": 5,
+    "riskBlocked": 43,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "eligibleUniverseRows": 1942,
+    "cohortFrozen": false,
+    "reason": "Observed focus snapshot is post-close and no matching pre-open forecast archive exists. Counts are diagnostics only, not a valid forward-test cohort."
+  },
+  "scoringAudit": {
+    "productionEntryScoringVersionObserved": 3,
+    "requestedLegacyComparisonVersion": 2,
+    "aggregateScorecardVersionBeforeRun": 2,
+    "versionMismatch": true,
+    "independentV2Reproduction": "NOT_RUN_NO_VALID_V2_PREOPEN_SNAPSHOT",
+    "dashboardParity": "BLOCKED_POST_CLOSE_SNAPSHOT_AND_MISSING_MATCHED_IMMUTABLE_FORECAST_ARCHIVE"
+  },
+  "outcomes": {
+    "horizons": {
+      "1": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "2": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "3": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "5": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      }
+    },
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "INCOMPLETE",
+    "top10PrecisionRecall": "UNAVAILABLE",
+    "top20PrecisionRecall": "UNAVAILABLE",
+    "ndcg": "UNAVAILABLE",
+    "spearmanIC": "UNAVAILABLE",
+    "top1PctCapture": "UNAVAILABLE",
+    "hitRates": "UNAVAILABLE",
+    "drawdownMfeMae": "UNAVAILABLE",
+    "reason": "Authorised Upstox Historical Candle V3/corporate-action feed and data-use rights were not accessible/verified in this run. NSE cache/live quote endpoints are not an acceptable substitute; dashboard historical panel is raw, not corporate-action adjusted."
+  },
+  "failureDiagnosis": [
+    {
+      "category": "data_integrity",
+      "severity": "blocking",
+      "evidence": "Forecast target date 2026-12-15 while current focus/shadow are dated 2026-12-16; focus/shadow timestamps are after market close; no matching 2026-12-16 suggestions archive."
+    },
+    {
+      "category": "data_integrity",
+      "severity": "warning",
+      "evidence": "Production focus entryScoringVersion=3 and shadow rankingAlgorithmVersion=athena-v3.2, while entry-opportunity validation aggregate still reports scoringVersion=2."
+    },
+    {
+      "category": "execution_assumption",
+      "severity": "blocking",
+      "evidence": "No verified order-book spread, slippage/impact or complete fee schedule for net outcomes."
+    }
+  ],
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met",
+    "productionWeightsChanged": false
+  },
+  "codeChanges": [],
+  "deployment": {
+    "dashboardUpdateRequired": true,
+    "renderDeploymentNotVerified": true,
+    "liveTrading": "disabled_paper_research_only"
+  },
+  "limitations": [
+    "No cohort was frozen because the available 2026-12-16 ranking snapshot was created after the market close.",
+    "No realised returns, precision/recall or rank metrics are inferred from missing data.",
+    "The 2026-12-15 forecast remains the latest valid pre-open archived signal; its outcomes require permitted adjusted historical data."
+  ]
+}
