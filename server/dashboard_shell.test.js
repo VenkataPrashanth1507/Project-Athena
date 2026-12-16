@@ -8,18 +8,18 @@ const html = await readFile(dashboardUrl, "utf8");
 test("every dashboard navigation tab has a matching section", () => {
   const tabs = [...html.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[1]);
   const sections = new Set(
-    [...html.matchAll(/<section\\b[^>]*\\bid="([^"]+)"/g)].map((match) => match[1]),
+    [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]),
   );
   assert.ok(tabs.length > 0, "dashboard navigation should not be empty");
   for (const tab of tabs) {
-    assert.ok(sections.has(tab), `navigation tab "${tab}" has no matching section`);
+    assert.ok(sections.has(tab), \`navigation tab "\${tab}" has no matching section\`);
   }
 });
 
 test("all local dashboard script references resolve to tracked files", async () => {
-  const scripts = [...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+)["'][^>]*>/g)]
+  const scripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/g)]
     .map((match) => match[1])
-    .filter((src) => !/^(https?:)?\\/\\//i.test(src));
+    .filter((src) => !/^(https?:)?\/\//i.test(src));
   assert.ok(scripts.length > 0, "dashboard should load its application scripts");
   for (const src of scripts) {
     await access(new URL(src, dashboardUrl));
@@ -28,10 +28,10 @@ test("all local dashboard script references resolve to tracked files", async () 
 
 test("Command Center is present and explicitly read-only", async () => {
   for (const id of ["system-control", "sc-app", "sc-market", "sc-research", "sc-trade", "sc-watchlist", "sc-runs"]) {
-    assert.match(html, new RegExp(`id=["']${id}["']`), `missing Command Center element: ${id}`);
+    assert.match(html, new RegExp(\`id=["']\${id}["']\`), \`missing Command Center element: \${id}\`);
   }
   assert.match(html, /does not start, stop or modify research pipelines/i);
   const control = await readFile(new URL("../dashboard/system_control.js", import.meta.url), "utf8");
-  assert.match(control, /actions\\?\\.workflow_runs|workflow_runs/);
-  assert.doesNotMatch(control, /method\\s*:\\s*["'](?:POST|PUT|PATCH|DELETE)["']/i);
+  assert.match(control, /workflow_runs/);
+  assert.doesNotMatch(control, /method\s*:\s*["'](?:POST|PUT|PATCH|DELETE)["']/i);
 });
