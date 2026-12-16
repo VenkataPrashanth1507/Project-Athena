@@ -29,6 +29,7 @@ import {
   ingestUpstoxBatch,
   completeUpstoxIngestion,
   getUpstoxCorpusStatus,
+  exportUpstoxDataset,
 } from "./upstox_store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -669,6 +670,20 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req, 1_000_000);
         const result = await completeUpstoxIngestion(body);
         json(res, 200, result);
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/internal/upstox/export") {
+        const kind = String(url.searchParams.get("kind") || "");
+        const offset = Number(url.searchParams.get("offset") || 0);
+        const limit = Number(url.searchParams.get("limit") || 5000);
+        const result = await exportUpstoxDataset({
+          kind,
+          fromDate: url.searchParams.get("fromDate"),
+          toDate: url.searchParams.get("toDate"),
+          offset,
+          limit,
+        });
+        json(res, 200, { status: "exported", ...result });
         return;
       }
       json(res, 404, { status: "not_found" });
