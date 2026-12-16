@@ -1,66 +1,10 @@
-# NSE-only dashboard/research build. Incrementally collects official NSE daily Bhavcopy archives
-# on GitHub-hosted runners, validates every exchange session, and preserves the existing history.
-name: Athena NSE-only refresh and research
+# Legacy NSE-only research pipeline. Manual dispatch only until the user's
+# requested NSE data-use permission is confirmed. Upstox is the active private
+# research corpus; do not resume automated NSE collection without written rights.
+name: Athena legacy NSE-only refresh (manual only)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/athena-nse-only-refresh.yml"
-      - ".github/workflows/athena_dashboard.yml"
-      - "scripts/nse_historical_collector.py"
-      - "scripts/check_nse_daily_freshness.py"
-      - "tests/test_nse_daily_freshness.py"
-      - "scripts/reconcile_nse_calendar.py"
-      - "data/calendar/**"
-      - "tests/test_collector.py"
-      - "scripts/build_dashboard.py"
-      - "scripts/build_audited_training_panel.py"
-      - "scripts/build_research_predictions.py"
-      - "scripts/nse_corporate_actions.py"
-      - "scripts/dashboard_metrics.py"
-      - "scripts/run_indian_model_challenger.py"
-      - "tests/test_nse_corporate_actions.py"
-      - "tests/test_dashboard_metrics.py"
-      - "tests/test_audited_training_panel_features.py"
-      - "scripts/indian_prediction_model.py"
-      - "scripts/prediction_engine_v3.py"
-      - "scripts/nse_data_rights.py"
-      - "scripts/load_private_training_inputs.py"
-      - "scripts/persist_model_challenger_report.py"
-      - "tests/test_nse_data_rights.py"
-      - "tests/test_load_private_training_inputs.py"
-      - "tests/test_persist_model_challenger_report.py"
-      - "tests/test_daily_model_performance.py"
-      - "docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md"
-      - "tests/test_training_preflight.py"
-      - "scripts/discovery_ensemble.py"
-      - "scripts/run_parallel_shadow.py"
-      - "tests/test_shadow_feature_archive.py"
-      - "tests/test_prediction_engine_v3.py"
-      - "tests/test_daily_focus_list.py"
-      - "scripts/entry_confirmation.py"
-      - "scripts/daily_focus_list.py"
-      - "scripts/build_daily_focus_list.py"
-      - "scripts/daily_model_performance.py"
-      - "scripts/opportunity_intelligence.py"
-      - "scripts/build_consensus_rankings.py"
-      - "scripts/backfill_shadow_feature_archives.py"
-      - "tests/test_daily_focus_list_archive_versions.py"
-      - "scripts/backfill_shadow_feature_archives.py"
-      - "scripts/build_daily_focus_list.py"
-      - "scripts/build_consensus_rankings.py"
-      - "tests/test_consensus_rankings.py"
-      - "scripts/build_trade_filter.py"
-      - "scripts/build_model_performance_view.py"
-      - "scripts/daily_model_performance.py"
-      - "data/manifest.json"
-      - "data/suggestions/**"
-      - "data/raw/sec_bhavdata_full/**"
-      - "data/normalized/**"
   workflow_dispatch:
-  schedule:
-    - cron: "30 14 * * *" # 20:00 Asia/Kolkata; includes weekend special sessions.
 
 permissions:
   contents: write
