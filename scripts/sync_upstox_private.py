@@ -292,14 +292,16 @@ def main() -> int:
     except ValueError:
         print(json.dumps({"status": "invalid_from_date"}))
         return 2
-    today = datetime.now().astimezone().date().isoformat()\n    to_date = latest_upstox_session(http, token, limiter, today)
-    if from_date > to_date:
-        print(json.dumps({"status": "invalid_date_window", "from_date": from_date, "to_date": to_date}))
-        return 2
 
     run_id = str(uuid.uuid4())
     http = requests.Session()
     limiter = RateLimiter(MIN_API_INTERVAL_SECONDS)
+    today = datetime.now().astimezone().date().isoformat()
+    to_date = latest_upstox_session(http, token, limiter, today)
+    if from_date > to_date:
+        print(json.dumps({"status": "invalid_date_window", "from_date": from_date, "to_date": to_date}))
+        return 2
+
     pit_membership, snapshot_count = load_pit_small_mid_universe()
     instruments, master_asof = load_upstox_instrument_master(http)
     candidates = [
@@ -308,8 +310,8 @@ def main() -> int:
         if isin in instruments
     ]
     unavailable = sorted(set(pit_membership) - set(instruments))
-    sync_state_response = post_private(
-        http, app_url, token, "/api/internal/upstox/sync-state", {}
+    sync_state_response = get_private(
+        http, app_url, token, "/api/internal/upstox/sync-state"
     )
     if sync_state_response.get("status") != "connected":
         raise RuntimeError("Athena private corpus status endpoint is not ready.")
