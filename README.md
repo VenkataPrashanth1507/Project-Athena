@@ -31,7 +31,7 @@ The public repository may retain legacy broker-era files and routes from earlier
 The active GitHub Actions workflow is **Athena NSE-only refresh and research**.
 
 - Scheduled daily at 20:00 Asia/Kolkata, including weekends so official special sessions are not missed.
-- Before any dashboard or ranking build, a calendar-aware gate checks that the verified archive reaches the latest expected cash session. The cutoff is 19:00 Asia/Kolkata.
+- Before any dashboard or ranking build, a calendar-aware gate checks that the verified archive reaches the latest expected cash session. The cutoff is 17:30 Asia/Kolkata, after the cash-market close and a conservative archive-publication buffer.
 - If the expected session is missing, the workflow stops before rebuilding or publishing rankings and uploads a freshness diagnostic. It does not label an older shortlist as current.
 - The workflow incrementally requests only official NSE archive files from a GitHub-hosted runner. It uses documented archive file formats, validates each session before admission, and does not bypass access controls or solve CAPTCHAs.
 - Collection freshness and provenance are separate from ML training admission. A successful download or regression run does not establish model-training permission or bypass the independent data-quality, corporate-action and chronological-validation gates.
