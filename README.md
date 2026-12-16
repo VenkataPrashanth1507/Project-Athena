@@ -4,7 +4,7 @@ A low-cost, cloud-run research pipeline for NSE cash-market history. Python hand
 
 ## Current operating mode — 15 December 2026
 
-**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). It validates the existing archive against the expected NSE cash-session calendar, verifies raw-file hashes, rebuilds the dashboard, and runs the independent Athena 2.0 / 3.0 research rankings only when the archive is current. The workflow does not scrape NSE or fetch new market data.
+**NSE-only historical research is now the active operating path.** The consolidated workflow is [Athena NSE-only refresh and research](.github/workflows/athena-nse-only-refresh.yml). On a GitHub-hosted runner it incrementally collects missing official NSE daily Bhavcopy archives, preferring the UDiFF ZIP and falling back to the legacy full-Bhavcopy CSV, then validates exchange dates, schema, duplicate keys and raw-file hashes. It rebuilds the dashboard and runs the independent Athena 2.0 / 3.0 research rankings only when the archive is current.
 
 The current NSE research outputs are **rankings and discovery shortlists, not calibrated return predictions**. The current shadow/consensus contract explicitly publishes no predicted returns or probabilities. The fitted ML challenger remains blocked until the point-in-time AMFI/ISIN universe, corporate-action-adjusted labels, data rights, and chronological validation gates are genuinely satisfied. Paper-trade eligibility remains fail-closed.
 
@@ -33,9 +33,9 @@ The active GitHub Actions workflow is **Athena NSE-only refresh and research**.
 - Scheduled daily at 20:00 Asia/Kolkata, including weekends so official special sessions are not missed.
 - Before any dashboard or ranking build, a calendar-aware gate checks that the verified archive reaches the latest expected cash session. The cutoff is 19:00 Asia/Kolkata.
 - If the expected session is missing, the workflow stops before rebuilding or publishing rankings and uploads a freshness diagnostic. It does not label an older shortlist as current.
-- The workflow never scrapes NSE website pages or attempts an undocumented collection workaround. It validates already verified archives only.
-- A fresh archive must arrive through a separately authorised data-import path. A successful regression run or a passing freshness check does not grant data-use rights and does not admit rows for ML training.
-- Manual dispatch runs the same freshness and provenance checks; it does not bypass them.
+- The workflow incrementally requests only official NSE archive files from a GitHub-hosted runner. It uses documented archive file formats, validates each session before admission, and does not bypass access controls or solve CAPTCHAs.
+- Collection freshness and provenance are separate from ML training admission. A successful download or regression run does not establish model-training permission or bypass the independent data-quality, corporate-action and chronological-validation gates.
+- Manual dispatch runs the same collection, freshness and provenance checks; it does not bypass them.
 
 ## Point-in-time AMFI classification archive
 
