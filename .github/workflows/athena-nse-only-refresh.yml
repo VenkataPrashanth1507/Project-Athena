@@ -29,8 +29,10 @@ on:
       - "scripts/prediction_engine_v3.py"
       - "scripts/nse_data_rights.py"
       - "scripts/load_private_training_inputs.py"
+      - "scripts/persist_model_challenger_report.py"
       - "tests/test_nse_data_rights.py"
       - "tests/test_load_private_training_inputs.py"
+      - "tests/test_persist_model_challenger_report.py"
       - "tests/test_daily_model_performance.py"
       - "docs/NSE_DATA_RIGHTS_AND_CORPORATE_ACTION_IMPORT.md"
       - "tests/test_training_preflight.py"
@@ -120,6 +122,7 @@ jobs:
           python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
           python -m unittest discover -s tests -p "test_nse_data_rights.py" -v
           python -m unittest discover -s tests -p "test_load_private_training_inputs.py" -v
+          python -m unittest discover -s tests -p "test_persist_model_challenger_report.py" -v
           python -m unittest discover -s tests -p "test_dashboard_ensemble.py" -v
           python -m unittest discover -s tests -p "test_shadow_session_guard.py" -v
           python -m unittest discover -s tests -p "test_shadow_feature_archive.py" -v
@@ -236,6 +239,14 @@ jobs:
       - name: Run NSE-only model admission preflight (fit only if every gate passes)
         run: python scripts/run_indian_model_challenger.py --panel build/athena-audit/price_panel_audit.parquet --output build/athena-audit/model_training_report.json
 
+      - name: Persist immutable ML challenger research output
+        run: |
+          python scripts/persist_model_challenger_report.py \
+            --report build/athena-audit/model_training_report.json \
+            --readiness build/athena-audit/training_readiness.json \
+            --output-dir build/athena-audit/persisted \
+            --source-commit "$GITHUB_SHA"
+
       - name: Generate V2, V3.2 and liquidity-aware NSE-only research rankings
         if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/run_parallel_shadow.py
@@ -309,6 +320,7 @@ jobs:
             build/nse-freshness/freshness.json
             build/athena-audit/training_readiness.json
             build/athena-audit/model_training_report.json
+            build/athena-audit/persisted/
 
       - name: Upload fresh dashboard and audit bundle
         if: success() && steps.freshness.outputs.fresh == 'true'
