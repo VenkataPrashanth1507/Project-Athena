@@ -76,6 +76,25 @@ class PersistModelChallengerReportTests(unittest.TestCase):
                 "def456",
             )
 
+    def test_blocked_report_uses_verified_panel_session_for_immutable_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            report = sample_report()
+            report["status"] = "blocked_data_quality"
+            report["training_started"] = False
+            report["walk_forward"] = {}
+            report["latest_fit"] = {}
+            path = root / "report.json"
+            readiness = root / "readiness.json"
+            path.write_text(json.dumps(report), encoding="utf-8")
+            readiness.write_text(json.dumps({
+                "status": "audit_complete_training_blocked",
+                "price_panel": {"latest_session": "2026-12-14"},
+            }), encoding="utf-8")
+            result = persist(path, root / "out", readiness)
+            self.assertEqual(result["asOf"], "2026-12-14")
+            self.assertTrue((root / "out" / "daily" / "2026-12-14.json").is_file())
+
     def test_rejects_probabilities_or_predicted_returns_in_research_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
