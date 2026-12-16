@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "scripts/sync_upstox_private.py"
+      - "scripts/build_upstox_private_training_panel.py"
+      - "scripts/run_indian_model_challenger.py"
       - ".github/workflows/athena-upstox-private-corpus.yml"
   schedule:
     # 19:30 Asia/Kolkata, after the NSE cash session and provider data finalisation.
