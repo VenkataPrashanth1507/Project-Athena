@@ -83,8 +83,16 @@ def load_pit_small_mid_universe() -> tuple[dict[str, list[dict[str, str]]], int]
                 "category": category,
                 "nse_symbol": str(row.get("nse_symbol") or "").strip().upper(),
             })
+    # The AMFI table includes securities with no NSE symbol as well as
+    # NSE-listed securities. Athena's training universe is NSE-only, so keep
+    # an ISIN only if at least one audited AMFI snapshot maps it to an NSE symbol.
+    membership = {
+        isin: records
+        for isin, records in membership.items()
+        if any(record.get("nse_symbol") for record in records)
+    }
     if seen_snapshots < 2 or not membership:
-        raise RuntimeError("Insufficient verified AMFI point-in-time history.")
+        raise RuntimeError("Insufficient verified AMFI point-in-time NSE history.")
     return membership, seen_snapshots
 
 
@@ -304,12 +312,31 @@ def main() -> int:
 
     pit_membership, snapshot_count = load_pit_small_mid_universe()
     instruments, master_asof = load_upstox_instrument_master(http)
-    candidates = [
-        {**instruments[isin], "pit_membership": rows}
-        for isin, rows in sorted(pit_membership.items())
-        if isin in instruments
-    ]
-    unavailable = sorted(set(pit_membership) - set(instruments))
+    candidates: list[dict[str, Any]] = []
+    legacy_nse_isins: list[str] = []
+    for isin, memberships in sorted(pit_membership.items()):
+        if isin in instruments:
+            candidates.append({**instruments[isin], "pit_membership": memberships})
+            continue
+        # The current BOD master can omit securities that were NSE-listed in
+        # earlier AMFI snapshots. Probe the stable ISIN key directly. Only
+        # retain the record if Upstox returns validated historical candles.
+        symbols = [row["nse_symbol"] for row in memberships if row.get("nse_symbol")]
+        if not symbols:
+            continue
+        symbol = symbols[-1]
+        candidates.append({
+            "isin": isin,
+            "instrument_key": f"NSE_EQ|{isin}",
+            "trading_symbol": symbol,
+            "instrument_name": symbol,
+            "segment": "NSE_EQ",
+            "instrument_type": "EQ",
+            "source_master_asof": None,
+            "instrument_master_status": "legacy_amfi_nse_key_probe",
+            "pit_membership": memberships,
+        })
+        legacy_nse_isins.append(isin)
     sync_state_response = get_private(
         http, app_url, token, "/api/internal/upstox/sync-state"
     )
@@ -322,6 +349,7 @@ def main() -> int:
     corporate_rows = 0
     api_errors = 0
     missing = []
+    legacy_missing = []
     pending: list[dict[str, Any]] = []
     started = time.monotonic()
     for index, instrument in enumerate(candidates, start=1):
@@ -369,8 +397,13 @@ def main() -> int:
             api_errors += 1
             instrument_error = True
 
+        # A successful HTTP response with no daily candles is not a match.
+        if needs_candles and not candles:
+            instrument_error = True
         if instrument_error:
             missing.append(isin)
+            if instrument.get("instrument_master_status") == "legacy_amfi_nse_key_probe":
+                legacy_missing.append(isin)
             continue
 
         if needs_candles or needs_actions or not previous:
@@ -420,24 +453,33 @@ def main() -> int:
             },
         )
 
-    status = "complete" if not missing and len(candidates) == len(pit_membership) else "partial"
+    status = "complete" if not missing and processed == len(candidates) else "partial"
+    current_master_matches = sum(
+        1 for item in candidates
+        if item.get("instrument_master_status") != "legacy_amfi_nse_key_probe"
+    )
+    legacy_resolved = len(legacy_nse_isins) - len(legacy_missing)
     manifest = {
         "provider": "Upstox",
         "price_api": "Historical Candle V3",
         "corporate_actions_api": "Fundamentals Corporate Actions",
-        "source_master": "Upstox NSE BOD JSON",
+        "source_master": "Upstox NSE BOD JSON plus AMFI historical NSE-symbol ISIN keys",
         "source_master_asof": master_asof,
         "pit_source": "AMFI half-year snapshots, joined by ISIN",
         "pit_snapshots": snapshot_count,
         "historical_window": {"from": from_date, "to": to_date},
-        "unmatched_historical_isins": unavailable,
+        "nse_pit_isins": len(pit_membership),
+        "current_master_matches": current_master_matches,
+        "legacy_isin_key_probes": len(legacy_nse_isins),
+        "legacy_isin_key_history_resolved": legacy_resolved,
+        "unmatched_historical_isins": legacy_missing,
         "failed_isins": missing,
         "data_storage": "Private Neon PostgreSQL; no market data committed to GitHub",
         "all_rows_are_upstox": True,
         "point_in_time_limitations": [
-            "The current Upstox BOD master excludes delisted instruments and expired contracts.",
+            "AMFI records without an NSE symbol are excluded from this NSE-only corpus.",
+            "Historical NSE-symbol ISINs absent from the current Upstox BOD master are probed directly by ISIN; unsupported instruments remain blocked.",
             "Historical Small/Mid-cap membership is retained by snapshot validity intervals.",
-            "Missing/delisted historical ISINs remain explicitly counted and block a complete-history claim.",
             "Upstox daily candles are not assumed corporate-action-adjusted; the adjustment audit is a separate gate.",
         ],
     }
