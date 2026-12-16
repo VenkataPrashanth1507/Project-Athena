@@ -2,16 +2,21 @@
 """Validate private Upstox equity-history and corporate-action API access."""
 from __future__ import annotations
 
+import gzip
 import json
 import os
+import time
 import sys
 from datetime import datetime, timedelta
+from pathlib import Path
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 import requests
 
 BASE = "https://api.upstox.com"
+INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT = (10, 40)
 
 
@@ -26,6 +31,69 @@ def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict
     except ValueError:
         payload = None
     return response.status_code, payload if isinstance(payload, dict) else None
+
+
+def probe_unmatched_amfi_isins(
+    session: requests.Session, token: str, today: str, probe_limit: int = 12
+) -> dict:
+    """Check whether Upstox retains daily candles for historical ISINs absent
+    from its current NSE_EQ BOD master. Only aggregate results are logged.
+    """
+    response = session.get(INSTRUMENTS_URL, timeout=TIMEOUT)
+    response.raise_for_status()
+    rows = json.loads(gzip.decompress(response.content).decode("utf-8"))
+    current_isins = {
+        str(row.get("isin") or "").strip().upper()
+        for row in rows
+        if isinstance(row, dict)
+        and row.get("segment") == "NSE_EQ"
+        and row.get("instrument_type") == "EQ"
+    }
+    historical = {}
+    snapshot_dir = ROOT / "data" / "amfi_history"
+    for snapshot_path in sorted(snapshot_dir.glob("*.json")):
+        snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        for row in snapshot.get("rows", []):
+            if str(row.get("category") or "") not in {"Small Cap", "Mid Cap"}:
+                continue
+            isin = str(row.get("isin") or "").strip().upper()
+            if isin.startswith("INE") and len(isin) == 12 and isin not in current_isins:
+                historical.setdefault(isin, str(row.get("nse_symbol") or "").strip().upper())
+
+    candidates = sorted(historical.items())[:probe_limit]
+    from_date = "2024-11-12"
+    results = []
+    for isin, symbol in candidates:
+        key = quote(f"NSE_EQ|{isin}", safe="")
+        url = f"{BASE}/v3/historical-candle/{key}/days/1/{today}/{from_date}"
+        time.sleep(1.05)
+        try:
+            status, payload = get_json(session, url, token)
+            candles = payload.get("data", {}).get("candles", []) if payload else []
+            if status == 200 and payload and payload.get("status") == "success" and isinstance(candles, list):
+                dates = [str(row[0])[:10] for row in candles if isinstance(row, list) and row]
+                results.append({
+                    "isin": isin,
+                    "symbol": symbol,
+                    "status": "history_available" if dates else "empty_history",
+                    "candles": len(candles),
+                    "first_session": min(dates) if dates else None,
+                    "latest_session": max(dates) if dates else None,
+                })
+            else:
+                results.append({"isin": isin, "symbol": symbol, "status": f"http_{status}"})
+        except requests.RequestException as exc:
+            results.append({"isin": isin, "symbol": symbol, "status": type(exc).__name__})
+    available = [row for row in results if row["status"] == "history_available"]
+    return {
+        "probes": len(results),
+        "history_available": len(available),
+        "empty_history": sum(row["status"] == "empty_history" for row in results),
+        "rejected_or_failed": len(results) - len(available) - sum(row["status"] == "empty_history" for row in results),
+        "results": results,
+        "token_value_exposed": False,
+        "market_data_values_exposed": False,
+    }
 
 
 def main() -> int:
@@ -140,6 +208,18 @@ def main() -> int:
         }))
         return 3
 
+    today_for_probe = today.isoformat()
+    try:
+        unmatched_probe = probe_unmatched_amfi_isins(
+            session, token, today_for_probe
+        )
+    except (OSError, ValueError, requests.RequestException) as exc:
+        unmatched_probe = {
+            "status": "probe_failed",
+            "error_type": type(exc).__name__,
+            "token_value_exposed": False,
+        }
+
     print(json.dumps({
         "status": "authenticated",
         "provider": "Upstox",
@@ -162,6 +242,7 @@ def main() -> int:
             "http_status": private_response.status_code,
             "database_status": private_payload.get("corpus", {}).get("status", "not_started"),
         },
+        "historical_isin_probe": unmatched_probe,
         "token_value_exposed": False,
         "raw_market_data_exposed": False,
     }, indent=2))
