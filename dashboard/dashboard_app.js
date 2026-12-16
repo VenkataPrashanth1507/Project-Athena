@@ -436,20 +436,21 @@ async function loadResearchPredictions(){
   if(!rows.length){
    tableEl.innerHTML='<div class="fine">'+h(data.message||"No candidates were published for this target session.")+'</div>';
   }else{
-   var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Predicted next-session open→close</th><th>Top-20 probability</th><th>Discovery rank</th><th>Median turnover</th><th>Risk-distance context</th></tr></thead><tbody>";
+   var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Predicted next-session open→close</th><th>Top-20% return chance</th><th>Discovery rank</th><th>Median turnover</th><th>Holdout P75 absolute error</th><th>Historical range context</th></tr></thead><tbody>";
    rows.forEach(function(row){
-    var interval=Array.isArray(row.predictedReturnIntervalPct)&&row.predictedReturnIntervalPct.length===2?
-      " · range "+pc(row.predictedReturnIntervalPct[0])+" to "+pc(row.predictedReturnIntervalPct[1]):"";
+    var holdoutError=row.historicalP75AbsoluteErrorPct===null||row.historicalP75AbsoluteErrorPct===undefined?
+      "Not measured":pc(row.historicalP75AbsoluteErrorPct);
     var prob=row.probTop20Pct===null||row.probTop20Pct===undefined?"Withheld":pc(row.probTop20Pct);
     var risk=row.riskDistancePct===null||row.riskDistancePct===undefined?"Not available":pc(row.riskDistancePct);
     var turnover=row.medianTurnoverCr===null||row.medianTurnoverCr===undefined?"—":"₹"+f(row.medianTurnoverCr,2)+" Cr";
     html+="<tr><td>"+f(row.rank,0)+"</td>"+
       "<td><strong>"+h(row.symbol)+"</strong></td>"+
       "<td>"+h(row.marketCapClass||"Unverified")+"</td>"+
-      "<td class='"+(Number(row.predictedIntradayReturnPct)>=0?"pos":"neg")+"'>"+pc(row.predictedIntradayReturnPct)+h(interval)+"</td>"+
+      "<td class='"+(Number(row.predictedIntradayReturnPct)>=0?"pos":"neg")+"'>"+pc(row.predictedIntradayReturnPct)+"</td>"+
       "<td>"+h(prob)+"</td>"+
       "<td>"+h(row.discoveryRank===null||row.discoveryRank===undefined?"—":row.discoveryRank)+"</td>"+
       "<td>"+h(turnover)+"</td>"+
+      "<td>"+h(holdoutError)+"</td>"+
       "<td>"+h(risk)+"</td></tr>";
    });
    html+="</tbody></table>";
@@ -457,7 +458,7 @@ async function loadResearchPredictions(){
   }
   if(noteEl){
    noteEl.textContent=
-    "RESEARCH ONLY. Target is next-session open-to-close return, not a guaranteed gain or a pre-open execution price. The next session's opening price is unknown before the market opens. The risk-distance figure is a historical intraday-range context, not a stop-loss. Paper-trade eligibility is false. Probabilities are shown only if the separate chronological validation test clears its research thresholds. Model training permissions and production release remain unverified/disabled.";
+    "RESEARCH ONLY. Target is next-session open-to-close return, not a guaranteed gain or a pre-open execution price. The next session's opening price is unknown before the market opens. The risk-distance figure is a historical intraday-range context, not a stop-loss. Paper-trade eligibility is false. The Top-20% figure is the estimated chance of ranking in the next-session top quintile of the liquid EQ training universe, and is shown only if chronological validation clears its research thresholds. Holdout P75 error is empirical absolute error, not a confidence interval. Model training permissions and production release remain unverified/disabled.";
   }
  }catch(error){
   empty("FEED UNAVAILABLE","The experimental research prediction feed could not be verified: "+String(error&&error.message||error)+". Discovery Radar remains available independently.");
