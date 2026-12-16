@@ -103,6 +103,35 @@ def main() -> int:
                 "token_value_exposed": False,
             }))
             return 9
+
+        # Confirm Render has deployed the private ingestion bridge and that its
+        # Neon schema is reachable. This call sends no market data.
+        app_url = os.environ.get(
+            "ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com"
+        ).rstrip("/")
+        private_response = session.get(
+            app_url + "/api/internal/upstox/sync-state",
+            headers={"Accept": "application/json", "Authorization": "Bearer " + token},
+            timeout=TIMEOUT,
+        )
+        try:
+            private_payload = private_response.json()
+        except ValueError:
+            private_payload = None
+        if private_response.status_code != 200 or not isinstance(private_payload, dict):
+            print(json.dumps({
+                "status": "private_ingestion_bridge_unavailable",
+                "private_http_status": private_response.status_code,
+                "token_value_exposed": False,
+            }))
+            return 10
+        if private_payload.get("status") != "connected" or not isinstance(private_payload.get("syncState"), dict):
+            print(json.dumps({
+                "status": "private_ingestion_store_not_ready",
+                "private_http_status": private_response.status_code,
+                "token_value_exposed": False,
+            }))
+            return 11
     except requests.RequestException as exc:
         print(json.dumps({
             "status": "network_error",
@@ -127,6 +156,11 @@ def main() -> int:
             "api": "Corporate Actions",
             "http_status": actions_status,
             "events_returned": len(action_rows),
+        },
+        "private_athena_store": {
+            "status": "connected",
+            "http_status": private_response.status_code,
+            "database_status": private_payload.get("corpus", {}).get("status", "not_started"),
         },
         "token_value_exposed": False,
         "raw_market_data_exposed": False,
