@@ -1,0 +1,55 @@
+name: Athena Upstox ingestion code checks
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "server/index.js"
+      - "server/upstox_store.js"
+      - "server/nse_only_runtime.test.js"
+      - "server/watchlist_ui.test.js"
+      - "scripts/sync_upstox_private.py"
+      - "scripts/check_upstox_auth.py"
+      - ".github/workflows/athena-upstox-*.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-private-ingestion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Node dependencies
+        run: npm install --omit=dev
+      - name: Check JavaScript syntax
+        run: |
+          node --check server/index.js
+          node --check server/upstox_store.js
+      - name: Run server contract and security tests
+        run: npm test
+      - name: Compile private Upstox ingestion scripts
+        run: |
+          python -m py_compile scripts/sync_upstox_private.py
+          python -m py_compile scripts/check_upstox_auth.py
+      - name: Confirm the ingestion code does not write corpus files to Git
+        shell: bash
+        run: |
+          set -euo pipefail
+          if grep -nE 'write_text\(|to_csv\(|to_parquet\(|pickle\.dump' scripts/sync_upstox_private.py; then
+            echo "::error::The private ingestion workflow must send raw data directly to the private store."
+            exit 1
+          fi
+          echo "Private market data is not serialized into the repository workspace."
