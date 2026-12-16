@@ -61,6 +61,14 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertEqual(result["value_checks"]["upstox_provider_rows"], 145)
         self.assertEqual(result["value_checks"]["private_use_scope_rows"], 145)
 
+    def test_upstox_requires_exact_policy_evidence_reference(self):
+        row = valid_training_row()
+        row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
+        row["DATA_RIGHTS_EVIDENCE"] = "https://example.com/permission"
+        result = preflight(set(row), 1, pd.DataFrame([row]))
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("licence/permission evidence" in reason for reason in result["reasons"]))
+
     def test_upstox_without_private_scope_is_blocked(self):
         row = valid_training_row()
         row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
