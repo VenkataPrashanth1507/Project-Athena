@@ -259,6 +259,241 @@ def _daily_topk(rows: pd.DataFrame, score_col: str, target_col: str, k: int = 5)
     return results
 
 
+
+
+DISCOVERY_PROXY_WEIGHTS = {
+    "acceleration": 0.20,
+    "relative_volume": 0.18,
+    "relative_turnover": 0.18,
+    "momentum_5d": 0.12,
+    "momentum_20d": 0.06,
+    "breakout": 0.12,
+    "close_location": 0.08,
+    "volatility_scaled_momentum": 0.06,
+}
+MIN_REPEATABILITY_HOLDOUT_SESSIONS = 30
+REPEATABILITY_BLOCKS = 3
+MIN_POSITIVE_LIFT_DAYS_PCT = 60.0
+
+
+def _column_or_nan(frame: pd.DataFrame, column: str) -> pd.Series:
+    if column not in frame.columns:
+        return pd.Series(np.nan, index=frame.index, dtype="float64")
+    return _number(frame[column])
+
+
+def _discovery_radar_reconstruction_score(frame: pd.DataFrame) -> pd.Series:
+    """Reconstruct a point-in-time Discovery Radar proxy for historical comparison.
+
+    Historical sidecars do not retain the original legacy RADAR_SCORE. This
+    weighted eight-feature reconstruction uses only each session's known
+    technical/participation inputs and is explicitly not represented as the
+    original published Radar score.
+    """
+    dates = pd.to_datetime(frame["DATE"], errors="coerce").dt.normalize()
+    raw = {
+        "acceleration": _column_or_nan(frame, "DAILY_RET")
+        - _column_or_nan(frame, "MOMENTUM_5").div(5.0),
+        "relative_volume": _column_or_nan(frame, "REL_VOL20"),
+        "relative_turnover": _column_or_nan(frame, "REL_TURN20"),
+        "momentum_5d": _column_or_nan(frame, "MOMENTUM_5"),
+        "momentum_20d": _column_or_nan(frame, "MOMENTUM_20"),
+        "breakout": _column_or_nan(frame, "BREAK20"),
+        "close_location": _column_or_nan(frame, "CLOSE_LOCATION"),
+        "volatility_scaled_momentum": _column_or_nan(frame, "MOMENTUM_5").div(
+            _column_or_nan(frame, "VOLATILITY20").where(
+                _column_or_nan(frame, "VOLATILITY20") > 0
+            )
+        ),
+    }
+    weighted_total = pd.Series(0.0, index=frame.index, dtype="float64")
+    available_weight = pd.Series(0.0, index=frame.index, dtype="float64")
+    for name, weight in DISCOVERY_PROXY_WEIGHTS.items():
+        values = raw[name].replace([np.inf, -np.inf], np.nan)
+        ranked = values.groupby(dates, sort=False).rank(method="average", pct=True)
+        valid = ranked.notna()
+        weighted_total = weighted_total.add(ranked.fillna(0.0) * weight)
+        available_weight = available_weight.add(valid.astype(float) * weight)
+    coverage = available_weight / float(sum(DISCOVERY_PROXY_WEIGHTS.values()))
+    return (weighted_total / available_weight.replace(0, np.nan)).where(coverage >= 0.70)
+
+
+def evaluate_strategy_competition(
+    holdout: pd.DataFrame,
+    *,
+    top_k: int = 5,
+    min_sessions: int = MIN_REPEATABILITY_HOLDOUT_SESSIONS,
+    block_count: int = REPEATABILITY_BLOCKS,
+) -> dict[str, Any]:
+    """Compare model and simple ranking rules on the exact same untouched dates.
+
+    The strongest simple rule is selected as the benchmark after scoring all
+    rule baselines on the same final chronological holdout. The GB challenger
+    is accepted only when it beats that benchmark overall, in every contiguous
+    time block, and on at least 60% of individual holdout sessions.
+    """
+    required = {"DATE", "MODEL_TARGET", "PREDICTED_RETURN", "DAILY_RET", "MOMENTUM_5"}
+    missing = required - set(holdout.columns)
+    if missing:
+        raise ValueError("Strategy holdout is missing fields: " + ", ".join(sorted(missing)))
+    data = holdout.copy()
+    data["DATE"] = pd.to_datetime(data["DATE"], errors="coerce").dt.normalize()
+    data["_TARGET"] = _number(data["MODEL_TARGET"])
+    data["_SCORE_GB"] = _number(data["PREDICTED_RETURN"])
+    data["_SCORE_MOM5"] = _column_or_nan(data, "MOMENTUM_5")
+    data["_SCORE_MOM20"] = _column_or_nan(data, "MOMENTUM_20")
+    data["_SCORE_MEANREV1"] = -_column_or_nan(data, "DAILY_RET")
+    data["_SCORE_MEANREV5"] = -_column_or_nan(data, "MOMENTUM_5")
+    data["_SCORE_DISCOVERY_RADAR_PROXY"] = _discovery_radar_reconstruction_score(data)
+
+    score_columns = {
+        "gradient_boosting": "_SCORE_GB",
+        "momentum_5d": "_SCORE_MOM5",
+        "momentum_20d": "_SCORE_MOM20",
+        "mean_reversion_1d": "_SCORE_MEANREV1",
+        "mean_reversion_5d": "_SCORE_MEANREV5",
+        "discovery_radar_reconstruction_proxy": "_SCORE_DISCOVERY_RADAR_PROXY",
+    }
+    # Each strategy sees exactly the same securities and target rows on each
+    # holdout date. This avoids accidental score advantages from coverage gaps.
+    common = data.dropna(subset=["DATE", "_TARGET"] + list(score_columns.values())).copy()
+    daily: dict[str, dict[pd.Timestamp, float]] = {name: {} for name in score_columns}
+    for session, group in common.groupby("DATE", sort=True):
+        if len(group) < top_k:
+            continue
+        for name, score_column in score_columns.items():
+            chosen = group.nlargest(top_k, score_column)
+            daily[name][pd.Timestamp(session)] = float(chosen["_TARGET"].mean())
+
+    shared_dates = sorted(
+        set.intersection(*(set(values) for values in daily.values()))
+    ) if daily else []
+    if not shared_dates:
+        return {
+            "status": "insufficient_common_holdout",
+            "holdoutSessions": 0,
+            "topK": top_k,
+            "leaderboard": [],
+            "repeatabilityGate": {
+                "passed": False,
+                "reason": "No common holdout sessions had sufficient feature coverage for every strategy.",
+                "selectedModel": None,
+            },
+            "methodology": "All strategies must rank the same securities on the same final-fold dates.",
+        }
+
+    ordered_baselines = [
+        "momentum_5d",
+        "momentum_20d",
+        "mean_reversion_1d",
+        "mean_reversion_5d",
+        "discovery_radar_reconstruction_proxy",
+    ]
+    means = {
+        name: float(np.mean([daily[name][day] for day in shared_dates]))
+        for name in score_columns
+    }
+    best_baseline = max(ordered_baselines, key=lambda name: means[name])
+    blocks = [
+        [pd.Timestamp(day) for day in chunk]
+        for chunk in np.array_split(np.asarray(shared_dates, dtype=object), block_count)
+        if len(chunk)
+    ]
+    block_comparisons = []
+    positive_blocks = 0
+    for index, block in enumerate(blocks, start=1):
+        gb_mean = float(np.mean([daily["gradient_boosting"][day] for day in block]))
+        baseline_mean = float(np.mean([daily[best_baseline][day] for day in block]))
+        lift_pp = (gb_mean - baseline_mean) * 100.0
+        positive_blocks += int(lift_pp > 0)
+        block_comparisons.append({
+            "block": index,
+            "sessions": len(block),
+            "start": block[0].date().isoformat(),
+            "end": block[-1].date().isoformat(),
+            "gradientBoostingMeanReturnPct": gb_mean * 100.0,
+            "bestBaselineMeanReturnPct": baseline_mean * 100.0,
+            "liftPercentagePoints": lift_pp,
+        })
+
+    daily_lifts = np.asarray([
+        daily["gradient_boosting"][day] - daily[best_baseline][day]
+        for day in shared_dates
+    ], dtype=float)
+    positive_lift_days_pct = float(np.mean(daily_lifts > 0) * 100.0)
+    overall_lift_pp = (means["gradient_boosting"] - means[best_baseline]) * 100.0
+    enough_sessions = len(shared_dates) >= min_sessions
+    overall_pass = overall_lift_pp > 0
+    blocks_pass = len(blocks) == block_count and positive_blocks == block_count
+    days_pass = positive_lift_days_pct >= MIN_POSITIVE_LIFT_DAYS_PCT
+    passed = bool(enough_sessions and overall_pass and blocks_pass and days_pass)
+
+    leaderboard = []
+    for name in sorted(score_columns, key=lambda item: means[item], reverse=True):
+        results = np.asarray([daily[name][day] for day in shared_dates], dtype=float)
+        leaderboard.append({
+            "strategy": name,
+            "role": "ML challenger" if name == "gradient_boosting" else "rule-based benchmark",
+            "topKMeanReturnPct": means[name] * 100.0,
+            "positiveSessionPct": float(np.mean(results > 0) * 100.0),
+            "medianSessionReturnPct": float(np.median(results) * 100.0),
+            "sessions": len(results),
+        })
+
+    gate_reasons = []
+    if not enough_sessions:
+        gate_reasons.append(
+            f"Only {len(shared_dates)} common final-holdout sessions; at least {min_sessions} are required."
+        )
+    if not overall_pass:
+        gate_reasons.append("Gradient boosting did not beat the strongest rule-based benchmark overall.")
+    if not blocks_pass:
+        gate_reasons.append(
+            f"Gradient boosting had positive lift in {positive_blocks}/{block_count} contiguous holdout blocks; all are required."
+        )
+    if not days_pass:
+        gate_reasons.append(
+            f"Positive daily lift occurred on {positive_lift_days_pct:.1f}% of sessions; at least {MIN_POSITIVE_LIFT_DAYS_PCT:.0f}% is required."
+        )
+
+    return {
+        "status": "repeatable_edge_observed" if passed else "no_repeatable_edge",
+        "holdoutSessions": len(shared_dates),
+        "holdoutStart": shared_dates[0].date().isoformat(),
+        "holdoutEnd": shared_dates[-1].date().isoformat(),
+        "topK": top_k,
+        "bestRuleBasedBenchmark": best_baseline,
+        "leaderboard": leaderboard,
+        "blocks": block_comparisons,
+        "repeatabilityGate": {
+            "passed": passed,
+            "selectedModel": "gradient_boosting" if passed else None,
+            "liftVsBestBaselinePercentagePoints": overall_lift_pp,
+            "positiveLiftBlocks": positive_blocks,
+            "requiredPositiveLiftBlocks": block_count,
+            "positiveLiftDaysPct": positive_lift_days_pct,
+            "requiredPositiveLiftDaysPct": MIN_POSITIVE_LIFT_DAYS_PCT,
+            "minimumHoldoutSessions": min_sessions,
+            "beatsBestBaselineOverall": overall_pass,
+            "passedAllContiguousBlocks": blocks_pass,
+            "passedPositiveDayThreshold": days_pass,
+            "reasons": gate_reasons,
+        },
+        "methodology": (
+            "All methods use the same final chronological holdout, same date/security rows, "
+            "same next-session open-to-close target and daily Top-5 portfolio aggregation. "
+            "The strongest rule-based benchmark is chosen from momentum, mean-reversion and "
+            "a point-in-time Discovery Radar reconstruction proxy. Gradient boosting is "
+            "selected only with positive overall lift, positive lift in all three contiguous "
+            "holdout blocks, and positive lift on at least 60% of holdout sessions."
+        ),
+        "discoveryRadarProxyNote": (
+            "Historical raw RADAR_SCORE is not available in the reconstructed sidecars. "
+            "This comparator is a V3-weighted eight-feature historical reconstruction, "
+            "not the exact legacy published Discovery Radar score."
+        ),
+    }
+
 def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticRegression | None]:
     dates = sorted(pd.to_datetime(rows["DATE"].unique()))
     folds = _folds(dates)
@@ -282,10 +517,15 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
         test["PREDICTED_RETURN"] = regressor.predict(test[FEATURES])
         test["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(test[FEATURES])[:, 1]
         test["FOLD"] = fold_index
-        oof_parts.append(test[[
+        competition_columns = [
+            "MOMENTUM_5", "MOMENTUM_20", "REL_VOL20", "REL_TURN20",
+            "BREAK20", "CLOSE_LOCATION", "VOLATILITY20",
+        ]
+        retained_columns = [
             "DATE", "SYMBOL", "SERIES", "MODEL_TARGET", "IS_TOP20", "FOLD",
-            "PREDICTED_RETURN", "RAW_TOP20_PROBABILITY", "DAILY_RET", "REL_TURN20",
-        ]])
+            "PREDICTED_RETURN", "RAW_TOP20_PROBABILITY", "DAILY_RET",
+        ] + [column for column in competition_columns if column in test.columns]
+        oof_parts.append(test[retained_columns])
 
     if len(oof_parts) < 3:
         return {
@@ -314,6 +554,7 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
     holdout["CALIBRATED_TOP20_PROBABILITY"] = calibrator.predict_proba(
         _logit(holdout["RAW_TOP20_PROBABILITY"].to_numpy())
     )[:, 1]
+    strategy_competition = evaluate_strategy_competition(holdout)
 
     y = holdout["MODEL_TARGET"].to_numpy(dtype=float)
     p = holdout["PREDICTED_RETURN"].to_numpy(dtype=float)
@@ -363,18 +604,28 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
         "top5Top20Precision": top5_probability_precision,
         "top20BaseRate": base_rate,
         "predictionScope": "next NSE session open-to-close, relative to that session's opening price",
+        "strategyCompetition": strategy_competition,
+        "top5LiftVsBestBaselinePercentagePoints": (
+            strategy_competition.get("repeatabilityGate", {}).get(
+                "liftVsBestBaselinePercentagePoints"
+            )
+        ),
     }
-    promising = (
-        rank_ic is not None and rank_ic > 0
-        and top5_lift is not None and top5_lift > 0
-        and brier_skill is not None and brier_skill > 0
-        and auc is not None and auc > 0.52
+    repeatability_passed = bool(
+        strategy_competition.get("repeatabilityGate", {}).get("passed") is True
     )
     validation["researchAssessment"] = (
-        "promising_initial_evidence" if promising else "not_yet_validated"
+        "repeatable_edge_observed" if repeatability_passed
+        else "insufficient_holdout_for_repeatability"
+        if strategy_competition.get("status") == "insufficient_common_holdout"
+        else "no_edge"
     )
+    validation["repeatabilityGate"] = strategy_competition.get("repeatabilityGate", {})
     validation["releaseNote"] = (
-        "This remains an experimental research model. One chronological holdout is not a production release gate."
+        "An experimental forecast is published only when gradient boosting beats the strongest "
+        "rule-based benchmark overall, in all three contiguous final-holdout blocks, and on at "
+        "least 60% of individual holdout sessions. This is a research selection gate, not a "
+        "production release or data-use authorisation."
     )
     return validation, calibrator
 
@@ -760,11 +1011,18 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         raw_prediction, float(prediction_lower), float(prediction_upper)
     )
     scored["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(scored[FEATURES])[:, 1]
+    repeatability_passed = bool(
+        validation.get("repeatabilityGate", {}).get("passed") is True
+    )
     probability_valid = (
-        validation.get("researchAssessment") == "promising_initial_evidence"
+        repeatability_passed
+        and validation.get("rankIcSpearman") is not None
+        and float(validation["rankIcSpearman"]) > 0
         and calibrator is not None
         and validation.get("top20BrierSkill") is not None
         and float(validation["top20BrierSkill"]) > 0
+        and validation.get("calibratedTop20Auc") is not None
+        and float(validation["calibratedTop20Auc"]) > 0.52
     )
     if probability_valid:
         scored["TOP20_PROBABILITY"] = calibrator.predict_proba(
@@ -789,7 +1047,9 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     top = liquidity_pool.head(5)
     interval = validation.get("p75AbsoluteErrorPct")
     predictions = []
-    for rank, row in enumerate(top.to_dict("records"), start=1):
+    for rank, row in enumerate(
+        top.to_dict("records") if repeatability_passed else [], start=1
+    ):
         predicted_return_pct = float(row["PREDICTED_RETURN"] * 100.0)
         interval_pct = float(interval) if interval is not None else None
         predictions.append({
@@ -831,8 +1091,15 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         "schemaVersion": 1,
         "model": "Athena Experimental Intraday Gradient Boosting",
         "modelVersion": "research-intraday-0.1",
-        "status": "research_predictions_available" if forecast_available else target_meta["status"],
-        "predictionStatus": "experimental_research_only",
+        "status": (
+            "research_predictions_available" if forecast_available and repeatability_passed
+            else "no_edge" if forecast_available else target_meta["status"]
+        ),
+        "predictionStatus": (
+            "experimental_research_only" if repeatability_passed
+            else "no_edge" if forecast_available else "no_valid_forecast_window"
+        ),
+        "selectedModel": "gradient_boosting" if repeatability_passed else None,
         "researchOnly": True,
         "modelTrained": True,
         "probabilitiesCalibratedForResearch": bool(probability_valid),
@@ -853,6 +1120,11 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "liquidCandidates": int(len(liquidity_pool)),
             "belowLiquidityFloor": int(len(scored) - len(liquidity_pool)),
             "topFiveCount": int(len(predictions)),
+            "forecastSuppressionReason": (
+                None if repeatability_passed else
+                "NO EDGE: gradient boosting did not beat the strongest rule-based benchmark "
+                "with positive lift in every contiguous holdout block and at least 60% of sessions."
+            ),
         },
         "training": {
             "rows": int(len(final_train)),
@@ -875,6 +1147,7 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "top20Classifier": "HistGradientBoostingClassifier",
             "probabilityCalibration": "Platt logistic calibration using earlier out-of-sample folds; probabilities withheld unless final chronological holdout shows positive Brier skill and positive ranking evidence.",
             "temporalPolicy": "Three chronological folds with a one-session label-maturity embargo; final fold is untouched by the calibrator.",
+            "selectionPolicy": "NO EDGE unless gradient boosting beats momentum, mean-reversion and the historical Discovery Radar reconstruction proxy on the same final holdout, with positive lift in all three contiguous blocks and at least 60% of holdout sessions.",
             "sampling": f"Maximum {MAX_ROWS_PER_SESSION} training rows per exchange session, deterministic random seed.",
         },
         "limitations": [
@@ -886,8 +1159,11 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         ],
         "candidates": predictions if forecast_available else [],
         "message": (
-            "Experimental model forecast built from the latest verified NSE session."
-            if forecast_available else target_meta.get("message", "No forecast window is available.")
+            "Experimental gradient-boosting forecast passed the repeatability gate."
+            if forecast_available and repeatability_passed
+            else "NO EDGE: no predictive candidates are published because gradient boosting did not demonstrate a repeatable advantage over the strongest simple benchmark."
+            if forecast_available
+            else target_meta.get("message", "No forecast window is available.")
         ),
     }
     return _json_value(report)
@@ -957,6 +1233,8 @@ def main() -> int:
         "training_sessions": report["training"]["sessions"],
         "validation": report["validation"],
         "candidate_count": len(report["candidates"]),
+        "selected_model": report.get("selectedModel"),
+        "repeatability_gate": report.get("validation", {}).get("repeatabilityGate"),
         "probabilities_calibrated_for_research": report["probabilitiesCalibratedForResearch"],
         "paths": paths,
     }, ensure_ascii=False, indent=2))
