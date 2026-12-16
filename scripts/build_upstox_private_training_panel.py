@@ -55,7 +55,19 @@ def api_get(kind: str, offset: int, **params):
         timeout=(20, 180),
     )
     if response.status_code != 200:
-        raise RuntimeError(f"Private Upstox export failed: kind={kind}, HTTP {response.status_code}")
+        try:
+            error_payload = response.json()
+        except ValueError:
+            error_payload = {}
+        safe_error = str(error_payload.get("error") or error_payload.get("status") or "no diagnostic returned")[:240]
+        date_window = (
+            f", from={params.get('fromDate')}, to={params.get('toDate')}"
+            if kind == "candles" else ""
+        )
+        raise RuntimeError(
+            f"Private Upstox export failed: kind={kind}, HTTP {response.status_code}"
+            f"{date_window}, reason={safe_error}"
+        )
     payload = response.json()
     if payload.get("status") != "exported" or not isinstance(payload.get("rows"), list):
         raise RuntimeError(f"Private Upstox export returned invalid {kind} page.")
