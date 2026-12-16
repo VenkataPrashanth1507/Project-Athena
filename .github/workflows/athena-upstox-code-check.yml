@@ -59,8 +59,8 @@ jobs:
           python -m py_compile scripts/run_indian_model_challenger.py
       - name: Run Upstox panel and fail-closed training-gate tests
         run: |
-          python -m unittest tests.test_upstox_private_panel
-          python -m unittest tests.test_training_preflight
+          python -m unittest discover -s tests -p 'test_upstox_private_panel.py'
+          python -m unittest discover -s tests -p 'test_training_preflight.py'
       - name: Confirm the ingestion code does not write corpus files to Git
         shell: bash
         run: |
