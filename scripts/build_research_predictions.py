@@ -660,9 +660,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "isin": str(row.get("CANDIDATE_ISIN") or ""),
             "marketCapClass": str(row.get("CANDIDATE_MARKET_CAP_CLASS") or "Unverified"),
             "predictedIntradayReturnPct": round(predicted_return_pct, 3),
-            "predictedReturnIntervalPct": (
-                [round(predicted_return_pct - interval_pct, 3), round(predicted_return_pct + interval_pct, 3)]
-                if interval_pct is not None else None
+            "historicalP75AbsoluteErrorPct": (
+                round(interval_pct, 3) if interval_pct is not None else None
             ),
             "probTop20Pct": (
                 round(float(row["TOP20_PROBABILITY"]) * 100.0, 2)
