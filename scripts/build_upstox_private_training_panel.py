@@ -122,7 +122,11 @@ def event_date(event):
         if "ex " in name and "date" in name:
             candidates.insert(0, item.get("value"))
     for value in candidates:
-        dt = pd.to_datetime(value, errors="coerce", dayfirst=True)
+        # Neon exports canonical effective_date as ISO YYYY-MM-DD. Parse that
+        # format explicitly before trying Upstox's human-readable DD Mon YYYY.
+        dt = pd.to_datetime(value, format="%Y-%m-%d", errors="coerce")
+        if pd.isna(dt):
+            dt = pd.to_datetime(value, errors="coerce", dayfirst=True)
         if not pd.isna(dt):
             return dt.normalize()
     return pd.NaT
