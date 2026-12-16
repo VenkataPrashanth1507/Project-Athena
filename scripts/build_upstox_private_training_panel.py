@@ -249,9 +249,13 @@ def main():
     df["FWD1_OPEN_TO_CLOSE"]=df.groupby("ISIN")["OPEN"].transform(lambda s: s.shift(-1))
     next_close=df.groupby("ISIN")["CLOSE"].shift(-1)
     df["FWD1_OPEN_TO_CLOSE"]=next_close/df["FWD1_OPEN_TO_CLOSE"]-1
-    df["CORPORATE_ACTION_ADJUSTED"]=True
+    # Upstox documents the event fields but does not declare the complete
+    # historical coverage window of this endpoint. We must not certify a
+    # price-adjusted training panel merely because the API returned events.
+    # Keep the derived panel audit-only until coverage is independently attested.
+    df["CORPORATE_ACTION_ADJUSTED"]=False
     feature_cols=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","BROAD_MARKET_RET5","CAP_BUCKET_RET5","MARKET_VOL20"]
-    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","FWD1_OPEN_TO_CLOSE","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE"]+feature_cols
+    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","FWD1_OPEN_TO_CLOSE","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE"]+feature_cols
     panel=df[keep].replace([np.inf,-np.inf],np.nan)
     OUT.mkdir(parents=True,exist_ok=True)
     target=OUT/"price_panel_audit.parquet"
@@ -262,7 +266,11 @@ def main():
       "rows":len(panel),"unique_isins":int(panel["ISIN"].nunique()),
       "sessions":int(panel["DATE"].nunique()),"first_session":str(panel["DATE"].min().date()),
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
-      "corporate_action_audit":action_audit,"training_use_verified":True,
+      "corporate_action_audit":action_audit,
+      "corporate_action_coverage_verified":False,
+      "corporate_action_coverage_blocker":"Upstox corporate-actions documentation does not declare a complete historical coverage window; event absence cannot be treated as proof of no action.",
+      "training_use_verified":True,
+      "model_training_allowed":False,
       "public_display_or_redistribution_allowed":False,"raw_data_written_to_repo":False,
       "panel_path":str(target.relative_to(ROOT))
     }
