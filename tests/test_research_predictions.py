@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import build_research_predictions as model
+
+
+def sample_panel(rows: int = 25) -> pd.DataFrame:
+    dates = pd.bdate_range("2026-01-01", periods=rows)
+    data = []
+    for index, day in enumerate(dates):
+        close = 108.0 + index
+        data.append({
+            "DATE": day,
+            "SYMBOL": "AAA",
+            "SERIES": "EQ",
+            "PREV_CLOSE": 100.0 + index,
+            "OPEN_PRICE": 102.0 + index,
+            "HIGH_PRICE": 110.0 + index,
+            "LOW_PRICE": 101.0 + index,
+            "CLOSE_PRICE": close,
+            "TURNOVER_CR": 5.0,
+            "LIQUIDITY_MED20_CR": 2.0,
+            "REL_TURN20": 2.5,
+            "VOLATILITY20": 0.02,
+            "RET1": 0.01,
+            "RET5": 0.05,
+            "RET20": 0.20,
+            "FWD1_OPEN_TO_CLOSE": 0.012 + index / 10000.0,
+        })
+    return pd.DataFrame(data)
+
+
+class FrozenDateTime(datetime):
+    fixed_now = datetime(2026, 12, 16, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+    @classmethod
+    def now(cls, tz=None):
+        if tz is None:
+            return cls.fixed_now.replace(tzinfo=None)
+        return cls.fixed_now.astimezone(tz)
+
+
+class ResearchPredictionTests(unittest.TestCase):
+    def test_feature_calculation_and_target_is_not_a_predictor(self):
+        panel = sample_panel()
+        featured = model.add_research_features(panel)
+
+        first = featured.iloc[0]
+        self.assertAlmostEqual(first["INTRADAY_RETURN"], 108.0 / 102.0 - 1.0)
+        self.assertAlmostEqual(first["INTRADAY_RANGE_PCT"], 9.0 / 102.0)
+        self.assertAlmostEqual(first["GAP_PCT"], 0.02)
+        self.assertAlmostEqual(first["CLOSE_LOCATION"], 7.0 / 9.0)
+        self.assertIn("MODEL_TARGET", featured.columns)
+        self.assertNotIn("MODEL_TARGET", model.FEATURES)
+        self.assertAlmostEqual(featured.iloc[-1]["MOMENTUM_5"], 0.05)
+
+        changed_targets = panel.copy()
+        changed_targets["FWD1_OPEN_TO_CLOSE"] = np.linspace(-0.2, 0.2, len(changed_targets))
+        recomputed = model.add_research_features(changed_targets)
+        pd.testing.assert_frame_equal(
+            featured[model.FEATURES],
+            recomputed[model.FEATURES],
+            check_dtype=False,
+        )
+
+    def test_momentum_does_not_compress_missing_exchange_sessions(self):
+        panel = sample_panel(25)
+        missing_date = panel.loc[10, "DATE"]
+        panel = panel.loc[panel["DATE"].ne(missing_date)].copy()
+        featured = model.add_research_features(panel)
+        after_gap = featured.loc[featured["DATE"].gt(missing_date)].iloc[0]
+        self.assertTrue(pd.isna(after_gap["MOMENTUM_5"]))
+
+    def test_top20_labels_are_cross_sectional_within_each_date(self):
+        rows = pd.DataFrame({
+            "DATE": [pd.Timestamp("2026-01-01")] * 10,
+            "MODEL_TARGET": np.arange(10, dtype=float),
+        })
+        labelled = model.add_top20_labels(rows)
+        self.assertEqual(int(labelled["IS_TOP20"].sum()), 2)
+        self.assertEqual(labelled.loc[labelled["IS_TOP20"].eq(1), "MODEL_TARGET"].tolist(), [8.0, 9.0])
+
+    def test_walk_forward_folds_have_label_maturity_embargo(self):
+        dates = list(pd.bdate_range("2024-01-01", periods=240))
+        folds = model._folds(dates)
+        self.assertEqual(len(folds), 3)
+        for train_dates, test_dates in folds:
+            self.assertLess(train_dates[-1], test_dates[0])
+            first_test = test_dates[0]
+            first_test_position = dates.index(first_test)
+            self.assertEqual(train_dates[-1], dates[first_test_position - 2])
+
+    def test_preopen_target_requires_immediately_previous_nse_session(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "data" / "calendar"
+            folder.mkdir(parents=True)
+            (folder / "nse_cash_equity_calendar.json").write_text(json.dumps({
+                "coverageEnd": "2026-12-31",
+                "holidays": [{"date": "2026-12-25", "name": "Christmas"}],
+                "specialSessions": [{"date": "2026-11-08", "name": "Muhurat"}],
+            }), encoding="utf-8")
+            with patch.object(model, "datetime", FrozenDateTime):
+                result = model._next_session_target(root, "2026-12-15")
+                stale = model._next_session_target(root, "2026-12-14")
+        self.assertEqual(result["targetSession"], "2026-12-16")
+        self.assertEqual(result["cutoff"], "pre-open")
+        self.assertEqual(stale["status"], "latest_session_stale")
+        self.assertIsNone(stale["targetSession"])
+
+    def test_after_close_targets_next_valid_exchange_session(self):
+        class AfterClose(FrozenDateTime):
+            fixed_now = datetime(2026, 12, 24, 20, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "data" / "calendar"
+            folder.mkdir(parents=True)
+            (folder / "nse_cash_equity_calendar.json").write_text(json.dumps({
+                "coverageEnd": "2026-12-31",
+                "holidays": [{"date": "2026-12-25", "name": "Christmas"}],
+                "specialSessions": [],
+            }), encoding="utf-8")
+            with patch.object(model, "datetime", AfterClose):
+                result = model._next_session_target(root, "2026-12-24")
+        self.assertEqual(result["targetSession"], "2026-12-28")
+        self.assertEqual(result["cutoff"], "after-close")
+
+    def test_weekend_is_never_marked_as_a_regular_forecast_session(self):
+        class SaturdayMorning(FrozenDateTime):
+            fixed_now = datetime(2026, 12, 19, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "data" / "calendar"
+            folder.mkdir(parents=True)
+            (folder / "nse_cash_equity_calendar.json").write_text(json.dumps({
+                "coverageEnd": "2026-12-31",
+                "holidays": [],
+                "specialSessions": [],
+            }), encoding="utf-8")
+            with patch.object(model, "datetime", SaturdayMorning):
+                result = model._next_session_target(root, "2026-12-18")
+        self.assertEqual(result["status"], "non_trading_day")
+        self.assertIsNone(result["targetSession"])
+
+
+if __name__ == "__main__":
+    unittest.main()
