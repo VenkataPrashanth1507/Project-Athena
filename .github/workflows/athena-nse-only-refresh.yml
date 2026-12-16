@@ -19,6 +19,7 @@ on:
       - "tests/test_collector.py"
       - "scripts/build_dashboard.py"
       - "scripts/build_audited_training_panel.py"
+      - "scripts/build_research_predictions.py"
       - "scripts/nse_corporate_actions.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
@@ -117,6 +118,7 @@ jobs:
           python -m unittest discover -s tests -p "test_prediction_engine.py" -v
           python -m unittest discover -s tests -p "test_prediction_engine_v3.py" -v
           python -m unittest discover -s tests -p "test_training_preflight.py" -v
+          python -m unittest discover -s tests -p "test_research_predictions.py" -v
           python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
           python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
           python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
@@ -299,6 +301,51 @@ jobs:
         if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/backfill_shadow_feature_archives.py
 
+      - name: Build experimental NSE research predictions
+        if: steps.freshness.outputs.fresh == 'true'
+        run: |
+          set +e
+          python scripts/build_research_predictions.py \
+            --panel build/athena-audit/price_panel_audit.parquet \
+            --run-slot nightly-2000
+          model_exit=$?
+          set -e
+          if [ "$model_exit" -ne 0 ]; then
+            echo "::warning::Experimental prediction model failed. The existing Discovery Radar remains available; this run will publish an explicit no-prediction status instead of retaining yesterday's model output."
+            python - <<'PY'
+          import json
+          from datetime import datetime
+          from pathlib import Path
+          from zoneinfo import ZoneInfo
+          report = {
+              "schemaVersion": 1,
+              "model": "Athena Experimental Intraday Gradient Boosting",
+              "modelVersion": "research-intraday-0.1",
+              "status": "pipeline_error",
+              "predictionStatus": "not_generated",
+              "researchOnly": True,
+              "modelTrained": False,
+              "probabilitiesCalibratedForResearch": False,
+              "productionRelease": False,
+              "productionGateChanged": False,
+              "asOf": None,
+              "forecastDate": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+              "targetSession": None,
+              "runSlot": "nightly-2000",
+              "generatedAt": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+              "training": {"status": "not_completed"},
+              "validation": {"status": "not_run"},
+              "universe": {"currentCandidatesScored": 0, "liquidCandidates": 0, "topFiveCount": 0},
+              "candidates": [],
+              "message": "The experimental model did not complete successfully. No current predictions are available; Discovery Radar is independent.",
+          }
+          payload = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+          Path("data/predictions").mkdir(parents=True, exist_ok=True)
+          Path("data/predictions/current.json").write_text(payload, encoding="utf-8")
+          Path("dashboard/research_predictions.json").write_text(payload, encoding="utf-8")
+          PY
+          fi
+
       - name: Build corroborated Top-5 focus list
         if: steps.freshness.outputs.fresh == 'true'
         run: python scripts/build_daily_focus_list.py
@@ -343,6 +390,17 @@ jobs:
           assert len(focus.get("entryQualifiedCandidates", [])) <= 5
           assert all(item["independentFamilySupport"] == 2 for item in consensus["candidates"])
           assert all(item["paperTradeEligible"] is False for item in focus["candidates"])
+          research_prediction = json.loads(Path("dashboard/research_predictions.json").read_text(encoding="utf-8"))
+          assert research_prediction["researchOnly"] is True
+          assert research_prediction["productionRelease"] is False
+          assert research_prediction["productionGateChanged"] is False
+          assert all(item["paperTradeEligible"] is False for item in research_prediction.get("candidates", []))
+          assert len(research_prediction.get("candidates", [])) <= 5
+          if research_prediction["status"] == "research_predictions_available":
+              assert research_prediction["targetSession"]
+              assert research_prediction["candidates"]
+              assert all(item["predictedIntradayReturnPct"] is not None for item in research_prediction["candidates"])
+              assert all(item["entryPrice"] is None and item["stopLossPrice"] is None for item in research_prediction["candidates"])
           print(json.dumps({"as_of": shadow["asOf"], "ranking_version": shadow["rankingAlgorithmVersion"],
                             "v2_rows": len(shadow["v2Top50"]), "v3_rows": len(shadow["v3Top50"]),
                             "liquidity_aware_rows": len(shadow.get("liquidityAwareTop50", [])),
@@ -350,7 +408,9 @@ jobs:
                             "entry_qualified": len(focus.get("entryQualifiedCandidates", [])),
                             "consensus_candidates": len(consensus["candidates"]),
                             "consensus_independent_families": consensus["independentFamilyCount"],
-                            "prediction_mode": "research rankings only; no calibrated return/probability forecast"}, indent=2))
+                            "experimental_prediction_status": research_prediction["status"],
+                            "experimental_prediction_candidates": len(research_prediction.get("candidates", [])),
+                            "production_prediction_mode": "unchanged; calibrated production returns/probabilities remain disabled"}, indent=2))
           PY
 
       - name: Upload model training audit even when the market archive is stale
@@ -406,7 +466,8 @@ jobs:
           git add data/manifest.json data/calendar data/raw/sec_bhavdata_full data/normalized data/reports data/performance \
             data/shadow data/focus data/consensus dashboard/dashboard_data.json dashboard/index.html \
             dashboard/consensus_rankings.json dashboard/model_performance.json dashboard/dashboard_app.js \
-            dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json
+            dashboard/market_cap_universe.json dashboard/market_cap_isin_universe.json \
+            dashboard/research_predictions.json data/predictions
           if git diff --cached --quiet; then
             echo "No repository data or dashboard changes to persist."
             exit 0
