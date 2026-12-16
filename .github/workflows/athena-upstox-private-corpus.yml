@@ -66,11 +66,17 @@ jobs:
           import json
           from pathlib import Path
           report = json.loads(Path("build/athena-audit/model_training_report.json").read_text())
-          if report.get("training_started") is True or report.get("probabilities_allowed") is True:
-              raise SystemExit("Model gate unexpectedly released predictions.")
+          if any(report.get(key) is True for key in (
+              "training_started", "probabilities_allowed",
+              "predicted_returns_allowed", "expected_returns_allowed"
+          )):
+              raise SystemExit("Model gate unexpectedly released predictions or returns.")
           print(json.dumps({
               "status": report.get("status"),
               "training_started": report.get("training_started"),
+              "probabilities_allowed": report.get("probabilities_allowed"),
+              "predicted_returns_allowed": report.get("predicted_returns_allowed"),
+              "expected_returns_allowed": report.get("expected_returns_allowed"),
               "eligible_rows": report.get("eligible_rows"),
               "release_gate": report.get("release_gate"),
           }, indent=2))
