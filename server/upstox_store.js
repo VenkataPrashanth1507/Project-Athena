@@ -447,8 +447,8 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
     `;
     params = [pageLimit, pageOffset];
   } else if (kind === "candles") {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(fromDate || ""))
-        || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(toDate || ""))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fromDate || ""))
+        || !/^\d{4}-\d{2}-\d{2}$/.test(String(toDate || ""))
         || String(fromDate) > String(toDate)) {
       throw new TypeError("Candle export requires a valid inclusive date window.");
     }
