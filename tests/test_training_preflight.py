@@ -50,7 +50,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
     def test_upstox_private_research_panel_passes_provider_and_scope_gate(self):
         row = valid_training_row()
         row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
-        row["DATA_RIGHTS_EVIDENCE"] = "https://upstox.com/developer/api-documentation/usage-policy/"
+        row["DATA_RIGHTS_EVIDENCE"] = "https://upstox.com/developer/api-documentation/api-usage-policy/"
         row["DATA_RIGHTS_SCOPE"] = "Private individual research only; no public display or redistribution."
         dates = pd.bdate_range("2026-01-01", periods=145)
         panel = pd.DataFrame([
