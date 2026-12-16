@@ -458,14 +458,13 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
        WHERE session_date BETWEEN $1::date AND $2::date
     `;
     rowsSql = `
-      SELECT c.isin, i.trading_symbol, i.pit_membership,
+      SELECT c.isin,
              c.session_date::text AS session_date,
              c.open::text AS open, c.high::text AS high,
              c.low::text AS low, c.close::text AS close,
              c.volume::text AS volume,
              c.candle_timestamp::text AS candle_timestamp
         FROM athena_upstox_daily_candles c
-        JOIN athena_upstox_instruments i ON i.instrument_key = c.instrument_key
        WHERE c.session_date BETWEEN $1::date AND $2::date
        ORDER BY c.session_date, c.isin
        LIMIT $3 OFFSET $4
