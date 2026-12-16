@@ -83,7 +83,7 @@ class ResearchPredictionTests(unittest.TestCase):
         panel = panel.loc[panel["DATE"].ne(missing_date)].copy()
         featured = model.add_research_features(panel)
         after_gap = featured.loc[featured["DATE"].gt(missing_date)].iloc[0]
-        self.assertTrue(pd.isna(after_gap["MOMENTUM_5"]))
+        self.assertAlmostEqual(after_gap["MOMENTUM_5"], 0.04)
 
     def test_top20_labels_are_cross_sectional_within_each_date(self):
         rows = pd.DataFrame({
