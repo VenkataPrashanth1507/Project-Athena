@@ -172,6 +172,46 @@ class ResearchPredictionTests(unittest.TestCase):
         self.assertEqual(int(labelled["IS_TOP20"].sum()), 2)
         self.assertEqual(labelled.loc[labelled["IS_TOP20"].eq(1), "MODEL_TARGET"].tolist(), [8.0, 9.0])
 
+    def test_walk_forward_evaluation_preserves_fold_ids_for_calibration(self):
+        rows = []
+        dates = pd.bdate_range("2025-01-01", periods=240)
+        for day_index, day in enumerate(dates):
+            for rank in range(10):
+                target = (rank - 4.5) / 1000.0 + (day_index % 7 - 3) / 100000.0
+                row = {
+                    "DATE": day,
+                    "SYMBOL": f"SYM{rank:02d}",
+                    "SERIES": "EQ",
+                    "MODEL_TARGET": target,
+                    "DAILY_RET": target,
+                    "REL_TURN20": 1.5 + rank / 10.0,
+                }
+                for feature in model.FEATURES:
+                    row.setdefault(feature, target if feature == "DAILY_RET" else (rank + 1) / 10.0)
+                rows.append(row)
+        panel = pd.DataFrame(rows)
+
+        class FakeRegressor:
+            def predict(self, frame):
+                return frame["DAILY_RET"].to_numpy(dtype=float)
+
+        class FakeClassifier:
+            def predict_proba(self, frame):
+                score = frame["DAILY_RET"].to_numpy(dtype=float)
+                positive = 1.0 / (1.0 + np.exp(-1000.0 * score))
+                return np.column_stack([1.0 - positive, positive])
+
+        with patch.object(
+            model, "fit_pair", return_value=(FakeRegressor(), FakeClassifier())
+        ):
+            validation, calibrator = model.evaluate_walk_forward(panel)
+
+        self.assertEqual(validation["status"], "evaluated")
+        self.assertEqual(validation["folds"], 3)
+        self.assertEqual(validation["finalHoldoutFold"], 3)
+        self.assertGreater(validation["validationSessions"], 0)
+        self.assertIsNotNone(calibrator)
+
     def test_walk_forward_folds_have_label_maturity_embargo(self):
         dates = list(pd.bdate_range("2024-01-01", periods=240))
         folds = model._folds(dates)
