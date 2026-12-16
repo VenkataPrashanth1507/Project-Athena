@@ -1,6 +1,19 @@
 name: Athena 06:00 / 08:00 research forecasts
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/athena-research-predictions.yml"
+      - "scripts/nse_historical_collector.py"
+      - "scripts/check_nse_daily_freshness.py"
+      - "scripts/build_research_predictions.py"
+      - "scripts/build_audited_training_panel.py"
+      - "scripts/build_dashboard.py"
+      - "scripts/run_parallel_shadow.py"
+      - "scripts/backfill_shadow_feature_archives.py"
+      - "data/manifest.json"
+      - "data/calendar/**"
   schedule:
     - cron: "30 0 * * *" # 06:00 Asia/Kolkata
     - cron: "30 2 * * *" # 08:00 Asia/Kolkata
