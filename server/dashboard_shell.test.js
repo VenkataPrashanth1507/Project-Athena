@@ -12,7 +12,7 @@ test("every dashboard navigation tab has a matching section", () => {
   );
   assert.ok(tabs.length > 0, "dashboard navigation should not be empty");
   for (const tab of tabs) {
-    assert.ok(sections.has(tab), \`navigation tab "\${tab}" has no matching section\`);
+    assert.ok(sections.has(tab), 'navigation tab "' + tab + '" has no matching section');
   }
 });
 
@@ -28,7 +28,7 @@ test("all local dashboard script references resolve to tracked files", async () 
 
 test("Command Center is present and explicitly read-only", async () => {
   for (const id of ["system-control", "sc-app", "sc-market", "sc-research", "sc-trade", "sc-watchlist", "sc-runs"]) {
-    assert.match(html, new RegExp(\`id=["']\${id}["']\`), \`missing Command Center element: \${id}\`);
+    assert.match(html, new RegExp("id=['\"]" + id + "['\"]"), "missing Command Center element: " + id);
   }
   assert.match(html, /does not start, stop or modify research pipelines/i);
   const control = await readFile(new URL("../dashboard/system_control.js", import.meta.url), "utf8");
