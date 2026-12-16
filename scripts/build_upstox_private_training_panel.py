@@ -130,6 +130,8 @@ def adjust_actions(frame, actions):
         ex_date = event_date(action)
         if pd.isna(ex_date):
             unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
+        if ex_date < out["DATE"].min() or ex_date > out["DATE"].max():
+            continue
         if "right" in name:
             unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
         if "bonus" in name or "split" in name:
