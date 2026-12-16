@@ -18,8 +18,11 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import ExtraTreesRegressor, HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression, Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import brier_score_loss, mean_absolute_error, roc_auc_score
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -221,6 +224,33 @@ def fit_pair(train: pd.DataFrame, seed: int) -> tuple[Any, Any]:
     return regressor, classifier
 
 
+def fit_alternative_regressors(train: pd.DataFrame, seed: int) -> dict[str, Any]:
+    """Fit independent tree and linear challengers on the same bounded sample."""
+    sampled = sample_training_rows(train, seed)
+    if sampled.empty:
+        raise ValueError("No sampled rows available for challenger regressors")
+    x = sampled[FEATURES]
+    y = sampled["MODEL_TARGET"]
+    extra_trees = make_pipeline(
+        SimpleImputer(strategy="median"),
+        ExtraTreesRegressor(
+            n_estimators=60,
+            min_samples_leaf=25,
+            max_features=0.8,
+            n_jobs=-1,
+            random_state=seed,
+        ),
+    )
+    ridge = make_pipeline(
+        SimpleImputer(strategy="median"),
+        StandardScaler(),
+        Ridge(alpha=10.0),
+    )
+    extra_trees.fit(x, y)
+    ridge.fit(x, y)
+    return {"extra_trees": extra_trees, "ridge": ridge}
+
+
 def _logit(probabilities: np.ndarray) -> np.ndarray:
     clipped = np.clip(np.asarray(probabilities, dtype=float), 1e-5, 1 - 1e-5)
     return np.log(clipped / (1 - clipped)).reshape(-1, 1)
@@ -259,17 +289,55 @@ def _daily_topk(rows: pd.DataFrame, score_col: str, target_col: str, k: int = 5)
     return results
 
 
+def _mean_daily_rank_ic(rows: pd.DataFrame, score_col: str) -> float | None:
+    values = []
+    for _, day in rows.groupby("DATE", sort=True):
+        sample = day[[score_col, "MODEL_TARGET"]].dropna()
+        if len(sample) < 5:
+            continue
+        correlation = sample[score_col].corr(sample["MODEL_TARGET"], method="spearman")
+        if pd.notna(correlation):
+            values.append(float(correlation))
+    return float(np.mean(values)) if values else None
+
+
+def _mean_daily_top5_return(rows: pd.DataFrame, score_col: str) -> tuple[float | None, int]:
+    daily = _daily_topk(rows, score_col, "MODEL_TARGET", 5)
+    return (float(np.mean(list(daily.values()))) if daily else None, len(daily))
+
+
 def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticRegression | None]:
+    """Run a three-way challenger tournament with a locked final chronological holdout.
+
+    Model and baseline selection use folds 1-2 only. Fold 3 is touched once to
+    accept or reject the selected challenger. No retry-selection on the final
+    holdout is allowed. A model must beat the strongest simple momentum baseline
+    in both periods, have positive daily rank IC, and produce positive mean
+    Top-5 realised returns before it can publish a forecast.
+    """
     dates = sorted(pd.to_datetime(rows["DATE"].unique()))
     folds = _folds(dates)
     if len(folds) < 3:
         return {
             "status": "insufficient_walk_forward_history",
             "folds": len(folds),
-            "validation_sessions": 0,
+            "validationSessions": 0,
+            "championModel": None,
+            "championValidated": False,
+            "researchAssessment": "not_yet_validated",
             "reasons": ["At least three chronological, embargoed validation folds are required."],
         }, None
 
+    model_columns = {
+        "hist_gradient_boosting": "SCORE_HIST",
+        "extra_trees": "SCORE_EXTRA_TREES",
+        "ridge": "SCORE_RIDGE",
+    }
+    baseline_columns = {
+        "one_session_momentum": "DAILY_RET",
+        "five_session_momentum": "MOMENTUM_5",
+        "twenty_session_momentum": "MOMENTUM_20",
+    }
     oof_parts = []
     for fold_index, (train_dates, test_dates) in enumerate(folds, start=1):
         train = rows.loc[rows["DATE"].isin(train_dates)].copy()
@@ -278,106 +346,259 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
             continue
         train = add_top20_labels(train)
         test = add_top20_labels(test)
-        regressor, classifier = fit_pair(train, seed=20261216 + fold_index)
-        test["PREDICTED_RETURN"] = regressor.predict(test[FEATURES])
+        hgb_regressor, classifier = fit_pair(train, seed=20261216 + fold_index)
+        alternatives = fit_alternative_regressors(train, seed=20261216 + fold_index)
+        test["SCORE_HIST"] = hgb_regressor.predict(test[FEATURES])
+        test["SCORE_EXTRA_TREES"] = alternatives["extra_trees"].predict(test[FEATURES])
+        test["SCORE_RIDGE"] = alternatives["ridge"].predict(test[FEATURES])
         test["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(test[FEATURES])[:, 1]
         test["FOLD"] = fold_index
-        oof_parts.append(test[[
+        columns = [
             "DATE", "SYMBOL", "SERIES", "MODEL_TARGET", "IS_TOP20", "FOLD",
-            "PREDICTED_RETURN", "RAW_TOP20_PROBABILITY", "DAILY_RET", "REL_TURN20",
-        ]])
+            "RAW_TOP20_PROBABILITY", "DAILY_RET", "MOMENTUM_5", "MOMENTUM_20",
+            *model_columns.values(),
+        ]
+        oof_parts.append(test[columns])
 
     if len(oof_parts) < 3:
         return {
             "status": "insufficient_walk_forward_history",
             "folds": len(oof_parts),
-            "validation_sessions": 0,
-            "reasons": ["Chronological folds did not yield enough valid predictions."],
+            "validationSessions": 0,
+            "championModel": None,
+            "championValidated": False,
+            "researchAssessment": "not_yet_validated",
+            "reasons": ["Chronological folds did not yield enough valid challenger predictions."],
         }, None
 
     oof = pd.concat(oof_parts, ignore_index=True)
-    calibration_rows = oof.loc[oof["FOLD"].lt(FOLD_COUNT)]
+    selection = oof.loc[oof["FOLD"].lt(FOLD_COUNT)].copy()
     holdout = oof.loc[oof["FOLD"].eq(FOLD_COUNT)].copy()
-    if calibration_rows.empty or holdout.empty or calibration_rows["IS_TOP20"].nunique() < 2:
+    if (
+        selection.empty
+        or holdout.empty
+        or selection["IS_TOP20"].nunique() < 2
+        or not {1, 2, 3}.issubset(set(oof["FOLD"].unique()))
+    ):
         return {
             "status": "insufficient_calibration_history",
             "folds": len(oof_parts),
-            "validation_sessions": int(oof["DATE"].nunique()),
-            "reasons": ["The calibration or final holdout segment is empty."],
+            "validationSessions": int(oof["DATE"].nunique()),
+            "championModel": None,
+            "championValidated": False,
+            "researchAssessment": "not_yet_validated",
+            "reasons": ["The selection folds or final untouched holdout are incomplete."],
         }, None
 
-    calibrator = LogisticRegression(C=1.0, solver="lbfgs", max_iter=500)
-    calibrator.fit(
-        _logit(calibration_rows["RAW_TOP20_PROBABILITY"].to_numpy()),
-        calibration_rows["IS_TOP20"].astype(int).to_numpy(),
+    # Lock the strongest simple baseline using selection folds only.
+    baseline_selection = {
+        name: _mean_daily_top5(selection, column)
+        for name, column in baseline_columns.items()
+    }
+    usable_baselines = {
+        name: value for name, value in baseline_selection.items()
+        if value[0] is not None and value[1] >= 20
+    }
+    if not usable_baselines:
+        return {
+            "status": "insufficient_baseline_history",
+            "folds": len(oof_parts),
+            "validationSessions": int(holdout["DATE"].nunique()),
+            "championModel": None,
+            "championValidated": False,
+            "researchAssessment": "not_yet_validated",
+            "reasons": ["No momentum baseline has enough complete selection-fold sessions."],
+        }, None
+    locked_baseline = max(usable_baselines, key=lambda name: usable_baselines[name][0])
+    selection_baseline_return, selection_baseline_sessions = usable_baselines[locked_baseline]
+    holdout_baseline_return, holdout_baseline_sessions = _mean_daily_top5(
+        holdout, baseline_columns[locked_baseline]
     )
-    holdout["CALIBRATED_TOP20_PROBABILITY"] = calibrator.predict_proba(
-        _logit(holdout["RAW_TOP20_PROBABILITY"].to_numpy())
-    )[:, 1]
 
-    y = holdout["MODEL_TARGET"].to_numpy(dtype=float)
-    p = holdout["PREDICTED_RETURN"].to_numpy(dtype=float)
-    labels = holdout["IS_TOP20"].to_numpy(dtype=int)
-    probabilities = holdout["CALIBRATED_TOP20_PROBABILITY"].to_numpy(dtype=float)
-    brier = float(brier_score_loss(labels, probabilities))
-    base_rate = float(np.mean(labels))
-    baseline_brier = base_rate * (1.0 - base_rate)
-    brier_skill = 1.0 - brier / baseline_brier if baseline_brier > 0 else None
-    auc = float(roc_auc_score(labels, probabilities)) if len(np.unique(labels)) > 1 else None
-    rank_ic = float(holdout["PREDICTED_RETURN"].corr(holdout["MODEL_TARGET"], method="spearman"))
-    top5_model = _daily_topk(holdout, "PREDICTED_RETURN", "MODEL_TARGET", 5)
-    top5_baseline = _daily_topk(holdout, "DAILY_RET", "MODEL_TARGET", 5)
-    shared_days = sorted(set(top5_model) & set(top5_baseline))
-    model_top5_mean = float(np.mean([top5_model[d] for d in shared_days])) if shared_days else None
-    baseline_top5_mean = float(np.mean([top5_baseline[d] for d in shared_days])) if shared_days else None
-    top5_lift = (
-        model_top5_mean - baseline_top5_mean
-        if model_top5_mean is not None and baseline_top5_mean is not None else None
+    challenger_metrics = []
+    for model_name, score_column in model_columns.items():
+        selection_return, selection_sessions = _mean_daily_top5(selection, score_column)
+        holdout_return, holdout_sessions = _mean_daily_top5(holdout, score_column)
+        selection_ic = _mean_daily_rank_ic(selection, score_column)
+        holdout_ic = _mean_daily_rank_ic(holdout, score_column)
+        selection_lift = (
+            selection_return - selection_baseline_return
+            if selection_return is not None else None
+        )
+        holdout_lift = (
+            holdout_return - holdout_baseline_return
+            if holdout_return is not None and holdout_baseline_return is not None else None
+        )
+        selection_pass = bool(
+            selection_sessions >= 20
+            and selection_return is not None and selection_return > 0
+            and selection_lift is not None and selection_lift > 0
+            and selection_ic is not None and selection_ic > 0
+        )
+        holdout_pass = bool(
+            holdout_sessions >= 20
+            and holdout_return is not None and holdout_return > 0
+            and holdout_lift is not None and holdout_lift > 0
+            and holdout_ic is not None and holdout_ic > 0
+        )
+        challenger_metrics.append({
+            "model": model_name,
+            "selectionTop5MeanReturnPct": (
+                selection_return * 100.0 if selection_return is not None else None
+            ),
+            "selectionTop5LiftVsLockedBaselinePp": (
+                selection_lift * 100.0 if selection_lift is not None else None
+            ),
+            "selectionRankIcSpearman": selection_ic,
+            "selectionSessions": selection_sessions,
+            "selectionPass": selection_pass,
+            "holdoutTop5MeanReturnPct": (
+                holdout_return * 100.0 if holdout_return is not None else None
+            ),
+            "holdoutTop5LiftVsLockedBaselinePp": (
+                holdout_lift * 100.0 if holdout_lift is not None else None
+            ),
+            "holdoutRankIcSpearman": holdout_ic,
+            "holdoutSessions": holdout_sessions,
+            "holdoutPass": holdout_pass,
+        })
+
+    # Select once using folds 1-2. The selected model cannot be replaced after
+    # viewing fold 3, even if another challenger happens to look better there.
+    selection_order = sorted(
+        challenger_metrics,
+        key=lambda item: (
+            item["selectionTop5LiftVsLockedBaselinePp"]
+            if item["selectionTop5LiftVsLockedBaselinePp"] is not None else -math.inf
+        ),
+        reverse=True,
     )
-    top5_probability_rows = []
-    for _, group in holdout.groupby("DATE", sort=True):
-        selected = group.nlargest(min(5, len(group)), "CALIBRATED_TOP20_PROBABILITY")
-        top5_probability_rows.extend(selected["IS_TOP20"].astype(int).tolist())
-    top5_probability_precision = (
-        float(np.mean(top5_probability_rows)) if top5_probability_rows else None
+    selected = selection_order[0] if selection_order else None
+    selected_model = selected["model"] if selected else None
+    champion_validated = bool(
+        selected
+        and selected["selectionPass"]
+        and selected["holdoutPass"]
     )
-    abs_errors = np.abs(y - p)
+    champion_model = selected_model if champion_validated else None
+    selected_column = model_columns.get(selected_model) if selected_model else None
+    selected_holdout_return = (
+        selected["holdoutTop5MeanReturnPct"] / 100.0
+        if selected and selected["holdoutTop5MeanReturnPct"] is not None else None
+    )
+    selected_holdout_ic = selected["holdoutRankIcSpearman"] if selected else None
+    selected_holdout_lift = (
+        selected["holdoutTop5LiftVsLockedBaselinePp"] / 100.0
+        if selected and selected["holdoutTop5LiftVsLockedBaselinePp"] is not None else None
+    )
+    holdout_score = holdout[selected_column] if selected_column else pd.Series(dtype=float)
+    holdout_target = holdout["MODEL_TARGET"].to_numpy(dtype=float)
+    holdout_prediction = holdout_score.to_numpy(dtype=float) if selected_column else np.array([])
+    absolute_errors = (
+        np.abs(holdout_target - holdout_prediction)
+        if selected_column else np.array([])
+    )
+
+    # Calibrate only the HGB classifier from earlier out-of-fold predictions.
+    # Probabilities remain unavailable unless the validated champion is HGB
+    # and the untouched final holdout demonstrates positive Brier skill.
+    calibration_rows = oof.loc[oof["FOLD"].lt(FOLD_COUNT)]
+    calibrator: LogisticRegression | None = None
+    if not calibration_rows.empty and calibration_rows["IS_TOP20"].nunique() >= 2:
+        calibrator = LogisticRegression(C=1.0, solver="lbfgs", max_iter=500)
+        calibrator.fit(
+            _logit(calibration_rows["RAW_TOP20_PROBABILITY"].to_numpy()),
+            calibration_rows["IS_TOP20"].astype(int).to_numpy(),
+        )
+    brier = base_rate = baseline_brier = brier_skill = auc = top5_probability_precision = None
+    if calibrator is not None and not holdout.empty:
+        holdout["CALIBRATED_TOP20_PROBABILITY"] = calibrator.predict_proba(
+            _logit(holdout["RAW_TOP20_PROBABILITY"].to_numpy())
+        )[:, 1]
+        labels = holdout["IS_TOP20"].to_numpy(dtype=int)
+        probabilities = holdout["CALIBRATED_TOP20_PROBABILITY"].to_numpy(dtype=float)
+        brier = float(brier_score_loss(labels, probabilities))
+        base_rate = float(np.mean(labels))
+        baseline_brier = base_rate * (1.0 - base_rate)
+        brier_skill = 1.0 - brier / baseline_brier if baseline_brier > 0 else None
+        auc = (
+            float(roc_auc_score(labels, probabilities))
+            if len(np.unique(labels)) > 1 else None
+        )
+        probability_rows = []
+        for _, day in holdout.groupby("DATE", sort=True):
+            chosen = day.nlargest(min(5, len(day)), "CALIBRATED_TOP20_PROBABILITY")
+            probability_rows.extend(chosen["IS_TOP20"].astype(int).tolist())
+        top5_probability_precision = (
+            float(np.mean(probability_rows)) if probability_rows else None
+        )
+
     validation = {
         "status": "evaluated",
         "folds": len(oof_parts),
-        "calibrationFolds": [int(x) for x in sorted(calibration_rows["FOLD"].unique())],
+        "selectionFolds": [1, 2],
         "finalHoldoutFold": FOLD_COUNT,
         "validationSessions": int(holdout["DATE"].nunique()),
         "validationRows": int(len(holdout)),
-        "maePct": float(mean_absolute_error(y, p) * 100.0),
-        "medianAbsoluteErrorPct": float(np.median(abs_errors) * 100.0),
-        "p75AbsoluteErrorPct": float(np.quantile(abs_errors, 0.75) * 100.0),
-        "rankIcSpearman": rank_ic,
-        "modelTop5MeanReturnPct": model_top5_mean * 100.0 if model_top5_mean is not None else None,
-        "momentumBaselineTop5MeanReturnPct": baseline_top5_mean * 100.0 if baseline_top5_mean is not None else None,
-        "top5LiftPercentagePoints": top5_lift * 100.0 if top5_lift is not None else None,
-        "calibratedTop20Auc": auc,
-        "calibratedTop20Brier": brier,
+        "selectionBaseline": locked_baseline,
+        "selectionBaselineTop5MeanReturnPct": selection_baseline_return * 100.0,
+        "holdoutBaselineTop5MeanReturnPct": (
+            holdout_baseline_return * 100.0 if holdout_baseline_return is not None else None
+        ),
+        "selectedBeforeHoldout": selected_model,
+        "championModel": champion_model,
+        "championValidated": champion_validated,
+        "maePct": float(mean_absolute_error(holdout_target, holdout_prediction) * 100.0)
+            if selected_column and len(holdout_prediction) else None,
+        "medianAbsoluteErrorPct": float(np.median(absolute_errors) * 100.0)
+            if len(absolute_errors) else None,
+        "p75AbsoluteErrorPct": float(np.quantile(absolute_errors, 0.75) * 100.0)
+            if len(absolute_errors) else None,
+        "rankIcSpearman": selected_holdout_ic,
+        "modelTop5MeanReturnPct": (
+            selected_holdout_return * 100.0 if selected_holdout_return is not None else None
+        ),
+        "momentumBaselineTop5MeanReturnPct": (
+            holdout_baseline_return * 100.0 if holdout_baseline_return is not None else None
+        ),
+        "top5LiftPercentagePoints": (
+            selected_holdout_lift * 100.0 if selected_holdout_lift is not None else None
+        ),
+        "histGradientClassifierTop20Auc": auc,
+        "histGradientClassifierTop20Brier": brier,
         "baseRateBrier": baseline_brier,
         "top20BrierSkill": brier_skill,
-        "top5Top20Precision": top5_probability_precision,
+        "histGradientClassifierTop5Top20Precision": top5_probability_precision,
         "top20BaseRate": base_rate,
+        "challengerTournament": {
+            "status": "champion_validated" if champion_validated else "no_edge",
+            "selectionBaseline": locked_baseline,
+            "selectionBaselineTop5MeanReturnPct": selection_baseline_return * 100.0,
+            "holdoutBaselineTop5MeanReturnPct": (
+                holdout_baseline_return * 100.0 if holdout_baseline_return is not None else None
+            ),
+            "selectedBeforeHoldout": selected_model,
+            "champion": champion_model,
+            "models": selection_order,
+            "decisionRule": (
+                "Select once on folds 1-2. Require positive Top-5 return, positive lift "
+                "versus the locked strongest momentum baseline, and positive mean daily "
+                "rank IC in both selection and untouched final holdout fold 3. No fallback "
+                "to another challenger after inspecting the final holdout."
+            ),
+        },
         "predictionScope": "next NSE session open-to-close, relative to that session's opening price",
+        "researchAssessment": (
+            "promising_initial_evidence" if champion_validated else "no_edge"
+        ),
+        "releaseNote": (
+            "Research champion selected on earlier folds and independently accepted on an untouched final holdout. "
+            "This remains experimental; continuing forward validation is required."
+            if champion_validated else
+            "No challenger passed the predeclared selection and untouched-holdout acceptance rules. No numerical forecast is published."
+        ),
     }
-    promising = (
-        rank_ic is not None and rank_ic > 0
-        and top5_lift is not None and top5_lift > 0
-        and brier_skill is not None and brier_skill > 0
-        and auc is not None and auc > 0.52
-    )
-    validation["researchAssessment"] = (
-        "promising_initial_evidence" if promising else "not_yet_validated"
-    )
-    validation["releaseNote"] = (
-        "This remains an experimental research model. One chronological holdout is not a production release gate."
-    )
     return validation, calibrator
-
 
 def _current_candidates(
     features: pd.DataFrame,
@@ -652,8 +873,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     if target_meta.get("targetSession") is None:
         return _json_value({
             "schemaVersion": 1,
-            "model": "Athena Experimental Intraday Gradient Boosting",
-            "modelVersion": "research-intraday-0.1",
+            "model": "Athena Research Challenger Tournament · " + champion_name,
+            "modelVersion": "research-intraday-0.2-tournament",
             "status": target_meta["status"],
             "predictionStatus": "no_valid_forecast_window",
             "researchOnly": True,
@@ -695,15 +916,78 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         )
 
     validation, calibrator = evaluate_walk_forward(historical)
-    # Fit the final research model using all labels that have matured by the
-    # latest stored session. The latest panel date itself has no forward label.
+    # Fit only after a challenger has beaten the locked baseline in both the
+    # selection period and the untouched final holdout. Otherwise publish NO EDGE.
     final_train = historical.copy()
     if final_train["DATE"].max() >= latest_timestamp:
         final_train = final_train.loc[final_train["DATE"] < latest_timestamp].copy()
     final_train = add_top20_labels(final_train)
     if final_train["DATE"].nunique() < 150:
         raise ValueError("Final model has fewer than 150 matured training sessions")
+
+    if not validation.get("championValidated", False):
+        evaluated = validation.get("status") == "evaluated"
+        return _json_value({
+            "schemaVersion": 1,
+            "model": "Athena Research Challenger Tournament",
+            "modelVersion": "research-intraday-0.2-tournament",
+            "status": "no_edge" if evaluated else "validation_incomplete",
+            "predictionStatus": "no_validated_edge" if evaluated else "validation_incomplete",
+            "researchOnly": True,
+            "modelTrained": False,
+            "challengerModelsTrained": evaluated,
+            "championModel": None,
+            "probabilitiesCalibratedForResearch": False,
+            "productionRelease": False,
+            "productionGateChanged": False,
+            "asOf": as_of,
+            "forecastDate": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+            "targetSession": target_meta.get("targetSession"),
+            "runSlot": run_slot,
+            "generatedAt": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+            "predictionScope": "Next NSE session open-to-close return.",
+            "sourceAudit": source_audit,
+            "training": {
+                "status": "challengers_evaluated_no_final_model",
+                "rows": int(len(final_train)),
+                "sessions": int(final_train["DATE"].nunique()),
+                "featureCount": len(FEATURES),
+                "features": FEATURES,
+                "label": "next NSE session intraday close/open - 1",
+                "labelsMaturedThrough": as_of,
+                "challengerModels": ["hist_gradient_boosting", "extra_trees", "ridge"],
+                "usesHistoricalAMFICategories": False,
+                "usesCorporateActionAdjustedClose": False,
+                "trainingRightsStatus": "not verified by this experimental model; production rights gate remains unchanged",
+            },
+            "validation": validation,
+            "universe": {
+                "trainingUniverse": "Liquid NSE main-board EQ securities; no retrospective AMFI membership join.",
+                "candidateUniverse": "Current-session AMFI-labelled Small/Mid-cap main-board EQ discovery sidecar.",
+                "currentCandidatesScored": 0,
+                "liquidCandidates": 0,
+                "topFiveCount": 0,
+            },
+            "candidates": [],
+            "message": (
+                "NO EDGE: no challenger beat the strongest simple momentum baseline "
+                "in both model-selection folds and the untouched final holdout. "
+                "Athena intentionally withheld numerical stock predictions."
+                if evaluated else
+                "Walk-forward validation was incomplete. Athena withheld numerical stock predictions."
+            ),
+        })
+
+    # Refit all challengers on the full matured history, then use only the
+    # preselected and independently validated champion for current inference.
     regressor, classifier = fit_pair(final_train, seed=20261216)
+    final_alternatives = fit_alternative_regressors(final_train, seed=20261216)
+    final_regressors = {
+        "hist_gradient_boosting": regressor,
+        **final_alternatives,
+    }
+    champion_name = validation["championModel"]
+    regressor = final_regressors[champion_name]
 
     scored, candidate_meta = _current_candidates(features, sidecar_path, as_of)
     if not scored.empty:
@@ -711,8 +995,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     if scored.empty:
         return _json_value({
             "schemaVersion": 1,
-            "model": "Athena Experimental Intraday Gradient Boosting",
-            "modelVersion": "research-intraday-0.1",
+            "model": "Athena Research Challenger Tournament · " + champion_name,
+            "modelVersion": "research-intraday-0.2-tournament",
             "status": "no_eligible_candidates",
             "predictionStatus": "model_trained_no_current_candidates",
             "researchOnly": True,
@@ -761,10 +1045,13 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     )
     scored["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(scored[FEATURES])[:, 1]
     probability_valid = (
-        validation.get("researchAssessment") == "promising_initial_evidence"
+        champion_name == "hist_gradient_boosting"
+        and validation.get("championValidated") is True
         and calibrator is not None
         and validation.get("top20BrierSkill") is not None
         and float(validation["top20BrierSkill"]) > 0
+        and validation.get("histGradientClassifierTop20Auc") is not None
+        and float(validation["histGradientClassifierTop20Auc"]) > 0.52
     )
     if probability_valid:
         scored["TOP20_PROBABILITY"] = calibrator.predict_proba(
@@ -829,13 +1116,14 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     forecast_available = target_meta.get("targetSession") is not None
     report = {
         "schemaVersion": 1,
-        "model": "Athena Experimental Intraday Gradient Boosting",
-        "modelVersion": "research-intraday-0.1",
+        "model": "Athena Research Challenger Tournament · " + champion_name,
+        "modelVersion": "research-intraday-0.2-tournament",
         "status": "research_predictions_available" if forecast_available else target_meta["status"],
         "predictionStatus": "experimental_research_only",
         "researchOnly": True,
         "modelTrained": True,
         "probabilitiesCalibratedForResearch": bool(probability_valid),
+        "championModel": champion_name,
         "productionRelease": False,
         "productionGateChanged": False,
         "asOf": as_of,
@@ -867,7 +1155,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         },
         "validation": validation,
         "predictionMethod": {
-            "regressor": "HistGradientBoostingRegressor(loss=absolute_error), clipped to the final training-label 1st/99th percentiles",
+            "selectedChallenger": champion_name,
+            "regressor": "Preselected challenger refit on all matured history, clipped to the final training-label 1st/99th percentiles",
             "predictionClipBoundsPct": [
                 round(float(prediction_lower) * 100.0, 3),
                 round(float(prediction_upper) * 100.0, 3),
@@ -878,6 +1167,8 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "sampling": f"Maximum {MAX_ROWS_PER_SESSION} training rows per exchange session, deterministic random seed.",
         },
         "limitations": [
+            "Challenger selection uses folds 1-2 only; fold 3 is an untouched acceptance holdout. No fallback challenger is chosen after inspecting that holdout.",
+            "NO EDGE is published when no challenger beats the locked momentum baseline with positive mean Top-5 return and positive daily rank IC in both periods.",
             "Experimental research output only; not an investment recommendation or execution instruction.",
             "Daily Bhavcopy does not contain bid/ask spread, depth, queue position, market impact or live price-band status.",
             "Intraday target is measured from the next session's opening price; no pre-open entry or predicted closing price is invented.",
