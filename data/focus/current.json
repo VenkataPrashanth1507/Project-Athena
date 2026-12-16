@@ -3,7 +3,7 @@
   "focusContractVersion": 3,
   "status": "shortlist_ready",
   "asOf": "2026-12-16",
-  "generatedAt": "2026-12-16T12:13:16.967417+00:00",
+  "generatedAt": "2026-12-16T12:18:44.718545+00:00",
   "method": "two-family mean-ranked RRF for discovery; separate entry-quality queue",
   "independentFamilies": [
     "V2 Discovery",
@@ -3933,8 +3933,8 @@
     "No more than five names are returned in each primary queue, and lists are not padded when fewer qualify."
   ],
   "rankingAlgorithmVersion": "athena-v3.2",
-  "archiveStatus": "created_new_immutable_archive",
+  "archiveStatus": "preserved_existing_immutable_archive",
   "archiveAsOf": "2026-12-16",
-  "rankingArchiveStatus": "created_new_immutable_archive",
+  "rankingArchiveStatus": "preserved_existing_immutable_archive",
   "rankingArchive": "data/focus/rankings/daily/2026-12-16-v3.2.json"
 }

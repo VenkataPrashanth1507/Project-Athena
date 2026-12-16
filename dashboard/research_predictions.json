@@ -13,7 +13,7 @@
   "forecastDate": "2026-12-16",
   "targetSession": null,
   "runSlot": "nightly-2000",
-  "generatedAt": "2026-12-16T17:43:16.894786+05:30",
+  "generatedAt": "2026-12-16T17:48:44.643885+05:30",
   "training": {
     "status": "not_completed"
   },
