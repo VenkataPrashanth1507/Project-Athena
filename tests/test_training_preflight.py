@@ -27,6 +27,7 @@ def valid_training_row():
         "DATA_PROVIDER": "NSE_BHAVCOPY_ARCHIVE",
         "DATA_RIGHTS_VERIFIED": True,
         "DATA_RIGHTS_EVIDENCE": "NSE-LICENSE-REFERENCE-TEST",
+        "DATA_RIGHTS_SCOPE": "private individual research only",
     })
     return row
 
@@ -45,6 +46,28 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertEqual(result["value_checks"]["data_rights_verified_rows"], 145)
         self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 145)
         self.assertEqual(result["value_checks"]["eligible_label_sessions"], 145)
+
+    def test_upstox_private_research_panel_passes_provider_and_scope_gate(self):
+        row = valid_training_row()
+        row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
+        row["DATA_RIGHTS_EVIDENCE"] = "https://upstox.com/developer/api-documentation/usage-policy/"
+        row["DATA_RIGHTS_SCOPE"] = "Private individual research only; no public display or redistribution."
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        result = preflight(set(panel.columns), len(panel), panel)
+        self.assertTrue(result["ready"], result["reasons"])
+        self.assertEqual(result["value_checks"]["upstox_provider_rows"], 145)
+        self.assertEqual(result["value_checks"]["private_use_scope_rows"], 145)
+
+    def test_upstox_without_private_scope_is_blocked(self):
+        row = valid_training_row()
+        row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
+        row["DATA_RIGHTS_SCOPE"] = "public dashboard redistribution"
+        result = preflight(set(row), 1, pd.DataFrame([row]))
+        self.assertFalse(result["ready"])
+        self.assertTrue(any("private individual research only" in reason for reason in result["reasons"]))
 
     def test_nse_panel_without_rights_evidence_is_blocked(self):
         row = valid_training_row()
@@ -114,7 +137,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
 
     def test_legacy_or_non_nse_provider_is_blocked(self):
         row = valid_training_row()
-        row["DATA_PROVIDER"] = "Upstox"
+        row["DATA_PROVIDER"] = "Yahoo Finance"
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
         self.assertTrue(any("official NSE historical Bhavcopy" in reason for reason in result["reasons"]))
