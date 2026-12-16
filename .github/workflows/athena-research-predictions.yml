@@ -73,7 +73,7 @@ jobs:
           print((date.fromisoformat(sys.argv[1]) + timedelta(days=1)).isoformat())
           PY
           )"
-            python scripts/nse_historical_collector.py collect \\
+            python scripts/nse_historical_collector.py collect \
               --date "$end_date" \\
               --start-date "$start_date" \\
               --sessions 10 \\
