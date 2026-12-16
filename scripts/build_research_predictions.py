@@ -529,9 +529,101 @@ def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
     }
 
 
+def audit_experimental_source_readiness(
+    readiness_path: Path,
+    expected_latest_session: str,
+    expected_session_count: int,
+) -> dict[str, Any]:
+    """Require raw-source integrity without borrowing the separate production gates.
+
+    This checks that every raw NSE archive used to create the broad EQ training
+    panel matches its manifest checksum and that the normalized panel has no
+    duplicate keys or invalid OHLC prices. It deliberately does not require
+    AMFI historical membership, corporate-action adjustment, or a training
+    rights attestation; those remain separately disclosed and gated for
+    production.
+    """
+    if not readiness_path.is_file():
+        raise FileNotFoundError(
+            f"Audited source-readiness report is missing: {readiness_path}"
+        )
+    report = json.loads(readiness_path.read_text(encoding="utf-8"))
+    provenance = report.get("nse_source_provenance")
+    price = report.get("price_panel")
+    if not isinstance(provenance, dict) or not isinstance(price, dict):
+        raise ValueError("Audited readiness report is missing NSE source provenance or price-panel metadata")
+
+    checked = int(provenance.get("checked", -1))
+    expected = int(provenance.get("expected", -1))
+    missing = provenance.get("missing")
+    mismatched = provenance.get("mismatched")
+    if (
+        provenance.get("all_verified") is not True
+        or checked != expected_session_count
+        or expected != expected_session_count
+        or not isinstance(missing, list)
+        or missing
+        or not isinstance(mismatched, list)
+        or mismatched
+    ):
+        raise ValueError(
+            "Experimental model source gate failed: every raw NSE archive must "
+            f"pass SHA-256/byte-count verification (checked={checked}, "
+            f"expected={expected}, manifest_sessions={expected_session_count}, "
+            f"missing={len(missing) if isinstance(missing, list) else 'invalid'}, "
+            f"mismatched={len(mismatched) if isinstance(mismatched, list) else 'invalid'})."
+        )
+
+    latest_panel_session = str(price.get("latest_session") or "")
+    normalized_sessions = int(price.get("normalized_sessions", -1))
+    duplicates = int(price.get("duplicate_security_session_rows", -1))
+    invalid_ohlc = int(price.get("rows_with_nonpositive_ohlc_or_previous_close", -1))
+    eq_rows = int(price.get("mainboard_eq_rows", 0))
+    if latest_panel_session != expected_latest_session:
+        raise ValueError(
+            "Experimental panel session differs from the verified NSE manifest: "
+            f"{latest_panel_session} != {expected_latest_session}"
+        )
+    if normalized_sessions != expected_session_count:
+        raise ValueError(
+            "Experimental normalized panel session count differs from manifest: "
+            f"{normalized_sessions} != {expected_session_count}"
+        )
+    if duplicates != 0 or invalid_ohlc != 0 or eq_rows <= 0:
+        raise ValueError(
+            "Experimental panel integrity gate failed: "
+            f"duplicate_rows={duplicates}, invalid_ohlc_rows={invalid_ohlc}, "
+            f"mainboard_eq_rows={eq_rows}."
+        )
+
+    return {
+        "readinessReport": str(readiness_path),
+        "rawSourceHashesVerified": True,
+        "rawArchivesChecked": checked,
+        "rawArchivesExpected": expected,
+        "latestSession": latest_panel_session,
+        "normalizedSessions": normalized_sessions,
+        "duplicateRows": duplicates,
+        "invalidOhlcRows": invalid_ohlc,
+        "mainboardEqRows": eq_rows,
+        "trainingRightsIndependentlyVerified": False,
+        "productionAdmissionChanged": False,
+    }
+
+
 def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> dict[str, Any]:
     if not panel_path.is_file():
         raise FileNotFoundError(f"Audited NSE price panel not found: {panel_path}")
+    manifest_path = root / "data" / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest_sessions = manifest.get("sessions", {})
+    if not isinstance(manifest_sessions, dict) or not manifest_sessions:
+        raise ValueError("Verified NSE session manifest is empty")
+    manifest_latest = max(manifest_sessions)
+    readiness_path = panel_path.parent / "training_readiness.json"
+    readiness_audit = audit_experimental_source_readiness(
+        readiness_path, manifest_latest, len(manifest_sessions)
+    )
     panel = pd.read_parquet(panel_path)
     if panel.empty:
         raise ValueError("Audited NSE price panel is empty")
@@ -540,9 +632,6 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     sessions = sorted(pd.Timestamp(x) for x in features["DATE"].unique())
     latest_timestamp = pd.Timestamp(as_of)
     latest_features = features.loc[features["DATE"].eq(latest_timestamp)]
-    manifest_path = root / "data" / "manifest.json"
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    manifest_latest = max(manifest.get("sessions", {}), default=None)
     if manifest_latest != as_of:
         raise ValueError(
             f"Price-panel latest date {as_of} does not match verified NSE manifest {manifest_latest}"
@@ -554,6 +643,7 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         "panelSessions": int(len(sessions)),
         "pricePanelPath": str(panel_path),
         "source": "Verified NSE full Bhavcopy normalized Parquet",
+        **readiness_audit,
     }
 
     # Do not spend time fitting a model when there is no valid next-session
