@@ -2,7 +2,7 @@ import http from "node:http";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { mapMover } from "./normalizers.js";
@@ -24,6 +24,12 @@ import {
   finishWatchlistJobRun,
   saveWatchlistEodReview,
 } from "./watchlist_store.js";
+import {
+  getUpstoxSyncState,
+  ingestUpstoxBatch,
+  completeUpstoxIngestion,
+  getUpstoxCorpusStatus,
+} from "./upstox_store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -61,6 +67,40 @@ let tradeFilterLiveCache = null;
 let tradeFilterLiveCacheAt = 0;
 let tradeFilterLiveInFlight = null;
 const TRADE_FILTER_LIVE_CACHE_TTL_MS = 20_000;
+
+// Upstox internal ingestion auth: the Analytics Token is verified against
+// Upstox itself. Only its SHA-256 fingerprint is cached; the token is never
+// stored, returned, or written to logs.
+let upstoxAuthFingerprint = null;
+let upstoxAuthValidatedAt = 0;
+const UPSTOX_AUTH_CACHE_TTL_MS = 60 * 60_000;
+
+async function authorizeUpstoxIngestion(req) {
+  const authorization = String(req.headers.authorization || "");
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const token = match?.[1]?.trim() || "";
+  if (!token || token.length < 20 || token.length > 4096) return false;
+  const fingerprint = createHash("sha256").update(token).digest("hex");
+  if (fingerprint === upstoxAuthFingerprint
+      && Date.now() - upstoxAuthValidatedAt < UPSTOX_AUTH_CACHE_TTL_MS) return true;
+  try {
+    const response = await fetch(
+      "https://api.upstox.com/v2/fundamentals/INE002A01018/corporate-actions",
+      {
+        headers: { Accept: "application/json", Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!response.ok) return false;
+    const payload = await response.json();
+    if (payload?.status !== "success" || !Array.isArray(payload?.data)) return false;
+    upstoxAuthFingerprint = fingerprint;
+    upstoxAuthValidatedAt = Date.now();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function safeEqual(a, b) {
   const left = Buffer.from(String(a));
@@ -597,6 +637,49 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+
+
+  // Private Upstox corpus bridge. The bearer is the Analytics Token itself,
+  // revalidated against Upstox; all data remains in the authenticated Neon DB.
+  if (url.pathname.startsWith("/api/internal/upstox/")) {
+    if (!["GET", "POST"].includes(req.method || "")) {
+      json(res, 405, { status: "method_not_allowed" });
+      return;
+    }
+    if (!await authorizeUpstoxIngestion(req)) {
+      json(res, 401, { status: "unauthorized", error: "A valid Upstox Analytics Token is required." });
+      return;
+    }
+    try {
+      if (req.method === "GET" && url.pathname === "/api/internal/upstox/sync-state") {
+        const [syncState, corpus] = await Promise.all([
+          getUpstoxSyncState(),
+          getUpstoxCorpusStatus(),
+        ]);
+        json(res, 200, { status: "connected", syncState, corpus });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/internal/upstox/ingest") {
+        const body = await readJsonBody(req, 5_000_000);
+        const result = await ingestUpstoxBatch(body);
+        json(res, 200, { status: "stored", ...result });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/internal/upstox/complete") {
+        const body = await readJsonBody(req, 1_000_000);
+        const result = await completeUpstoxIngestion(body);
+        json(res, 200, result);
+        return;
+      }
+      json(res, 404, { status: "not_found" });
+    } catch (error) {
+      json(res, error instanceof TypeError ? 400 : 503, {
+        status: "upstox_private_ingestion_failed",
+        error: error instanceof Error ? error.message : "Private Upstox ingestion failed.",
+      });
+    }
+    return;
+  }
 
   // Scheduled job endpoint. It requires a separate secret stored in Render and GitHub Actions.
   if (req.method === "POST" && url.pathname === "/api/internal/watchlist/eod-review") {
