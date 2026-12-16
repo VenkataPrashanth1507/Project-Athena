@@ -114,77 +114,54 @@ def event_date(event):
             return dt.normalize()
     return pd.NaT
 
-def parse_ratio(value):
-    match = re.search(r"(\d+)\s*:\s*(\d+)", str(value or ""))
-    if not match:
-        return None
-    a, b = float(match.group(1)), float(match.group(2))
-    return (a, b) if a > 0 and b > 0 else None
+def audit_actions(frame, actions):
+    """Audit returned corporate actions without guessing adjustment semantics.
 
-def adjust_actions(frame, actions):
+    Upstox documents the event ratio field but does not specify the ratio
+    direction/normalization needed to transform historical OHLCV safely.
+    Its API documentation also does not attest complete historical coverage.
+    Therefore this builder preserves raw candles and blocks adjusted-price
+    training until both questions are independently verified.
+    """
     out = frame.copy()
-    out["DATE"] = pd.to_datetime(out["DATE"]).dt.normalize()
-    grouped = {}
-    unsupported = set()
-    audit = {"split_bonus_adjustments":0,"dividend_adjustments":0,"unsupported_rights_or_actions":0}
     available_isins = set(out["ISIN"].astype(str))
+    by_type = {}
+    affected = set()
+    undated = 0
+    within_window = 0
     for action in actions:
         isin = str(action.get("isin") or "")
         if isin not in available_isins:
             continue
-        name = str(action.get("event_name") or "").lower()
+        name = str(action.get("event_name") or "unknown").strip().lower()
+        kind = (
+            "dividend" if "dividend" in name else
+            "bonus" if "bonus" in name else
+            "split" if "split" in name else
+            "rights" if "right" in name else
+            "other"
+        )
+        by_type[kind] = by_type.get(kind, 0) + 1
         ex_date = event_date(action)
         if pd.isna(ex_date):
-            unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
-        if ex_date < out["DATE"].min() or ex_date > out["DATE"].max():
+            undated += 1
             continue
-        if "right" in name:
-            unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
-        if "bonus" in name or "split" in name:
-            ratio = parse_ratio(action.get("ratio"))
-            if not ratio:
-                unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
-            new, old = ratio
-            # Upstox event ratios are new shares : existing shares.
-            # Ratio is new shares : existing shares. A split adjusts
-            # historical price by existing/new; bonus adjusts by existing/
-            # (existing + bonus shares).
-            factor = old / (old + new) if "bonus" in name else old / new
-            if not 0 < factor < 100:
-                unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
-            grouped.setdefault(isin, []).append((ex_date, "stock", factor))
-        elif "dividend" in name:
-            amount = pd.to_numeric(action.get("amount"), errors="coerce")
-            if pd.isna(amount) or amount < 0:
-                unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
-            grouped.setdefault(isin, []).append((ex_date, "dividend", float(amount)))
-        else:
-            unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1
-    for isin, events in grouped.items():
-        mask = out["ISIN"].astype(str).eq(isin)
-        # Apply actions chronologically so dividend reference prices include
-        # only already-applied earlier adjustments.
-        for ex_date, kind, value in sorted(events, key=lambda item: item[0]):
-            pre = mask & out["DATE"].lt(ex_date)
-            if kind == "stock":
-                for col in ("OPEN","HIGH","LOW","CLOSE","PREV_CLOSE"):
-                    if col in out: out.loc[pre,col] = pd.to_numeric(out.loc[pre,col],errors="coerce") * value
-                out.loc[pre,"VOLUME"] = pd.to_numeric(out.loc[pre,"VOLUME"],errors="coerce") / value
-                audit["split_bonus_adjustments"] += 1
-            else:
-                # Dividend adjustment: backward-adjust prior OHLC by the cash
-                # distribution relative to the last pre-ex close.
-                prior = out.loc[pre].sort_values("DATE")
-                if len(prior):
-                    ref = pd.to_numeric(prior.iloc[-1]["CLOSE"],errors="coerce")
-                    factor = (ref - value) / ref if ref and ref > value else None
-                    if factor and 0 < factor < 1:
-                        for col in ("OPEN","HIGH","LOW","CLOSE","PREV_CLOSE"):
-                            if col in out: out.loc[pre,col] = pd.to_numeric(out.loc[pre,col],errors="coerce") * factor
-                        audit["dividend_adjustments"] += 1
-                    else:
-                        unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1
-    return out, unsupported, audit
+        if out["DATE"].min() <= ex_date <= out["DATE"].max():
+            within_window += 1
+            affected.add(isin)
+    audit = {
+        "events_returned_for_corpus_isins": int(sum(by_type.values())),
+        "events_within_candle_window": int(within_window),
+        "affected_isins_in_candle_window": int(len(affected)),
+        "events_without_effective_date": int(undated),
+        "event_counts_by_type": by_type,
+        "ohlcv_adjustments_applied": 0,
+        "ratio_semantics_verified": False,
+        "historical_coverage_verified": False,
+        "unsupported_rights_or_other_events": int(by_type.get("rights", 0) + by_type.get("other", 0)),
+    }
+    return out, set(), audit
+
 
 def add_forward_target(frame):
     """Label the immediately following exchange session before PIT row filtering."""
@@ -287,7 +264,7 @@ def main():
     # Filtering to PIT-eligible rows first would silently turn FWD1 into a
     # multi-session label whenever an instrument temporarily left the AMFI
     # Small/Mid universe or its PIT mapping was unavailable.
-    df, unsupported, action_audit=adjust_actions(df,actions)
+    df, unsupported, action_audit=audit_actions(df,actions)
     if unsupported:
         df=df[~df["ISIN"].astype(str).isin(unsupported)].copy()
     if df.empty: raise RuntimeError("No rows remain after corporate-action exclusions.")
@@ -328,7 +305,7 @@ def main():
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
       "corporate_action_audit":action_audit,
       "corporate_action_coverage_verified":False,
-      "corporate_action_coverage_blocker":"Upstox corporate-actions documentation does not declare a complete historical coverage window; event absence cannot be treated as proof of no action.",
+      "corporate_action_coverage_blocker":"Upstox corporate-actions documentation does not declare a complete historical coverage window or the ratio semantics required for split/bonus OHLCV transformations; raw candles remain unadjusted.",
       "training_use_verified":True,
       "model_training_allowed":False,
       "public_display_or_redistribution_allowed":False,"raw_data_written_to_repo":False,
