@@ -657,7 +657,10 @@ const server = http.createServer(async (req, res) => {
           getUpstoxSyncState(),
           getUpstoxCorpusStatus(),
         ]);
-        json(res, 200, { status: "connected", syncState, corpus });
+        const dataRightsConfirmed = ["true", "1", "yes", "confirmed"].includes(
+          String(process.env.UPSTOX_PRIVATE_DATA_RIGHTS_CONFIRMED || "").trim().toLowerCase()
+        );
+        json(res, 200, { status: "connected", syncState, corpus, dataRightsConfirmed });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/internal/upstox/ingest") {
