@@ -84,10 +84,17 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             panel["DATA_RIGHTS_VERIFIED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "DATA_RIGHTS_VERIFIED" in panel else false_mask
         )
+        evidence_values = (
+            panel["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip()
+            if "DATA_RIGHTS_EVIDENCE" in panel else pd.Series("", index=panel.index, dtype="string")
+        )
         rights_evidence_ok = (
-            panel["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip().ne("")
-            & panel["DATA_RIGHTS_EVIDENCE"].notna()
-            if "DATA_RIGHTS_EVIDENCE" in panel else false_mask
+            evidence_values.notna()
+            & evidence_values.ne("")
+            & (~upstox_rows | evidence_values.eq(
+                "https://upstox.com/developer/api-documentation/usage-policy/"
+            ))
+            & (upstox_rows | legacy_nse_rows)
         )
         feature_non_null = {
             column: int(
