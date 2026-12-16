@@ -387,3 +387,81 @@ function tab(id){
 document.querySelectorAll(".nav button[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
 document.querySelectorAll("#stock-intelligence-tabs [data-si-tab]").forEach(function(x){x.addEventListener("click",function(){selectStockIntelligencePane(x.getAttribute("data-si-tab"))})});
 window.addEventListener("resize",function(){chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)})});
+
+
+// Experimental machine-learning forecast layer. Kept separate from the
+// heuristic Discovery Radar and the production paper-trade admission gates.
+async function loadResearchPredictions(){
+ var statusEl=document.getElementById("researchPredictionStatus");
+ var summaryEl=document.getElementById("researchPredictionSummary");
+ var kpisEl=document.getElementById("researchPredictionKpis");
+ var tableEl=document.getElementById("researchPredictionTable");
+ var noteEl=document.getElementById("researchPredictionNote");
+ if(!statusEl||!summaryEl||!kpisEl||!tableEl)return;
+ function empty(label,message){
+  statusEl.textContent=label;
+  summaryEl.textContent=message;
+  kpisEl.innerHTML="";
+  tableEl.innerHTML='<div class="fine">No current experimental prediction rows are published.</div>';
+ }
+ try{
+  var response=await fetch("./research_predictions.json?ts="+Date.now(),{cache:"no-store",headers:{"Accept":"application/json"}});
+  if(!response.ok)throw new Error("Research prediction feed returned HTTP "+response.status);
+  var data=await response.json();
+  if(!data||data.schemaVersion!==1||!data.predictionStatus)throw new Error("Research prediction schema is invalid");
+  var validation=data.validation||{};
+  var training=data.training||{};
+  var universe=data.universe||{};
+  var rows=Array.isArray(data.candidates)?data.candidates:[];
+  var target=data.targetSession||"No target session";
+  var assessment=validation.researchAssessment||validation.status||"not evaluated";
+  statusEl.textContent=data.status==="research_predictions_available"?"EXPERIMENTAL · "+rows.length+" candidates":String(data.status||"not available").replaceAll("_"," ").toUpperCase();
+  summaryEl.textContent=
+   "Model "+String(data.modelVersion||"unknown")+
+   " · NSE data as of "+String(data.asOf||"unknown")+
+   " · target "+target+
+   " · generated "+String(data.generatedAt||"timestamp unavailable")+
+   ". "+String(data.message||"No additional model status supplied.")+
+   " Validation: "+assessment+". Production release is disabled.";
+  var lift=validation.top5LiftPercentagePoints;
+  var liftLabel=lift===null||lift===undefined?"Not established":pc(lift);
+  var liftHint=lift===null||lift===undefined?"Chronological holdout vs momentum baseline": "Top-5 mean return advantage vs momentum baseline";
+  kpisEl.innerHTML=[
+   card("Training observations",f(training.rows||0,0),f(training.sessions||0,0)+" matured NSE sessions"),
+   card("Current liquid candidates",f(universe.liquidCandidates||0,0),f(universe.currentCandidatesScored||0,0)+" scored Small/Mid EQ names"),
+   card("Walk-forward top-5 lift",liftLabel,liftHint,lift!==null&&lift>0?"pos":lift!==null&&lift<0?"neg":""),
+   card("Validation sessions",f(validation.validationSessions||0,0),validation.status==="evaluated"?"Final chronological holdout":"Validation incomplete"),
+   card("MAE",validation.maePct===null||validation.maePct===undefined?"Not measured":pc(validation.maePct), "Absolute error in next-session intraday return")
+  ].join("");
+  if(!rows.length){
+   tableEl.innerHTML='<div class="fine">'+h(data.message||"No candidates were published for this target session.")+'</div>';
+  }else{
+   var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Predicted next-session open→close</th><th>Top-20% return chance</th><th>Discovery rank</th><th>Median turnover</th><th>Holdout P75 absolute error</th><th>Historical range context</th></tr></thead><tbody>";
+   rows.forEach(function(row){
+    var holdoutError=row.historicalP75AbsoluteErrorPct===null||row.historicalP75AbsoluteErrorPct===undefined?
+      "Not measured":pc(row.historicalP75AbsoluteErrorPct);
+    var prob=row.probTop20Pct===null||row.probTop20Pct===undefined?"Withheld":pc(row.probTop20Pct);
+    var risk=row.riskDistancePct===null||row.riskDistancePct===undefined?"Not available":pc(row.riskDistancePct);
+    var turnover=row.medianTurnoverCr===null||row.medianTurnoverCr===undefined?"—":"₹"+f(row.medianTurnoverCr,2)+" Cr";
+    html+="<tr><td>"+f(row.rank,0)+"</td>"+
+      "<td><strong>"+h(row.symbol)+"</strong></td>"+
+      "<td>"+h(row.marketCapClass||"Unverified")+"</td>"+
+      "<td class='"+(Number(row.predictedIntradayReturnPct)>=0?"pos":"neg")+"'>"+pc(row.predictedIntradayReturnPct)+"</td>"+
+      "<td>"+h(prob)+"</td>"+
+      "<td>"+h(row.discoveryRank===null||row.discoveryRank===undefined?"—":row.discoveryRank)+"</td>"+
+      "<td>"+h(turnover)+"</td>"+
+      "<td>"+h(holdoutError)+"</td>"+
+      "<td>"+h(risk)+"</td></tr>";
+   });
+   html+="</tbody></table>";
+   tableEl.innerHTML=html;
+  }
+  if(noteEl){
+   noteEl.textContent=
+    "RESEARCH ONLY. Target is next-session open-to-close return, not a guaranteed gain or a pre-open execution price. The next session's opening price is unknown before the market opens. The risk-distance figure is a historical intraday-range context, not a stop-loss. Paper-trade eligibility is false. The Top-20% figure is the estimated chance of ranking in the next-session top quintile of the liquid EQ training universe, and is shown only if chronological validation clears its research thresholds. Holdout P75 error is empirical absolute error, not a confidence interval. The experimental model is trained on broad liquid main-board EQ history; current Small/Mid-cap labels filter today's candidates only and are not reconstructed retrospectively. Model training permissions and production release remain unverified/disabled.";
+  }
+ }catch(error){
+  empty("FEED UNAVAILABLE","The experimental research prediction feed could not be verified: "+String(error&&error.message||error)+". Discovery Radar remains available independently.");
+ }
+}
+loadResearchPredictions();
