@@ -80,9 +80,14 @@ class ResearchPredictionTests(unittest.TestCase):
     def test_momentum_does_not_compress_missing_exchange_sessions(self):
         panel = sample_panel(25)
         missing_date = panel.loc[10, "DATE"]
+        missing_market_row = panel.loc[panel["DATE"].eq(missing_date)].iloc[0].copy()
+        missing_market_row["SYMBOL"] = "BBB"
         panel = panel.loc[panel["DATE"].ne(missing_date)].copy()
+        panel = pd.concat([panel, pd.DataFrame([missing_market_row])], ignore_index=True)
         featured = model.add_research_features(panel)
-        after_gap = featured.loc[featured["DATE"].gt(missing_date)].iloc[0]
+        after_gap = featured.loc[
+            featured["SYMBOL"].eq("AAA") & featured["DATE"].gt(missing_date)
+        ].iloc[0]
         self.assertAlmostEqual(after_gap["MOMENTUM_5"], 0.04)
 
     def test_top20_labels_are_cross_sectional_within_each_date(self):
