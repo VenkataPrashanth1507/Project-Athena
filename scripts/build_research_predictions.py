@@ -948,6 +948,7 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
                 "status": "blocked_before_fit",
                 "trainingStarted": False,
                 "rows": 0,
+                "sessions": 0,
                 "blockers": blockers,
                 "trainingRightsStatus": (
                     "verified" if readiness_audit.get("trainingRightsIndependentlyVerified")
@@ -1320,7 +1321,7 @@ def main() -> int:
         "as_of": report["asOf"],
         "target_session": report["targetSession"],
         "training_rows": report["training"]["rows"],
-        "training_sessions": report["training"]["sessions"],
+        "training_sessions": report["training"].get("sessions", 0),
         "validation": report["validation"],
         "candidate_count": len(report["candidates"]),
         "probabilities_calibrated_for_research": report["probabilitiesCalibratedForResearch"],
