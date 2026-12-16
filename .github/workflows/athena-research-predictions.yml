@@ -49,12 +49,10 @@ jobs:
         run: |
           set +e
           python scripts/check_nse_daily_freshness.py --output build/nse-freshness/freshness.json
-          freshness_exit=$?
           set -e
           status="$(python -c 'import json; print(json.load(open("build/nse-freshness/freshness.json", encoding="utf-8")).get("status", "error"))')"
-          echo "fresh=$([[ "$status" == "fresh" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "status=$status" >> "$GITHUB_OUTPUT"
-          python - <<'PY'
+          if [[ "$status" == "fresh" ]]; then
+            if python - <<'PY'
           import json
           from pathlib import Path
           manifest = json.loads(Path("data/manifest.json").read_text(encoding="utf-8"))
@@ -73,9 +71,23 @@ jobs:
               raise SystemExit("Current feature sidecar date/row-count integrity check failed")
           print(json.dumps({"latest_session": latest, "sidecar_rows": payload["rowCount"]}, indent=2))
           PY
+            then
+              echo "fresh=true" >> "$GITHUB_OUTPUT"
+              echo "status=fresh" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::The current discovery sidecar failed date or row-count validation."
+              echo "fresh=false" >> "$GITHUB_OUTPUT"
+              echo "status=sidecar_invalid" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "fresh=false" >> "$GITHUB_OUTPUT"
+            echo "status=$status" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build audited NSE price panel
+        id: panel
         if: steps.source.outputs.fresh == 'true'
+        continue-on-error: true
         run: python scripts/build_audited_training_panel.py --output-dir build/athena-audit
 
       - name: Generate 06:00 / 08:00 experimental research forecast
@@ -95,6 +107,10 @@ jobs:
             model_exit=2
             no_data_status="source_stale"
             no_data_message="The latest expected NSE archive or its exact-date discovery sidecar did not pass freshness validation. No current-session predictions are published."
+          elif [[ "${{ steps.panel.outcome }}" != "success" ]]; then
+            model_exit=2
+            no_data_status="panel_error"
+            no_data_message="The audited NSE training panel could not be rebuilt. No current-session predictions are published."
           else
             python scripts/build_research_predictions.py \
               --panel build/athena-audit/price_panel_audit.parquet \
