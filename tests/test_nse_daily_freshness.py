@@ -44,6 +44,18 @@ class NseDailyFreshnessTests(unittest.TestCase):
             "2026-12-15",
         )
 
+    def test_1730_cutoff_accepts_verified_same_day_archive(self):
+        self.assertEqual(
+            latest_expected_session(at("2026-12-16T17:36:00"), fixture_calendar()).isoformat(),
+            "2026-12-16",
+        )
+
+    def test_before_1730_cutoff_does_not_expect_same_day_archive(self):
+        self.assertEqual(
+            latest_expected_session(at("2026-12-16T17:29:00"), fixture_calendar()).isoformat(),
+            "2026-12-15",
+        )
+
     def test_regular_holiday_is_skipped(self):
         self.assertEqual(
             latest_expected_session(at("2026-12-25T20:00:00"), fixture_calendar()).isoformat(),
