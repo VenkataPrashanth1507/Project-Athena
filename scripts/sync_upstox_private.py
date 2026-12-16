@@ -88,15 +88,20 @@ def load_pit_small_mid_universe() -> tuple[dict[str, list[dict[str, str]]], int]
     return membership, seen_snapshots
 
 
-def latest_verified_nse_session() -> str:
-    manifest_path = ROOT / "data" / "manifest.json"
-    if not manifest_path.is_file():
-        raise RuntimeError("NSE calendar manifest is missing; cannot align Upstox session coverage.")
-    manifest = read_json(manifest_path)
-    sessions = sorted(str(value) for value in (manifest.get("sessions") or {}))
-    if not sessions:
-        raise RuntimeError("NSE calendar manifest has no verified sessions.")
-    return sessions[-1]
+def latest_upstox_session(
+    session: requests.Session, token: str, limiter: RateLimiter, today: str
+) -> str:
+    # A liquid NSE EQ reference resolves the latest completed Upstox session,
+    # including weekends and exchange holidays, without guessing a calendar date.
+    reference = fetch_candles(
+        session, token, "NSE_EQ|INE002A01018",
+        (date.fromisoformat(today) - timedelta(days=14)).isoformat(),
+        today, limiter,
+    )
+    dates = [str(row[0])[:10] for row in reference if isinstance(row, list) and row and row[0]]
+    if not dates:
+        raise RuntimeError("Upstox returned no reference candles to determine the latest completed session.")
+    return max(dates)
 
 
 def load_upstox_instrument_master(session: requests.Session) -> tuple[dict[str, dict[str, Any]], str]:
@@ -222,6 +227,23 @@ def fetch_corporate_actions(
     return rows
 
 
+def get_private(
+    session: requests.Session, app_url: str, token: str, path: str
+) -> dict[str, Any]:
+    response = session.get(
+        app_url.rstrip("/") + path,
+        headers={"Accept": "application/json", "Authorization": "Bearer " + token},
+        timeout=(15, 120),
+    )
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise RuntimeError("Private Athena endpoint returned a non-JSON response.") from exc
+    if not response.ok or not isinstance(data, dict):
+        raise RuntimeError("Private Athena sync-state endpoint rejected the request.")
+    return data
+
+
 def post_private(
     session: requests.Session,
     app_url: str,
@@ -270,7 +292,7 @@ def main() -> int:
     except ValueError:
         print(json.dumps({"status": "invalid_from_date"}))
         return 2
-    to_date = latest_verified_nse_session()
+    today = datetime.now().astimezone().date().isoformat()\n    to_date = latest_upstox_session(http, token, limiter, today)
     if from_date > to_date:
         print(json.dumps({"status": "invalid_date_window", "from_date": from_date, "to_date": to_date}))
         return 2
