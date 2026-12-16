@@ -84,7 +84,7 @@ jobs:
           fi
 
       - name: Rebuild missing exact-date discovery feature sidecar
-        if: always()
+        if: always() && steps.collect.outcome == 'success'
         run: |
           set -euo pipefail
           sidecar_state="$(python - <<'PY'
