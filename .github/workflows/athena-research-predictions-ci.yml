@@ -45,6 +45,7 @@ jobs:
           from pathlib import Path
           template = Path("scripts/build_dashboard.py").read_text(encoding="utf-8")
           app = Path("dashboard/dashboard_app.js").read_text(encoding="utf-8")
+          embedded_app = template.split('APP_JS = r"""', 1)[1]
           for token in (
               'id="researchPredictionStatus"',
               'id="researchPredictionSummary"',
@@ -54,6 +55,9 @@ jobs:
           ):
               assert token in template, f"Dashboard template missing {token}"
           assert "loadResearchPredictions();" in app
+          assert "function loadResearchPredictions" in embedded_app
+          assert "loadResearchPredictions();" in embedded_app
           assert 'fetch("./research_predictions.json?ts="+Date.now()' in app
-          print("Experimental forecast panel contract is present.")
+          assert 'fetch("./research_predictions.json?ts="+Date.now()' in embedded_app
+          print("Experimental forecast panel contract is present in both source and generated dashboard clients.")
           PY
