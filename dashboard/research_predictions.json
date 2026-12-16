@@ -13,8 +13,8 @@
   "asOf": "2026-12-16",
   "forecastDate": "2026-12-16",
   "targetSession": "2026-12-17",
-  "runSlot": "manual",
-  "generatedAt": "2026-12-16T18:55:31.444932+05:30",
+  "runSlot": "nightly-2000",
+  "generatedAt": "2026-12-16T20:08:21.508219+05:30",
   "predictionScope": "Next NSE session open-to-close return. The opening price is not known at the pre-open forecast cutoff.",
   "universe": {
     "trainingUniverse": "Liquid NSE main-board EQ securities; no retrospective AMFI membership join.",
