@@ -56,6 +56,10 @@ def persist(
         or walk_forward.get("latest_session")
         or readiness.get("latestVerifiedSession")
         or readiness.get("lastSession")
+        or (
+            readiness.get("price_panel", {}).get("latest_session")
+            if isinstance(readiness.get("price_panel"), dict) else None
+        )
         or (readiness.get("manifest", {}).get("latest_verified_session") if isinstance(readiness.get("manifest"), dict) else None)
         or readiness.get("asOf")
     )
