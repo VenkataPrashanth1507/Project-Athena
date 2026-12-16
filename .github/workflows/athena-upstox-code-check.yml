@@ -13,6 +13,8 @@ on:
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/check_upstox_auth.py"
+      - "tests/test_training_preflight.py"
+      - "tests/test_upstox_private_panel.py"
       - ".github/workflows/athena-upstox-*.yml"
   workflow_dispatch:
 
@@ -47,12 +49,18 @@ jobs:
           node --input-type=module -e 'await import("./server/index.js"); await new Promise(resolve => setTimeout(resolve, 1000)); process.exit(0)'
       - name: Run server contract and security tests
         run: npm test
+      - name: Install Python research and test dependencies
+        run: python -m pip install -r requirements.txt
       - name: Compile private Upstox ingestion scripts
         run: |
           python -m py_compile scripts/sync_upstox_private.py
           python -m py_compile scripts/check_upstox_auth.py
           python -m py_compile scripts/build_upstox_private_training_panel.py
           python -m py_compile scripts/run_indian_model_challenger.py
+      - name: Run Upstox panel and fail-closed training-gate tests
+        run: |
+          python -m unittest tests.test_upstox_private_panel
+          python -m unittest tests.test_training_preflight
       - name: Confirm the ingestion code does not write corpus files to Git
         shell: bash
         run: |
