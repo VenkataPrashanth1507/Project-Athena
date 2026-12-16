@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "status": "available",
+  "status": "blocked_data_quality",
   "maturedForecastDateCount": 9,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-16T14:38:40.751576+00:00",
+  "updatedAt": "2026-12-16T21:20:00+05:30",
   "marketData": {
     "verified_sessions": 517,
     "first_session": "2024-11-12",
@@ -50,7 +50,7 @@
       {
         "model": "V2",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -309,12 +309,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V2",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -753,12 +754,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V2",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -1377,12 +1379,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V2",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -2181,12 +2184,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V3.2",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -2445,12 +2449,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V3.2",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -2889,12 +2894,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V3.2",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -3513,12 +3519,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "V3.2",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -4317,12 +4324,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Precision-first v3.2",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -4581,12 +4589,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Precision-first v3.2",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -5025,12 +5034,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Precision-first v3.2",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -5649,12 +5659,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Precision-first v3.2",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -6453,12 +6464,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Liquidity-aware v3.2",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -6717,12 +6729,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Liquidity-aware v3.2",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -7161,12 +7174,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Liquidity-aware v3.2",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -7785,12 +7799,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Liquidity-aware v3.2",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -8589,12 +8604,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Mean-rank consensus",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -8853,12 +8869,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Mean-rank consensus",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -9297,12 +9314,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Mean-rank consensus",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -9921,12 +9939,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Mean-rank consensus",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -10725,12 +10744,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "RRF Top-5",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -10989,39 +11009,43 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "RRF Top-5",
         "topK": 10,
-        "status": "unsupported_list_length",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": 0,
         "note": "RRF focus-list output is capped at five; it is not padded to 10/15/20.",
-        "horizons": []
+        "horizons": [],
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "RRF Top-5",
         "topK": 15,
-        "status": "unsupported_list_length",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": 0,
         "note": "RRF focus-list output is capped at five; it is not padded to 10/15/20.",
-        "horizons": []
+        "horizons": [],
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "RRF Top-5",
         "topK": 20,
-        "status": "unsupported_list_length",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": 0,
         "note": "RRF focus-list output is capped at five; it is not padded to 10/15/20.",
-        "horizons": []
+        "horizons": [],
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Raw RRF Discovery",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -11280,12 +11304,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Raw RRF Discovery",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -11724,12 +11749,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Raw RRF Discovery",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -12348,12 +12374,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Raw RRF Discovery",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -13152,12 +13179,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Entry Opportunity V3",
         "topK": 5,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 5,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -13416,12 +13444,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Entry Opportunity V3",
         "topK": 10,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 10,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -13860,12 +13889,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Entry Opportunity V3",
         "topK": 15,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 15,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -14484,12 +14514,13 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       },
       {
         "model": "Entry Opportunity V3",
         "topK": 20,
-        "status": "available",
+        "status": "unavailable_no_matching_preopen_archive",
         "candidateCount": 20,
         "scoredCandidateCount": null,
         "rankedCandidates": [
@@ -15288,7 +15319,8 @@
             "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
           }
         ],
-        "note": "Ranking only; no predicted percentage return or calibrated probability is available."
+        "note": "Ranking only; no predicted percentage return or calibrated probability is available.",
+        "availabilityReason": "No immutable forecast archive matching the target session and pre-open cutoff; post-close ranking snapshot is not a forecast."
       }
     ],
     "archiveAvailability": {
@@ -15401,7 +15433,13 @@
       "pitUniverse": "Only exact AMFI symbol/ISIN mappings in the conservative snapshot interval are eligible.",
       "sourcePolicy": "NSE full Bhavcopy is used for research outcomes. ML training remains disabled until NSE data-use rights for the intended training use and corporate-action-adjusted labels are independently verified.",
       "maxForecastDate": "2026-12-16"
-    }
+    },
+    "signalEligibility": {
+      "valid": false,
+      "status": "unavailable",
+      "reason": "The 2026-12-16 focus/shadow snapshots were generated after the NSE cash-market close. The latest immutable suggestions archive is 2026-12-15, so no valid 2026-12-16 pre-open signal exists. Post-close rankings are retained as research diagnostics, not performance observations."
+    },
+    "performanceRowsAllowed": false
   },
   "forecastDates": [
     "2026-11-30",
@@ -15423,13 +15461,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 1,
       "scoredPredictions": 5,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.7296286315377798,
       "meanOfDailyMedianReturnPct": -1.5129151291513043,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": -0.47735238298000315,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15438,13 +15476,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 5,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.1244250160550684,
       "meanOfDailyMedianReturnPct": -0.9225092250922495,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 2.599194643259314,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15453,13 +15491,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 1,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.765701433780783,
       "meanOfDailyMedianReturnPct": -1.9948673194340294,
-      "positiveHitRatePct": 30.0,
+      "positiveHitRatePct": 30,
       "meanExcessVsUniversePct": -1.5134251852230065,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15468,13 +15506,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.012870342366662,
       "meanOfDailyMedianReturnPct": -1.0815165008989824,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 0.4618992848375838,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15483,13 +15521,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 1,
       "scoredPredictions": 15,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.1238420071449662,
       "meanOfDailyMedianReturnPct": -1.5129151291513043,
       "positiveHitRatePct": 26.666666666666668,
       "meanExcessVsUniversePct": -0.8715657585871895,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15498,13 +15536,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 15,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.1399484854743833,
       "meanOfDailyMedianReturnPct": -1.2405237767057153,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 0.33482114172986255,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15513,13 +15551,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 1,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.014373804536307,
       "meanOfDailyMedianReturnPct": -1.3897164686350938,
-      "positiveHitRatePct": 25.0,
+      "positiveHitRatePct": 25,
       "meanExcessVsUniversePct": -0.7620975559785305,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15528,13 +15566,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.1880668563313745,
       "meanOfDailyMedianReturnPct": -1.747682364944242,
-      "positiveHitRatePct": 35.0,
+      "positiveHitRatePct": 35,
       "meanExcessVsUniversePct": 0.2867027708728713,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15543,13 +15581,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.8560023382650084,
       "meanOfDailyMedianReturnPct": -1.79234347048301,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": -0.15743693348545224,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15558,13 +15596,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.02056663005049808,
       "meanOfDailyMedianReturnPct": -0.1678331769275454,
-      "positiveHitRatePct": 55.0,
+      "positiveHitRatePct": 55,
       "meanExcessVsUniversePct": 0.6779987747290581,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15573,10 +15611,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 30,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.48763807652352703,
       "meanOfDailyMedianReturnPct": -0.8720067777716223,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 0.2109273282560291,
       "meanPrecisionAtKActualTopPerformersPct": 3.3333333333333335,
       "meanRecallAtKActualTopPerformersPct": 3.3333333333333335,
@@ -15588,13 +15626,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.6443043178587871,
       "meanOfDailyMedianReturnPct": -1.275953592809695,
       "positiveHitRatePct": 37.5,
       "meanExcessVsUniversePct": 0.054261086920769086,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15603,13 +15641,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.1791569950733571,
       "meanOfDailyMedianReturnPct": 0.7023781160269638,
-      "positiveHitRatePct": 70.0,
+      "positiveHitRatePct": 70,
       "meanExcessVsUniversePct": 1.8777223998529133,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15618,13 +15656,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.7490395501770597,
       "meanOfDailyMedianReturnPct": 0.2840852762359375,
-      "positiveHitRatePct": 60.0,
+      "positiveHitRatePct": 60,
       "meanExcessVsUniversePct": 1.4476049549566157,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15633,13 +15671,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 30,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.10953384566560256,
       "meanOfDailyMedianReturnPct": -0.4369750410474327,
-      "positiveHitRatePct": 50.0,
+      "positiveHitRatePct": 50,
       "meanExcessVsUniversePct": 0.8080992504451586,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15648,13 +15686,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.47730032850180015,
       "meanOfDailyMedianReturnPct": -1.0007749170489273,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 0.221265076277756,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15663,13 +15701,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 4,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.0163721091190543,
       "meanOfDailyMedianReturnPct": 0.5666322850420236,
-      "positiveHitRatePct": 50.0,
+      "positiveHitRatePct": 50,
       "meanExcessVsUniversePct": 1.4644961305112416,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15678,13 +15716,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 2,
       "scoredPredictions": 9,
-      "predictionCoveragePct": 90.0,
+      "predictionCoveragePct": 90,
       "meanReturnPctPerForecastDate": 2.4488300199606607,
       "meanOfDailyMedianReturnPct": 2.3905966124340345,
       "positiveHitRatePct": 55.55555555555556,
       "meanExcessVsUniversePct": 3.7668165837973975,
-      "meanPrecisionAtKActualTopPerformersPct": 10.0,
-      "meanRecallAtKActualTopPerformersPct": 10.0,
+      "meanPrecisionAtKActualTopPerformersPct": 10,
+      "meanRecallAtKActualTopPerformersPct": 10,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15693,13 +15731,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 4,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.24072742643051237,
       "meanOfDailyMedianReturnPct": -0.6047315153254531,
       "positiveHitRatePct": 47.5,
       "meanExcessVsUniversePct": 0.6888514478226998,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15708,13 +15746,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 2,
       "scoredPredictions": 19,
-      "predictionCoveragePct": 95.0,
+      "predictionCoveragePct": 95,
       "meanReturnPctPerForecastDate": -1.032793768440885,
       "meanOfDailyMedianReturnPct": -0.9309766083776899,
       "positiveHitRatePct": 42.10526315789474,
       "meanExcessVsUniversePct": 0.2851927953958513,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15723,10 +15761,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 4,
       "scoredPredictions": 60,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.281759811300778,
       "meanOfDailyMedianReturnPct": -1.12114543907009,
-      "positiveHitRatePct": 45.0,
+      "positiveHitRatePct": 45,
       "meanExcessVsUniversePct": 0.16636421009140945,
       "meanPrecisionAtKActualTopPerformersPct": 6.666666666666667,
       "meanRecallAtKActualTopPerformersPct": 6.666666666666667,
@@ -15753,13 +15791,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 4,
       "scoredPredictions": 80,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.013128063695738802,
       "meanOfDailyMedianReturnPct": -0.6661465251235135,
       "positiveHitRatePct": 42.5,
       "meanExcessVsUniversePct": 0.4612520850879262,
-      "meanPrecisionAtKActualTopPerformersPct": 10.0,
-      "meanRecallAtKActualTopPerformersPct": 10.0,
+      "meanPrecisionAtKActualTopPerformersPct": 10,
+      "meanRecallAtKActualTopPerformersPct": 10,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15783,13 +15821,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 35,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.7398929299618258,
       "meanOfDailyMedianReturnPct": 0.7978825372692582,
       "positiveHitRatePct": 51.42857142857143,
       "meanExcessVsUniversePct": 0.9805149889637382,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15816,10 +15854,10 @@
       "predictionCoveragePct": 66.67,
       "meanReturnPctPerForecastDate": 2.5358324039109363,
       "meanOfDailyMedianReturnPct": 2.7681375327349045,
-      "positiveHitRatePct": 60.0,
+      "positiveHitRatePct": 60,
       "meanExcessVsUniversePct": 3.9947848902217946,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15828,7 +15866,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 70,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.02212060475089323,
       "meanOfDailyMedianReturnPct": -0.3387825805157579,
       "positiveHitRatePct": 45.714285714285715,
@@ -15858,13 +15896,13 @@
       "horizonSessions": 10,
       "forecastDatesScored": 3,
       "scoredPredictions": 24,
-      "predictionCoveragePct": 80.0,
+      "predictionCoveragePct": 80,
       "meanReturnPctPerForecastDate": -1.5002093099877472,
       "meanOfDailyMedianReturnPct": -1.8662434154670302,
       "positiveHitRatePct": 45.833333333333336,
       "meanExcessVsUniversePct": -0.04125682367688851,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15873,7 +15911,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 105,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.05691735794408636,
       "meanOfDailyMedianReturnPct": -0.24919538959190524,
       "positiveHitRatePct": 42.857142857142854,
@@ -15908,8 +15946,8 @@
       "meanOfDailyMedianReturnPct": -2.841612515606345,
       "positiveHitRatePct": 40.54054054054054,
       "meanExcessVsUniversePct": -0.7365768076941376,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15918,7 +15956,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 140,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.22909162866330354,
       "meanOfDailyMedianReturnPct": -0.2632422826000878,
       "positiveHitRatePct": 43.57142857142857,
@@ -15933,7 +15971,7 @@
       "horizonSessions": 5,
       "forecastDatesScored": 7,
       "scoredPredictions": 126,
-      "predictionCoveragePct": 90.0,
+      "predictionCoveragePct": 90,
       "meanReturnPctPerForecastDate": -1.924810131644725,
       "meanOfDailyMedianReturnPct": -1.7982056139120697,
       "positiveHitRatePct": 36.507936507936506,
@@ -15948,13 +15986,13 @@
       "horizonSessions": 10,
       "forecastDatesScored": 3,
       "scoredPredictions": 51,
-      "predictionCoveragePct": 85.0,
+      "predictionCoveragePct": 85,
       "meanReturnPctPerForecastDate": -2.4754236050838028,
       "meanOfDailyMedianReturnPct": -2.7771960354987377,
       "positiveHitRatePct": 37.254901960784316,
       "meanExcessVsUniversePct": -1.0164711187729443,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15963,13 +16001,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.1520530206828714,
       "meanOfDailyMedianReturnPct": -1.3374804560245035,
-      "positiveHitRatePct": 50.0,
+      "positiveHitRatePct": 50,
       "meanExcessVsUniversePct": 1.8506184254624278,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15978,13 +16016,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.2030885023999528,
       "meanOfDailyMedianReturnPct": -0.022274426858528984,
-      "positiveHitRatePct": 55.0,
+      "positiveHitRatePct": 55,
       "meanExcessVsUniversePct": 0.901653907179509,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -15993,13 +16031,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 30,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.45774631798102383,
       "meanOfDailyMedianReturnPct": -1.41300915693085,
       "positiveHitRatePct": 43.333333333333336,
       "meanExcessVsUniversePct": 0.2408190867985323,
-      "meanPrecisionAtKActualTopPerformersPct": 10.0,
-      "meanRecallAtKActualTopPerformersPct": 10.0,
+      "meanPrecisionAtKActualTopPerformersPct": 10,
+      "meanRecallAtKActualTopPerformersPct": 10,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16008,10 +16046,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.4975288586586049,
       "meanOfDailyMedianReturnPct": -1.2493319540170578,
-      "positiveHitRatePct": 45.0,
+      "positiveHitRatePct": 45,
       "meanExcessVsUniversePct": 0.20103654612095123,
       "meanPrecisionAtKActualTopPerformersPct": 12.5,
       "meanRecallAtKActualTopPerformersPct": 12.5,
@@ -16023,10 +16061,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 8,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.06345199223019313,
       "meanOfDailyMedianReturnPct": -0.15372507777090677,
-      "positiveHitRatePct": 45.0,
+      "positiveHitRatePct": 45,
       "meanExcessVsUniversePct": 0.47774799528397704,
       "meanPrecisionAtKActualTopPerformersPct": 2.5,
       "meanRecallAtKActualTopPerformersPct": 2.5,
@@ -16053,13 +16091,13 @@
       "horizonSessions": 10,
       "forecastDatesScored": 2,
       "scoredPredictions": 8,
-      "predictionCoveragePct": 80.0,
+      "predictionCoveragePct": 80,
       "meanReturnPctPerForecastDate": -1.8228722983699805,
       "meanOfDailyMedianReturnPct": -3.737706344660724,
       "positiveHitRatePct": 37.5,
       "meanExcessVsUniversePct": -0.11061433366576257,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16068,13 +16106,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 3,
       "scoredPredictions": 15,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.4525103159180958,
       "meanOfDailyMedianReturnPct": 0.5195030722837483,
       "positiveHitRatePct": 46.666666666666664,
       "meanExcessVsUniversePct": 1.0023126686237254,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16083,13 +16121,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 5,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 5.886157268837158,
       "meanOfDailyMedianReturnPct": -0.8824971400555603,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 7.360926896041404,
-      "meanPrecisionAtKActualTopPerformersPct": 20.0,
-      "meanRecallAtKActualTopPerformersPct": 20.0,
+      "meanPrecisionAtKActualTopPerformersPct": 20,
+      "meanRecallAtKActualTopPerformersPct": 20,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16098,7 +16136,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 3,
       "scoredPredictions": 30,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.2654416415996615,
       "meanOfDailyMedianReturnPct": -1.2082779700829809,
       "positiveHitRatePct": 46.666666666666664,
@@ -16113,13 +16151,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.700051248504589,
       "meanOfDailyMedianReturnPct": -1.3950120108879915,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 3.1748208757088348,
-      "meanPrecisionAtKActualTopPerformersPct": 10.0,
-      "meanRecallAtKActualTopPerformersPct": 10.0,
+      "meanPrecisionAtKActualTopPerformersPct": 10,
+      "meanRecallAtKActualTopPerformersPct": 10,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16128,7 +16166,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 3,
       "scoredPredictions": 45,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.24738442914750594,
       "meanOfDailyMedianReturnPct": -1.3250841524128365,
       "positiveHitRatePct": 46.666666666666664,
@@ -16143,10 +16181,10 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 15,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.4462466430441112,
       "meanOfDailyMedianReturnPct": -0.9225092250922495,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 2.921016270248357,
       "meanPrecisionAtKActualTopPerformersPct": 6.666666666666667,
       "meanRecallAtKActualTopPerformersPct": 6.666666666666667,
@@ -16158,10 +16196,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 3,
       "scoredPredictions": 60,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.01681180415139695,
       "meanOfDailyMedianReturnPct": -0.7519307199037595,
-      "positiveHitRatePct": 45.0,
+      "positiveHitRatePct": 45,
       "meanExcessVsUniversePct": 0.5329905485542327,
       "meanPrecisionAtKActualTopPerformersPct": 11.666666666666666,
       "meanRecallAtKActualTopPerformersPct": 11.666666666666666,
@@ -16173,13 +16211,13 @@
       "horizonSessions": 5,
       "forecastDatesScored": 1,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.7015640355839535,
       "meanOfDailyMedianReturnPct": -1.574025329213069,
-      "positiveHitRatePct": 35.0,
+      "positiveHitRatePct": 35,
       "meanExcessVsUniversePct": 2.1763336627881995,
-      "meanPrecisionAtKActualTopPerformersPct": 5.0,
-      "meanRecallAtKActualTopPerformersPct": 5.0,
+      "meanPrecisionAtKActualTopPerformersPct": 5,
+      "meanRecallAtKActualTopPerformersPct": 5,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16221,10 +16259,10 @@
       "predictionCoveragePct": 66.67,
       "meanReturnPctPerForecastDate": 0.549171101183607,
       "meanOfDailyMedianReturnPct": -2.103847392863639,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": 2.0081235874944654,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16268,8 +16306,8 @@
       "meanOfDailyMedianReturnPct": -3.708850198489381,
       "positiveHitRatePct": 34.78260869565217,
       "meanExcessVsUniversePct": -1.3808097748981718,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16313,8 +16351,8 @@
       "meanOfDailyMedianReturnPct": -3.008428990062578,
       "positiveHitRatePct": 34.21052631578947,
       "meanExcessVsUniversePct": -1.2950251506175747,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16338,7 +16376,7 @@
       "horizonSessions": 5,
       "forecastDatesScored": 7,
       "scoredPredictions": 126,
-      "predictionCoveragePct": 90.0,
+      "predictionCoveragePct": 90,
       "meanReturnPctPerForecastDate": -1.5635357019943341,
       "meanOfDailyMedianReturnPct": -1.8554198200196237,
       "positiveHitRatePct": 39.682539682539684,
@@ -16368,7 +16406,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 35,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 1.2620683203392407,
       "meanOfDailyMedianReturnPct": 1.583663806615771,
       "positiveHitRatePct": 57.142857142857146,
@@ -16403,8 +16441,8 @@
       "meanOfDailyMedianReturnPct": -2.7316123832510364,
       "positiveHitRatePct": 36.36363636363637,
       "meanExcessVsUniversePct": -0.4945965185938619,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16413,7 +16451,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 70,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": 0.5123460702195557,
       "meanOfDailyMedianReturnPct": 0.024821145794827273,
       "positiveHitRatePct": 51.42857142857143,
@@ -16443,13 +16481,13 @@
       "horizonSessions": 10,
       "forecastDatesScored": 3,
       "scoredPredictions": 24,
-      "predictionCoveragePct": 80.0,
+      "predictionCoveragePct": 80,
       "meanReturnPctPerForecastDate": -2.988582946312448,
       "meanOfDailyMedianReturnPct": -3.0374828993502567,
       "positiveHitRatePct": 37.5,
       "meanExcessVsUniversePct": -1.5296304600015895,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16458,7 +16496,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 105,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.08747109201957597,
       "meanOfDailyMedianReturnPct": -0.559387043487206,
       "positiveHitRatePct": 45.714285714285715,
@@ -16493,8 +16531,8 @@
       "meanOfDailyMedianReturnPct": -3.454301601200594,
       "positiveHitRatePct": 30.76923076923077,
       "meanExcessVsUniversePct": -1.8607088689311369,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16503,7 +16541,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 7,
       "scoredPredictions": 140,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -0.16727017954254914,
       "meanOfDailyMedianReturnPct": -0.6241513846749465,
       "positiveHitRatePct": 44.285714285714285,
@@ -16533,13 +16571,13 @@
       "horizonSessions": 10,
       "forecastDatesScored": 3,
       "scoredPredictions": 54,
-      "predictionCoveragePct": 90.0,
+      "predictionCoveragePct": 90,
       "meanReturnPctPerForecastDate": -3.4892991386165035,
       "meanOfDailyMedianReturnPct": -3.318783371605346,
       "positiveHitRatePct": 29.62962962962963,
       "meanExcessVsUniversePct": -2.0303466523056453,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16548,13 +16586,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 10,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.1674124556999455,
       "meanOfDailyMedianReturnPct": -1.5879235652460133,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": -0.46884705092038925,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16563,13 +16601,13 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 20,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.1411481340036718,
       "meanOfDailyMedianReturnPct": -1.6331651530404945,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": -0.4425827292241157,
-      "meanPrecisionAtKActualTopPerformersPct": 0.0,
-      "meanRecallAtKActualTopPerformersPct": 0.0,
+      "meanPrecisionAtKActualTopPerformersPct": 0,
+      "meanRecallAtKActualTopPerformersPct": 0,
       "returnBasis": "raw next-session open-to-horizon-close; gross of execution costs"
     },
     {
@@ -16578,10 +16616,10 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 30,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.4337341417513203,
       "meanOfDailyMedianReturnPct": -1.4256912442396297,
-      "positiveHitRatePct": 40.0,
+      "positiveHitRatePct": 40,
       "meanExcessVsUniversePct": -0.7351687369717641,
       "meanPrecisionAtKActualTopPerformersPct": 3.3333333333333335,
       "meanRecallAtKActualTopPerformersPct": 3.3333333333333335,
@@ -16593,7 +16631,7 @@
       "horizonSessions": 1,
       "forecastDatesScored": 2,
       "scoredPredictions": 40,
-      "predictionCoveragePct": 100.0,
+      "predictionCoveragePct": 100,
       "meanReturnPctPerForecastDate": -1.3653233554692297,
       "meanOfDailyMedianReturnPct": -1.8458478095910447,
       "positiveHitRatePct": 37.5,
@@ -16621,6 +16659,20 @@
     "Forecast archive coverage is currently short; no model should be considered genuine or promoted on a handful of dates.",
     "RRF Top-5, mean-rank consensus and versioned Entry Opportunity rankings are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
     "Raw RRF Discovery and Entry Opportunity V2 use the same frozen candidate cohort; their paired comparison isolates the effect of the entry-risk penalties.",
-    "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows."
-  ]
+    "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
+    "2026-12-16: latest focus/shadow snapshots were generated after the cash-market close and have no matching immutable pre-open forecast archive; excluded from forward-test performance rows.",
+    "Validation aggregate scoring version is 2 while current focus/shadow identify scoring version 3 / athena-v3.2; reconcile version lineage before comparing entry scoring."
+  ],
+  "forwardTestGate": {
+    "sessionDate": "2026-12-16",
+    "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SIGNAL",
+    "validPreOpenForecastArchive": false,
+    "observedFocusScoringVersion": 3,
+    "observedShadowRankingVersion": "athena-v3.2",
+    "validationAggregateScoringVersion": 2,
+    "versionMismatch": true,
+    "focusGeneratedAt": "2026-12-16T12:13:16.967417+00:00",
+    "shadowCreatedAt": "2026-12-16T17:42:45.685603+05:30",
+    "reason": "The 2026-12-16 focus/shadow snapshots were generated after the NSE cash-market close. The latest immutable suggestions archive is 2026-12-15, so no valid 2026-12-16 pre-open signal exists. Post-close rankings are retained as research diagnostics, not performance observations."
+  }
 }
