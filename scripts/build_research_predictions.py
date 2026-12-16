@@ -80,7 +80,7 @@ def add_research_features(panel: pd.DataFrame) -> pd.DataFrame:
     required = {
         "DATE", "SYMBOL", "SERIES", "PREV_CLOSE", "OPEN_PRICE", "HIGH_PRICE",
         "LOW_PRICE", "CLOSE_PRICE", "TURNOVER_CR", "LIQUIDITY_MED20_CR",
-        "REL_TURN20", "VOLATILITY20", TARGET,
+        "REL_TURN20", "VOLATILITY20", "RET1", TARGET,
     }
     missing = sorted(required - set(panel.columns))
     if missing:
