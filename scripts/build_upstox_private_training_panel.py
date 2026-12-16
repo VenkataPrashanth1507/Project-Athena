@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode
@@ -24,7 +25,8 @@ START = os.getenv("ATHENA_FROM_DATE", "2024-11-12")
 END = os.getenv("ATHENA_TO_DATE", "")
 BASE = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
-PAGE_SIZE = 10000
+PAGE_SIZE = 3000
+EXPORT_RETRIES = 6
 RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/api-usage-policy/"
 RIGHTS_SCOPE = "Private individual research only; includes analysis, backtesting and ML research; no public display, redistribution, or serving data to third parties."
 
@@ -49,29 +51,40 @@ def private_corpus_status():
 
 def api_get(kind: str, offset: int, **params):
     query = {"kind": kind, "offset": offset, "limit": PAGE_SIZE, **params}
-    response = requests.get(
-        BASE + "/api/internal/upstox/export?" + urlencode(query),
-        headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
-        timeout=(20, 180),
-    )
-    if response.status_code != 200:
+    url = BASE + "/api/internal/upstox/export?" + urlencode(query)
+    headers = {"Authorization": "Bearer " + TOKEN, "Accept": "application/json"}
+    last_error = "no response"
+    for attempt in range(EXPORT_RETRIES):
         try:
-            error_payload = response.json()
-        except ValueError:
-            error_payload = {}
-        safe_error = str(error_payload.get("error") or error_payload.get("status") or "no diagnostic returned")[:240]
-        date_window = (
-            f", from={params.get('fromDate')}, to={params.get('toDate')}"
-            if kind == "candles" else ""
-        )
-        raise RuntimeError(
-            f"Private Upstox export failed: kind={kind}, HTTP {response.status_code}"
-            f"{date_window}, reason={safe_error}"
-        )
-    payload = response.json()
-    if payload.get("status") != "exported" or not isinstance(payload.get("rows"), list):
-        raise RuntimeError(f"Private Upstox export returned invalid {kind} page.")
-    return payload
+            response = requests.get(url, headers=headers, timeout=(20, 180))
+            if response.status_code in {408, 425, 429, 500, 502, 503, 504}:
+                last_error = f"HTTP {response.status_code}"
+                time.sleep(min(2 ** attempt, 20))
+                continue
+            if response.status_code != 200:
+                try:
+                    error_payload = response.json()
+                except ValueError:
+                    error_payload = {}
+                safe_error = str(error_payload.get("error") or error_payload.get("status") or "no diagnostic returned")[:240]
+                date_window = (
+                    f", from={params.get('fromDate')}, to={params.get('toDate')}"
+                    if kind == "candles" else ""
+                )
+                raise RuntimeError(
+                    f"Private Upstox export failed: kind={kind}, HTTP {response.status_code}"
+                    f"{date_window}, reason={safe_error}"
+                )
+            payload = response.json()
+            if payload.get("status") != "exported" or not isinstance(payload.get("rows"), list):
+                raise RuntimeError(f"Private Upstox export returned invalid {kind} page.")
+            return payload
+        except requests.RequestException as exc:
+            last_error = type(exc).__name__
+            time.sleep(min(2 ** attempt, 20))
+    raise RuntimeError(
+        f"Private Upstox export exhausted {EXPORT_RETRIES} retries: kind={kind}, offset={offset}, last={last_error}"
+    )
 
 def fetch_all(kind: str, **params):
     offset, rows, expected = 0, [], None
@@ -255,7 +268,9 @@ def main():
         df[c]=pd.to_numeric(df[c],errors="coerce")
     df=df.rename(columns={"open":"OPEN","high":"HIGH","low":"LOW","close":"CLOSE","volume":"VOLUME"})
     df["PREV_CLOSE"]=df.groupby("ISIN")["CLOSE"].shift(1)
-    df["SYMBOL"]=df["trading_symbol"].astype(str).str.upper()
+    df["SYMBOL"]=df["ISIN"].astype(str).map(
+        lambda isin: str(inst.get(str(isin), {}).get("trading_symbol") or "")
+    ).str.upper()
     df["SERIES"]="EQ"
     df["DATA_PROVIDER"]="UPSTOX_HISTORICAL_CANDLE_V3"
     data_rights_confirmed = corpus.get("dataRightsConfirmed") is True
