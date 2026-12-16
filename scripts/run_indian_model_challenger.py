@@ -106,6 +106,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "non_null_adjusted_target_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
             "upstox_provider_rows": int(upstox_rows.sum()),
             "legacy_nse_provider_rows": int(legacy_nse_rows.sum()),
+            "nse_bhavcopy_provider_rows": int(legacy_nse_rows.sum()),
             "data_rights_verified_rows": int(rights_ok.sum()),
             "data_rights_evidence_rows": int(rights_evidence_ok.sum()),
             "private_use_scope_rows": int(rights_scope_ok.sum()),
