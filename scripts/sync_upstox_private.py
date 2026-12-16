@@ -348,8 +348,11 @@ def main() -> int:
     candle_rows = 0
     corporate_rows = 0
     api_errors = 0
-    missing = []
-    legacy_missing = []
+    candle_api_errors = 0
+    corporate_action_api_errors = 0
+    missing: list[str] = []
+    legacy_missing: list[str] = []
+    corporate_action_missing: list[str] = []
     pending: list[dict[str, Any]] = []
     started = time.monotonic()
     for index, instrument in enumerate(candidates, start=1):
@@ -369,9 +372,13 @@ def main() -> int:
         needs_actions = action_due
         candles: list[list[Any]] = []
         actions: list[dict[str, Any]] = []
-        instrument_error = False
-        try:
-            if needs_candles:
+        candle_failed = False
+        action_failed = False
+
+        # Keep the two feeds independent: a corporate-action API failure must
+        # never discard valid historical candles already fetched for this ISIN.
+        if needs_candles:
+            try:
                 if last_session:
                     overlap = date.fromisoformat(str(last_session)) - timedelta(days=7)
                     candle_from = max(date.fromisoformat(from_date), overlap).isoformat()
@@ -386,34 +393,55 @@ def main() -> int:
                 ]
                 if candles and max(returned_dates) > to_date:
                     raise RuntimeError("Upstox returned a candle beyond the verified NSE session.")
-            if needs_actions:
-                actions = fetch_corporate_actions(http, token, isin, limiter)
-        except UpstoxApiError as exc:
-            if exc.status_code in (401, 403):
-                raise
-            api_errors += 1
-            instrument_error = True
-        except Exception:
-            api_errors += 1
-            instrument_error = True
+                # A successful response with no candles is not a verified match.
+                if not candles:
+                    candle_failed = True
+            except UpstoxApiError as exc:
+                if exc.status_code in (401, 403):
+                    raise
+                api_errors += 1
+                candle_api_errors += 1
+                candle_failed = True
+            except Exception:
+                api_errors += 1
+                candle_api_errors += 1
+                candle_failed = True
 
-        # A successful HTTP response with no daily candles is not a match.
-        if needs_candles and not candles:
-            instrument_error = True
-        if instrument_error:
+        if needs_actions:
+            try:
+                actions = fetch_corporate_actions(http, token, isin, limiter)
+            except UpstoxApiError as exc:
+                if exc.status_code in (401, 403):
+                    raise
+                api_errors += 1
+                corporate_action_api_errors += 1
+                action_failed = True
+            except Exception:
+                api_errors += 1
+                corporate_action_api_errors += 1
+                action_failed = True
+
+        if candle_failed:
             missing.append(isin)
             if instrument.get("instrument_master_status") == "legacy_amfi_nse_key_probe":
                 legacy_missing.append(isin)
-            continue
+        if action_failed:
+            corporate_action_missing.append(isin)
 
+        # Persist whichever feed succeeded. An action failure leaves its checked
+        # timestamp untouched so the next sync retries it instead of certifying
+        # an empty or incomplete corporate-action history.
         if needs_candles or needs_actions or not previous:
-            pending.append({
-                **instrument,
-                "candles": candles,
-                "corporate_actions": actions,
-                "corporate_actions_checked": needs_actions,
-            })
-        processed += 1
+            if not candle_failed or not action_failed or not previous:
+                pending.append({
+                    **instrument,
+                    "candles": candles if not candle_failed else [],
+                    "corporate_actions": actions if not action_failed else [],
+                    "corporate_actions_checked": needs_actions and not action_failed,
+                })
+
+        if not candle_failed:
+            processed += 1
         candle_rows += len(candles)
         corporate_rows += len(actions)
 
@@ -438,6 +466,9 @@ def main() -> int:
                 "processed": processed,
                 "missing": len(missing),
                 "api_errors": api_errors,
+                "candle_api_errors": candle_api_errors,
+                "corporate_action_api_errors": corporate_action_api_errors,
+                "corporate_action_missing": len(corporate_action_missing),
                 "elapsed_seconds": elapsed,
             }))
 
@@ -453,7 +484,11 @@ def main() -> int:
             },
         )
 
-    status = "complete" if not missing and processed == len(candidates) else "partial"
+    status = (
+        "complete"
+        if not missing and not corporate_action_missing and processed == len(candidates)
+        else "partial"
+    )
     current_master_matches = sum(
         1 for item in candidates
         if item.get("instrument_master_status") != "legacy_amfi_nse_key_probe"
@@ -474,6 +509,9 @@ def main() -> int:
         "legacy_isin_key_history_resolved": legacy_resolved,
         "unmatched_historical_isins": legacy_missing,
         "failed_isins": missing,
+        "corporate_action_failed_isins": corporate_action_missing,
+        "candle_api_errors": candle_api_errors,
+        "corporate_action_api_errors": corporate_action_api_errors,
         "data_storage": "Private Neon PostgreSQL; no market data committed to GitHub",
         "all_rows_are_upstox": True,
         "point_in_time_limitations": [
@@ -491,7 +529,7 @@ def main() -> int:
             "universeIsins": len(pit_membership),
             "matchedInstruments": len(candidates),
             "processedInstruments": processed,
-            "missingInstruments": len(unavailable) + len(missing),
+            "missingInstruments": len(set(missing) | set(corporate_action_missing)),
             "candleRows": candle_rows,
             "corporateActionRows": corporate_rows,
             "apiErrors": api_errors,
@@ -505,8 +543,11 @@ def main() -> int:
         "pit_small_mid_unique_isins": len(pit_membership),
         "upstox_nse_eq_matches": len(candidates),
         "processed_instruments": processed,
-        "unmatched_historical_isins": len(unavailable),
+        "unmatched_historical_isins": len(legacy_missing),
         "failed_instruments": len(missing),
+        "corporate_action_failed_instruments": len(corporate_action_missing),
+        "candle_api_errors": candle_api_errors,
+        "corporate_action_api_errors": corporate_action_api_errors,
         "api_errors": api_errors,
         "candles_received": candle_rows,
         "corporate_action_events_received": corporate_rows,
