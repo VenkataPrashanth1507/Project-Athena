@@ -392,7 +392,7 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
 
     # Lock the strongest simple baseline using selection folds only.
     baseline_selection = {
-        name: _mean_daily_top5(selection, column)
+        name: _mean_daily_top5_return(selection, column)
         for name, column in baseline_columns.items()
     }
     usable_baselines = {
@@ -411,14 +411,14 @@ def evaluate_walk_forward(rows: pd.DataFrame) -> tuple[dict[str, Any], LogisticR
         }, None
     locked_baseline = max(usable_baselines, key=lambda name: usable_baselines[name][0])
     selection_baseline_return, selection_baseline_sessions = usable_baselines[locked_baseline]
-    holdout_baseline_return, holdout_baseline_sessions = _mean_daily_top5(
+    holdout_baseline_return, holdout_baseline_sessions = _mean_daily_top5_return(
         holdout, baseline_columns[locked_baseline]
     )
 
     challenger_metrics = []
     for model_name, score_column in model_columns.items():
-        selection_return, selection_sessions = _mean_daily_top5(selection, score_column)
-        holdout_return, holdout_sessions = _mean_daily_top5(holdout, score_column)
+        selection_return, selection_sessions = _mean_daily_top5_return(selection, score_column)
+        holdout_return, holdout_sessions = _mean_daily_top5_return(holdout, score_column)
         selection_ic = _mean_daily_rank_ic(selection, score_column)
         holdout_ic = _mean_daily_rank_ic(holdout, score_column)
         selection_lift = (
