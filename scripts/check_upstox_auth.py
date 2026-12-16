@@ -58,9 +58,15 @@ def probe_unmatched_amfi_isins(
                 continue
             isin = str(row.get("isin") or "").strip().upper()
             if isin.startswith("INE") and len(isin) == 12 and isin not in current_isins:
-                historical.setdefault(isin, str(row.get("nse_symbol") or "").strip().upper())
+                symbol = str(row.get("nse_symbol") or "").strip().upper()
+            # Later snapshots can contain the corrected/current NSE ticker for
+            # a security whose oldest snapshot omitted it or used an older name.
+            if symbol or isin not in historical:
+                historical[isin] = symbol
 
-    candidates = sorted(historical.items())[:probe_limit]
+    candidates = sorted(
+        (isin, symbol) for isin, symbol in historical.items() if symbol
+    )[:probe_limit]
     from_date = "2024-11-12"
     results = []
     for isin, symbol in candidates:
