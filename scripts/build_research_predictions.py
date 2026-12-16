@@ -873,7 +873,7 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     if target_meta.get("targetSession") is None:
         return _json_value({
             "schemaVersion": 1,
-            "model": "Athena Research Challenger Tournament · " + champion_name,
+            "model": "Athena Research Challenger Tournament",
             "modelVersion": "research-intraday-0.2-tournament",
             "status": target_meta["status"],
             "predictionStatus": "no_valid_forecast_window",
