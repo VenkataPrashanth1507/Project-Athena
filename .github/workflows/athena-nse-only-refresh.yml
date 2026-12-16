@@ -92,7 +92,13 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
 
-      - name: Load private training inputs from GitHub Actions secrets
+      # Private ML evidence is optional for the NSE discovery/dashboard refresh.
+      # Its absence or invalidity must never stop public-data collection and
+      # rank-only research. The audited training panel independently remains
+      # fail-closed and will refuse model fitting without verified rights/actions.
+      - name: Load optional private ML training evidence
+        id: private_training_inputs
+        continue-on-error: true
         env:
           ATHENA_DATA_USE_AUTHORIZATIONS_JSON: ${{ secrets.ATHENA_DATA_USE_AUTHORIZATIONS_JSON }}
           ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64: ${{ secrets.ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64 }}
