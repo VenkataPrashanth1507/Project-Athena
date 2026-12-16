@@ -447,6 +447,26 @@ class ResearchPredictionTests(unittest.TestCase):
         self.assertEqual(result["targetSession"], "2026-12-28")
         self.assertEqual(result["cutoff"], "after-close")
 
+    def test_cli_accepts_training_blocked_report_without_training_sessions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = root / "data" / "manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"sessions": {"2026-12-16": {}}}), encoding="utf-8")
+            blocked_report = {
+                "status": "training_blocked",
+                "predictionStatus": "training_admission_blocked",
+                "asOf": "2026-12-16",
+                "targetSession": "2026-12-17",
+                "training": {"status": "blocked_before_fit", "trainingStarted": False, "rows": 0},
+                "validation": {"status": "not_run"},
+                "candidates": [],
+                "probabilitiesCalibratedForResearch": False,
+            }
+            argv = ["build_research_predictions.py", "--root", str(root)]
+            with patch.object(sys, "argv", argv), patch.object(model, "build", return_value=blocked_report), patch.object(model, "write_outputs", return_value={}):
+                self.assertEqual(model.main(), 0)
+
     def test_weekend_is_never_marked_as_a_regular_forecast_session(self):
         class SaturdayMorning(FrozenDateTime):
             fixed_now = datetime(2026, 12, 19, 8, 0, tzinfo=ZoneInfo("Asia/Kolkata"))
