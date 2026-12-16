@@ -57,8 +57,9 @@ def probe_unmatched_amfi_isins(
             if str(row.get("category") or "") not in {"Small Cap", "Mid Cap"}:
                 continue
             isin = str(row.get("isin") or "").strip().upper()
-            if isin.startswith("INE") and len(isin) == 12 and isin not in current_isins:
-                symbol = str(row.get("nse_symbol") or "").strip().upper()
+            if not (isin.startswith("INE") and len(isin) == 12) or isin in current_isins:
+                continue
+            symbol = str(row.get("nse_symbol") or "").strip().upper()
             # Later snapshots can contain the corrected/current NSE ticker for
             # a security whose oldest snapshot omitted it or used an older name.
             if symbol or isin not in historical:
