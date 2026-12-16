@@ -1,0 +1,417 @@
+import pg from "pg";
+import { createHash } from "node:crypto";
+
+const { Pool } = pg;
+let pool = null;
+let schemaPromise = null;
+
+function getPool() {
+  const connectionString = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL is not configured for the private Upstox corpus.");
+  }
+  if (!pool) {
+    pool = new Pool({
+      connectionString,
+      max: 5,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 12_000,
+      allowExitOnIdle: true,
+      application_name: "project-athena-upstox-private-corpus",
+    });
+  }
+  return pool;
+}
+
+export async function ensureUpstoxSchema() {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      await getPool().query(`
+        CREATE TABLE IF NOT EXISTS athena_upstox_instruments (
+          instrument_key TEXT PRIMARY KEY,
+          isin TEXT NOT NULL,
+          trading_symbol TEXT NOT NULL,
+          instrument_name TEXT NOT NULL DEFAULT '',
+          segment TEXT NOT NULL DEFAULT 'NSE_EQ',
+          instrument_type TEXT NOT NULL DEFAULT 'EQ',
+          exchange TEXT NOT NULL DEFAULT 'NSE',
+          pit_membership JSONB NOT NULL DEFAULT '[]'::jsonb,
+          source_master_asof DATE,
+          corporate_actions_checked_at TIMESTAMPTZ,
+          first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          CHECK (isin ~ '^INE[A-Z0-9]{9}$'),
+          CHECK (instrument_key = 'NSE_EQ|' || isin)
+        );
+
+        CREATE INDEX IF NOT EXISTS athena_upstox_instruments_isin_idx
+          ON athena_upstox_instruments (isin);
+
+        CREATE TABLE IF NOT EXISTS athena_upstox_daily_candles (
+          instrument_key TEXT NOT NULL REFERENCES athena_upstox_instruments(instrument_key) ON DELETE CASCADE,
+          isin TEXT NOT NULL,
+          session_date DATE NOT NULL,
+          candle_timestamp TIMESTAMPTZ NOT NULL,
+          open NUMERIC(18,6) NOT NULL,
+          high NUMERIC(18,6) NOT NULL,
+          low NUMERIC(18,6) NOT NULL,
+          close NUMERIC(18,6) NOT NULL,
+          volume BIGINT NOT NULL,
+          open_interest NUMERIC(24,6),
+          retrieved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (instrument_key, session_date),
+          CHECK (open > 0 AND high > 0 AND low > 0 AND close > 0),
+          CHECK (high >= GREATEST(open, close, low)),
+          CHECK (low <= LEAST(open, close, high)),
+          CHECK (volume >= 0)
+        );
+
+        CREATE INDEX IF NOT EXISTS athena_upstox_daily_candles_date_idx
+          ON athena_upstox_daily_candles (session_date, isin);
+
+        CREATE TABLE IF NOT EXISTS athena_upstox_corporate_actions (
+          isin TEXT NOT NULL,
+          event_hash TEXT NOT NULL,
+          event_name TEXT NOT NULL,
+          effective_date DATE,
+          amount NUMERIC(24,8),
+          ratio TEXT,
+          event_details JSONB NOT NULL DEFAULT '[]'::jsonb,
+          raw_event JSONB NOT NULL,
+          retrieved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (isin, event_hash),
+          CHECK (isin ~ '^INE[A-Z0-9]{9}$')
+        );
+
+        CREATE INDEX IF NOT EXISTS athena_upstox_corporate_actions_date_idx
+          ON athena_upstox_corporate_actions (effective_date, isin);
+
+        CREATE TABLE IF NOT EXISTS athena_upstox_ingestion_runs (
+          run_id TEXT PRIMARY KEY,
+          status TEXT NOT NULL,
+          from_date DATE NOT NULL,
+          to_date DATE NOT NULL,
+          universe_isins INTEGER NOT NULL DEFAULT 0,
+          matched_instruments INTEGER NOT NULL DEFAULT 0,
+          processed_instruments INTEGER NOT NULL DEFAULT 0,
+          missing_instruments INTEGER NOT NULL DEFAULT 0,
+          candle_rows INTEGER NOT NULL DEFAULT 0,
+          corporate_action_rows INTEGER NOT NULL DEFAULT 0,
+          api_errors INTEGER NOT NULL DEFAULT 0,
+          manifest JSONB NOT NULL DEFAULT '{}'::jsonb,
+          started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          completed_at TIMESTAMPTZ
+        );
+
+        CREATE INDEX IF NOT EXISTS athena_upstox_ingestion_runs_started_idx
+          ON athena_upstox_ingestion_runs (started_at DESC);
+
+        CREATE TABLE IF NOT EXISTS athena_upstox_corpus_status (
+          corpus_key TEXT PRIMARY KEY DEFAULT 'main',
+          latest_run_id TEXT,
+          status TEXT NOT NULL,
+          from_date DATE,
+          to_date DATE,
+          matched_instruments INTEGER NOT NULL DEFAULT 0,
+          processed_instruments INTEGER NOT NULL DEFAULT 0,
+          missing_instruments INTEGER NOT NULL DEFAULT 0,
+          candle_rows BIGINT NOT NULL DEFAULT 0,
+          corporate_action_rows BIGINT NOT NULL DEFAULT 0,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          manifest JSONB NOT NULL DEFAULT '{}'::jsonb
+        );
+      `);
+      return true;
+    })().catch((error) => {
+      schemaPromise = null;
+      throw error;
+    });
+  }
+  return schemaPromise;
+}
+
+function cleanInstrument(value) {
+  const isin = String(value?.isin || "").trim().toUpperCase();
+  const instrumentKey = String(value?.instrument_key || "").trim();
+  const symbol = String(value?.trading_symbol || "").trim().toUpperCase();
+  if (!/^INE[A-Z0-9]{9}$/.test(isin)) throw new TypeError("Invalid ISIN in Upstox instrument.");
+  if (instrumentKey !== "NSE_EQ|" + isin) throw new TypeError("Upstox instrument key does not match its ISIN.");
+  if (!/^[A-Z0-9&.\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
+  if (value?.segment !== "NSE_EQ" || value?.instrument_type !== "EQ") {
+    throw new TypeError("Only NSE main-board EQ instruments are admitted.");
+  }
+  const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
+  return {
+    isin,
+    instrumentKey,
+    symbol,
+    name: String(value.instrument_name || symbol).slice(0, 160),
+    segment: "NSE_EQ",
+    type: "EQ",
+    exchange: "NSE",
+    memberships,
+    masterAsOf: value.source_master_asof || null,
+  };
+}
+
+function cleanCandles(rows, isin, instrumentKey) {
+  if (!Array.isArray(rows) || rows.length > 650) throw new TypeError("Invalid Upstox daily-candle collection.");
+  const result = [];
+  const seen = new Set();
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length < 6) throw new TypeError("Invalid Upstox candle row.");
+    const stamp = String(row[0] || "");
+    const day = stamp.slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || seen.has(day)) throw new TypeError("Invalid or duplicate Upstox candle date.");
+    seen.add(day);
+    const nums = row.slice(1, 6).map(Number);
+    if (!nums.every(Number.isFinite)) throw new TypeError("Non-numeric Upstox OHLCV candle.");
+    const [open, high, low, close, volume] = nums;
+    if (Math.min(open, high, low, close) <= 0 || volume < 0
+        || high < Math.max(open, close, low) || low > Math.min(open, close, high)) {
+      throw new TypeError("Upstox candle failed OHLCV consistency checks.");
+    }
+    const oi = row.length > 6 && row[6] !== null ? Number(row[6]) : null;
+    if (oi !== null && !Number.isFinite(oi)) throw new TypeError("Invalid Upstox open interest.");
+    result.push({ instrumentKey, isin, day, stamp, open, high, low, close, volume: Math.trunc(volume), oi });
+  }
+  return result;
+}
+
+function cleanActions(rows, isin) {
+  if (!Array.isArray(rows) || rows.length > 250) throw new TypeError("Invalid Upstox corporate-action collection.");
+  return rows.map((event) => {
+    if (!event || typeof event !== "object" || Array.isArray(event)) {
+      throw new TypeError("Invalid Upstox corporate-action event.");
+    }
+    const raw = JSON.stringify(event);
+    const eventHash = createHash("sha256").update(raw).digest("hex");
+    const details = Array.isArray(event.event_details) ? event.event_details : [];
+    const effectiveRaw = String(event.expiry_date || "").trim();
+    let effectiveDate = null;
+    if (/^\d{1,2} [A-Za-z]{3} \d{4}$/.test(effectiveRaw)) {
+      const parsed = new Date(effectiveRaw + " 00:00:00 GMT");
+      if (!Number.isNaN(parsed.getTime())) effectiveDate = parsed.toISOString().slice(0, 10);
+    }
+    const amount = event.amount === null || event.amount === undefined || event.amount === ""
+      ? null : Number(event.amount);
+    if (amount !== null && !Number.isFinite(amount)) throw new TypeError("Invalid corporate-action amount.");
+    return {
+      isin,
+      eventHash,
+      name: String(event.name || "Unknown").slice(0, 80),
+      effectiveDate,
+      amount,
+      ratio: event.ratio === null || event.ratio === undefined ? null : String(event.ratio).slice(0, 80),
+      details,
+      raw: event,
+    };
+  });
+}
+
+export async function getUpstoxSyncState() {
+  await ensureUpstoxSchema();
+  const result = await getPool().query(`
+    SELECT i.isin,
+           COALESCE(MAX(c.session_date)::text, '') AS latest_session,
+           i.corporate_actions_checked_at
+      FROM athena_upstox_instruments i
+      LEFT JOIN athena_upstox_daily_candles c ON c.instrument_key = i.instrument_key
+     GROUP BY i.isin, i.corporate_actions_checked_at
+  `);
+  return Object.fromEntries(result.rows.map((row) => [row.isin, {
+    latest_session: row.latest_session || null,
+    corporate_actions_checked_at: row.corporate_actions_checked_at
+      ? new Date(row.corporate_actions_checked_at).toISOString() : null,
+  }]));
+}
+
+export async function ingestUpstoxBatch(payload) {
+  await ensureUpstoxSchema();
+  if (!payload || payload.schemaVersion !== 1 || !Array.isArray(payload.instruments)
+      || payload.instruments.length < 1 || payload.instruments.length > 12) {
+    throw new TypeError("Upstox ingestion batch schema or size is invalid.");
+  }
+  const runId = String(payload.runId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(runId)) throw new TypeError("Invalid Upstox ingestion run id.");
+
+  const client = await getPool().connect();
+  let instruments = 0, candles = 0, actions = 0;
+  try {
+    await client.query("BEGIN");
+    for (const item of payload.instruments) {
+      const meta = cleanInstrument(item);
+      const clean = cleanCandles(item.candles || [], meta.isin, meta.instrumentKey);
+      const corporate = cleanActions(item.corporate_actions || [], meta.isin);
+      await client.query(`
+        INSERT INTO athena_upstox_instruments
+          (instrument_key, isin, trading_symbol, instrument_name, segment, instrument_type, exchange,
+           pit_membership, source_master_asof, corporate_actions_checked_at, last_seen_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::date,
+                CASE WHEN $10::boolean THEN NOW() ELSE NULL END, NOW())
+        ON CONFLICT (instrument_key) DO UPDATE SET
+          isin = EXCLUDED.isin,
+          trading_symbol = EXCLUDED.trading_symbol,
+          instrument_name = EXCLUDED.instrument_name,
+          segment = EXCLUDED.segment,
+          instrument_type = EXCLUDED.instrument_type,
+          exchange = EXCLUDED.exchange,
+          pit_membership = EXCLUDED.pit_membership,
+          source_master_asof = EXCLUDED.source_master_asof,
+          corporate_actions_checked_at = CASE WHEN $10::boolean
+            THEN NOW() ELSE athena_upstox_instruments.corporate_actions_checked_at END,
+          last_seen_at = NOW()
+      `, [
+        meta.instrumentKey, meta.isin, meta.symbol, meta.name, meta.segment, meta.type,
+        meta.exchange, JSON.stringify(meta.memberships), meta.masterAsOf, item.corporate_actions_checked === true,
+      ]);
+
+      if (clean.length) {
+        const columns = Array.from({ length: 10 }, () => []);
+        for (const row of clean) {
+          const values = [row.instrumentKey, row.isin, row.day, row.stamp, row.open,
+            row.high, row.low, row.close, row.volume, row.oi];
+          values.forEach((value, index) => columns[index].push(value));
+        }
+        await client.query(`
+          INSERT INTO athena_upstox_daily_candles
+            (instrument_key, isin, session_date, candle_timestamp, open, high, low, close, volume, open_interest)
+          SELECT * FROM UNNEST(
+            $1::text[], $2::text[], $3::date[], $4::timestamptz[],
+            $5::numeric[], $6::numeric[], $7::numeric[], $8::numeric[], $9::bigint[], $10::numeric[]
+          )
+          ON CONFLICT (instrument_key, session_date) DO UPDATE SET
+            candle_timestamp = EXCLUDED.candle_timestamp,
+            open = EXCLUDED.open, high = EXCLUDED.high, low = EXCLUDED.low,
+            close = EXCLUDED.close, volume = EXCLUDED.volume,
+            open_interest = EXCLUDED.open_interest, retrieved_at = NOW()
+        `, columns);
+        candles += clean.length;
+      }
+
+      for (const event of corporate) {
+        await client.query(`
+          INSERT INTO athena_upstox_corporate_actions
+            (isin, event_hash, event_name, effective_date, amount, ratio, event_details, raw_event)
+          VALUES ($1,$2,$3,$4::date,$5,$6,$7::jsonb,$8::jsonb)
+          ON CONFLICT (isin, event_hash) DO UPDATE SET
+            event_name = EXCLUDED.event_name,
+            effective_date = EXCLUDED.effective_date,
+            amount = EXCLUDED.amount,
+            ratio = EXCLUDED.ratio,
+            event_details = EXCLUDED.event_details,
+            raw_event = EXCLUDED.raw_event,
+            retrieved_at = NOW()
+        `, [
+          event.isin, event.eventHash, event.name, event.effectiveDate, event.amount,
+          event.ratio, JSON.stringify(event.details), JSON.stringify(event.raw),
+        ]);
+        actions += 1;
+      }
+      instruments += 1;
+    }
+    await client.query(`
+      INSERT INTO athena_upstox_ingestion_runs
+        (run_id, status, from_date, to_date, universe_isins, matched_instruments,
+         processed_instruments, candle_rows, corporate_action_rows, manifest)
+      VALUES ($1, 'running', $2::date, $3::date, $4, $5, $6, $7, $8, $9::jsonb)
+      ON CONFLICT (run_id) DO UPDATE SET
+        status = 'running',
+        processed_instruments = athena_upstox_ingestion_runs.processed_instruments + EXCLUDED.processed_instruments,
+        candle_rows = athena_upstox_ingestion_runs.candle_rows + EXCLUDED.candle_rows,
+        corporate_action_rows = athena_upstox_ingestion_runs.corporate_action_rows + EXCLUDED.corporate_action_rows,
+        manifest = athena_upstox_ingestion_runs.manifest || EXCLUDED.manifest
+    `, [
+      runId, payload.fromDate, payload.toDate, Number(payload.universeIsins || 0),
+      Number(payload.matchedInstruments || 0), instruments, candles, actions,
+      JSON.stringify({ lastBatchAt: new Date().toISOString() }),
+    ]);
+    await client.query("COMMIT");
+    return { instruments, candles, corporateActions: actions };
+  } catch (error) {
+    try { await client.query("ROLLBACK"); } catch (_) {}
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function completeUpstoxIngestion(payload) {
+  await ensureUpstoxSchema();
+  const runId = String(payload?.runId || "");
+  if (!/^[0-9a-f-]{36}$/i.test(runId)) throw new TypeError("Invalid Upstox ingestion run id.");
+  const status = ["complete", "partial", "failed"].includes(payload.status) ? payload.status : "failed";
+  const fromDate = String(payload.fromDate || "");
+  const toDate = String(payload.toDate || "");
+  const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+  if (!datePattern.test(fromDate) || !datePattern.test(toDate) || fromDate > toDate) {
+    throw new TypeError("Invalid Upstox ingestion date window.");
+  }
+  const manifest = payload.manifest && typeof payload.manifest === "object" ? payload.manifest : {};
+  const values = [
+    runId, status, fromDate, toDate,
+    Number(payload.universeIsins || 0), Number(payload.matchedInstruments || 0),
+    Number(payload.processedInstruments || 0), Number(payload.missingInstruments || 0),
+    Number(payload.candleRows || 0), Number(payload.corporateActionRows || 0),
+    Number(payload.apiErrors || 0), JSON.stringify(manifest),
+  ];
+  await getPool().query(`
+    INSERT INTO athena_upstox_ingestion_runs
+      (run_id,status,from_date,to_date,universe_isins,matched_instruments,processed_instruments,
+       missing_instruments,candle_rows,corporate_action_rows,api_errors,manifest,completed_at)
+    VALUES ($1,$2,$3::date,$4::date,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,NOW())
+    ON CONFLICT (run_id) DO UPDATE SET
+      status = EXCLUDED.status, universe_isins = EXCLUDED.universe_isins,
+      matched_instruments = EXCLUDED.matched_instruments,
+      processed_instruments = EXCLUDED.processed_instruments,
+      missing_instruments = EXCLUDED.missing_instruments,
+      candle_rows = EXCLUDED.candle_rows,
+      corporate_action_rows = EXCLUDED.corporate_action_rows,
+      api_errors = EXCLUDED.api_errors,
+      manifest = EXCLUDED.manifest, completed_at = NOW()
+  `, values);
+  await getPool().query(`
+    INSERT INTO athena_upstox_corpus_status
+      (corpus_key,latest_run_id,status,from_date,to_date,matched_instruments,processed_instruments,
+       missing_instruments,candle_rows,corporate_action_rows,updated_at,manifest)
+    VALUES ('main',$1,$2,$3::date,$4::date,$5,$6,$7,$8,$9,NOW(),$10::jsonb)
+    ON CONFLICT (corpus_key) DO UPDATE SET
+      latest_run_id = EXCLUDED.latest_run_id, status = EXCLUDED.status,
+      from_date = EXCLUDED.from_date, to_date = EXCLUDED.to_date,
+      matched_instruments = EXCLUDED.matched_instruments,
+      processed_instruments = EXCLUDED.processed_instruments,
+      missing_instruments = EXCLUDED.missing_instruments,
+      candle_rows = EXCLUDED.candle_rows,
+      corporate_action_rows = EXCLUDED.corporate_action_rows,
+      updated_at = NOW(), manifest = EXCLUDED.manifest
+  `, [
+    runId, status, fromDate, toDate,
+    values[5], values[6], values[7], values[8], values[9], JSON.stringify(manifest),
+  ]);
+  return { runId, status };
+}
+
+export async function getUpstoxCorpusStatus() {
+  await ensureUpstoxSchema();
+  const result = await getPool().query(`
+    SELECT corpus_key, latest_run_id, status, from_date, to_date,
+           matched_instruments, processed_instruments, missing_instruments,
+           candle_rows, corporate_action_rows, updated_at, manifest
+      FROM athena_upstox_corpus_status WHERE corpus_key = 'main'
+  `);
+  if (!result.rowCount) return { status: "not_started" };
+  const row = result.rows[0];
+  return {
+    status: row.status,
+    latestRunId: row.latest_run_id,
+    fromDate: row.from_date,
+    toDate: row.to_date,
+    matchedInstruments: row.matched_instruments,
+    processedInstruments: row.processed_instruments,
+    missingInstruments: row.missing_instruments,
+    candleRows: Number(row.candle_rows),
+    corporateActionRows: Number(row.corporate_action_rows),
+    updatedAt: new Date(row.updated_at).toISOString(),
+    manifest: row.manifest,
+  };
+}
