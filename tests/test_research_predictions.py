@@ -55,6 +55,79 @@ class FrozenDateTime(datetime):
 
 
 class ResearchPredictionTests(unittest.TestCase):
+    def _write_source_readiness(self, folder: Path, **overrides):
+        report = {
+            "nse_source_provenance": {
+                "checked": 516,
+                "expected": 516,
+                "missing": [],
+                "mismatched": [],
+                "all_verified": True,
+            },
+            "price_panel": {
+                "latest_session": "2026-12-15",
+                "normalized_sessions": 516,
+                "duplicate_security_session_rows": 0,
+                "rows_with_nonpositive_ohlc_or_previous_close": 0,
+                "mainboard_eq_rows": 1187481,
+            },
+            # The research-only source gate does not treat these production
+            # blockers as permissions or integrity failures.
+            "data_rights": {"training_use_verified": False},
+            "amfi_history": {"valid": False},
+            "dataset": {"corporate_action_coverage_complete": False},
+        }
+        report.update(overrides)
+        path = folder / "training_readiness.json"
+        path.write_text(json.dumps(report), encoding="utf-8")
+        return path
+
+    def test_experimental_source_gate_requires_every_raw_archive_hash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = self._write_source_readiness(folder)
+            result = model.audit_experimental_source_readiness(
+                path, "2026-12-15", 516
+            )
+        self.assertTrue(result["rawSourceHashesVerified"])
+        self.assertEqual(result["rawArchivesChecked"], 516)
+        self.assertEqual(result["mainboardEqRows"], 1187481)
+        self.assertFalse(result["trainingRightsIndependentlyVerified"])
+        self.assertFalse(result["productionAdmissionChanged"])
+
+    def test_experimental_source_gate_rejects_any_unverified_raw_archive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            bad = {
+                "nse_source_provenance": {
+                    "checked": 515,
+                    "expected": 516,
+                    "missing": ["2026-01-01: missing file"],
+                    "mismatched": [],
+                    "all_verified": False,
+                },
+                "price_panel": {
+                    "latest_session": "2026-12-15",
+                    "normalized_sessions": 516,
+                    "duplicate_security_session_rows": 0,
+                    "rows_with_nonpositive_ohlc_or_previous_close": 0,
+                    "mainboard_eq_rows": 1187481,
+                },
+            }
+            path = self._write_source_readiness(folder, **bad)
+            with self.assertRaisesRegex(ValueError, "every raw NSE archive"):
+                model.audit_experimental_source_readiness(path, "2026-12-15", 516)
+
+    def test_experimental_source_gate_rejects_panel_integrity_errors(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = self._write_source_readiness(folder)
+            report = json.loads(path.read_text(encoding="utf-8"))
+            report["price_panel"]["duplicate_security_session_rows"] = 1
+            path.write_text(json.dumps(report), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "panel integrity gate"):
+                model.audit_experimental_source_readiness(path, "2026-12-15", 516)
+
     def test_feature_calculation_and_target_is_not_a_predictor(self):
         panel = sample_panel()
         featured = model.add_research_features(panel)
