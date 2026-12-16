@@ -548,6 +548,35 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         "source": "Verified NSE full Bhavcopy normalized Parquet",
     }
 
+    # Do not spend time fitting a model when there is no valid next-session
+    # forecast window (weekend, holiday, stale source, or post-cutoff data).
+    target_meta = _next_session_target(root, as_of)
+    if target_meta.get("targetSession") is None:
+        return _json_value({
+            "schemaVersion": 1,
+            "model": "Athena Experimental Intraday Gradient Boosting",
+            "modelVersion": "research-intraday-0.1",
+            "status": target_meta["status"],
+            "predictionStatus": "no_valid_forecast_window",
+            "researchOnly": True,
+            "modelTrained": False,
+            "probabilitiesCalibratedForResearch": False,
+            "productionRelease": False,
+            "productionGateChanged": False,
+            "asOf": as_of,
+            "forecastDate": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+            "targetSession": None,
+            "runSlot": run_slot,
+            "generatedAt": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+            "predictionScope": "Next NSE session open-to-close return.",
+            "sourceAudit": source_audit,
+            "training": {"status": "not_run", "reason": target_meta.get("message")},
+            "validation": {"status": "not_run"},
+            "universe": {"currentCandidatesScored": 0, "liquidCandidates": 0, "topFiveCount": 0},
+            "candidates": [],
+            "message": target_meta.get("message", "No valid forecast window is available."),
+        })
+
     # Historical fit uses liquid main-board EQ rows. The current AMFI Small/Mid
     # classification is used only to filter today's candidate set, never joined
     # retrospectively to historical training rows.
@@ -650,7 +679,6 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "researchOnly": True,
         })
 
-    target_meta = _next_session_target(root, as_of)
     forecast_available = target_meta.get("targetSession") is not None
     report = {
         "schemaVersion": 1,
