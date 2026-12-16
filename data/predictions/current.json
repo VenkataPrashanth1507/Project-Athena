@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "model": "Athena Research Challenger Tournament",
-  "modelVersion": "research-intraday-0.3-rights-gated",
-  "status": "training_blocked",
-  "predictionStatus": "training_admission_blocked",
+  "model": "Athena Experimental Intraday Gradient Boosting",
+  "modelVersion": "research-intraday-0.1",
+  "status": "pipeline_error",
+  "predictionStatus": "not_generated",
   "researchOnly": true,
   "modelTrained": false,
   "probabilitiesCalibratedForResearch": false,
@@ -11,30 +11,11 @@
   "productionGateChanged": false,
   "asOf": "2026-12-16",
   "forecastDate": "2026-12-16",
-  "targetSession": "2026-12-17",
+  "targetSession": null,
   "runSlot": "manual",
-  "generatedAt": "2026-12-16T20:01:00+05:30",
-  "predictionScope": "Next NSE session open-to-close return.",
-  "sourceAudit": {
-    "manifestLatestSession": "2026-12-16",
-    "panelLatestSession": "2026-12-16",
-    "source": "Verified NSE full Bhavcopy normalized Parquet",
-    "rawSourceHashesVerified": true,
-    "trainingRightsIndependentlyVerified": false,
-    "corporateActionCoverageComplete": false,
-    "trainingAdmissionReady": false,
-    "productionAdmissionChanged": false
-  },
+  "generatedAt": "2026-12-16T20:16:05.037514+05:30",
   "training": {
-    "status": "blocked_before_fit",
-    "trainingStarted": false,
-    "rows": 0,
-    "blockers": [
-      "Written, source-specific NSE ML-training and validation permission covering the complete panel window is missing or unverified.",
-      "A complete, rights-matched corporate-action export covering the complete panel window is missing or unverified."
-    ],
-    "trainingRightsStatus": "not_verified",
-    "corporateActionCoverageComplete": false
+    "status": "not_completed"
   },
   "validation": {
     "status": "not_run"
@@ -45,5 +26,5 @@
     "topFiveCount": 0
   },
   "candidates": [],
-  "message": "Training blocked before model fitting. The previous experimental forecast was withdrawn because the model had fitted without independently verified NSE training rights and complete corporate-action evidence. No numerical predictions or probabilities are currently published."
+  "message": "The experimental research model did not complete. No predictions were published."
 }
