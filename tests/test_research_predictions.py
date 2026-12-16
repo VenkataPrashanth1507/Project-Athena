@@ -109,6 +109,53 @@ class ResearchPredictionTests(unittest.TestCase):
             first_test_position = dates.index(first_test)
             self.assertEqual(train_dates[-1], dates[first_test_position - 2])
 
+    def test_current_inference_universe_is_small_mid_eq_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sidecar_path = Path(tmp) / "feature-sidecar.json"
+            sidecar = {
+                "asOf": "2026-12-15",
+                "rowCount": 3,
+                "rankSource": "test-sidecar",
+                "rankComparableToPublished": True,
+                "marketCapAsOf": "2026-06-30",
+                "rows": [
+                    {"SYMBOL": "ABC", "SERIES": "EQ", "ISIN": "INE000A01021",
+                     "MARKET_CAP_CLASS": "Small Cap", "ASSET_CLASS": "Equity"},
+                    {"SYMBOL": "LARGE", "SERIES": "EQ", "ISIN": "INE000A01022",
+                     "MARKET_CAP_CLASS": "Large Cap", "ASSET_CLASS": "Equity"},
+                    {"SYMBOL": "SME", "SERIES": "SM", "ISIN": "INE000A01023",
+                     "MARKET_CAP_CLASS": "Small Cap", "ASSET_CLASS": "Equity"},
+                ],
+            }
+            sidecar_path.write_text(json.dumps(sidecar), encoding="utf-8")
+            features = pd.DataFrame([
+                {"DATE": pd.Timestamp("2026-12-15"), "SYMBOL": "ABC", "SERIES": "EQ"},
+                {"DATE": pd.Timestamp("2026-12-15"), "SYMBOL": "LARGE", "SERIES": "EQ"},
+                {"DATE": pd.Timestamp("2026-12-15"), "SYMBOL": "SME", "SERIES": "EQ"},
+            ])
+            selected, meta = model._current_candidates(
+                features, sidecar_path, "2026-12-15"
+            )
+        self.assertEqual(selected["SYMBOL"].tolist(), ["ABC"])
+        self.assertEqual(selected["CANDIDATE_MARKET_CAP_CLASS"].tolist(), ["Small Cap"])
+        self.assertEqual(selected["CANDIDATE_ISIN"].tolist(), ["INE000A01021"])
+        self.assertEqual(meta["smallMidEqRows"], 1)
+        self.assertEqual(meta["matchedRows"], 1)
+
+    def test_current_inference_sidecar_must_match_panel_date(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sidecar_path = Path(tmp) / "feature-sidecar.json"
+            sidecar_path.write_text(json.dumps({
+                "asOf": "2026-12-14",
+                "rowCount": 0,
+                "rows": [],
+            }), encoding="utf-8")
+            features = pd.DataFrame([
+                {"DATE": pd.Timestamp("2026-12-15"), "SYMBOL": "ABC", "SERIES": "EQ"},
+            ])
+            with self.assertRaisesRegex(ValueError, "sidecar is stale"):
+                model._current_candidates(features, sidecar_path, "2026-12-15")
+
     def test_preopen_target_requires_immediately_previous_nse_session(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
