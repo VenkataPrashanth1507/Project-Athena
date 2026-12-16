@@ -80,6 +80,12 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             ))
             & (upstox_rows | legacy_nse_rows)
         )
+        universe_coverage_ok = (
+            panel["UNIVERSE_COVERAGE_VERIFIED"].astype("string").str.strip().str.lower().isin(
+                {"true", "1", "yes", "y"}
+            )
+            if "UNIVERSE_COVERAGE_VERIFIED" in panel else ~upstox_rows
+        )
         rights_ok = (
             panel["DATA_RIGHTS_VERIFIED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
             if "DATA_RIGHTS_VERIFIED" in panel else false_mask
@@ -117,6 +123,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "data_rights_verified_rows": int(rights_ok.sum()),
             "data_rights_evidence_rows": int(rights_evidence_ok.sum()),
             "private_use_scope_rows": int(rights_scope_ok.sum()),
+            "complete_upstox_universe_rows": int(universe_coverage_ok.sum()),
         }
         if not isin_ok.any():
             reasons.append("ISIN column exists but contains no valid Indian ISIN values.")
@@ -128,6 +135,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             reasons.append("Every training row must originate from authenticated Upstox Historical Candle V3 or the official NSE historical Bhavcopy archive; other providers are disabled.")
         if not rights_ok.all() or not rights_evidence_ok.all() or not rights_scope_ok.all():
             reasons.append("Every training row needs an explicit verified data-use flag and non-empty licence/permission evidence; Upstox rows must be restricted to private individual research only.")
+        if not universe_coverage_ok.all():
+            reasons.append("The Upstox point-in-time Small/Mid universe is incomplete: every admitted row requires a completed ingestion run with zero missing matched instruments.")
         if not adjusted_ok.any():
             reasons.append("No rows are positively flagged as corporate-action-adjusted.")
         empty_features = [name for name, count in feature_non_null.items() if count == 0]
@@ -156,7 +165,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             row_feature_coverage = pd.Series(0.0, index=panel.index)
             coverage_ok = pd.Series(False, index=panel.index)
         model_eligible_rows = (
-            eligible_label_rows & provider_ok & rights_ok & rights_evidence_ok & rights_scope_ok & coverage_ok
+            eligible_label_rows & provider_ok & rights_ok & rights_evidence_ok & rights_scope_ok & universe_coverage_ok & coverage_ok
         )
         value_checks["minimum_model_feature_coverage"] = MIN_MODEL_FEATURE_COVERAGE
         value_checks["model_feature_coverage_rows"] = int(coverage_ok.sum())
