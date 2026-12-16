@@ -172,6 +172,14 @@ def adjust_actions(frame, actions):
                         unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1
     return out, unsupported, audit
 
+def add_forward_target(frame):
+    """Label the immediately following exchange session before PIT row filtering."""
+    out=frame.copy()
+    next_open=out.groupby("ISIN",sort=False)["OPEN"].shift(-1)
+    next_close=out.groupby("ISIN",sort=False)["CLOSE"].shift(-1)
+    out["FWD1_OPEN_TO_CLOSE"]=next_close/next_open-1
+    return out
+
 def add_features(frame):
     pieces=[]
     for isin, g in frame.groupby("ISIN", sort=False):
@@ -250,22 +258,26 @@ def main():
                 df.at[idx,"PIT_ELIGIBLE"]=True
                 df.at[idx,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
                 df.at[idx,"MARKET_CAP_CLASS"]=item["category"]
-    df=df[df["PIT_ELIGIBLE"]].copy()
+    # Keep every exchange session through feature and target construction.
+    # Filtering to PIT-eligible rows first would silently turn FWD1 into a
+    # multi-session label whenever an instrument temporarily left the AMFI
+    # Small/Mid universe or its PIT mapping was unavailable.
     df, unsupported, action_audit=adjust_actions(df,actions)
     if unsupported:
         df=df[~df["ISIN"].astype(str).isin(unsupported)].copy()
-    if df.empty: raise RuntimeError("No rows remain after point-in-time and corporate-action audit.")
+    if df.empty: raise RuntimeError("No rows remain after corporate-action exclusions.")
     df=add_features(df)
     df=df.sort_values(["DATE","ISIN"]).reset_index(drop=True)
+    df=add_forward_target(df)
+    # Only now admit rows with verified, session-specific Small/Mid identity.
+    df=df[df["PIT_ELIGIBLE"]].copy()
+    if df.empty: raise RuntimeError("No rows remain after point-in-time Small/Mid eligibility checks.")
     daily=df.groupby("DATE").agg(broad_ret5=("RET5","median"),broad_ret1=("RET1","median"))
     daily["market_vol20"]=daily["broad_ret1"].rolling(20,min_periods=15).std(ddof=0)
     df["BROAD_MARKET_RET5"]=df["DATE"].map(daily["broad_ret5"])
     df["MARKET_VOL20"]=df["DATE"].map(daily["market_vol20"])
     cap=df.groupby(["DATE","MARKET_CAP_CLASS"])["RET5"].median()
     df["CAP_BUCKET_RET5"]=[cap.get((d,c),np.nan) for d,c in zip(df["DATE"],df["MARKET_CAP_CLASS"])]
-    df["FWD1_OPEN_TO_CLOSE"]=df.groupby("ISIN")["OPEN"].transform(lambda s: s.shift(-1))
-    next_close=df.groupby("ISIN")["CLOSE"].shift(-1)
-    df["FWD1_OPEN_TO_CLOSE"]=next_close/df["FWD1_OPEN_TO_CLOSE"]-1
     # Upstox documents the event fields but does not declare the complete
     # historical coverage window of this endpoint. We must not certify a
     # price-adjusted training panel merely because the API returned events.
