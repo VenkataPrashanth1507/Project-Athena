@@ -616,9 +616,51 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
     regressor, classifier = fit_pair(final_train, seed=20261216)
 
     scored, candidate_meta = _current_candidates(features, sidecar_path, as_of)
-    scored = scored.loc[scored["MODEL_FEATURE_GATE"]].copy()
+    if not scored.empty:
+        scored = scored.loc[scored["MODEL_FEATURE_GATE"]].copy()
     if scored.empty:
-        raise ValueError("No current Small/Mid discovery candidates passed the model feature-coverage gate")
+        return _json_value({
+            "schemaVersion": 1,
+            "model": "Athena Experimental Intraday Gradient Boosting",
+            "modelVersion": "research-intraday-0.1",
+            "status": "no_eligible_candidates",
+            "predictionStatus": "model_trained_no_current_candidates",
+            "researchOnly": True,
+            "modelTrained": True,
+            "probabilitiesCalibratedForResearch": False,
+            "productionRelease": False,
+            "productionGateChanged": False,
+            "asOf": as_of,
+            "forecastDate": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+            "targetSession": target_meta.get("targetSession"),
+            "runSlot": run_slot,
+            "generatedAt": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+            "predictionScope": "Next NSE session open-to-close return.",
+            "training": {
+                "rows": int(len(final_train)),
+                "sessions": int(final_train["DATE"].nunique()),
+                "featureCount": len(FEATURES),
+                "features": FEATURES,
+                "label": "next NSE session intraday close/open - 1",
+                "labelsMaturedThrough": as_of,
+                "usesHistoricalAMFICategories": False,
+                "usesCorporateActionAdjustedClose": False,
+                "trainingRightsStatus": "not verified by this experimental model; production rights gate remains unchanged",
+            },
+            "validation": validation,
+            "universe": {
+                "trainingUniverse": "Liquid NSE main-board EQ securities; no retrospective AMFI membership join.",
+                "candidateUniverse": "Current-session, AMFI-labelled Small/Mid-cap main-board EQ discovery sidecar.",
+                "minimumMedianTurnoverCr": MIN_TURNOVER_CR,
+                **candidate_meta,
+                "currentCandidatesScored": 0,
+                "liquidCandidates": 0,
+                "belowLiquidityFloor": 0,
+                "topFiveCount": 0,
+            },
+            "candidates": [],
+            "message": "The model trained, but no current Small/Mid-cap discovery rows passed the model's feature-coverage gate. No candidates were forced into the forecast.",
+        })
     scored["PREDICTED_RETURN"] = regressor.predict(scored[FEATURES])
     scored["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(scored[FEATURES])[:, 1]
     probability_valid = (
