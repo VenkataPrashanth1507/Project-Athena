@@ -25,7 +25,7 @@ END = os.getenv("ATHENA_TO_DATE", "")
 BASE = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
 PAGE_SIZE = 10000
-RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/usage-policy/"
+RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/api-usage-policy/"
 RIGHTS_SCOPE = "Private individual analysis, backtesting and ML research only; no public display, redistribution, or serving data to third parties."
 
 def latest_corpus_session():
