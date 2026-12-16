@@ -41,7 +41,9 @@ def private_corpus_status():
     latest = corpus.get("toDate")
     if not latest:
         raise RuntimeError("Private Upstox corpus has no verified latest session date.")
-    date.fromisoformat(str(latest))
+    latest = str(latest)[:10]
+    date.fromisoformat(latest)
+    corpus["toDate"] = latest
     return corpus
 
 def api_get(kind: str, offset: int, **params):
