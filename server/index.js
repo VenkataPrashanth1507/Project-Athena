@@ -77,7 +77,7 @@ const UPSTOX_AUTH_CACHE_TTL_MS = 60 * 60_000;
 
 async function authorizeUpstoxIngestion(req) {
   const authorization = String(req.headers.authorization || "");
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   const token = match?.[1]?.trim() || "";
   if (!token || token.length < 20 || token.length > 4096) return false;
   const fingerprint = createHash("sha256").update(token).digest("hex");
