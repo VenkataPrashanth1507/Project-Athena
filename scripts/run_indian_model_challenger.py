@@ -92,7 +92,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             evidence_values.notna()
             & evidence_values.ne("")
             & (~upstox_rows | evidence_values.eq(
-                "https://upstox.com/developer/api-documentation/usage-policy/"
+                "https://upstox.com/developer/api-documentation/api-usage-policy/"
             ))
             & (upstox_rows | legacy_nse_rows)
         )
