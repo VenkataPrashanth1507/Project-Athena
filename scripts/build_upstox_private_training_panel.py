@@ -99,8 +99,12 @@ def membership_for_day(records, session):
 
 def event_date(event):
     raw = event.get("raw_event") or {}
-    candidates = [raw.get("expiry_date")]
-    for item in raw.get("event_details") or []:
+    # The private Neon export already normalizes Upstox expiry_date into
+    # effective_date. Prefer that canonical date; retain raw-event fallbacks
+    # for older stored rows and any event-detail-specific ex-date.
+    candidates = [event.get("effective_date"), event.get("expiry_date"), raw.get("expiry_date")]
+    details = event.get("event_details") or raw.get("event_details") or []
+    for item in details:
         name = str(item.get("name", "")).lower()
         if "ex " in name and "date" in name:
             candidates.insert(0, item.get("value"))
@@ -123,10 +127,10 @@ def adjust_actions(frame, actions):
     grouped = {}
     unsupported = set()
     audit = {"split_bonus_adjustments":0,"dividend_adjustments":0,"unsupported_rights_or_actions":0}
-    symbols = set(out["SYMBOL"].astype(str))
+    available_isins = set(out["ISIN"].astype(str))
     for action in actions:
         isin = str(action.get("isin") or "")
-        if isin not in set(out["ISIN"].astype(str)):
+        if isin not in available_isins:
             continue
         name = str(action.get("event_name") or "").lower()
         ex_date = event_date(action)
@@ -142,7 +146,10 @@ def adjust_actions(frame, actions):
                 unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
             new, old = ratio
             # Upstox event ratios are new shares : existing shares.
-            factor = old / (old + new) if "bonus" in name else new / old
+            # Ratio is new shares : existing shares. A split adjusts
+            # historical price by existing/new; bonus adjusts by existing/
+            # (existing + bonus shares).
+            factor = old / (old + new) if "bonus" in name else old / new
             if not 0 < factor < 100:
                 unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1; continue
             grouped.setdefault(isin, []).append((ex_date, "stock", factor))
@@ -155,7 +162,9 @@ def adjust_actions(frame, actions):
             unsupported.add(isin); audit["unsupported_rights_or_actions"] += 1
     for isin, events in grouped.items():
         mask = out["ISIN"].astype(str).eq(isin)
-        for ex_date, kind, value in events:
+        # Apply actions chronologically so dividend reference prices include
+        # only already-applied earlier adjustments.
+        for ex_date, kind, value in sorted(events, key=lambda item: item[0]):
             pre = mask & out["DATE"].lt(ex_date)
             if kind == "stock":
                 for col in ("OPEN","HIGH","LOW","CLOSE","PREV_CLOSE"):
