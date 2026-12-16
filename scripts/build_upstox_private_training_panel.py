@@ -28,7 +28,7 @@ PAGE_SIZE = 10000
 RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/api-usage-policy/"
 RIGHTS_SCOPE = "Private individual analysis, backtesting and ML research only; no public display, redistribution, or serving data to third parties."
 
-def latest_corpus_session():
+def private_corpus_status():
     response = requests.get(
         BASE + "/api/internal/upstox/sync-state",
         headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
@@ -37,11 +37,12 @@ def latest_corpus_session():
     if response.status_code != 200:
         raise RuntimeError(f"Private Upstox corpus status failed: HTTP {response.status_code}")
     payload = response.json()
-    latest = ((payload.get("corpus") or {}).get("toDate"))
+    corpus = payload.get("corpus") or {}
+    latest = corpus.get("toDate")
     if not latest:
         raise RuntimeError("Private Upstox corpus has no verified latest session date.")
     date.fromisoformat(str(latest))
-    return str(latest)
+    return corpus
 
 def api_get(kind: str, offset: int, **params):
     query = {"kind": kind, "offset": offset, "limit": PAGE_SIZE, **params}
@@ -226,9 +227,15 @@ def main():
     if not TOKEN or not BASE.startswith("https://"):
         raise RuntimeError("Missing private Upstox credentials or HTTPS application endpoint.")
     date.fromisoformat(START)
+    corpus=private_corpus_status()
     instruments=fetch_all("instruments")
     actions=fetch_all("actions")
-    verified_end = END or latest_corpus_session()
+    verified_end = END or str(corpus["toDate"])
+    universe_coverage_verified = (
+        corpus.get("status") == "complete"
+        and int(corpus.get("missingInstruments") or 0) == 0
+        and int(corpus.get("processedInstruments") or 0) == int(corpus.get("matchedInstruments") or -1)
+    )
     if verified_end < START:
         raise RuntimeError("Private Upstox corpus ends before the requested panel start.")
     candle_params={"fromDate":START,"toDate":verified_end}
@@ -247,6 +254,7 @@ def main():
     df["DATA_RIGHTS_VERIFIED"]=True
     df["DATA_RIGHTS_EVIDENCE"]=RIGHTS_EVIDENCE
     df["DATA_RIGHTS_SCOPE"]=RIGHTS_SCOPE
+    df["UNIVERSE_COVERAGE_VERIFIED"]=universe_coverage_verified
     df["PIT_ELIGIBLE"]=False
     df["PIT_MAPPING_STATUS"]="no_valid_snapshot"
     df["MARKET_CAP_CLASS"]="Unverified"
@@ -284,7 +292,7 @@ def main():
     # Keep the derived panel audit-only until coverage is independently attested.
     df["CORPORATE_ACTION_ADJUSTED"]=False
     feature_cols=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","BROAD_MARKET_RET5","CAP_BUCKET_RET5","MARKET_VOL20"]
-    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","FWD1_OPEN_TO_CLOSE","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE"]+feature_cols
+    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","FWD1_OPEN_TO_CLOSE","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols
     panel=df[keep].replace([np.inf,-np.inf],np.nan)
     OUT.mkdir(parents=True,exist_ok=True)
     target=OUT/"price_panel_audit.parquet"
@@ -293,6 +301,11 @@ def main():
       "status":"built_private_upstox_panel","provider":"Upstox Historical Candle V3",
       "source_rights_policy":RIGHTS_EVIDENCE,"use_scope":"private individual research only",
       "rows":len(panel),"unique_isins":int(panel["ISIN"].nunique()),
+      "universe_coverage_verified":universe_coverage_verified,
+      "corpus_status":corpus.get("status"),
+      "corpus_matched_instruments":int(corpus.get("matchedInstruments") or 0),
+      "corpus_processed_instruments":int(corpus.get("processedInstruments") or 0),
+      "corpus_missing_instruments":int(corpus.get("missingInstruments") or 0),
       "sessions":int(panel["DATE"].nunique()),"first_session":str(panel["DATE"].min().date()),
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
       "corporate_action_audit":action_audit,
