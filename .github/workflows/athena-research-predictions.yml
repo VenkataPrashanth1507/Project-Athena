@@ -167,6 +167,14 @@ jobs:
             echo "status=$status" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Load private training inputs from GitHub Actions secrets
+        if: steps.source.outputs.fresh == 'true'
+        continue-on-error: true
+        env:
+          ATHENA_DATA_USE_AUTHORIZATIONS_JSON: ${{ secrets.ATHENA_DATA_USE_AUTHORIZATIONS_JSON }}
+          ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64: ${{ secrets.ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64 }}
+        run: python scripts/load_private_training_inputs.py
+
       - name: Build audited NSE price panel
         id: panel
         if: steps.source.outputs.fresh == 'true'
@@ -273,6 +281,8 @@ jobs:
               "validation": report.get("validation", {}).get("researchAssessment"),
               "candidate_count": len(report.get("candidates", [])),
               "probabilities_calibrated_for_research": report.get("probabilitiesCalibratedForResearch", False),
+              "training_status": report.get("training", {}).get("status"),
+              "training_blockers": report.get("training", {}).get("blockers", []),
           }, indent=2))
           PY
 
