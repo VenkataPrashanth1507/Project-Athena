@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the Upstox Analytics token without disclosing it or account details."""
+"""Validate private Upstox equity-history and corporate-action API access."""
 from __future__ import annotations
 
 import json
@@ -11,76 +11,125 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+BASE = "https://api.upstox.com"
+TIMEOUT = (10, 40)
+
+
+def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict | None]:
+    response = session.get(
+        url,
+        headers={"Accept": "application/json", "Authorization": f"Bearer {token}"},
+        timeout=TIMEOUT,
+    )
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    return response.status_code, payload if isinstance(payload, dict) else None
+
 
 def main() -> int:
     token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
     if not token:
-        print(json.dumps({"status": "missing_secret", "secret_name": "UPSTOX_ANALYTICS_TOKEN"}))
+        print(json.dumps({
+            "status": "missing_secret",
+            "secret_name": "UPSTOX_ANALYTICS_TOKEN",
+            "token_value_exposed": False,
+        }))
         return 2
 
     today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
     to_date = today.isoformat()
-    from_date = (today - timedelta(days=7)).isoformat()
-    instrument_key = quote("NSE_INDEX|Nifty 50", safe="")
-    url = (
-        "https://api.upstox.com/v3/historical-candle/"
-        f"{instrument_key}/days/1/{to_date}/{from_date}"
+    from_date = (today - timedelta(days=30)).isoformat()
+    session = requests.Session()
+
+    # Main-board equity probe: an index-only success is not sufficient for Athena.
+    isin = "INE002A01018"
+    instrument_key = quote(f"NSE_EQ|{isin}", safe="")
+    candle_url = (
+        f"{BASE}/v3/historical-candle/{instrument_key}/days/1/"
+        f"{to_date}/{from_date}"
     )
     try:
-        response = requests.get(
-            url,
-            headers={
-                "Accept": "application/json",
-                "Authorization": f"Bearer {token}",
-            },
-            timeout=(10, 30),
-        )
+        candle_status, candle_payload = get_json(session, candle_url, token)
+        if candle_status in (401, 403):
+            print(json.dumps({
+                "status": "rejected",
+                "http_status": candle_status,
+                "message": "Upstox rejected the configured token or its API permissions.",
+                "token_value_exposed": False,
+            }))
+            return 4
+        if candle_status != 200 or not candle_payload:
+            print(json.dumps({
+                "status": "historical_api_error",
+                "http_status": candle_status,
+                "token_value_exposed": False,
+            }))
+            return 5
+        candles = candle_payload.get("data", {}).get("candles")
+        if candle_payload.get("status") != "success" or not isinstance(candles, list):
+            print(json.dumps({
+                "status": "unexpected_historical_schema",
+                "http_status": candle_status,
+                "token_value_exposed": False,
+            }))
+            return 6
+
+        actions_url = f"{BASE}/v2/fundamentals/{isin}/corporate-actions"
+        actions_status, actions_payload = get_json(session, actions_url, token)
+        if actions_status in (401, 403):
+            print(json.dumps({
+                "status": "historical_access_ok_corporate_actions_rejected",
+                "historical_http_status": candle_status,
+                "corporate_actions_http_status": actions_status,
+                "token_value_exposed": False,
+            }))
+            return 7
+        if actions_status != 200 or not actions_payload:
+            print(json.dumps({
+                "status": "corporate_actions_api_error",
+                "historical_http_status": candle_status,
+                "corporate_actions_http_status": actions_status,
+                "token_value_exposed": False,
+            }))
+            return 8
+        action_rows = actions_payload.get("data")
+        if actions_payload.get("status") != "success" or not isinstance(action_rows, list):
+            print(json.dumps({
+                "status": "unexpected_corporate_actions_schema",
+                "historical_http_status": candle_status,
+                "corporate_actions_http_status": actions_status,
+                "token_value_exposed": False,
+            }))
+            return 9
     except requests.RequestException as exc:
         print(json.dumps({
             "status": "network_error",
             "error_type": type(exc).__name__,
+            "token_value_exposed": False,
         }))
         return 3
 
-    if response.status_code in (401, 403):
-        print(json.dumps({
-            "status": "rejected",
-            "http_status": response.status_code,
-            "message": "Upstox rejected the configured token or its API permissions.",
-        }))
-        return 4
-    if response.status_code != 200:
-        # Deliberately omit response body and headers; they can contain sensitive data.
-        print(json.dumps({
-            "status": "api_error",
-            "http_status": response.status_code,
-        }))
-        return 5
-
-    try:
-        payload = response.json()
-    except ValueError:
-        print(json.dumps({"status": "invalid_api_response", "http_status": 200}))
-        return 6
-
-    if payload.get("status") != "success" or not isinstance(payload.get("data"), dict):
-        print(json.dumps({"status": "unexpected_api_response", "http_status": 200}))
-        return 7
-
-    candles = payload["data"].get("candles")
-    if not isinstance(candles, list):
-        print(json.dumps({"status": "unexpected_candle_schema", "http_status": 200}))
-        return 8
-
     print(json.dumps({
         "status": "authenticated",
-        "api": "Upstox Historical Candle V3",
-        "http_status": 200,
-        "probe_instrument": "NSE_INDEX|Nifty 50",
-        "probe_window": {"from": from_date, "to": to_date},
-        "candles_returned": len(candles),
+        "provider": "Upstox",
+        "historical_api": {
+            "status": "available",
+            "api": "Historical Candle V3",
+            "http_status": candle_status,
+            "instrument": f"NSE_EQ|{isin}",
+            "window": {"from": from_date, "to": to_date},
+            "candles_returned": len(candles),
+        },
+        "corporate_actions_api": {
+            "status": "available",
+            "api": "Corporate Actions",
+            "http_status": actions_status,
+            "events_returned": len(action_rows),
+        },
         "token_value_exposed": False,
-        "account_details_exposed": False,
+        "raw_market_data_exposed": False,
     }, indent=2))
     return 0
 
