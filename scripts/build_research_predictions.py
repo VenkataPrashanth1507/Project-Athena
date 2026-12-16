@@ -489,8 +489,16 @@ def _next_session_target(root: Path, as_of: str) -> dict[str, Any]:
                 "calendarCoverageEnd": coverage_end,
             }
     else:
-        # After 09:15 a same-day pre-open forecast is no longer valid. Today's
-        # close must already be present before forecasting the next session.
+        # After 09:15 a same-day pre-open forecast is no longer valid. On
+        # weekends/holidays no regular-session forecast is emitted.
+        if not is_session(today):
+            return {
+                "targetSession": None,
+                "status": "non_trading_day",
+                "message": "The official NSE calendar does not list a cash-equity session today.",
+                "calendarCoverageEnd": coverage_end,
+            }
+        # Today's close must already be present before forecasting the next session.
         if pd.Timestamp(as_of).date() != today:
             return {
                 "targetSession": None,
