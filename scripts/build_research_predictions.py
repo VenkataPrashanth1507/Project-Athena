@@ -661,7 +661,14 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "candidates": [],
             "message": "The model trained, but no current Small/Mid-cap discovery rows passed the model's feature-coverage gate. No candidates were forced into the forecast.",
         })
-    scored["PREDICTED_RETURN"] = regressor.predict(scored[FEATURES])
+    raw_prediction = regressor.predict(scored[FEATURES])
+    prediction_lower, prediction_upper = final_train["MODEL_TARGET"].quantile([0.01, 0.99])
+    scored["PREDICTION_CLIPPED"] = (
+        (raw_prediction < prediction_lower) | (raw_prediction > prediction_upper)
+    )
+    scored["PREDICTED_RETURN"] = np.clip(
+        raw_prediction, float(prediction_lower), float(prediction_upper)
+    )
     scored["RAW_TOP20_PROBABILITY"] = classifier.predict_proba(scored[FEATURES])[:, 1]
     probability_valid = (
         validation.get("researchAssessment") == "promising_initial_evidence"
@@ -705,6 +712,7 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "historicalP75AbsoluteErrorPct": (
                 round(interval_pct, 3) if interval_pct is not None else None
             ),
+            "predictionClippedToHistorical1st99thPercentile": bool(row.get("PREDICTION_CLIPPED", False)),
             "probTop20Pct": (
                 round(float(row["TOP20_PROBABILITY"]) * 100.0, 2)
                 if probability_valid and pd.notna(row["TOP20_PROBABILITY"]) else None
@@ -769,7 +777,11 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
         },
         "validation": validation,
         "predictionMethod": {
-            "regressor": "HistGradientBoostingRegressor(loss=absolute_error)",
+            "regressor": "HistGradientBoostingRegressor(loss=absolute_error), clipped to the final training-label 1st/99th percentiles",
+            "predictionClipBoundsPct": [
+                round(float(prediction_lower) * 100.0, 3),
+                round(float(prediction_upper) * 100.0, 3),
+            ],
             "top20Classifier": "HistGradientBoostingClassifier",
             "probabilityCalibration": "Platt logistic calibration using earlier out-of-sample folds; probabilities withheld unless final chronological holdout shows positive Brier skill and positive ranking evidence.",
             "temporalPolicy": "Three chronological folds with a one-session label-maturity embargo; final fold is untouched by the calibrator.",
