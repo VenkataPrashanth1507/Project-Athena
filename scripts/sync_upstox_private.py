@@ -343,6 +343,17 @@ def main() -> int:
     if sync_state_response.get("status") != "connected":
         raise RuntimeError("Athena private corpus status endpoint is not ready.")
     sync_state = sync_state_response.get("syncState") or {}
+    previous_manifest = (sync_state_response.get("corpus") or {}).get("manifest") or {}
+    previous_failure_codes = previous_manifest.get("candle_failure_codes") or {}
+    # HTTP 400/404 for a legacy ISIN that is still absent from today's BOD
+    # master is a deterministic unsupported-key result, not a transient feed
+    # outage. Keep it visibly unresolved, but do not spend API quota retrying it
+    # every day. If a future BOD master includes the ISIN, it is not skipped.
+    known_unsupported_legacy = {
+        str(isin).upper()
+        for isin, code in previous_failure_codes.items()
+        if str(code) in {"400", "404"} and isin not in instruments
+    }
 
     processed = 0
     candle_rows = 0
@@ -359,6 +370,14 @@ def main() -> int:
     started = time.monotonic()
     for index, instrument in enumerate(candidates, start=1):
         isin = instrument["isin"]
+        if (
+            instrument.get("instrument_master_status") == "legacy_amfi_nse_key_probe"
+            and isin in known_unsupported_legacy
+        ):
+            missing.append(isin)
+            legacy_missing.append(isin)
+            candle_failure_codes[isin] = str(previous_failure_codes[isin])
+            continue
         previous = sync_state.get(isin) or {}
         last_session = previous.get("latest_session")
         actions_checked = previous.get("corporate_actions_checked_at")
@@ -515,6 +534,7 @@ def main() -> int:
         "current_master_matches": current_master_matches,
         "legacy_isin_key_probes": len(legacy_nse_isins),
         "legacy_isin_key_history_resolved": legacy_resolved,
+        "legacy_isin_key_permanent_400_skipped": len(known_unsupported_legacy),
         "unmatched_historical_isins": legacy_missing,
         "failed_isins": missing,
         "candle_failure_codes": candle_failure_codes,
