@@ -262,7 +262,11 @@ def main():
         records=inst.get(str(isin),{}).get("pit_membership") or []
         for idx in indices:
             item=membership_for_day(records,df.at[idx,"DATE"].date())
-            if item and str(item.get("nse_symbol")).upper()==str(df.at[idx,"SYMBOL"]).upper():
+            if item:
+                # Upstox instrument keys are ISIN-stable; the symbol must be
+                # the AMFI snapshot's historical NSE symbol for this session,
+                # not today's symbol (which may have changed after a rename).
+                df.at[idx,"SYMBOL"]=str(item["nse_symbol"]).strip().upper()
                 df.at[idx,"PIT_ELIGIBLE"]=True
                 df.at[idx,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
                 df.at[idx,"MARKET_CAP_CLASS"]=item["category"]
