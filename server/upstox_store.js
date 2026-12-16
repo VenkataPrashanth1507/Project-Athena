@@ -415,3 +415,86 @@ export async function getUpstoxCorpusStatus() {
     manifest: row.manifest,
   };
 }
+
+/**
+ * Read-only, token-gated export for private model research jobs.
+ * The caller must authenticate at the HTTP bridge; no market data is exposed
+ * through the public dashboard routes.
+ */
+export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, limit = 5000 }) {
+  await ensureUpstoxSchema();
+  const pageOffset = Number(offset);
+  const pageLimit = Number(limit);
+  if (!Number.isSafeInteger(pageOffset) || pageOffset < 0) {
+    throw new TypeError("Export offset must be a non-negative integer.");
+  }
+  if (!Number.isSafeInteger(pageLimit) || pageLimit < 1 || pageLimit > 10000) {
+    throw new TypeError("Export limit must be between 1 and 10000.");
+  }
+
+  let countSql;
+  let rowsSql;
+  let params = [];
+  if (kind === "instruments") {
+    countSql = "SELECT COUNT(*)::int AS total FROM athena_upstox_instruments";
+    rowsSql = `
+      SELECT isin, trading_symbol, instrument_name, pit_membership,
+             source_master_asof::text AS source_master_asof,
+             corporate_actions_checked_at
+        FROM athena_upstox_instruments
+       ORDER BY isin
+       LIMIT $1 OFFSET $2
+    `;
+    params = [pageLimit, pageOffset];
+  } else if (kind === "candles") {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(fromDate || ""))
+        || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(toDate || ""))
+        || String(fromDate) > String(toDate)) {
+      throw new TypeError("Candle export requires a valid inclusive date window.");
+    }
+    countSql = `
+      SELECT COUNT(*)::bigint AS total
+        FROM athena_upstox_daily_candles
+       WHERE session_date BETWEEN $1::date AND $2::date
+    `;
+    rowsSql = `
+      SELECT c.isin, i.trading_symbol, i.pit_membership,
+             c.session_date::text AS session_date,
+             c.open::text AS open, c.high::text AS high,
+             c.low::text AS low, c.close::text AS close,
+             c.volume::text AS volume,
+             c.candle_timestamp::text AS candle_timestamp
+        FROM athena_upstox_daily_candles c
+        JOIN athena_upstox_instruments i ON i.instrument_key = c.instrument_key
+       WHERE c.session_date BETWEEN $1::date AND $2::date
+       ORDER BY c.session_date, c.isin
+       LIMIT $3 OFFSET $4
+    `;
+    params = [String(fromDate), String(toDate), pageLimit, pageOffset];
+  } else if (kind === "actions") {
+    countSql = "SELECT COUNT(*)::int AS total FROM athena_upstox_corporate_actions";
+    rowsSql = `
+      SELECT isin, event_name, effective_date::text AS effective_date,
+             amount::text AS amount, ratio, event_details, raw_event
+        FROM athena_upstox_corporate_actions
+       ORDER BY isin, effective_date NULLS FIRST, event_hash
+       LIMIT $1 OFFSET $2
+    `;
+    params = [pageLimit, pageOffset];
+  } else {
+    throw new TypeError("Export kind must be instruments, candles, or actions.");
+  }
+
+  const countParams = kind === "candles" ? params.slice(0, 2) : [];
+  const [count, page] = await Promise.all([
+    getPool().query(countSql, countParams),
+    getPool().query(rowsSql, params),
+  ]);
+  return {
+    kind,
+    total: Number(count.rows[0]?.total || 0),
+    offset: pageOffset,
+    limit: pageLimit,
+    rows: page.rows,
+  };
+}
