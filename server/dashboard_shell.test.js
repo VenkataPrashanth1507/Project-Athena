@@ -26,6 +26,17 @@ test("all local dashboard script references resolve to tracked files", async () 
   }
 });
 
+test("dashboard build template preserves the modular workspace", async () => {
+  const source = await readFile(new URL("../scripts/build_dashboard.py", import.meta.url), "utf8");
+  for (const id of ["stock-intelligence", "watchlist", "system-control", "sc-app", "sc-market", "sc-research", "sc-trade", "sc-watchlist", "sc-runs"]) {
+    assert.ok(source.includes('id="' + id + '"'), "build template missing " + id);
+  }
+  for (const script of ["trade_filter.js", "model_performance.js", "watchlist.js", "system_control.js"]) {
+    assert.ok(source.includes(script), "build template missing script " + script);
+  }
+  assert.ok(!source.includes('(OUT/"dashboard_app.js").write_text(APP_JS'), "legacy dashboard client must not overwrite modular client");
+});
+
 test("Command Center is present and explicitly read-only", async () => {
   for (const id of ["system-control", "sc-app", "sc-market", "sc-research", "sc-trade", "sc-watchlist", "sc-runs"]) {
     assert.match(html, new RegExp("id=['\"]" + id + "['\"]"), "missing Command Center element: " + id);

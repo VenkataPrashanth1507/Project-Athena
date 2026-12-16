@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "status": "withdrawn",
+  "forecastDate": "2026-12-16",
+  "targetSession": "2026-12-17",
+  "withdrawnAt": "2026-12-16T20:01:00+05:30",
+  "modelVersion": "research-intraday-0.2-tournament",
+  "reason": "The experimental model fitted NSE-derived historical data while written source-specific ML-training permission and complete rights-matched corporate-action coverage were not independently verified. Historical source hashes and walk-forward metrics do not establish data-use rights or corporate-action completeness.",
+  "action": "Do not use, distribute, or rely on the affected numerical forecasts. Original immutable files are retained for audit and are superseded by this withdrawal notice.",
+  "affectedArchives": [
+    "data/predictions/daily/2026-12-16-2026-12-17-manual.json",
+    "data/predictions/daily/2026-12-16-2026-12-17-nightly-2000-131149.json",
+    "data/predictions/daily/2026-12-16-2026-12-17-nightly-2000.json"
+  ],
+  "currentForecastReplaced": true,
+  "modelRefitAllowed": false,
+  "productionRelease": false,
+  "paperTradingAllowed": false
+}

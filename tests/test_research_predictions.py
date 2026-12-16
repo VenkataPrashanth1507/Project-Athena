@@ -71,11 +71,16 @@ class ResearchPredictionTests(unittest.TestCase):
                 "rows_with_nonpositive_ohlc_or_previous_close": 0,
                 "mainboard_eq_rows": 1187481,
             },
-            # The research-only source gate does not treat these production
-            # blockers as permissions or integrity failures.
-            "data_rights": {"training_use_verified": False},
+            "data_rights": {
+                "training_use_verified": True,
+                "evidence_reference": "TEST-NSE-ML-AUTH-001",
+            },
             "amfi_history": {"valid": False},
-            "dataset": {"corporate_action_coverage_complete": False},
+            "dataset": {
+                "corporate_action_coverage_complete": True,
+                "data_rights_verified_for_training": True,
+                "corporate_action_coverage": {"coverage_complete": True},
+            },
         }
         report.update(overrides)
         path = folder / "training_readiness.json"
@@ -92,8 +97,37 @@ class ResearchPredictionTests(unittest.TestCase):
         self.assertTrue(result["rawSourceHashesVerified"])
         self.assertEqual(result["rawArchivesChecked"], 516)
         self.assertEqual(result["mainboardEqRows"], 1187481)
-        self.assertFalse(result["trainingRightsIndependentlyVerified"])
+        self.assertTrue(result["trainingRightsIndependentlyVerified"])
+        self.assertTrue(result["corporateActionCoverageComplete"])
+        self.assertTrue(result["trainingAdmissionReady"])
+        self.assertEqual(result["trainingBlockers"], [])
         self.assertFalse(result["productionAdmissionChanged"])
+
+    def test_experimental_source_gate_blocks_missing_training_rights(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = self._write_source_readiness(folder)
+            report = json.loads(path.read_text(encoding="utf-8"))
+            report["data_rights"]["training_use_verified"] = False
+            report["dataset"]["data_rights_verified_for_training"] = False
+            path.write_text(json.dumps(report), encoding="utf-8")
+            result = model.audit_experimental_source_readiness(path, "2026-12-15", 516)
+        self.assertFalse(result["trainingAdmissionReady"])
+        self.assertFalse(result["trainingRightsIndependentlyVerified"])
+        self.assertTrue(any("Written, source-specific" in item for item in result["trainingBlockers"]))
+
+    def test_experimental_source_gate_blocks_incomplete_corporate_actions(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = self._write_source_readiness(folder)
+            report = json.loads(path.read_text(encoding="utf-8"))
+            report["dataset"]["corporate_action_coverage_complete"] = False
+            report["dataset"]["corporate_action_coverage"]["coverage_complete"] = False
+            path.write_text(json.dumps(report), encoding="utf-8")
+            result = model.audit_experimental_source_readiness(path, "2026-12-15", 516)
+        self.assertFalse(result["trainingAdmissionReady"])
+        self.assertFalse(result["corporateActionCoverageComplete"])
+        self.assertTrue(any("corporate-action export" in item for item in result["trainingBlockers"]))
 
     def test_experimental_source_gate_rejects_any_unverified_raw_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
