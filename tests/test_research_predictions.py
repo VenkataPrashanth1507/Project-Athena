@@ -222,7 +222,7 @@ class ResearchPredictionTests(unittest.TestCase):
 
     def test_challenger_is_accepted_only_after_beating_locked_baseline_on_final_holdout(self):
         rows = []
-        dates = pd.bdate_range("2025-01-01", periods=240)
+        dates = pd.bdate_range("2025-01-01", periods=360)
         for day_index, day in enumerate(dates):
             for rank in range(10):
                 target = (rank - 4.5) / 1000.0 + (day_index % 7 - 3) / 100000.0
