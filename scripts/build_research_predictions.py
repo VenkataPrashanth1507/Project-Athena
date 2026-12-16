@@ -755,14 +755,12 @@ def audit_experimental_source_readiness(
     expected_latest_session: str,
     expected_session_count: int,
 ) -> dict[str, Any]:
-    """Require raw-source integrity without borrowing the separate production gates.
+    """Require source integrity plus explicit rights and action coverage before any fit.
 
-    This checks that every raw NSE archive used to create the broad EQ training
-    panel matches its manifest checksum and that the normalized panel has no
-    duplicate keys or invalid OHLC prices. It deliberately does not require
-    AMFI historical membership, corporate-action adjustment, or a training
-    rights attestation; those remain separately disclosed and gated for
-    production.
+    The experimental label is still a model-training use of NSE data. A research-only
+    label does not waive source licensing or corporate-action integrity requirements.
+    Historical AMFI membership is not required by this broad-EQ training design, but
+    current candidate filtering remains Small/Mid-cap only.
     """
     if not readiness_path.is_file():
         raise FileNotFoundError(
@@ -817,6 +815,33 @@ def audit_experimental_source_readiness(
             f"mainboard_eq_rows={eq_rows}."
         )
 
+    dataset = report.get("dataset") if isinstance(report.get("dataset"), dict) else {}
+    rights = report.get("data_rights") if isinstance(report.get("data_rights"), dict) else {}
+    action_coverage = (
+        dataset.get("corporate_action_coverage")
+        if isinstance(dataset.get("corporate_action_coverage"), dict) else {}
+    )
+    rights_verified = bool(
+        rights.get("training_use_verified") is True
+        and dataset.get("data_rights_verified_for_training") is True
+        and str(rights.get("evidence_reference") or "").strip()
+    )
+    actions_verified = bool(
+        dataset.get("corporate_action_coverage_complete") is True
+        and action_coverage.get("coverage_complete") is True
+    )
+    blockers = []
+    if not rights_verified:
+        blockers.append(
+            "Written, source-specific NSE ML-training and validation permission "
+            "covering the complete panel window is missing or unverified."
+        )
+    if not actions_verified:
+        blockers.append(
+            "A complete, rights-matched corporate-action export covering the "
+            "complete panel window is missing or unverified."
+        )
+
     return {
         "readinessReport": str(readiness_path),
         "rawSourceHashesVerified": True,
@@ -827,7 +852,10 @@ def audit_experimental_source_readiness(
         "duplicateRows": duplicates,
         "invalidOhlcRows": invalid_ohlc,
         "mainboardEqRows": eq_rows,
-        "trainingRightsIndependentlyVerified": False,
+        "trainingRightsIndependentlyVerified": rights_verified,
+        "corporateActionCoverageComplete": actions_verified,
+        "trainingAdmissionReady": not blockers,
+        "trainingBlockers": blockers,
         "productionAdmissionChanged": False,
     }
 
@@ -894,6 +922,53 @@ def build(panel_path: Path, sidecar_path: Path, root: Path, run_slot: str) -> di
             "universe": {"currentCandidatesScored": 0, "liquidCandidates": 0, "topFiveCount": 0},
             "candidates": [],
             "message": target_meta.get("message", "No valid forecast window is available."),
+        })
+
+    if not readiness_audit.get("trainingAdmissionReady", False):
+        blockers = readiness_audit.get("trainingBlockers", [])
+        return _json_value({
+            "schemaVersion": 1,
+            "model": "Athena Research Challenger Tournament",
+            "modelVersion": "research-intraday-0.3-rights-gated",
+            "status": "training_blocked",
+            "predictionStatus": "training_admission_blocked",
+            "researchOnly": True,
+            "modelTrained": False,
+            "probabilitiesCalibratedForResearch": False,
+            "productionRelease": False,
+            "productionGateChanged": False,
+            "asOf": as_of,
+            "forecastDate": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+            "targetSession": target_meta.get("targetSession"),
+            "runSlot": run_slot,
+            "generatedAt": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
+            "predictionScope": "Next NSE session open-to-close return.",
+            "sourceAudit": source_audit,
+            "training": {
+                "status": "blocked_before_fit",
+                "trainingStarted": False,
+                "rows": 0,
+                "blockers": blockers,
+                "trainingRightsStatus": (
+                    "verified" if readiness_audit.get("trainingRightsIndependentlyVerified")
+                    else "not_verified"
+                ),
+                "corporateActionCoverageComplete": readiness_audit.get(
+                    "corporateActionCoverageComplete", False
+                ),
+            },
+            "validation": {"status": "not_run"},
+            "universe": {
+                "currentCandidatesScored": 0,
+                "liquidCandidates": 0,
+                "topFiveCount": 0,
+            },
+            "candidates": [],
+            "message": (
+                "Training blocked before model fitting. No numerical predictions "
+                "or probabilities were generated because mandatory data-rights "
+                "and/or corporate-action evidence is incomplete."
+            ),
         })
 
     # Historical fit uses liquid main-board EQ rows. The current AMFI Small/Mid
