@@ -118,13 +118,40 @@ def confirmed_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
     return confirmed
 
 
+def retryable_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
+    """Return confirmed history and inconclusive failures that must be retried.
+
+    Only an explicit HTTP 400 plus Upstox UDAPI100011 remains conclusive.
+    Timeouts, rate limits, empty responses and other codes override stale
+    permanent-failure manifest entries and get a real ingestion retry.
+    """
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return set()
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return set()
+    retryable = set()
+    for row in results:
+        if not isinstance(row, dict):
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        if not (isin.startswith("INE") and len(isin) == 12):
+            continue
+        status = str(row.get("status") or "")
+        code = str(row.get("provider_error_code") or "")
+        conclusively_unsupported = status == "http_400" and code == "UDAPI100011"
+        if not conclusively_unsupported:
+            retryable.add(isin)
+    return retryable
+
+
 def load_probe_confirmed_history_isins() -> set[str]:
     """Load private, same-run diagnostics written before the ingestion step."""
     path = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
     if not path.is_file():
         return set()
     try:
-        return confirmed_history_isins_from_probe(read_json(path))
+        return retryable_history_isins_from_probe(read_json(path))
     except (OSError, ValueError, TypeError):
         return set()
 
