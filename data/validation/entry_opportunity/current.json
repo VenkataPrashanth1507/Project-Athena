@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "updatedForSession": "2026-12-17",
   "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-17.json",
-  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v2.json",
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v3.json",
   "scoringVersion": 2,
   "latestVerifiedMarketSession": "2026-12-14",
   "forecastDate": "2026-12-17",
@@ -48,7 +48,7 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Upstox corpus partial (matched=2357, processed=2164, missing=193), latest session 2026-12-16; no independently verified corporate-action ledger or complete adjustment coverage. No matching suggestions forecast archive for 2026-12-17.",
+  "sourceBlocker": "Upstox corpus partial (matched=2357, processed=2164, missing=193), latest session 2026-12-16; independent corporate-action ledger and adjustment coverage unverified; no 2026-12-17 suggestions forecast archive; focus eligible universe 1942 vs shadow feature universe 1967 remains unreconciled.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
