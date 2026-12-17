@@ -13,12 +13,22 @@ from verify_nse_corporate_actions import (
     date_windows,
     map_symbol_to_isin,
     parse_nse_terms,
-    ratio_correlates, upstox_rights_terms_correlate,
+    ratio_correlates, upstox_rights_terms_correlate, safe_error_detail,
     NSE_HOME, NSE_PORTAL, NSE_API, make_nse_session,
 )
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    def test_audit_error_detail_is_bounded_and_redacts_credentials(self):
+        detail = safe_error_detail(
+            RuntimeError("HTTP 403\\nAuthorization: Bearer secret-token-value"),
+            "secret-token-value",
+        )
+        self.assertIn("HTTP 403", detail)
+        self.assertNotIn("secret-token-value", detail)
+        self.assertNotIn("\\n", detail)
+        self.assertLessEqual(len(detail), 360)
+
     @patch("verify_nse_corporate_actions.requests.Session")
     def test_nse_session_uses_same_origin_ajax_headers(self, session_factory):
         session = Mock()
