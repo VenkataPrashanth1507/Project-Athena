@@ -31,9 +31,33 @@ TIMEOUT = (15, 60)
 
 
 class UpstoxApiError(RuntimeError):
-    def __init__(self, message: str, status_code: int | None = None):
+    def __init__(
+        self, message: str, status_code: int | None = None,
+        api_error_code: str | None = None,
+    ):
         super().__init__(message)
         self.status_code = status_code
+        self.api_error_code = api_error_code
+
+
+def extract_upstox_error_code(payload: Any) -> str | None:
+    """Extract only a bounded provider error code; never persist provider messages."""
+    if not isinstance(payload, dict):
+        return None
+    candidates = []
+    error = payload.get("error")
+    if isinstance(error, dict):
+        candidates.extend([error.get("errorCode"), error.get("code")])
+    errors = payload.get("errors")
+    if isinstance(errors, list):
+        for item in errors[:5]:
+            if isinstance(item, dict):
+                candidates.extend([item.get("errorCode"), item.get("code")])
+    for candidate in candidates:
+        value = str(candidate or "").strip()
+        if value and len(value) <= 64 and value.replace("_", "").replace("-", "").isalnum():
+            return value
+    return None
 
 
 class RateLimiter:
@@ -222,7 +246,11 @@ def parse_api_response(response: requests.Response) -> dict[str, Any]:
     if response.status_code >= 500:
         raise UpstoxApiError("Upstox server error.", response.status_code)
     if response.status_code >= 400:
-        raise UpstoxApiError("Upstox rejected an instrument or request.", response.status_code)
+        raise UpstoxApiError(
+            "Upstox rejected an instrument or request.",
+            response.status_code,
+            extract_upstox_error_code(payload),
+        )
     if not isinstance(payload, dict) or payload.get("status") != "success":
         raise UpstoxApiError("Upstox response did not pass its success/schema check.", response.status_code)
     return payload
@@ -421,10 +449,14 @@ def main() -> int:
     # master is a deterministic unsupported-key result, not a transient feed
     # outage. Keep it visibly unresolved, but do not spend API quota retrying it
     # every day. If a future BOD master includes the ISIN, it is not skipped.
+    # Only Upstox's documented invalid-instrument-key code is conclusive.
+    # Historical HTTP-only 400/404 records are deliberately retried once so
+    # their provider error codes can be captured; status alone is not proof
+    # that an ISIN is permanently unsupported.
     known_unsupported_legacy = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
-        if str(code) in {"400", "404"}
+        if str(code) == "UDAPI100011"
         and isin not in instruments
         and isin not in suspended_instruments
     }
@@ -437,7 +469,7 @@ def main() -> int:
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
         if suspended_source_previously_attempted
-        and str(code) in {"400", "404"}
+        and str(code) == "UDAPI100011"
         and isin in suspended_instruments
     }
 
@@ -518,7 +550,7 @@ def main() -> int:
                     raise
                 api_errors += 1
                 candle_api_errors += 1
-                candle_failure_codes[isin] = str(exc.status_code)
+                candle_failure_codes[isin] = exc.api_error_code or f"HTTP_{exc.status_code}"
                 candle_failed = True
             except Exception as exc:
                 api_errors += 1
@@ -536,7 +568,7 @@ def main() -> int:
                     raise
                 api_errors += 1
                 corporate_action_api_errors += 1
-                corporate_action_failure_codes[isin] = str(exc.status_code)
+                corporate_action_failure_codes[isin] = exc.api_error_code or f"HTTP_{exc.status_code}"
                 action_failed = True
             except Exception as exc:
                 api_errors += 1
