@@ -39,7 +39,7 @@
       "latest_snapshot_as_of": "2026-06-30"
     },
     "price_basis": "NSE EQ CLOSE_PRICE; raw and not corporate-action adjusted",
-    "forwardTestBlocker": "No matching immutable 2026-12-17 suggestions archive. Upstox corpus partial (193 missing instruments); corporate-action coverage/adjustments not verified. Prior historical scorecard retained."
+    "forwardTestBlocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable."
   },
   "latestForecast": {
     "schemaVersion": 3,
@@ -16648,7 +16648,7 @@
     "discoveries": 48,
     "entryQualified": 5,
     "riskBlocked": 43,
-    "cohortFrozen": false,
+    "cohortFrozen": true,
     "top10": "unavailable",
     "top20": "unavailable",
     "missedWinners": "unavailable",
@@ -16659,6 +16659,23 @@
       "upstoxMissing": 193,
       "corpusStatus": "partial"
     },
-    "blocker": "No matching immutable 2026-12-17 suggestions archive. Upstox corpus partial (193 missing instruments); corporate-action coverage/adjustments not verified. Prior historical scorecard retained."
+    "blocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable.",
+    "discoveryCohortRef": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+    "discoveryScoringVersion": 3,
+    "modelPredictionCohortFrozen": false,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "cohortNote": "48-row pre-open research discovery cohort frozen from the immutable 2026-12-16 ranking archive for target session 2026-12-17; model prediction archive remains unavailable."
+  },
+  "researchDiscovery": {
+    "targetSession": "2026-12-17",
+    "status": "frozen",
+    "discoveries": 48,
+    "entryQualified": 5,
+    "riskBlocked": 43,
+    "rankingArchive": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+    "rankingArchiveBlobSha": "6972dd4454ae557f487fd084904f02a18a91a90c",
+    "scoringVersion": 3,
+    "shadowVersion": "athena-v3.2"
   }
 }
