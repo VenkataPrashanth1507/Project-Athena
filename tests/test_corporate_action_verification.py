@@ -12,11 +12,22 @@ from verify_nse_corporate_actions import (
     date_windows,
     map_symbol_to_isin,
     parse_nse_terms,
-    ratio_correlates,
+    ratio_correlates, NSE_HOME, NSE_PORTAL, NSE_API,
 )
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    def test_nse_audit_uses_official_corporate_actions_portal(self):
+        self.assertEqual(NSE_HOME, "https://www.nseindia.in")
+        self.assertEqual(
+            NSE_PORTAL,
+            "https://www.nseindia.in/companies-listing/corporate-filings-actions",
+        )
+        self.assertEqual(
+            NSE_API,
+            "https://www.nseindia.in/api/corporates-corporateActions",
+        )
+
     def test_bonus_ratio_normalizes_bonus_shares_per_existing_shares(self):
         terms = parse_nse_terms({
             "subject": "Bonus 1:2", "faceVal": "10",
