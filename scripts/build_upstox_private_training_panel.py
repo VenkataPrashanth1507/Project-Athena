@@ -390,13 +390,15 @@ def main():
             if (assigned & mask).any():
                 raise RuntimeError(f"Overlapping AMFI validity intervals for {isin}.")
             matched=day_dates.index[mask]
-            if len(matched):
+            category=str(item.get("category") or "")
+            historical_symbol=str(item.get("nse_symbol") or "").strip().upper()
+            if len(matched) and category in ("Small Cap", "Mid Cap") and historical_symbol:
                 # Upstox keys are ISIN-stable; use each session's AMFI symbol,
                 # not today's symbol, which may have changed after a rename.
-                df.loc[matched,"SYMBOL"]=str(item["nse_symbol"]).strip().upper()
+                df.loc[matched,"SYMBOL"]=historical_symbol
                 df.loc[matched,"PIT_ELIGIBLE"]=True
                 df.loc[matched,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
-                df.loc[matched,"MARKET_CAP_CLASS"]=item["category"]
+                df.loc[matched,"MARKET_CAP_CLASS"]=category
             assigned |= mask
     # Keep every exchange session through feature and target construction.
     # Filtering to PIT-eligible rows first would silently turn FWD1 into a
