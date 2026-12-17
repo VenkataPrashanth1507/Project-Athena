@@ -20,6 +20,25 @@ ROOT = Path(__file__).resolve().parents[1]
 TIMEOUT = (10, 40)
 
 
+def extract_error_code(payload: dict | None) -> str | None:
+    if not isinstance(payload, dict):
+        return None
+    candidates = []
+    error = payload.get("error")
+    if isinstance(error, dict):
+        candidates.extend([error.get("errorCode"), error.get("code")])
+    errors = payload.get("errors")
+    if isinstance(errors, list):
+        for item in errors[:5]:
+            if isinstance(item, dict):
+                candidates.extend([item.get("errorCode"), item.get("code")])
+    for candidate in candidates:
+        value = str(candidate or "").strip()
+        if value and len(value) <= 64 and value.replace("_", "").replace("-", "").isalnum():
+            return value
+    return None
+
+
 def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict | None]:
     response = session.get(
         url,
@@ -34,7 +53,7 @@ def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict
 
 
 def probe_unmatched_amfi_isins(
-    session: requests.Session, token: str, today: str, probe_limit: int = 12
+    session: requests.Session, token: str, today: str, probe_limit: int = 250
 ) -> dict:
     """Check whether Upstox retains daily candles for historical ISINs absent
     from its current NSE_EQ BOD master. Only aggregate results are logged.
@@ -88,12 +107,29 @@ def probe_unmatched_amfi_isins(
                     "latest_session": max(dates) if dates else None,
                 })
             else:
-                results.append({"isin": isin, "symbol": symbol, "status": f"http_{status}"})
+                results.append({
+                    "isin": isin,
+                    "symbol": symbol,
+                    "status": f"http_{status}",
+                    "provider_error_code": extract_error_code(payload),
+                })
         except requests.RequestException as exc:
             results.append({"isin": isin, "symbol": symbol, "status": type(exc).__name__})
     available = [row for row in results if row["status"] == "history_available"]
+    status_counts = {}
+    error_code_counts = {}
+    for row in results:
+        status_counts[row["status"]] = status_counts.get(row["status"], 0) + 1
+        code = row.get("provider_error_code")
+        if code:
+            error_code_counts[code] = error_code_counts.get(code, 0) + 1
     return {
+        "candidate_isins": len(candidates),
+        "probe_limit": probe_limit,
         "probes": len(results),
+        "unprobed_candidates": max(0, len(candidates) - len(results)),
+        "status_counts": status_counts,
+        "provider_error_code_counts": error_code_counts,
         "history_available": len(available),
         "empty_history": sum(row["status"] == "empty_history" for row in results),
         "rejected_or_failed": len(results) - len(available) - sum(row["status"] == "empty_history" for row in results),
