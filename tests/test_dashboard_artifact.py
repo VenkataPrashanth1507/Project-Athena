@@ -273,7 +273,7 @@ class DashboardArtifactTests(unittest.TestCase):
         for feature in (
             "discovery", "sortBy", "sortOrder", "pageSize",
             "prevPage", "nextPage", "athenaFilteredRadar",
-            "athena_radar_", "filtered.json", "/api/live/free-research?limit=15", "NSE CM Market MCP",
+            "athena_radar_", "filtered.json", "/api/live/free-research?limit=15", "Upstox Full Market Quotes V3",
             "setInterval(refreshLive", "renderSuggestions", "renderAssistantSuggestions"
         ):
             self.assertIn(feature, self.app_js)
