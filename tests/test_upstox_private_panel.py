@@ -50,9 +50,15 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
             "PIT_ELIGIBLE": [True, False, True],
         })
         labelled = add_forward_target(frame)
-        expected = 12.0 / 11.0 - 1.0
-        self.assertAlmostEqual(labelled.loc[0, "FWD1_OPEN_TO_CLOSE"], expected)
+        expected_gainer = 12.0 / 10.5 - 1.0
+        expected_entry = 12.0 / 11.0 - 1.0
+        expected_gap = 11.0 / 10.5 - 1.0
+        self.assertAlmostEqual(labelled.loc[0, "FWD1_CLOSE_TO_CLOSE"], expected_gainer)
+        self.assertAlmostEqual(labelled.loc[0, "FWD1_OPEN_TO_CLOSE"], expected_entry)
+        self.assertAlmostEqual(labelled.loc[0, "FWD1_OPEN_GAP"], expected_gap)
+        self.assertTrue(pd.isna(labelled.loc[2, "FWD1_CLOSE_TO_CLOSE"]))
         self.assertTrue(pd.isna(labelled.loc[2, "FWD1_OPEN_TO_CLOSE"]))
+        self.assertTrue(pd.isna(labelled.loc[2, "FWD1_OPEN_GAP"]))
 
 
 if __name__ == "__main__":
