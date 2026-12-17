@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "updatedForSession": "2026-12-17",
   "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-17.json",
-  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-15-v2.json",
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v2.json",
   "scoringVersion": 2,
   "latestVerifiedMarketSession": "2026-12-14",
   "forecastDate": "2026-12-17",
@@ -48,22 +48,25 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Upstox Historical Candle V3 ingestion run 61 completed but corpus remains partial: matched=2357, processed=2164, missing=193. Corporate-action ledger is missing, historical coverage and adjustment semantics are unverified. No matching 2026-12-17 immutable suggestions forecast archive.",
+  "sourceBlocker": "Upstox corpus partial (matched=2357, processed=2164, missing=193), latest session 2026-12-16; no independently verified corporate-action ledger or complete adjustment coverage. No matching suggestions forecast archive for 2026-12-17.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
     "sessionDate": "2026-12-17",
-    "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SUGGESTIONS_ARCHIVE",
+    "status": "DISCOVERY_COHORT_FROZEN_OUTCOMES_DATA_BLOCKED",
     "productionEntryScoringVersionObserved": 3,
     "productionShadowVersionObserved": "athena-v3.2",
     "diagnosticCounts": {
       "eligibleConsensus": 48,
       "entryQualified": 5,
       "riskBlocked": 43,
-      "eligibleUniverseRows": 1942
+      "eligibleUniverseRows": 1942,
+      "featureSidecarRows": 1967
     },
-    "cohortFrozen": false,
-    "reason": "No matching immutable 2026-12-17 suggestions forecast archive; Upstox corpus partial (2357 matched, 2164 processed, 193 missing) and independent corporate-action coverage absent."
+    "cohortFrozen": true,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "reason": "Valid immutable pre-open 48-row focus ranking archive found for research discovery; no matching suggestions forecast archive. Outcomes remain blocked by partial Upstox corpus and unverified corporate-action coverage."
   },
   "latestProductionScoringObserved": {
     "focusEntryScoringVersion": 3,
