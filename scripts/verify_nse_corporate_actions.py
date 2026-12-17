@@ -219,21 +219,34 @@ def parse_nse_terms(row: dict) -> dict:
                 })
     elif kind == "rights":
         match = re.search(
-            r"rights[^0-9]{0,40}(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)"
-            r".{0,80}?(?:at|@)\s*(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)",
+            r"rights[^0-9]{0,40}(\\d+(?:\\.\\d+)?)\\s*:\\s*(\\d+(?:\\.\\d+)?)"
+            r".{0,100}?(?:at|@)\\s*(?:(premium)\\s*)?(?:rs\\.?|₹)\\s*(\\d+(?:\\.\\d+)?)",
             lower,
         )
         if match:
-            new_shares, old_shares, price = map(float, match.groups())
-            if new_shares > 0 and old_shares > 0 and price > 0:
-                result.update({
-                    "old_shares": old_shares,
-                    "new_shares": new_shares,
-                    "subscription_price": price,
-                    "ratio_semantics": "normalized_old_to_new",
-                    "nse_ratio_text": match.group(1) + ":" + match.group(2),
-                    "terms_verified": True,
-                })
+            new_shares, old_shares = map(float, match.group(1, 2))
+            quoted_value = float(match.group(4))
+            if new_shares > 0 and old_shares > 0 and quoted_value > 0:
+                if match.group(3):
+                    try:
+                        face_value = float(row.get("faceVal") or row.get("face_value"))
+                    except (TypeError, ValueError):
+                        face_value = 0
+                    # NSE's "Premium Rs X" is the premium over face value,
+                    # not the full rights subscription price.
+                    subscription_price = face_value + quoted_value if face_value > 0 else None
+                else:
+                    subscription_price = quoted_value
+                if subscription_price is not None:
+                    result.update({
+                        "old_shares": old_shares,
+                        "new_shares": new_shares,
+                        "subscription_price": subscription_price,
+                        "rights_premium": quoted_value if match.group(3) else None,
+                        "ratio_semantics": "normalized_old_to_new",
+                        "nse_ratio_text": match.group(1) + ":" + match.group(2),
+                        "terms_verified": True,
+                    })
     elif kind == "dividend":
         amount = re.search(r"(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)\s*(?:per\s+share)?", lower)
         if amount:
