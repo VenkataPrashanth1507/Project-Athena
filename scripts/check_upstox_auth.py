@@ -231,6 +231,84 @@ def main() -> int:
             }))
             return 9
 
+        quote_url = f"{BASE}/v3/market-quote/quotes?instrument_key={instrument_key}"
+        quote_status, quote_payload = get_json(session, quote_url, token)
+        if quote_status in (401, 403):
+            print(json.dumps({
+                "status": "historical_and_corporate_actions_ok_market_quotes_rejected",
+                "market_quotes_http_status": quote_status,
+                "token_value_exposed": False,
+            }))
+            return 12
+        if quote_status != 200 or not quote_payload:
+            print(json.dumps({
+                "status": "market_quotes_api_error",
+                "market_quotes_http_status": quote_status,
+                "token_value_exposed": False,
+            }))
+            return 13
+        quote_data = quote_payload.get("data")
+        if quote_payload.get("status") != "success" or not isinstance(quote_data, dict):
+            print(json.dumps({
+                "status": "unexpected_market_quotes_schema",
+                "market_quotes_http_status": quote_status,
+                "token_value_exposed": False,
+            }))
+            return 14
+        reference_quote = next((
+            row for row in quote_data.values()
+            if isinstance(row, dict) and row.get("instrument_token") == f"NSE_EQ|{isin}"
+        ), None)
+        if not reference_quote:
+            print(json.dumps({
+                "status": "market_quote_missing_reference_instrument",
+                "market_quotes_http_status": quote_status,
+                "token_value_exposed": False,
+            }))
+            return 15
+        now_ist = datetime.now(ZoneInfo("Asia/Kolkata"))
+        feed_time = None
+        try:
+            feed_time = datetime.fromisoformat(str(reference_quote.get("timestamp")))
+        except ValueError:
+            pass
+        last_trade_time = None
+        try:
+            last_trade_ms = int(reference_quote.get("last_trade_time") or 0)
+            if last_trade_ms > 0:
+                last_trade_time = datetime.fromtimestamp(last_trade_ms / 1000, tz=ZoneInfo("Asia/Kolkata"))
+        except (TypeError, ValueError, OSError):
+            pass
+        quote_age_seconds = max(0, (now_ist - feed_time.astimezone(ZoneInfo("Asia/Kolkata"))).total_seconds()) if feed_time else None
+        last_trade_age_seconds = max(0, (now_ist - last_trade_time).total_seconds()) if last_trade_time else None
+        depth = reference_quote.get("depth") or {}
+        has_bid = any(
+            isinstance(level, dict) and float(level.get("price") or 0) > 0 and int(level.get("quantity") or 0) > 0
+            for level in depth.get("buy", [])
+        )
+        has_ask = any(
+            isinstance(level, dict) and float(level.get("price") or 0) > 0 and int(level.get("quantity") or 0) > 0
+            for level in depth.get("sell", [])
+        )
+        market_quote_audit = {
+            "status": "available",
+            "api": "Full Market Quotes V3",
+            "http_status": quote_status,
+            "reference_quote_found": True,
+            "feed_timestamp_present": feed_time is not None,
+            "last_trade_time_present": last_trade_time is not None,
+            "previous_close_present": reference_quote.get("prev_close_price") is not None,
+            "two_sided_top_of_book": has_bid and has_ask,
+            "quote_age_seconds": round(quote_age_seconds, 1) if quote_age_seconds is not None else None,
+            "last_trade_age_seconds": round(last_trade_age_seconds, 1) if last_trade_age_seconds is not None else None,
+            "fresh_for_execution": bool(
+                quote_age_seconds is not None and quote_age_seconds <= 120
+                and last_trade_age_seconds is not None and last_trade_age_seconds <= 120
+                and has_bid and has_ask
+            ),
+            "raw_prices_exposed": False,
+        }
+
         action_history_audit = audit_reference_action_history(action_rows)
 
         # Confirm Render has deployed the private ingestion bridge and that its
@@ -299,6 +377,7 @@ def main() -> int:
             "events_returned": len(action_rows),
             "historical_coverage_audit": action_history_audit,
         },
+        "market_quotes_api": market_quote_audit,
         "private_athena_store": {
             "status": "connected",
             "http_status": private_response.status_code,
