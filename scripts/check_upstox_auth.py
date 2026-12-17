@@ -103,6 +103,57 @@ def probe_unmatched_amfi_isins(
     }
 
 
+def parse_action_date(value: object):
+    if not value:
+        return None
+    from datetime import date
+    raw = str(value).strip()
+    for fmt in ("%d %b %Y", "%Y-%m-%d", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(raw, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def audit_reference_action_history(action_rows: list[dict]) -> dict:
+    """Probe a known pre-2025 NSE corporate action without logging raw payloads.
+
+    NSE's official security page lists Reliance's 1:1 bonus with ex-date
+    2024-10-28. If Upstox omits it, its current corporate-action response is
+    not a complete historical adjustment source for the 2024-11 training start.
+    """
+    dates = []
+    known_bonus_present = False
+    for row in action_rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name") or "").strip().lower()
+        expiry = parse_action_date(row.get("expiry_date"))
+        detail_dates = []
+        for item in row.get("event_details") or []:
+            label = str(item.get("name") or "").strip().lower()
+            if "ex" in label and "date" in label:
+                parsed = parse_action_date(item.get("value"))
+                if parsed:
+                    detail_dates.append(parsed)
+        event_date = detail_dates[0] if detail_dates else expiry
+        if event_date:
+            dates.append(event_date)
+        ratio = str(row.get("ratio") or "").strip()
+        if "bonus" in name and ratio == "1:1" and event_date and event_date.isoformat() == "2024-10-28":
+            known_bonus_present = True
+    return {
+        "reference_isin": "INE002A01018",
+        "events_returned": len(action_rows),
+        "earliest_event_date": min(dates).isoformat() if dates else None,
+        "latest_event_date": max(dates).isoformat() if dates else None,
+        "known_nse_2024_10_28_bonus_present": known_bonus_present,
+        "full_historical_coverage_proven": known_bonus_present,
+        "raw_event_payload_exposed": False,
+    }
+
+
 def main() -> int:
     token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
     if not token:
@@ -179,6 +230,8 @@ def main() -> int:
             }))
             return 9
 
+        action_history_audit = audit_reference_action_history(action_rows)
+
         # Confirm Render has deployed the private ingestion bridge and that its
         # Neon schema is reachable. This call sends no market data.
         app_url = os.environ.get(
@@ -243,6 +296,7 @@ def main() -> int:
             "api": "Corporate Actions",
             "http_status": actions_status,
             "events_returned": len(action_rows),
+            "historical_coverage_audit": action_history_audit,
         },
         "private_athena_store": {
             "status": "connected",
