@@ -29,6 +29,7 @@ import {
   ingestUpstoxBatch,
   completeUpstoxIngestion,
   getUpstoxCorpusStatus,
+  getUpstoxInstrumentKeysByIsins,
   exportUpstoxDataset,
 } from "./upstox_store.js";
 
@@ -457,6 +458,140 @@ async function getCmMarketSnapshot() {
 }
 
 
+async function fetchUpstoxWatchlistQuotes(candidates) {
+  const token = String(process.env.UPSTOX_ANALYTICS_TOKEN || "").trim();
+  if (!token) throw new Error("Upstox Analytics Token is not configured on the private dashboard service.");
+  const receivedAt = new Date().toISOString();
+  const instruments = await getUpstoxInstrumentKeysByIsins(candidates.map((row) => row.isin));
+  const instrumentByKey = new Map(instruments.map((row) => [row.instrumentKey, row]));
+  const instrumentByIsin = new Map(instruments.map((row) => [row.isin, row]));
+  const instrumentKeys = instruments.map((row) => row.instrumentKey);
+  const missingSymbols = candidates
+    .filter((row) => !instrumentByIsin.has(row.isin))
+    .map((row) => row.symbol);
+  if (!instrumentKeys.length) {
+    return {
+      status: "data_unavailable",
+      source: "Upstox Full Market Quotes V3",
+      receivedAt,
+      stocks: [],
+      missingSymbols,
+      quoteFailures: [],
+      feedFreshness: {
+        quoteCount: 0, freshQuoteCount: 0, staleQuoteCount: 0,
+        missingInstrumentCount: missingSymbols.length,
+      },
+    };
+  }
+
+  const query = new URLSearchParams({ instrument_key: instrumentKeys.join(",") });
+  const response = await fetch(
+    "https://api.upstox.com/v3/market-quote/quotes?" + query.toString(),
+    {
+      headers: { Accept: "application/json", Authorization: "Bearer " + token },
+      signal: AbortSignal.timeout(15_000),
+    },
+  );
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const errorPayload = await response.json();
+      detail = String(errorPayload?.errors?.[0]?.message || errorPayload?.message || errorPayload?.status || "");
+    } catch {}
+    throw new Error("Upstox Full Market Quotes V3 returned HTTP " + response.status +
+      (detail ? ": " + detail.slice(0, 180) : ""));
+  }
+  const payload = await response.json();
+  if (payload?.status !== "success" || !payload?.data || typeof payload.data !== "object") {
+    throw new Error("Upstox Full Market Quotes V3 returned an invalid quote payload.");
+  }
+
+  const now = Date.now();
+  const stocks = [];
+  const quoteFailures = [];
+  const seenIsins = new Set();
+  for (const [responseKey, quote] of Object.entries(payload.data)) {
+    const instrumentToken = String(quote?.instrument_token || responseKey.replace(":", "|"));
+    const instrument = instrumentByKey.get(instrumentToken);
+    if (!instrument) continue;
+    seenIsins.add(instrument.isin);
+
+    const ltp = Number(quote.last_price);
+    const previousClose = Number(quote.prev_close_price ?? quote.ohlc?.close);
+    const timestamp = quote.timestamp ? new Date(quote.timestamp) : null;
+    const lastTradeMs = Number(quote.last_trade_time);
+    const lastTradeDate = Number.isFinite(lastTradeMs) && lastTradeMs > 0
+      ? new Date(lastTradeMs) : null;
+    const quoteAgeSeconds = timestamp && Number.isFinite(timestamp.getTime())
+      ? Math.max(0, (now - timestamp.getTime()) / 1000) : null;
+    const lastTradeAgeSeconds = lastTradeDate && Number.isFinite(lastTradeDate.getTime())
+      ? Math.max(0, (now - lastTradeDate.getTime()) / 1000) : null;
+    const buy = Array.isArray(quote.depth?.buy) ? quote.depth.buy : [];
+    const sell = Array.isArray(quote.depth?.sell) ? quote.depth.sell : [];
+    const bestBid = buy.find((level) => Number(level?.price) > 0 && Number(level?.quantity) > 0) || null;
+    const bestAsk = sell.find((level) => Number(level?.price) > 0 && Number(level?.quantity) > 0) || null;
+    const depthAvailable = Boolean(bestBid && bestAsk);
+    const bidPrice = bestBid ? Number(bestBid.price) : null;
+    const askPrice = bestAsk ? Number(bestAsk.price) : null;
+    const spreadPct = depthAvailable && bidPrice + askPrice > 0
+      ? ((askPrice - bidPrice) / ((askPrice + bidPrice) / 2)) * 100 : null;
+    const quoteFresh = Number.isFinite(ltp) && ltp > 0 &&
+      quoteAgeSeconds !== null && quoteAgeSeconds <= 120 &&
+      lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120 &&
+      depthAvailable;
+    stocks.push({
+      symbol: instrument.symbol,
+      series: "EQ",
+      ltp: Number.isFinite(ltp) && ltp > 0 ? ltp : null,
+      open: Number(quote.ohlc?.open) || null,
+      high: Number(quote.ohlc?.high) || null,
+      low: Number(quote.ohlc?.low) || null,
+      previousClose: Number.isFinite(previousClose) && previousClose > 0 ? previousClose : null,
+      changePct: Number.isFinite(ltp) && ltp > 0 && Number.isFinite(previousClose) && previousClose > 0
+        ? ((ltp / previousClose) - 1) * 100 : null,
+      volume: Number.isFinite(Number(quote.volume)) ? Number(quote.volume) : null,
+      sourceTimestamp: timestamp && Number.isFinite(timestamp.getTime()) ? timestamp.toISOString() : null,
+      receivedAt,
+      lastTradeTime: lastTradeDate && Number.isFinite(lastTradeDate.getTime()) ? lastTradeDate.toISOString() : null,
+      quoteAgeSeconds,
+      lastTradeAgeSeconds,
+      depthAvailable,
+      bestBid: bidPrice,
+      bestAsk: askPrice,
+      spreadPct,
+      quoteFresh,
+    });
+  }
+
+  const freshQuoteCount = stocks.filter((row) => row.quoteFresh).length;
+  const staleQuoteCount = stocks.filter((row) => row.ltp !== null && !row.quoteFresh).length;
+  for (const instrument of instruments) {
+    if (!seenIsins.has(instrument.isin)) quoteFailures.push({
+      symbol: instrument.symbol,
+      reason: "Upstox returned no quote for the requested instrument.",
+    });
+  }
+  return {
+    status: freshQuoteCount > 0 ? "connected" : stocks.length ? "stale" : "data_unavailable",
+    source: "Upstox Full Market Quotes V3",
+    receivedAt,
+    stocks,
+    missingSymbols,
+    quoteFailures,
+    feedFreshness: {
+      quoteCount: stocks.filter((row) => row.ltp !== null).length,
+      freshQuoteCount,
+      staleQuoteCount,
+      missingInstrumentCount: missingSymbols.length,
+      missingQuoteCount: quoteFailures.length,
+      maxQuoteAgeSeconds: stocks.reduce((max, row) =>
+        row.quoteAgeSeconds === null ? max : Math.max(max, row.quoteAgeSeconds), 0),
+      maxLastTradeAgeSeconds: stocks.reduce((max, row) =>
+        row.lastTradeAgeSeconds === null ? max : Math.max(max, row.lastTradeAgeSeconds), 0),
+    },
+  };
+}
+
 async function getFreeResearchSnapshot(candidates, forecast) {
   const now = Date.now();
   const cacheKey = [
@@ -478,8 +613,7 @@ async function getFreeResearchSnapshot(candidates, forecast) {
   if (pending) return pending;
 
   const request = (async () => {
-    const client = await getNseClient();
-    const market = await fetchCmWatchlistQuotes(client, candidates);
+    const market = await fetchUpstoxWatchlistQuotes(candidates);
     const snapshot = buildFreeResearchSnapshot({
       candidates,
       stocks: Array.isArray(market.stocks) ? market.stocks : [],
@@ -487,16 +621,25 @@ async function getFreeResearchSnapshot(candidates, forecast) {
       receivedAt: market.receivedAt || new Date().toISOString(),
       feedFreshness: market.feedFreshness || null,
     });
-    snapshot.source = market.source || snapshot.source;
+    snapshot.source = market.source || "Upstox Full Market Quotes V3";
+    snapshot.status = market.status;
     snapshot.sourceStatus = market.status;
-    snapshot.providerStatus = market.providerStatus || market.status;
-    snapshot.dataMode = market.dataMode || snapshot.dataMode;
-    snapshot.expectedDelay = market.expectedDelay || snapshot.expectedDelay;
-    snapshot.error = market.unavailableReason || null;
+    snapshot.providerStatus = market.status;
+    snapshot.dataMode = "private_upstox_live_snapshot";
+    snapshot.expectedDelay = "Request-time Upstox V3 quote snapshot; quote-feed age and last-trade age are checked separately.";
+    snapshot.error = market.error || null;
     snapshot.feedFreshness = market.feedFreshness || snapshot.feedFreshness;
     snapshot.missingSymbols = market.missingSymbols || undefined;
     snapshot.quoteFailures = market.quoteFailures || undefined;
-    snapshot.limitations = [...snapshot.limitations, ...(market.limitations || [])];
+    snapshot.freshQuotesReceived = market.feedFreshness?.freshQuoteCount || 0;
+    snapshot.signalPolicy = "Upstox quotes are private, display-only snapshots. They do not feed back into discovery ranking, model training or paper-trade admission. Quote freshness and order-book checks remain separate fail-closed gates.";
+    snapshot.limitations = [
+      "Upstox market data is restricted to this account holder's private use and must not be redistributed or shown to other users.",
+      "A quote snapshot is not a guaranteed fill. Top-five depth is informational and paper-trade admission remains a separate gate.",
+      "A quote is considered fresh only when both feed timestamp and last-trade timestamp are within 120 seconds and a two-sided top-of-book is present.",
+      "Stale or missing quote values remain visible as stale/null and are never substituted with NSE cache data.",
+      "The focus list is a research ranking, not a calibrated prediction or a paper-trade approval.",
+    ];
     freeResearchCache = snapshot;
     freeResearchCacheKey = cacheKey;
     freeResearchCacheAt = Date.now();
@@ -959,11 +1102,10 @@ const server = http.createServer(async (req, res) => {
       const snapshot = await getFreeResearchSnapshot(candidates, forecast);
       json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
     } catch (error) {
-      nseClientPromise = null;
       json(res, 503, {
-        engine: "athena_native_focus_market_monitor_v3",
+        engine: "athena_native_focus_market_monitor_v4",
         status: "data_unavailable",
-        source: "NSE CM Market MCP",
+        source: "Upstox Full Market Quotes V3",
         candidateSource: "Athena native daily focus list · risk-adjusted research priority",
         candidateListType: "native_daily_research_focus",
         dataMode: "delayed_informational_snapshot",
