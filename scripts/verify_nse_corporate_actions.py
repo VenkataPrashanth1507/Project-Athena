@@ -402,7 +402,7 @@ def canonical_nse_event(row: dict, history: dict[str, list[dict]]) -> dict | Non
 
 def safe_error_detail(exc: Exception, secret: str = "") -> str:
     """Return a bounded diagnostic without leaking bearer credentials."""
-    detail = str(exc or type(exc).__name__).replace("\\r", " ").replace("\\n", " ")
+    detail = str(exc or type(exc).__name__).replace("\r", " ").replace("\n", " ")
     if secret:
         detail = detail.replace(secret, "[redacted]")
     return detail[:360]
