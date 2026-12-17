@@ -52,6 +52,22 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertFalse(history_coverage_is_complete(
             {"first_session": "not-a-date"}, "2024-11-12"
         ))
+    def test_probe_confirmed_history_overrides_stale_suspended_unsupported_code(self):
+        confirmed_isin = "INE005I01014"
+        self.assertIn(confirmed_isin, PROBE_CONFIRMED_HISTORY_ISINS)
+        self.assertFalse(is_known_unsupported_suspended(
+            confirmed_isin, "UDAPI100011", True
+        ))
+        self.assertTrue(is_known_unsupported_suspended(
+            "INE008Z01020", "UDAPI100011", True
+        ))
+        self.assertFalse(is_known_unsupported_suspended(
+            "INE008Z01020", "UDAPI100011", False
+        ))
+        self.assertFalse(is_known_unsupported_suspended(
+            "INE008Z01020", "UDAPI100012", True
+        ))
+
     def test_probe_confirmed_historical_isins_are_retried_after_stale_provider_rejection(self):
         self.assertEqual(len(PROBE_CONFIRMED_HISTORY_ISINS), 122)
         self.assertTrue(all(len(isin) == 12 and isin.startswith("INE") for isin in PROBE_CONFIRMED_HISTORY_ISINS))
