@@ -13,6 +13,7 @@ on:
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/check_upstox_auth.py"
+      - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_training_preflight.py"
       - "tests/test_upstox_private_panel.py"
       - ".github/workflows/athena-upstox-*.yml"
@@ -63,6 +64,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_training_preflight.py'
       - name: Test Upstox historical ISIN diagnostics
         run: python -m unittest discover -s tests -p 'test_check_upstox_auth.py'
+      - name: Test independent corporate-action evidence and normalization
+        run: python -m unittest discover -s tests -p 'test_corporate_action_verification.py'
       - name: Confirm the ingestion code does not write corpus files to Git
         shell: bash
         run: |
