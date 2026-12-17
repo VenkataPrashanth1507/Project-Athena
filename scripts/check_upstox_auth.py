@@ -53,7 +53,8 @@ def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict
 
 
 def probe_unmatched_amfi_isins(
-    session: requests.Session, token: str, today: str, probe_limit: int = 250
+    session: requests.Session, token: str, today: str, probe_limit: int = 1000,
+    unresolved_isins: set[str] | None = None,
 ) -> dict:
     """Check whether Upstox retains daily candles for historical ISINs absent
     from its current NSE_EQ BOD master. Only aggregate results are logged.
@@ -84,9 +85,25 @@ def probe_unmatched_amfi_isins(
             if symbol or isin not in historical:
                 historical[isin] = symbol
 
-    candidates = sorted(
+    all_candidates = sorted(
         (isin, symbol) for isin, symbol in historical.items() if symbol
-    )[:probe_limit]
+    )
+    if unresolved_isins is None:
+        requested_candidates = all_candidates
+        targeted_unresolved = None
+        unresolved_without_symbol = 0
+    else:
+        targeted_unresolved = {
+            str(isin or "").strip().upper()
+            for isin in unresolved_isins
+            if str(isin or "").strip()
+        }
+        candidate_isins = {isin for isin, _ in all_candidates}
+        requested_candidates = [
+            item for item in all_candidates if item[0] in targeted_unresolved
+        ]
+        unresolved_without_symbol = len(targeted_unresolved - candidate_isins)
+    candidates = requested_candidates[:probe_limit] if probe_limit > 0 else requested_candidates
     from_date = "2024-11-12"
     results = []
     for isin, symbol in candidates:
@@ -124,10 +141,13 @@ def probe_unmatched_amfi_isins(
         if code:
             error_code_counts[code] = error_code_counts.get(code, 0) + 1
     return {
-        "candidate_isins": len(candidates),
+        "candidate_isins": len(requested_candidates),
         "probe_limit": probe_limit,
         "probes": len(results),
-        "unprobed_candidates": max(0, len(candidates) - len(results)),
+        "probed_candidates": len(results),
+        "unprobed_candidates": max(0, len(requested_candidates) - len(results)),
+        "targeted_unresolved_isins": len(targeted_unresolved) if targeted_unresolved is not None else None,
+        "unresolved_isins_without_probeable_symbol": unresolved_without_symbol,
         "status_counts": status_counts,
         "provider_error_code_counts": error_code_counts,
         "history_available": len(available),
