@@ -102,7 +102,8 @@ def probe_unmatched_amfi_isins(
         requested_candidates = [
             item for item in all_candidates if item[0] in targeted_unresolved
         ]
-        unresolved_without_symbol = len(targeted_unresolved - candidate_isins)
+        unresolved_now_current = len(targeted_unresolved & current_isins)
+        unresolved_without_symbol = len(targeted_unresolved - candidate_isins - current_isins)
     candidates = requested_candidates[:probe_limit] if probe_limit > 0 else requested_candidates
     from_date = "2024-11-12"
     results = []
@@ -148,6 +149,7 @@ def probe_unmatched_amfi_isins(
         "unprobed_candidates": max(0, len(requested_candidates) - len(results)),
         "targeted_unresolved_isins": len(targeted_unresolved) if targeted_unresolved is not None else None,
         "unresolved_isins_without_probeable_symbol": unresolved_without_symbol,
+        "unresolved_isins_now_in_current_master": unresolved_now_current if unresolved_isins is not None else None,
         "status_counts": status_counts,
         "provider_error_code_counts": error_code_counts,
         "history_available": len(available),
