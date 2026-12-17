@@ -124,6 +124,7 @@ def select_probe_candidates(
 def probe_unmatched_amfi_isins(
     session: requests.Session, token: str, today: str, probe_limit: int = 250,
     unresolved_isins: set[str] | None = None,
+    cached_unsupported_results: dict[str, dict] | None = None,
 ) -> dict:
     """Check whether Upstox retains daily candles for historical ISINs absent
     from its current NSE_EQ BOD master. Only aggregate results are logged.
@@ -157,14 +158,34 @@ def probe_unmatched_amfi_isins(
     selection = select_probe_candidates(
         historical, current_isins, unresolved_isins, probe_limit
     )
-    candidates = selection["candidates"]
+    cached_source = cached_unsupported_results or {}
+    cached_results = []
+    candidates = []
+    for isin, symbol in selection["candidates"]:
+        prior = cached_source.get(isin)
+        if (
+            isinstance(prior, dict)
+            and prior.get("status") == "http_400"
+            and prior.get("provider_error_code") == "UDAPI100011"
+        ):
+            cached_results.append({
+                "isin": isin,
+                "symbol": symbol,
+                "status": "http_400",
+                "provider_error_code": "UDAPI100011",
+                "cache_reused": True,
+            })
+        else:
+            candidates.append((isin, symbol))
     from_date = "2024-11-12"
-    results = []
+    results = list(cached_results)
+    fresh_results = 0
     for isin, symbol in candidates:
         key = quote(f"NSE_EQ|{isin}", safe="")
         url = f"{BASE}/v3/historical-candle/{key}/days/1/{today}/{from_date}"
         time.sleep(1.05)
         try:
+            fresh_results += 1
             status, payload = get_json(session, url, token)
             if status in (401, 403):
                 raise RuntimeError("Upstox rejected the token during the unresolved historical ISIN sweep.")
@@ -201,6 +222,8 @@ def probe_unmatched_amfi_isins(
         "probe_limit": probe_limit,
         "probes": len(results),
         "probed_candidates": len(results),
+        "api_requests": fresh_results,
+        "cached_results_reused": len(cached_results),
         "unprobed_candidates": max(0, selection["candidate_isins"] - len(results)),
         "targeted_unresolved_isins": selection["targeted_unresolved_isins"],
         "unresolved_isins_without_probeable_symbol": selection["unresolved_isins_without_probeable_symbol"],

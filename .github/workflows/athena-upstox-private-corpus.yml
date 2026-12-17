@@ -13,6 +13,7 @@ on:
       - "scripts/indian_prediction_model.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
+      - "tests/test_probe_unmatched_history.py"
       - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_corporate_action_verification.py"
       - "tests/test_upstox_private_panel.py"
@@ -65,8 +66,21 @@ jobs:
             exit 1
           fi
           echo "Upstox Analytics Token is configured."
+      - name: Restore recent conclusive historical ISIN probe cache
+        uses: actions/cache/restore@v4
+        with:
+          path: build/athena-audit/historical_isin_probe.json
+          key: athena-historical-isins-v1-${{ github.run_id }}
+          restore-keys: |
+            athena-historical-isins-v1-
       - name: Probe every unresolved historical ISIN before ingestion
         run: python scripts/probe_unmatched_history.py
+      - name: Save conclusive historical ISIN probe cache
+        if: always() && hashFiles('build/athena-audit/historical_isin_probe.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: build/athena-audit/historical_isin_probe.json
+          key: athena-historical-isins-v1-${{ github.run_id }}
       - name: Ingest private Upstox history and corporate actions
         run: python scripts/sync_upstox_private.py
       - name: Install private research panel dependencies
