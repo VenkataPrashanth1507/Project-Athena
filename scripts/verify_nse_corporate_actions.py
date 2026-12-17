@@ -22,9 +22,9 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
 UPSTOX_BASE = "https://api.upstox.com"
-NSE_HOME = "https://www.nseindia.com"
+NSE_HOME = "https://www.nseindia.in"
 NSE_API = NSE_HOME + "/api/corporates-corporateActions"
-NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-application"
+NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-actions"
 START = date.fromisoformat(os.getenv("ATHENA_FROM_DATE", "2024-11-12"))
 APP_URL = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
