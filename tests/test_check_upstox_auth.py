@@ -11,9 +11,25 @@ class UpstoxErrorCodeTests(unittest.TestCase):
             unresolved_isins_from_manifest({
                 "unmatched_historical_isins": ["ine123a01010", "INE456A01010"],
                 "suspended_master_nse_eq_missing": ["INE456A01010", "INE789A01010"],
+                "failed_isins": ["INE123A01010", "INE456A01010", "INE789A01010"],
             }),
             {"INE123A01010", "INE456A01010", "INE789A01010"},
         )
+
+    def test_manifest_fails_when_category_lists_do_not_cover_all_failed_isins(self):
+        with self.assertRaises(ValueError):
+            unresolved_isins_from_manifest({
+                "unmatched_historical_isins": ["INE123A01010"],
+                "suspended_master_nse_eq_missing": [],
+                "failed_isins": ["INE123A01010", "INE456A01010"],
+            })
+
+    def test_manifest_requires_all_three_unresolved_lists(self):
+        with self.assertRaises(ValueError):
+            unresolved_isins_from_manifest({
+                "unmatched_historical_isins": [],
+                "suspended_master_nse_eq_missing": [],
+            })
 
     def test_probe_selects_only_failed_universe_targets(self):
         historical = {
