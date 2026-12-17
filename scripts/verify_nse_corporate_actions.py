@@ -343,16 +343,24 @@ def canonical_nse_event(row: dict, history: dict[str, list[dict]]) -> dict | Non
 def audit_and_build_ledger(start: date, end: date) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     nse_rows, nse_coverage = fetch_nse_actions(start, end)
+    instruments = upstox_export("instruments")
+    upstox_rows = upstox_export("actions")
+    required_isins = {str(row.get("isin") or "").strip().upper() for row in instruments}
+    instruments_by_isin = {str(row.get("isin") or "").strip().upper(): row for row in instruments}
+    universe_symbols = set()
+    for instrument in instruments:
+        symbol = str(instrument.get("symbol") or "").strip().upper()
+        if symbol:
+            universe_symbols.add(symbol)
+        for membership in instrument.get("pit_membership") or []:
+            historical_symbol = str(membership.get("nse_symbol") or "").strip().upper()
+            if historical_symbol:
+                universe_symbols.add(historical_symbol)
     history = load_symbol_history()
     nse_events = [
         canonical_nse_event(row, history) for row in nse_rows
     ]
     nse_events = [row for row in nse_events if row is not None]
-
-    instruments = upstox_export("instruments")
-    upstox_rows = upstox_export("actions")
-    required_isins = {str(row.get("isin") or "").strip().upper() for row in instruments}
-    instruments_by_isin = {str(row.get("isin") or "").strip().upper(): row for row in instruments}
     end_utc = datetime.now(timezone.utc)
     unchecked = []
     stale_checks = []
@@ -375,10 +383,16 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         if row.get("isin") in required_isins and start.isoformat() <= row.get("ex_date", "") <= end.isoformat()
     ]
     up_actions = []
+    upstox_unparseable_dates = 0
     for row in upstox_rows:
         isin = str(row.get("isin") or "").strip().upper()
+        if isin not in required_isins:
+            continue
         event_day = upstox_event_date(row)
-        if isin in required_isins and event_day and start <= event_day <= end:
+        if event_day is None:
+            upstox_unparseable_dates += 1
+            continue
+        if start <= event_day <= end:
             up_actions.append({
                 **row, "isin": isin, "ex_date": event_day.isoformat(),
                 "event_type": upstox_type(row),
@@ -452,7 +466,11 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         matched.append(event)
 
     unmapped = [row for row in nse_events if row.get("mapping_status") != "mapped"]
-    nonempty_action_unmapped = [row for row in unmapped if row.get("event_type") != "other"]
+    nonempty_action_unmapped = [
+        row for row in unmapped
+        if row.get("symbol") in universe_symbols
+        and start.isoformat() <= row.get("ex_date", "") <= end.isoformat()
+    ]
     all_nse_chunks_complete = (
         nse_coverage["windows_completed"] == nse_coverage["windows_requested"]
     )
@@ -461,6 +479,7 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         all_nse_chunks_complete and bool(required_isins)
         and not unchecked and not stale_checks
         and not nonempty_action_unmapped
+        and upstox_unparseable_dates == 0
         and all_event_pairs_match
     )
 
@@ -478,6 +497,7 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         "unmatched_upstox_events": len(unmatched_upstox),
         "term_mismatches": len(term_mismatches),
         "unmapped_nse_actions": len(nonempty_action_unmapped),
+        "upstox_action_events_without_effective_date": upstox_unparseable_dates,
         "corporate_action_coverage_verified": bool(coverage_ok),
         "adjusted_training_ledger_written": False,
         "raw_market_data_exposed": False,
