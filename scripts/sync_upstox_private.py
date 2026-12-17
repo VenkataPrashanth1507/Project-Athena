@@ -22,6 +22,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 API_BASE = "https://api.upstox.com"
 INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
+SUSPENDED_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/suspended-instrument.json.gz"
 DEFAULT_FROM_DATE = "2024-11-12"
 BATCH_SIZE = 8
 MIN_API_INTERVAL_SECONDS = 1.05
@@ -146,6 +147,67 @@ def load_upstox_instrument_master(session: requests.Session) -> tuple[dict[str, 
             "tick_size": row.get("tick_size"),
         }
     return result, as_of
+
+
+
+def parse_suspended_instrument_master_rows(
+    rows: list[Any], as_of: str
+) -> dict[str, dict[str, Any]]:
+    """Keep only exact NSE cash-equity EQ instruments from Upstox's suspended master.
+
+    The suspended master also contains BSE listings, debt, funds and non-EQ
+    trading series. Those records must never enter Athena's main-board EQ
+    universe merely because they share an ISIN with an AMFI snapshot.
+    """
+    if not isinstance(rows, list) or not rows:
+        raise RuntimeError("Upstox suspended-instrument master is empty or has an unexpected schema.")
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if (
+            row.get("segment") != "NSE_EQ"
+            or row.get("exchange") != "NSE"
+            or row.get("instrument_type") != "EQ"
+        ):
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        if (
+            not isin.startswith("INE")
+            or len(isin) != 12
+            or key != "NSE_EQ|" + isin
+            or not symbol
+        ):
+            continue
+        result[isin] = {
+            "isin": isin,
+            "instrument_key": key,
+            "trading_symbol": symbol,
+            "instrument_name": str(row.get("name") or symbol),
+            "segment": "NSE_EQ",
+            "instrument_type": "EQ",
+            "source_master_asof": as_of,
+            "instrument_master_status": "suspended_upstox_master",
+            "lot_size": row.get("lot_size"),
+            "tick_size": row.get("tick_size"),
+        }
+    return result
+
+
+def load_suspended_instrument_master(
+    session: requests.Session,
+) -> tuple[dict[str, dict[str, Any]], str]:
+    response = session.get(SUSPENDED_INSTRUMENTS_URL, timeout=TIMEOUT)
+    response.raise_for_status()
+    try:
+        raw = gzip.decompress(response.content)
+        rows = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Upstox suspended-instrument master is not valid gzip JSON.") from exc
+    as_of = datetime.now(timezone.utc).date().isoformat()
+    return parse_suspended_instrument_master_rows(rows, as_of), as_of
 
 
 def parse_api_response(response: requests.Response) -> dict[str, Any]:
@@ -312,15 +374,25 @@ def main() -> int:
 
     pit_membership, snapshot_count = load_pit_small_mid_universe()
     instruments, master_asof = load_upstox_instrument_master(http)
+    suspended_instruments, suspended_master_asof = load_suspended_instrument_master(http)
     candidates: list[dict[str, Any]] = []
     legacy_nse_isins: list[str] = []
+    suspended_master_nse_isins: list[str] = []
     for isin, memberships in sorted(pit_membership.items()):
         if isin in instruments:
             candidates.append({**instruments[isin], "pit_membership": memberships})
             continue
-        # The current BOD master can omit securities that were NSE-listed in
-        # earlier AMFI snapshots. Probe the stable ISIN key directly. Only
-        # retain the record if Upstox returns validated historical candles.
+        # Suspended securities are published in a separate Upstox master.
+        # Admit only exact NSE_EQ/EQ rows; non-EQ series remain out of scope.
+        if isin in suspended_instruments:
+            candidates.append({
+                **suspended_instruments[isin],
+                "pit_membership": memberships,
+            })
+            suspended_master_nse_isins.append(isin)
+            continue
+        # Some historical NSE listings are absent from both current masters.
+        # Probe their stable ISIN key directly, then validate returned candles.
         symbols = [row["nse_symbol"] for row in memberships if row.get("nse_symbol")]
         if not symbols:
             continue
@@ -352,7 +424,21 @@ def main() -> int:
     known_unsupported_legacy = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
-        if str(code) in {"400", "404"} and isin not in instruments
+        if str(code) in {"400", "404"}
+        and isin not in instruments
+        and isin not in suspended_instruments
+    }
+    # The earlier corpus recorded 400s before the suspended master was
+    # considered. Force one retry through this newly discovered source; only
+    # treat later 400/404s as permanent after the manifest proves that source
+    # has already been attempted at least once.
+    suspended_source_previously_attempted = bool(previous_manifest.get("suspended_master_asof"))
+    known_unsupported_suspended = {
+        str(isin).upper()
+        for isin, code in previous_failure_codes.items()
+        if suspended_source_previously_attempted
+        and str(code) in {"400", "404"}
+        and isin in suspended_instruments
     }
 
     processed = 0
@@ -363,6 +449,7 @@ def main() -> int:
     corporate_action_api_errors = 0
     missing: list[str] = []
     legacy_missing: list[str] = []
+    suspended_master_missing: list[str] = []
     corporate_action_missing: list[str] = []
     candle_failure_codes: dict[str, str] = {}
     corporate_action_failure_codes: dict[str, str] = {}
@@ -370,12 +457,21 @@ def main() -> int:
     started = time.monotonic()
     for index, instrument in enumerate(candidates, start=1):
         isin = instrument["isin"]
+        master_status = instrument.get("instrument_master_status")
         if (
-            instrument.get("instrument_master_status") == "legacy_amfi_nse_key_probe"
+            master_status == "legacy_amfi_nse_key_probe"
             and isin in known_unsupported_legacy
         ):
             missing.append(isin)
             legacy_missing.append(isin)
+            candle_failure_codes[isin] = str(previous_failure_codes[isin])
+            continue
+        if (
+            master_status == "suspended_upstox_master"
+            and isin in known_unsupported_suspended
+        ):
+            missing.append(isin)
+            suspended_master_missing.append(isin)
             candle_failure_codes[isin] = str(previous_failure_codes[isin])
             continue
         previous = sync_state.get(isin) or {}
@@ -450,8 +546,10 @@ def main() -> int:
 
         if candle_failed:
             missing.append(isin)
-            if instrument.get("instrument_master_status") == "legacy_amfi_nse_key_probe":
+            if master_status == "legacy_amfi_nse_key_probe":
                 legacy_missing.append(isin)
+            elif master_status == "suspended_upstox_master":
+                suspended_master_missing.append(isin)
         if action_failed:
             corporate_action_missing.append(isin)
 
@@ -518,23 +616,35 @@ def main() -> int:
     )
     current_master_matches = sum(
         1 for item in candidates
-        if item.get("instrument_master_status") != "legacy_amfi_nse_key_probe"
+        if item.get("instrument_master_status") not in {
+            "legacy_amfi_nse_key_probe", "suspended_upstox_master"
+        }
     )
     legacy_resolved = len(legacy_nse_isins) - len(legacy_missing)
+    suspended_master_resolved = len(suspended_master_nse_isins) - len(suspended_master_missing)
     manifest = {
         "provider": "Upstox",
         "price_api": "Historical Candle V3",
         "corporate_actions_api": "Fundamentals Corporate Actions",
-        "source_master": "Upstox NSE BOD JSON plus AMFI historical NSE-symbol ISIN keys",
+        "source_master": "Upstox NSE BOD JSON and suspended NSE_EQ/EQ master, plus AMFI historical NSE-symbol ISIN keys",
         "source_master_asof": master_asof,
+        "suspended_master_asof": suspended_master_asof,
         "pit_source": "AMFI half-year snapshots, joined by ISIN",
         "pit_snapshots": snapshot_count,
         "historical_window": {"from": from_date, "to": to_date},
         "nse_pit_isins": len(pit_membership),
         "current_master_matches": current_master_matches,
+        "suspended_master_nse_eq_matches": len(suspended_master_nse_isins),
+        "suspended_master_nse_eq_resolved": suspended_master_resolved,
+        "suspended_master_nse_eq_missing": suspended_master_missing,
+        "suspended_master_nse_eq_unsupported_400_skipped": sum(
+            1 for isin in suspended_master_nse_isins if isin in known_unsupported_suspended
+        ),
         "legacy_isin_key_probes": len(legacy_nse_isins),
         "legacy_isin_key_history_resolved": legacy_resolved,
-        "legacy_isin_key_permanent_400_skipped": len(known_unsupported_legacy),
+        "legacy_isin_key_permanent_400_skipped": sum(
+            1 for isin in legacy_nse_isins if isin in known_unsupported_legacy
+        ),
         "unmatched_historical_isins": legacy_missing,
         "failed_isins": missing,
         "candle_failure_codes": candle_failure_codes,
@@ -546,7 +656,7 @@ def main() -> int:
         "all_rows_are_upstox": True,
         "point_in_time_limitations": [
             "AMFI records without an NSE symbol are excluded from this NSE-only corpus.",
-            "Historical NSE-symbol ISINs absent from the current Upstox BOD master are probed directly by ISIN; unsupported instruments remain blocked.",
+            "Historical NSE-symbol ISINs absent from the BOD master are checked against the separate suspended NSE_EQ/EQ master before a direct ISIN probe; unsupported instruments remain blocked.",
             "Historical Small/Mid-cap membership is retained by snapshot validity intervals.",
             "Upstox daily candles are not assumed corporate-action-adjusted; the adjustment audit is a separate gate.",
         ],

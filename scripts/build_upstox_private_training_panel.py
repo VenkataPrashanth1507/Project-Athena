@@ -21,6 +21,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
+NSE_MOCK_SESSIONS = {date(2025, 4, 26)}
 START = os.getenv("ATHENA_FROM_DATE", "2024-11-12")
 END = os.getenv("ATHENA_TO_DATE", "")
 BASE = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
@@ -185,6 +186,15 @@ def fetch_all(kind: str, **params):
     if len(rows) != expected:
         raise RuntimeError(f"Incomplete {kind} export: {len(rows)} of {expected}.")
     return rows
+
+def exclude_nse_mock_sessions(frame):
+    """Drop exchange mock-session candles before sequential features and labels."""
+    out = frame.copy()
+    if "DATE" not in out.columns:
+        raise ValueError("Session exclusion requires a DATE column.")
+    dates = pd.to_datetime(out["DATE"], errors="coerce").dt.date
+    return out.loc[~dates.isin(NSE_MOCK_SESSIONS)].copy()
+
 
 def membership_for_day(records, session):
     matches = []
@@ -450,6 +460,10 @@ def main():
     for c in ("open","high","low","close","volume"):
         df[c]=pd.to_numeric(df[c],errors="coerce")
     df=df.rename(columns={"open":"OPEN","high":"HIGH","low":"LOW","close":"CLOSE","volume":"VOLUME"})
+    # NSE's 2025-04-26 session was a mock session, not live cash-equity trading.
+    # Remove it before any lagged features or forward targets are calculated.
+    df=exclude_nse_mock_sessions(df)
+    if df.empty: raise RuntimeError("No rows remain after NSE mock-session exclusions.")
     df["PREV_CLOSE"]=df.groupby("ISIN")["CLOSE"].shift(1)
     df["SYMBOL"]=df["ISIN"].astype(str).map(
         lambda isin: str(inst.get(str(isin), {}).get("trading_symbol") or "")
