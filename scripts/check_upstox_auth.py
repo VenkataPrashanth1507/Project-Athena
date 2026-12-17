@@ -153,6 +153,8 @@ def probe_unmatched_amfi_isins(
         time.sleep(1.05)
         try:
             status, payload = get_json(session, url, token)
+            if status in (401, 403):
+                raise RuntimeError("Upstox rejected the token during the unresolved historical ISIN sweep.")
             candles = payload.get("data", {}).get("candles", []) if payload else []
             if status == 200 and payload and payload.get("status") == "success" and isinstance(candles, list):
                 dates = [str(row[0])[:10] for row in candles if isinstance(row, list) and row]
