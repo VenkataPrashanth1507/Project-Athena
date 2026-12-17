@@ -39,7 +39,7 @@
       "latest_snapshot_as_of": "2026-06-30"
     },
     "price_basis": "NSE EQ CLOSE_PRICE; raw and not corporate-action adjusted",
-    "forwardTestBlocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable."
+    "forwardTestBlocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable. Focus/shadow universe counts also differ by 25 rows (1942 vs 1967); full-universe recall/lift and ranking comparisons remain unavailable."
   },
   "latestForecast": {
     "schemaVersion": 3,
@@ -16675,7 +16675,7 @@
       "upstoxMissing": 193,
       "corpusStatus": "partial"
     },
-    "blocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable.",
+    "blocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable. Focus/shadow universe counts also differ by 25 rows (1942 vs 1967); full-universe recall/lift and ranking comparisons remain unavailable.",
     "discoveryCohortRef": "data/focus/rankings/daily/2026-12-16-v3.2.json",
     "discoveryScoringVersion": 3,
     "modelPredictionCohortFrozen": false,
@@ -16685,7 +16685,13 @@
     "grossReturns": "DATA_BLOCKED",
     "netReturns": "INCOMPLETE",
     "baselineComparison": "UNAVAILABLE",
-    "corporateActionCoverage": "UNVERIFIED"
+    "corporateActionCoverage": "UNVERIFIED",
+    "universeParity": {
+      "focusEligibleUniverseRows": 1942,
+      "shadowFeatureUniverseRows": 1967,
+      "differenceRows": 25,
+      "status": "UNRECONCILED"
+    }
   },
   "researchDiscovery": {
     "targetSession": "2026-12-17",
