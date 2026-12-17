@@ -12,6 +12,7 @@ on:
       - "scripts/run_indian_model_challenger.py"
       - "scripts/indian_prediction_model.py"
       - "scripts/check_upstox_auth.py"
+      - "scripts/probe_unmatched_history.py"
       - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_corporate_action_verification.py"
       - "tests/test_upstox_private_panel.py"
@@ -63,6 +64,8 @@ jobs:
             exit 1
           fi
           echo "Upstox Analytics Token is configured."
+      - name: Probe every unresolved historical ISIN before ingestion
+        run: python scripts/probe_unmatched_history.py
       - name: Ingest private Upstox history and corporate actions
         run: python scripts/sync_upstox_private.py
       - name: Install private research panel dependencies
