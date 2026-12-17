@@ -453,10 +453,11 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
         if event.get("source_status") != "independently_verified" or len(source_ids) < 2:
             reasons.append(f"Event {isin} {ex_date} lacks two independently verified source IDs.")
             continue
-        if event.get("event_type") in {"bonus", "split", "rights"} and event.get("ratio_semantics") != "normalized_old_to_new":
+        event_type = str(event.get("event_type", "")).strip().lower()
+        if event_type in {"bonus", "split", "rights"} and event.get("ratio_semantics") != "normalized_old_to_new":
             reasons.append(f"Event {isin} {ex_date} has unnormalized share-ratio semantics.")
             continue
-        clean_events.append({**event, "isin": isin, "source_ids": sorted(source_ids)})
+        clean_events.append({**event, "isin": isin, "event_type": event_type, "source_ids": sorted(source_ids)})
     if reasons:
         coverage_ok = False
     status = "verified" if coverage_ok else "incomplete"
@@ -473,6 +474,7 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
 
 def apply_verified_action_ledger(frame: pd.DataFrame, events: list[dict], coverage_verified: bool):
     """Adjust OHLCV before features/labels; keep source candles untouched."""
+    original = frame.copy(deep=True)
     previous_closes = {}
     for event in events:
         isin = event["isin"]
@@ -495,10 +497,10 @@ def apply_verified_action_ledger(frame: pd.DataFrame, events: list[dict], covera
             for status in ("verified", "unverified", "rejected")
         },
         "adjusted_rows": int((adjusted["ADJUSTMENT_FACTOR"] != 1.0).sum()),
-        "raw_frame_unchanged": not any(
-            not frame[column].equals(adjusted[column])
+        "raw_frame_unchanged": all(
+            frame[column].equals(original[column])
             for column in ("OPEN", "HIGH", "LOW", "CLOSE", "VOLUME")
-        ) if not decisions else True,
+        ),
     }
     return adjusted, audit
 
