@@ -76,6 +76,27 @@ class RateLimiter:
         self.last_request = time.monotonic()
 
 
+def history_coverage_is_complete(previous: dict[str, Any], from_date: str) -> bool:
+    """Return true only when a full request from the desired start is evidenced.
+
+    A latest candle alone is not proof of historical coverage. Prefer the
+    explicit full-window marker; older rows can be recognized when their first
+    stored session already reaches the configured start date.
+    """
+    requested_start = date.fromisoformat(from_date)
+    for field in ("history_coverage_from", "first_session"):
+        raw = previous.get(field)
+        if not raw:
+            continue
+        try:
+            observed = date.fromisoformat(str(raw)[:10])
+        except ValueError:
+            continue
+        if observed <= requested_start:
+            return True
+    return False
+
+
 def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -512,6 +533,7 @@ def main() -> int:
             continue
         previous = sync_state.get(isin) or {}
         last_session = previous.get("latest_session")
+        full_history_covered = history_coverage_is_complete(previous, from_date)
         actions_checked = previous.get("corporate_actions_checked_at")
         action_due = True
         if actions_checked:
@@ -521,7 +543,12 @@ def main() -> int:
             except ValueError:
                 action_due = True
 
-        needs_candles = not last_session or str(last_session) < to_date
+        needs_candles = (
+            not last_session
+            or str(last_session) < to_date
+            or not full_history_covered
+        )
+        needs_full_history_backfill = not full_history_covered
         needs_actions = action_due
         candles: list[list[Any]] = []
         actions: list[dict[str, Any]] = []
@@ -532,10 +559,12 @@ def main() -> int:
         # never discard valid historical candles already fetched for this ISIN.
         if needs_candles:
             try:
-                if last_session:
+                if last_session and not needs_full_history_backfill:
                     overlap = date.fromisoformat(str(last_session)) - timedelta(days=7)
                     candle_from = max(date.fromisoformat(from_date), overlap).isoformat()
                 else:
+                    # Rebuild the entire requested history when the database
+                    # has a recent candle but no evidence of a complete backfill.
                     candle_from = from_date
                 candles = fetch_candles(
                     http, token, instrument["instrument_key"], candle_from, to_date, limiter
@@ -599,6 +628,11 @@ def main() -> int:
                     "candles": candles if not candle_failed else [],
                     "corporate_actions": actions if not action_failed else [],
                     "corporate_actions_checked": needs_actions and not action_failed,
+                    "history_coverage_from": (
+                        from_date
+                        if needs_candles and needs_full_history_backfill and not candle_failed
+                        else None
+                    ),
                 })
 
         if not candle_failed:
