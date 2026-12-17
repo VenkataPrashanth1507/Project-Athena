@@ -685,6 +685,9 @@ const server = http.createServer(async (req, res) => {
           toDate: url.searchParams.get("toDate"),
           offset,
           limit,
+          cursorDate: url.searchParams.get("cursorDate"),
+          cursorIsin: url.searchParams.get("cursorIsin"),
+          includeTotal: url.searchParams.get("includeTotal") !== "false",
         });
         json(res, 200, { status: "exported", ...result });
         return;
