@@ -15,6 +15,22 @@ class UpstoxErrorCodeTests(unittest.TestCase):
             {"INE123A01010", "INE456A01010", "INE789A01010"},
         )
 
+    def test_probe_selects_only_failed_universe_targets(self):
+        historical = {
+            "INE123A01010": "AAA",
+            "INE456A01010": "BBB",
+            "INE789A01010": "CCC",
+        }
+        result = select_probe_candidates(
+            historical,
+            {"INE789A01010"},
+            {"INE123A01010", "INE789A01010"},
+            1000,
+        )
+        self.assertEqual(result["candidate_isins"], 1)
+        self.assertEqual(result["unresolved_isins_now_in_current_master"], 1)
+        self.assertEqual(result["candidates"], [("INE123A01010", "AAA")])
+
     def test_probe_targets_all_unresolved_instead_of_first_arbitrary_slice(self):
         historical = {
             f"INE{i:09d}": f"SYM{i}"
