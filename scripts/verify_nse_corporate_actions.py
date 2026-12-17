@@ -73,6 +73,7 @@ def date_windows(start: date, end: date, days: int = NSE_CHUNK_DAYS):
 def make_nse_session() -> requests.Session:
     session = requests.Session()
     session.headers.update({
+        "Host": "www.nseindia.in",
         "User-Agent": (
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
             "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
@@ -81,6 +82,12 @@ def make_nse_session() -> requests.Session:
         "Accept-Language": "en-US,en;q=0.9",
         "Referer": NSE_PORTAL,
         "Origin": NSE_HOME,
+        "X-Requested-With": "XMLHttpRequest",
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+        "Sec-Fetch-Dest": "empty",
+        "Sec-Fetch-Mode": "cors",
+        "Sec-Fetch-Site": "same-origin",
         "Connection": "keep-alive",
     })
     warm = session.get(NSE_HOME, timeout=TIMEOUT)

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from unittest.mock import Mock, patch
 from datetime import date
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
@@ -13,11 +14,31 @@ from verify_nse_corporate_actions import (
     map_symbol_to_isin,
     parse_nse_terms,
     ratio_correlates, upstox_rights_terms_correlate,
-    NSE_HOME, NSE_PORTAL, NSE_API,
+    NSE_HOME, NSE_PORTAL, NSE_API, make_nse_session,
 )
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    @patch("verify_nse_corporate_actions.requests.Session")
+    def test_nse_session_uses_same_origin_ajax_headers(self, session_factory):
+        session = Mock()
+        session_factory.return_value = session
+        response = Mock()
+        response.raise_for_status.return_value = None
+        session.get.return_value = response
+
+        result = make_nse_session()
+
+        self.assertIs(result, session)
+        headers = session.headers.update.call_args.args[0]
+        self.assertEqual(headers["Host"], "www.nseindia.in")
+        self.assertEqual(headers["X-Requested-With"], "XMLHttpRequest")
+        self.assertEqual(headers["Referer"], NSE_PORTAL)
+        self.assertEqual(headers["Origin"], NSE_HOME)
+        self.assertEqual(len(session.get.call_args_list), 2)
+        self.assertEqual(session.get.call_args_list[0].args[0], NSE_HOME)
+        self.assertEqual(session.get.call_args_list[1].args[0], NSE_PORTAL)
+
     def test_nse_audit_uses_official_corporate_actions_portal(self):
         self.assertEqual(NSE_HOME, "https://www.nseindia.in")
         self.assertEqual(
