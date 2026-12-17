@@ -97,6 +97,29 @@ def make_nse_session() -> requests.Session:
     return session
 
 
+def deduplicate_exact_nse_rows(rows: list[dict]) -> tuple[list[dict], int]:
+    """Remove only byte-for-byte-equivalent NSE rows.
+
+    NSE can repeat the same event row in its equity actions response. Rows
+    sharing symbol/series/ex-date/purpose but differing in any source field are
+    retained for the downstream ISIN/event ambiguity gate.
+    """
+    seen = set()
+    clean = []
+    duplicates = 0
+    for row in rows:
+        fingerprint = json.dumps(
+            row, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+            default=str,
+        )
+        if fingerprint in seen:
+            duplicates += 1
+            continue
+        seen.add(fingerprint)
+        clean.append(row)
+    return clean, duplicates
+
+
 def fetch_nse_actions(start: date, end: date) -> tuple[list[dict], dict]:
     session = make_nse_session()
     collected: list[dict] = []
@@ -137,17 +160,9 @@ def fetch_nse_actions(start: date, end: date) -> tuple[list[dict], dict]:
                 time.sleep(min(2 ** attempt * 2, 30))
         else:
             raise RuntimeError(f"NSE corporate-actions request exhausted retries: {last_error}")
-    # A duplicate across adjacent API windows would mean the server's date
-    # filtering is not behaving as requested, so fail rather than silently dedupe.
-    keys = []
-    for row in collected:
-        symbol = str(row.get("symbol") or row.get("comp") or "").strip().upper()
-        ex_date = parse_date(row.get("exDate") or row.get("ex_date"))
-        purpose = str(row.get("subject") or row.get("purpose") or "").strip()
-        keys.append((symbol, str(row.get("series") or ""), ex_date.isoformat() if ex_date else "", purpose))
-    if len(keys) != len(set(keys)):
-        raise RuntimeError("NSE corporate-actions export contains duplicate symbol/date/purpose rows.")
+    collected, exact_duplicates_removed = deduplicate_exact_nse_rows(collected)
     return collected, {
+        "exact_duplicate_rows_removed": exact_duplicates_removed,
         "status": "complete",
         "windows_requested": len(list(date_windows(start, end))),
         "windows_completed": windows,
