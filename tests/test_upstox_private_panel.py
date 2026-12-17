@@ -9,10 +9,21 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_upstox_private_training_panel import add_forward_target, apply_point_in_time_membership, audit_actions, event_date, exclude_nse_mock_sessions
-from sync_upstox_private import parse_suspended_instrument_master_rows
+from sync_upstox_private import (
+    parse_suspended_instrument_master_rows, extract_upstox_error_code,
+)
 
 
 class UpstoxPrivatePanelTests(unittest.TestCase):
+    def test_upstox_error_code_extraction_is_specific_and_bounded(self):
+        self.assertEqual(
+            extract_upstox_error_code({
+                "errors": [{"errorCode": "UDAPI100011", "message": "untrusted detail"}]
+            }),
+            "UDAPI100011",
+        )
+        self.assertIsNone(extract_upstox_error_code({"errors": [{"message": "bad key"}]}))
+        self.assertIsNone(extract_upstox_error_code({"errors": [{"errorCode": "x" * 100}]}))
     def test_suspended_master_admits_only_exact_nse_eq_equity_instruments(self):
         rows = [
             {
