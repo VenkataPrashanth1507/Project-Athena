@@ -216,6 +216,18 @@ def probe_unmatched_amfi_isins(
     }
 
 
+def should_run_standalone_historical_probe(environ: dict | None = None) -> bool:
+    """The private corpus workflow owns the targeted unresolved-ISIN sweep.
+
+    Keep the legacy standalone sweep opt-in so the auth-health workflow does not
+    compete with the production pre-ingestion diagnostic for provider quota.
+    """
+    source = os.environ if environ is None else environ
+    return str(source.get("ATHENA_RUN_HISTORICAL_ISIN_PROBE", "")).strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+
+
 def parse_action_date(value: object):
     if not value:
         return None
@@ -461,14 +473,21 @@ def main() -> int:
         return 3
 
     today_for_probe = today.isoformat()
-    try:
-        unmatched_probe = probe_unmatched_amfi_isins(
-            session, token, today_for_probe
-        )
-    except (OSError, ValueError, requests.RequestException) as exc:
+    if should_run_standalone_historical_probe():
+        try:
+            unmatched_probe = probe_unmatched_amfi_isins(
+                session, token, today_for_probe
+            )
+        except (OSError, ValueError, requests.RequestException) as exc:
+            unmatched_probe = {
+                "status": "probe_failed",
+                "error_type": type(exc).__name__,
+                "token_value_exposed": False,
+            }
+    else:
         unmatched_probe = {
-            "status": "probe_failed",
-            "error_type": type(exc).__name__,
+            "status": "delegated_to_private_corpus_workflow",
+            "reason": "The targeted unresolved-ISIN sweep runs before private ingestion.",
             "token_value_exposed": False,
         }
 
