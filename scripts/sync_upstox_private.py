@@ -101,6 +101,22 @@ def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def is_known_unsupported_suspended(
+    isin: str, code: str, suspended_source_previously_attempted: bool
+) -> bool:
+    """Skip only truly repeatable suspended-key failures.
+
+    A positive Historical Candle V3 probe overrides a stale UDAPI100011
+    manifest entry, including for securities found in the suspended master.
+    """
+    normalized = str(isin or "").strip().upper()
+    return bool(
+        suspended_source_previously_attempted
+        and str(code) == "UDAPI100011"
+        and normalized not in PROBE_CONFIRMED_HISTORY_ISINS
+    )
+
+
 def load_pit_small_mid_universe() -> tuple[dict[str, list[dict[str, str]]], int]:
     manifest = read_json(ROOT / "data" / "amfi_history" / "manifest.json")
     membership: dict[str, list[dict[str, str]]] = {}
@@ -493,9 +509,10 @@ def main() -> int:
     known_unsupported_suspended = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
-        if suspended_source_previously_attempted
-        and str(code) == "UDAPI100011"
-        and isin in suspended_instruments
+        if isin in suspended_instruments
+        and is_known_unsupported_suspended(
+            isin, str(code), suspended_source_previously_attempted
+        )
     }
 
     processed = 0
