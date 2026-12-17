@@ -185,8 +185,8 @@ def probe_unmatched_amfi_isins(
         url = f"{BASE}/v3/historical-candle/{key}/days/1/{today}/{from_date}"
         time.sleep(1.05)
         try:
-            status, payload = get_json(session, url, token)
             fresh_results += 1
+            status, payload = get_json(session, url, token)
             if status in (401, 403):
                 raise RuntimeError("Upstox rejected the token during the unresolved historical ISIN sweep.")
             candles = payload.get("data", {}).get("candles", []) if payload else []
