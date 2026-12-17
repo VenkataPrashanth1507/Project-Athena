@@ -413,19 +413,20 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
     except (TypeError, ValueError):
         return [], {**empty, "status": "invalid", "reason": "Ledger or panel coverage dates are invalid."}
     coverage_sources = {str(x).strip() for x in coverage.get("source_ids", []) if str(x).strip()}
+    coverage_providers = {source.split(":", 1)[0].lower() for source in coverage_sources if ":" in source}
     covered_isins = {str(x).strip().upper() for x in coverage.get("covered_isins", [])}
     required_isins = set(frame["ISIN"].astype(str).str.upper())
     coverage_ok = (
         coverage.get("status") == "independently_verified"
-        and len(coverage_sources) >= 2
+        and len(coverage_providers) >= 2
         and covered_from <= panel_from and covered_to >= panel_to
         and required_isins.issubset(covered_isins)
     )
     reasons = []
     if coverage.get("status") != "independently_verified":
         reasons.append("Coverage status is not independently_verified.")
-    if len(coverage_sources) < 2:
-        reasons.append("At least two independent coverage source IDs are required.")
+    if len(coverage_providers) < 2:
+        reasons.append("Coverage evidence must identify at least two distinct source providers.")
     if covered_from > panel_from or covered_to < panel_to:
         reasons.append("Ledger coverage does not span the complete candle window.")
     missing_isins = sorted(required_isins - covered_isins)
@@ -441,6 +442,7 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
         ex_date = str(event.get("ex_date", "")).strip()
         key = (isin, ex_date)
         source_ids = {str(x).strip() for x in event.get("source_ids", []) if str(x).strip()}
+        source_providers = {source.split(":", 1)[0].lower() for source in source_ids if ":" in source}
         try:
             date.fromisoformat(ex_date)
         except ValueError:
@@ -450,8 +452,8 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
             reasons.append(f"Event ISIN/date is outside the panel or duplicated: {isin} {ex_date}.")
             continue
         seen.add(key)
-        if event.get("source_status") != "independently_verified" or len(source_ids) < 2:
-            reasons.append(f"Event {isin} {ex_date} lacks two independently verified source IDs.")
+        if event.get("source_status") != "independently_verified" or len(source_providers) < 2:
+            reasons.append(f"Event {isin} {ex_date} lacks evidence from two distinct source providers.")
             continue
         event_type = str(event.get("event_type", "")).strip().lower()
         if event_type in {"bonus", "split", "rights"} and event.get("ratio_semantics") != "normalized_old_to_new":
@@ -668,9 +670,10 @@ def main():
       "corporate_action_coverage_verified":bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()),
       "corporate_action_coverage_blocker":(
           None if bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()) else
-          ledger_audit.get("reason") or
-          ("The known NSE 2024-10-28 Reliance 1:1 bonus was absent from the Upstox response; " if not reference_action_probe.get("known_2024_bonus_present") else "The available provider events do not establish complete historical coverage; ")
-          + "raw candles remain unadjusted where event provenance is not independently verified."
+          (
+              ledger_audit.get("reason") if not ledger_audit.get("coverage_verified")
+              else "One or more corporate-action factor decisions failed validation or lack a verified prior-session close."
+          ) + " Raw candles remain available separately; only independently verified adjustments are applied."
       ),
       "verified_action_ledger":ledger_audit,
       "adjustment_engine_audit":adjustment_audit,
