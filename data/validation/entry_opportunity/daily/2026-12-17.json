@@ -1,0 +1,213 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test_attempt",
+  "sessionDate": "2026-12-17",
+  "marketCalendar": {
+    "exchange": "NSE cash equities",
+    "status": "scheduled_trading_day",
+    "holiday": false,
+    "officialCalendarUrl": "https://www.nseindia.com/resources/exchange-communication-holidays",
+    "checkedAt": "2026-12-17",
+    "note": "Thursday; not listed among NSE 2026 cash-equity holidays."
+  },
+  "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SUGGESTIONS_ARCHIVE",
+  "signalEligibility": {
+    "valid": false,
+    "signalAvailableBeforeMarketOpen": true,
+    "reason": "The 16-Dec point-in-time focus/shadow feature state was available before the 17-Dec open, but data/suggestions/current.json and the suggestions archive contain only targetSession 2026-12-15. No matching immutable 2026-12-17 suggestions forecast archive exists. The 17-Dec nightly prediction artifact is research-only and training is blocked before fit; it is not a valid published ranking cohort."
+  },
+  "observedProductionState": {
+    "branch": "main",
+    "focus": {
+      "path": "data/focus/current.json",
+      "blobSha": "4df36e0020e00527daeda30ed6b861b37e06c799",
+      "asOf": "2026-12-16",
+      "generatedAt": "2026-12-17T05:28:23.174142+05:30",
+      "entryScoringVersion": 3,
+      "eligibleConsensusCount": 48,
+      "entryQualifiedCandidateCount": 5,
+      "riskBlockedCandidateCount": 43,
+      "fullUniverseRowCount": 1942
+    },
+    "shadow": {
+      "path": "data/shadow/current.json",
+      "blobSha": "6f5b90d7f83e4f8150119ff67b7ec0c923fc61c4",
+      "asOf": "2026-12-16",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rankingAlgorithmVersion": "athena-v3.2",
+      "targetSession": null,
+      "universeRows": 1967
+    },
+    "featureSidecar": {
+      "path": "data/shadow/features/daily/2026-12-16-v3.2.json",
+      "blobSha": "9b8b939fb6e07abb63a9e4fcd7105f411e73e164",
+      "asOf": "2026-12-16",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rows": 1967
+    },
+    "focusRankingArchive": {
+      "path": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+      "blobSha": "6972dd4454ae557f487fd084904f02a18a91a90c"
+    },
+    "suggestionsCurrent": {
+      "path": "data/suggestions/current.json",
+      "blobSha": "f615b4611cc410ce854a1062edda45ee9af8a9fc",
+      "forecastDate": "2026-12-15",
+      "targetSession": "2026-12-15",
+      "publishedAt": "2026-12-15T07:58:25+05:30"
+    },
+    "suggestionsArchiveForTarget": {
+      "path": "data/suggestions/archive/2026-12-17.json",
+      "exists": false
+    },
+    "predictionArtifact": {
+      "path": "data/predictions/daily/2026-12-16-2026-12-17-nightly-2000-235822.json",
+      "blobSha": "e3c45c8c94d440527e531d45a7b039a535a7c8b0",
+      "forecastDate": "2026-12-17",
+      "targetSession": "2026-12-17",
+      "generatedAt": "2026-12-17T05:28:22.491946+05:30",
+      "productionRelease": false,
+      "trainingStatus": "blocked_before_fit",
+      "trainingStarted": false,
+      "eligibleRows": 0
+    }
+  },
+  "populations": {
+    "researchDiscoveries": 48,
+    "entryQualified": 5,
+    "riskBlocked": 43,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "eligibleUniverseRows": 1942,
+    "cohortFrozen": false,
+    "reason": "Diagnostic counts retained from the point-in-time focus snapshot; no matching immutable suggestions forecast archive, so they are not admitted as a valid forward-test cohort."
+  },
+  "scoringAudit": {
+    "productionEntryScoringVersionObserved": 3,
+    "shadowRankingAlgorithmVersion": "athena-v3.2",
+    "requestedLegacyComparisonVersion": 2,
+    "validationAggregateVersionBeforeRun": 2,
+    "versionMismatch": true,
+    "independentV2Reproduction": "NOT_RUN_NO_VALID_PUBLISHED_V2_COHORT",
+    "dashboardParity": "UNAVAILABLE_FOR_2026-12-17_SIGNAL_ARCHIVE_MISSING",
+    "rawRRFAndEntryV2PairedComparison": "UNAVAILABLE"
+  },
+  "outcomes": {
+    "horizons": {
+      "1": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "2": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "3": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "5": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      }
+    },
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "INCOMPLETE",
+    "top10PrecisionRecall": "UNAVAILABLE",
+    "top20PrecisionRecall": "UNAVAILABLE",
+    "ndcg": "UNAVAILABLE",
+    "spearmanIC": "UNAVAILABLE",
+    "top1PctCapture": "UNAVAILABLE",
+    "hitRates": "UNAVAILABLE",
+    "drawdownMfeMae": "UNAVAILABLE",
+    "reason": "A complete authorised Upstox corpus and independently verified corporate-action-adjusted panel are not available; no valid suggestions ranking archive exists for this target session."
+  },
+  "upstoxCorpusAudit": {
+    "workflow": "Athena private Upstox historical corpus",
+    "runId": 49962743250,
+    "runNumber": 61,
+    "workflowConclusion": "success",
+    "provider": "Upstox Historical Candle V3",
+    "corpusStatus": "partial",
+    "latestSession": "2026-12-16",
+    "firstSession": "2024-11-12",
+    "sessions": 506,
+    "candleExportRows": 1099292,
+    "processedPanelRows": 995815,
+    "uniqueIsins": 2164,
+    "matchedInstruments": 2357,
+    "processedInstruments": 2164,
+    "missingInstruments": 193,
+    "requiredStatus": "complete",
+    "requiredMissingInstruments": 0,
+    "requiredProcessedEqualsMatched": true,
+    "corporateActions": {
+      "eventsReturned": 1867,
+      "affectedIsins": 1322,
+      "ohlcvAdjustmentsApplied": 0,
+      "ratioSemanticsVerified": false,
+      "historicalCoverageVerified": false,
+      "independentLedger": "missing",
+      "knownHistoricalEventProbePassed": false,
+      "fullCoverageProven": false
+    },
+    "trainingStarted": false,
+    "eligibleRows": 0,
+    "blocker": "Corpus status is partial, 193 matched instruments were not processed, and the independent corporate-action ledger is missing. API event-list emptiness cannot establish no action."
+  },
+  "failureDiagnosis": [
+    {
+      "category": "data_integrity",
+      "severity": "blocking",
+      "evidence": "No immutable data/suggestions/archive forecast exists for 2026-12-17; current suggestions target 2026-12-15."
+    },
+    {
+      "category": "data_integrity",
+      "severity": "blocking",
+      "evidence": "Upstox corpus status partial; matched=2357, processed=2164, missing=193."
+    },
+    {
+      "category": "corporate_action",
+      "severity": "blocking",
+      "evidence": "1867 API events returned but zero OHLCV adjustments applied; ratio semantics and complete historical coverage unverified; independent ledger missing."
+    },
+    {
+      "category": "data_integrity",
+      "severity": "warning",
+      "evidence": "Production focus scoring V3 and shadow V3.2 do not match validation aggregate's legacy V2 version."
+    },
+    {
+      "category": "execution_assumption",
+      "severity": "blocking",
+      "evidence": "No verified two-sided spread, market impact/slippage and complete fee assumptions for net returns."
+    }
+  ],
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met",
+    "productionWeightsChanged": false
+  },
+  "codeChanges": [],
+  "deployment": {
+    "service": "project-athena-dashboard",
+    "branch": "main",
+    "autoDeploy": "yes",
+    "deployedCommit": "2d398a42870415147f26551172b4913a2d18e231",
+    "deployId": "dep-dchks9qvcj2c738ghhh0",
+    "status": "live",
+    "healthEndpointConfigured": "/health",
+    "healthEndpointVerified": false
+  },
+  "limitations": [
+    "No valid suggestions archive for the 2026-12-17 target session; observed focus counts remain diagnostics, not a frozen forecast cohort.",
+    "Upstox ingestion completed as a workflow but the corpus itself is partial, not complete.",
+    "Corporate-action history coverage and adjustment audit are not independently verified.",
+    "No precision/recall, ranking metrics, gross returns or net returns are published from this incomplete sample.",
+    "No production scoring weights were changed; paper/research only."
+  ]
+}
