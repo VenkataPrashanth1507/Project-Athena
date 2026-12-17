@@ -260,6 +260,60 @@ def event_date(event):
             return dt.normalize()
     return pd.NaT
 
+def probe_reference_action_history():
+    """Check whether Upstox returns a known 2024 NSE corporate action.
+
+    The NSE security page lists Reliance Industries' 1:1 bonus ex-date as
+    2024-10-28. A matching event still would not prove complete coverage.
+    """
+    isin = "INE002A01018"
+    url = f"https://api.upstox.com/v2/fundamentals/{isin}/corporate-actions"
+    response = requests.get(
+        url,
+        headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
+        timeout=(20, 60),
+    )
+    if response.status_code != 200:
+        return {
+            "status": "unavailable",
+            "http_status": response.status_code,
+            "known_2024_bonus_present": False,
+            "full_historical_coverage_verified": False,
+        }
+    payload = response.json()
+    events = payload.get("data") if isinstance(payload, dict) else None
+    if not isinstance(events, list):
+        return {
+            "status": "invalid_response",
+            "http_status": response.status_code,
+            "known_2024_bonus_present": False,
+            "full_historical_coverage_verified": False,
+        }
+    dates = []
+    known_bonus = False
+    for event in events:
+        if not isinstance(event, dict):
+            continue
+        name = str(event.get("name") or event.get("event_name") or "").lower()
+        ratio = str(event.get("ratio") or "").strip()
+        ex_date = event_date(event)
+        if not pd.isna(ex_date):
+            dates.append(ex_date)
+        if "bonus" in name and ratio == "1:1" and not pd.isna(ex_date) and ex_date.date().isoformat() == "2024-10-28":
+            known_bonus = True
+    return {
+        "status": "available",
+        "http_status": response.status_code,
+        "reference_isin": isin,
+        "events_returned": len(events),
+        "earliest_event_date": min(dates).date().isoformat() if dates else None,
+        "latest_event_date": max(dates).date().isoformat() if dates else None,
+        "known_2024_bonus_present": known_bonus,
+        "full_historical_coverage_verified": False,
+        "raw_event_payload_exposed": False,
+    }
+
+
 def audit_actions(frame, actions):
     """Audit returned corporate actions without guessing adjustment semantics.
 
@@ -376,6 +430,7 @@ def main():
     corpus=private_corpus_status()
     instruments=fetch_all("instruments")
     actions=fetch_all("actions")
+    reference_action_probe=probe_reference_action_history()
     verified_end = END or str(corpus["toDate"])
     universe_coverage_verified = (
         corpus.get("status") == "complete"
@@ -453,8 +508,13 @@ def main():
       "sessions":int(panel["DATE"].nunique()),"first_session":str(panel["DATE"].min().date()),
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
       "corporate_action_audit":action_audit,
+      "reference_action_history_probe":reference_action_probe,
       "corporate_action_coverage_verified":False,
-      "corporate_action_coverage_blocker":"Upstox corporate-actions documentation does not declare a complete historical coverage window or the ratio semantics required for split/bonus OHLCV transformations; raw candles remain unadjusted.",
+      "corporate_action_coverage_blocker":(
+          "Upstox corporate-actions documentation does not declare a complete historical coverage window or the ratio semantics required for split/bonus OHLCV transformations; "
+          + ("the known NSE 2024-10-28 Reliance 1:1 bonus was absent from the Upstox response; " if not reference_action_probe.get("known_2024_bonus_present") else "a single known 2024 event was present but does not prove complete coverage; ")
+          + "raw candles remain unadjusted."
+      ),
       "training_use_verified":data_rights_confirmed,
       "user_private_use_confirmation_received":data_rights_confirmed,
       "model_training_allowed":False,
