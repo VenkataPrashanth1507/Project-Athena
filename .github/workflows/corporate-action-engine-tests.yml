@@ -1,0 +1,25 @@
+name: Athena corporate-action engine tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/corporate_action_engine.py"
+      - "tests/test_corporate_action_engine.py"
+      - ".github/workflows/corporate-action-engine-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corporate-action-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependency
+        run: python -m pip install "pandas>=2.2,<4"
+      - name: Run corporate-action factor tests
+        run: python -m unittest discover -s tests -p "test_corporate_action_engine.py" -v
