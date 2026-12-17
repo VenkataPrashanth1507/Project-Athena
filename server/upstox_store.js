@@ -416,6 +416,29 @@ export async function getUpstoxCorpusStatus() {
   };
 }
 
+export async function getUpstoxInstrumentKeysByIsins(isins) {
+  await ensureUpstoxSchema();
+  const clean = [...new Set((Array.isArray(isins) ? isins : [])
+    .map((value) => String(value || "").trim().toUpperCase())
+    .filter((value) => /^INE[A-Z0-9]{9}$/.test(value)))];
+  if (!clean.length) return [];
+  const result = await getPool().query(`
+    SELECT DISTINCT ON (isin) isin, instrument_key, trading_symbol,
+           source_master_asof::text AS source_master_asof
+      FROM athena_upstox_instruments
+     WHERE isin = ANY($1::text[])
+       AND instrument_key = 'NSE_EQ|' || isin
+     ORDER BY isin, source_master_asof DESC NULLS LAST, last_seen_at DESC
+  `, [clean]);
+  return result.rows.map((row) => ({
+    isin: row.isin,
+    instrumentKey: row.instrument_key,
+    symbol: row.trading_symbol,
+    sourceMasterAsOf: row.source_master_asof,
+  }));
+}
+
+
 /**
  * Read-only, token-gated export for private model research jobs.
  * The caller must authenticate at the HTTP bridge; no market data is exposed
