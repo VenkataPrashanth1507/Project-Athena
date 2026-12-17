@@ -206,15 +206,20 @@ export function buildFreeResearchSnapshot({
     throw new TypeError("Forecast candidate and NSE quote arrays are required");
   }
   const quoteBySymbol = new Map();
+  const quoteByIsin = new Map();
   for (const quote of stocks) {
     const symbol = String(quote?.symbol || "").trim().toUpperCase();
+    const isin = String(quote?.isin || "").trim().toUpperCase();
     const series = String(quote?.series || "").trim().toUpperCase();
-    if (!symbol || series !== "EQ") continue;
-    quoteBySymbol.set(symbol, quote);
+    if (series !== "EQ") continue;
+    if (symbol) quoteBySymbol.set(symbol, quote);
+    if (/^INE[A-Z0-9]{9}$/.test(isin)) quoteByIsin.set(isin, quote);
   }
 
   const rows = candidates.map((candidate, index) => {
-    const quote = quoteBySymbol.get(candidate.symbol) || null;
+    const candidateIsin = String(candidate.isin || "").trim().toUpperCase();
+    const candidateSymbol = String(candidate.symbol || "").trim().toUpperCase();
+    const quote = quoteByIsin.get(candidateIsin) || quoteBySymbol.get(candidateSymbol) || null;
     return {
       rank: candidate.rank || index + 1,
       symbol: candidate.symbol,
@@ -250,6 +255,14 @@ export function buildFreeResearchSnapshot({
       volume: quote ? optionalNumber(quote.volume) : null,
       sourceTimestamp: quote?.sourceTimestamp || null,
       receivedAt: quote?.receivedAt || receivedAt,
+      lastTradeTime: quote?.lastTradeTime || null,
+      quoteAgeSeconds: optionalNumber(quote?.quoteAgeSeconds),
+      lastTradeAgeSeconds: optionalNumber(quote?.lastTradeAgeSeconds),
+      depthAvailable: quote?.depthAvailable === true,
+      bestBid: optionalNumber(quote?.bestBid),
+      bestAsk: optionalNumber(quote?.bestAsk),
+      spreadPct: optionalNumber(quote?.spreadPct),
+      quoteFresh: quote?.quoteFresh === true,
       displayOnly: true,
     };
   });
