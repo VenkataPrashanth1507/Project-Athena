@@ -53,18 +53,29 @@ def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict
 
 
 def unresolved_isins_from_manifest(manifest: dict) -> set[str]:
-    """Combine the manifest's legacy and suspended unresolved NSE ISIN sets."""
+    """Combine and cross-check every outstanding historical candle ISIN."""
     unresolved = set()
     for field in ("unmatched_historical_isins", "suspended_master_nse_eq_missing"):
-        values = manifest.get(field) or []
-        if not isinstance(values, list):
-            raise ValueError(f"Corpus manifest field {field} is not a list.")
+        if field not in manifest or not isinstance(manifest.get(field), list):
+            raise ValueError(f"Corpus manifest field {field} is missing or is not a list.")
         unresolved.update(
             str(value or "").strip().upper()
-            for value in values
+            for value in manifest[field]
             if str(value or "").strip()
         )
-    return unresolved
+    failed = manifest.get("failed_isins")
+    if not isinstance(failed, list):
+        raise ValueError("Corpus manifest field failed_isins is missing or is not a list.")
+    failed_set = {
+        str(value or "").strip().upper()
+        for value in failed
+        if str(value or "").strip()
+    }
+    if failed_set != unresolved:
+        raise ValueError(
+            "Corpus manifest unresolved categories do not reconcile with failed_isins."
+        )
+    return failed_set
 
 
 def select_probe_candidates(
