@@ -145,7 +145,7 @@ def retryable_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
     return retryable
 
 
-def load_probe_confirmed_history_isins() -> set[str]:
+def load_probe_retryable_history_isins() -> set[str]:
     """Load private, same-run diagnostics written before the ingestion step."""
     path = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
     if not path.is_file():
@@ -158,7 +158,7 @@ def load_probe_confirmed_history_isins() -> set[str]:
 
 def is_known_unsupported_suspended(
     isin: str, code: str, suspended_source_previously_attempted: bool,
-    confirmed_history_isins: set[str] | None = None,
+    retryable_history_isins: set[str] | None = None,
 ) -> bool:
     """Skip only truly repeatable suspended-key failures.
 
@@ -170,7 +170,7 @@ def is_known_unsupported_suspended(
         suspended_source_previously_attempted
         and str(code) == "UDAPI100011"
         and normalized not in PROBE_CONFIRMED_HISTORY_ISINS
-        and normalized not in (confirmed_history_isins or set())
+        and normalized not in (retryable_history_isins or set())
     )
 
 
@@ -550,9 +550,9 @@ def main() -> int:
     # Historical HTTP-only 400/404 records are deliberately retried once so
     # their provider error codes can be captured; status alone is not proof
     # that an ISIN is permanently unsupported.
-    confirmed_history_isins = (
+    retryable_history_isins = (
         set(PROBE_CONFIRMED_HISTORY_ISINS)
-        | load_probe_confirmed_history_isins()
+        | load_probe_retryable_history_isins()
     )
     known_unsupported_legacy = {
         str(isin).upper()
@@ -560,7 +560,7 @@ def main() -> int:
         if str(code) == "UDAPI100011"
         and isin not in instruments
         and isin not in suspended_instruments
-        and isin not in confirmed_history_isins
+        and isin not in retryable_history_isins
     }
     # The earlier corpus recorded 400s before the suspended master was
     # considered. Force one retry through this newly discovered source; only
@@ -573,7 +573,7 @@ def main() -> int:
         if isin in suspended_instruments
         and is_known_unsupported_suspended(
             isin, str(code), suspended_source_previously_attempted,
-            confirmed_history_isins,
+            retryable_history_isins,
         )
     }
 
