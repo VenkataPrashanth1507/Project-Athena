@@ -17,7 +17,7 @@ from build_upstox_private_training_panel import (
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
     PROBE_CONFIRMED_HISTORY_ISINS, history_coverage_is_complete,
-    is_known_unsupported_suspended,
+    is_known_unsupported_suspended, confirmed_history_isins_from_probe,
 )
 
 
@@ -53,6 +53,27 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertFalse(history_coverage_is_complete(
             {"first_session": "not-a-date"}, "2024-11-12"
         ))
+    def test_same_run_probe_positive_results_override_prior_unsupported_codes(self):
+        confirmed = confirmed_history_isins_from_probe({
+            "status": "success",
+            "results": [
+                {"isin": "ine123a01010", "status": "history_available"},
+                {"isin": "INE456A01010", "status": "http_400"},
+                {"isin": "BADISIN", "status": "history_available"},
+            ],
+        })
+        self.assertEqual(confirmed, {"INE123A01010"})
+        self.assertFalse(is_known_unsupported_suspended(
+            "INE123A01010", "UDAPI100011", True, confirmed
+        ))
+        self.assertTrue(is_known_unsupported_suspended(
+            "INE456A01010", "UDAPI100011", True, confirmed
+        ))
+        self.assertEqual(
+            confirmed_history_isins_from_probe({"status": "probe_failed", "results": []}),
+            set(),
+        )
+
     def test_probe_confirmed_history_overrides_stale_suspended_unsupported_code(self):
         confirmed_isin = "INE005I01014"
         self.assertIn(confirmed_isin, PROBE_CONFIRMED_HISTORY_ISINS)
