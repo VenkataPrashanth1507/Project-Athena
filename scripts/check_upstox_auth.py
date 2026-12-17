@@ -85,7 +85,9 @@ def select_probe_candidates(
     probe_limit: int,
 ) -> dict:
     all_candidates = sorted(
-        (isin, symbol) for isin, symbol in historical.items() if symbol
+        (isin, symbol)
+        for isin, symbol in historical.items()
+        if symbol and isin not in current_isins
     )
     if unresolved_isins is None:
         requested_candidates = all_candidates
