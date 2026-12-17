@@ -17,6 +17,7 @@ from build_upstox_private_training_panel import (
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
     PROBE_CONFIRMED_HISTORY_ISINS, history_coverage_is_complete,
+    is_known_unsupported_suspended,
 )
 
 
