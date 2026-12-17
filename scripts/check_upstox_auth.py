@@ -67,6 +67,47 @@ def unresolved_isins_from_manifest(manifest: dict) -> set[str]:
     return unresolved
 
 
+def select_probe_candidates(
+    historical: dict[str, str],
+    current_isins: set[str],
+    unresolved_isins: set[str] | None,
+    probe_limit: int,
+) -> dict:
+    all_candidates = sorted(
+        (isin, symbol) for isin, symbol in historical.items() if symbol
+    )
+    if unresolved_isins is None:
+        requested_candidates = all_candidates
+        targeted_unresolved = None
+        unresolved_without_symbol = 0
+        unresolved_now_current = 0
+    else:
+        targeted_unresolved = {
+            str(isin or "").strip().upper()
+            for isin in unresolved_isins
+            if str(isin or "").strip()
+        }
+        candidate_isins = {isin for isin, _ in all_candidates}
+        requested_candidates = [
+            item for item in all_candidates if item[0] in targeted_unresolved
+        ]
+        unresolved_now_current = len(targeted_unresolved & current_isins)
+        unresolved_without_symbol = len(targeted_unresolved - candidate_isins - current_isins)
+    selected = requested_candidates[:probe_limit] if probe_limit > 0 else requested_candidates
+    return {
+        "candidates": selected,
+        "candidate_isins": len(requested_candidates),
+        "targeted_unresolved_isins": (
+            len(targeted_unresolved) if targeted_unresolved is not None else None
+        ),
+        "unresolved_isins_without_probeable_symbol": unresolved_without_symbol,
+        "unresolved_isins_now_in_current_master": (
+            unresolved_now_current if unresolved_isins is not None else None
+        ),
+        "unprobed_candidates": max(0, len(requested_candidates) - len(selected)),
+    }
+
+
 def probe_unmatched_amfi_isins(
     session: requests.Session, token: str, today: str, probe_limit: int = 1000,
     unresolved_isins: set[str] | None = None,
@@ -100,26 +141,10 @@ def probe_unmatched_amfi_isins(
             if symbol or isin not in historical:
                 historical[isin] = symbol
 
-    all_candidates = sorted(
-        (isin, symbol) for isin, symbol in historical.items() if symbol
+    selection = select_probe_candidates(
+        historical, current_isins, unresolved_isins, probe_limit
     )
-    if unresolved_isins is None:
-        requested_candidates = all_candidates
-        targeted_unresolved = None
-        unresolved_without_symbol = 0
-    else:
-        targeted_unresolved = {
-            str(isin or "").strip().upper()
-            for isin in unresolved_isins
-            if str(isin or "").strip()
-        }
-        candidate_isins = {isin for isin, _ in all_candidates}
-        requested_candidates = [
-            item for item in all_candidates if item[0] in targeted_unresolved
-        ]
-        unresolved_now_current = len(targeted_unresolved & current_isins)
-        unresolved_without_symbol = len(targeted_unresolved - candidate_isins - current_isins)
-    candidates = requested_candidates[:probe_limit] if probe_limit > 0 else requested_candidates
+    candidates = selection["candidates"]
     from_date = "2024-11-12"
     results = []
     for isin, symbol in candidates:
@@ -157,14 +182,14 @@ def probe_unmatched_amfi_isins(
         if code:
             error_code_counts[code] = error_code_counts.get(code, 0) + 1
     return {
-        "candidate_isins": len(requested_candidates),
+        "candidate_isins": selection["candidate_isins"],
         "probe_limit": probe_limit,
         "probes": len(results),
         "probed_candidates": len(results),
-        "unprobed_candidates": max(0, len(requested_candidates) - len(results)),
-        "targeted_unresolved_isins": len(targeted_unresolved) if targeted_unresolved is not None else None,
-        "unresolved_isins_without_probeable_symbol": unresolved_without_symbol,
-        "unresolved_isins_now_in_current_master": unresolved_now_current if unresolved_isins is not None else None,
+        "unprobed_candidates": max(0, selection["candidate_isins"] - len(results)),
+        "targeted_unresolved_isins": selection["targeted_unresolved_isins"],
+        "unresolved_isins_without_probeable_symbol": selection["unresolved_isins_without_probeable_symbol"],
+        "unresolved_isins_now_in_current_master": selection["unresolved_isins_now_in_current_master"],
         "status_counts": status_counts,
         "provider_error_code_counts": error_code_counts,
         "history_available": len(available),
