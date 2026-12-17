@@ -540,6 +540,7 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
       lastTradeAgeSeconds !== null && lastTradeAgeSeconds <= 120 &&
       depthAvailable;
     stocks.push({
+      isin: instrument.isin,
       symbol: instrument.symbol,
       series: "EQ",
       ltp: Number.isFinite(ltp) && ltp > 0 ? ltp : null,
