@@ -17,6 +17,7 @@ on:
       - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_training_preflight.py"
       - "tests/test_upstox_private_panel.py"
+      - "tests/test_check_upstox_auth.py"
       - ".github/workflows/athena-upstox-*.yml"
   workflow_dispatch:
 
