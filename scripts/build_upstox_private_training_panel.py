@@ -205,6 +205,40 @@ def membership_for_day(records, session):
         return None
     return item
 
+def apply_point_in_time_membership(frame, instruments):
+    """Apply AMFI membership by ISIN and effective date, Small/Mid only."""
+    out = frame.copy()
+    out["PIT_ELIGIBLE"] = False
+    out["PIT_MAPPING_STATUS"] = "no_valid_snapshot"
+    out["MARKET_CAP_CLASS"] = "Unverified"
+    for isin, indices in out.groupby("ISIN", sort=False).groups.items():
+        records = instruments.get(str(isin), {}).get("pit_membership") or []
+        idx = pd.Index(indices)
+        day_dates = out.loc[idx, "DATE"].dt.date
+        assigned = pd.Series(False, index=idx)
+        for item in records:
+            try:
+                start = date.fromisoformat(str(item["valid_from"]))
+                end = date.fromisoformat(str(item["valid_to"]))
+            except (KeyError, TypeError, ValueError):
+                continue
+            if end < start:
+                raise RuntimeError(f"Invalid AMFI validity interval for {isin}.")
+            mask = day_dates.ge(start) & day_dates.le(end)
+            if (assigned & mask).any():
+                raise RuntimeError(f"Overlapping AMFI validity intervals for {isin}.")
+            matched = day_dates.index[mask]
+            category = str(item.get("category") or "")
+            historical_symbol = str(item.get("nse_symbol") or "").strip().upper()
+            if len(matched) and category in ("Small Cap", "Mid Cap") and historical_symbol:
+                out.loc[matched, "SYMBOL"] = historical_symbol
+                out.loc[matched, "PIT_ELIGIBLE"] = True
+                out.loc[matched, "PIT_MAPPING_STATUS"] = "verified_small_mid_eq"
+                out.loc[matched, "MARKET_CAP_CLASS"] = category
+            assigned |= mask
+    return out
+
+
 def event_date(event):
     raw = event.get("raw_event") or {}
     # The private Neon export already normalizes Upstox expiry_date into
@@ -372,34 +406,9 @@ def main():
     df["DATA_RIGHTS_EVIDENCE"]=RIGHTS_EVIDENCE
     df["DATA_RIGHTS_SCOPE"]=RIGHTS_SCOPE
     df["UNIVERSE_COVERAGE_VERIFIED"]=universe_coverage_verified
-    df["PIT_ELIGIBLE"]=False
-    df["PIT_MAPPING_STATUS"]="no_valid_snapshot"
-    df["MARKET_CAP_CLASS"]="Unverified"
-    # Vectorize the per-ISIN AMFI interval join. This preserves historical
-    # symbols while avoiding a Python-level loop over more than one million
-    # candle rows.
-    for isin, indices in df.groupby("ISIN", sort=False).groups.items():
-        records=inst.get(str(isin),{}).get("pit_membership") or []
-        idx=pd.Index(indices)
-        day_dates=df.loc[idx,"DATE"].dt.date
-        assigned=pd.Series(False,index=idx)
-        for item in records:
-            start=date.fromisoformat(str(item["valid_from"]))
-            end=date.fromisoformat(str(item["valid_to"]))
-            mask=day_dates.ge(start) & day_dates.le(end)
-            if (assigned & mask).any():
-                raise RuntimeError(f"Overlapping AMFI validity intervals for {isin}.")
-            matched=day_dates.index[mask]
-            category=str(item.get("category") or "")
-            historical_symbol=str(item.get("nse_symbol") or "").strip().upper()
-            if len(matched) and category in ("Small Cap", "Mid Cap") and historical_symbol:
-                # Upstox keys are ISIN-stable; use each session's AMFI symbol,
-                # not today's symbol, which may have changed after a rename.
-                df.loc[matched,"SYMBOL"]=historical_symbol
-                df.loc[matched,"PIT_ELIGIBLE"]=True
-                df.loc[matched,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
-                df.loc[matched,"MARKET_CAP_CLASS"]=category
-            assigned |= mask
+    # Vectorized per-ISIN AMFI interval join. The helper explicitly rejects
+    # Large Cap rows and ambiguous/overlapping membership intervals.
+    df=apply_point_in_time_membership(df,inst)
     # Keep every exchange session through feature and target construction.
     # Filtering to PIT-eligible rows first would silently turn FWD1 into a
     # multi-session label whenever an instrument temporarily left the AMFI
