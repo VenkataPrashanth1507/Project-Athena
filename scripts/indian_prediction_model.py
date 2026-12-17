@@ -27,7 +27,7 @@ FEATURES = [
     "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20",
     "BROAD_MARKET_RET5", "CAP_BUCKET_RET5", "MARKET_VOL20",
 ]
-TARGET = "FWD1_OPEN_TO_CLOSE"
+TARGET = "FWD1_CLOSE_TO_CLOSE"
 MIN_MODEL_FEATURE_COVERAGE = 0.75
 
 
@@ -400,7 +400,7 @@ def walk_forward_validate(
         "top_k": policy.top_k,
         "max_train_sessions": policy.max_train_sessions,
         "max_folds": policy.max_folds,
-        "target": "next-session corporate-action-adjusted open-to-close return",
+        "target": "next-session close-to-close gainer return (next close / prior close - 1)",
         "baseline_definitions": {
             "simple_baselines": baseline_names,
             "high_activity_pullback": {
