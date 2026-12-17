@@ -400,11 +400,40 @@ def canonical_nse_event(row: dict, history: dict[str, list[dict]]) -> dict | Non
     }
 
 
+def safe_error_detail(exc: Exception, secret: str = "") -> str:
+    """Return a bounded diagnostic without leaking bearer credentials."""
+    detail = str(exc or type(exc).__name__).replace("\r", " ").replace("\n", " ")
+    if secret:
+        detail = detail.replace(secret, "[redacted]")
+    return detail[:360]
+
+
 def audit_and_build_ledger(start: date, end: date) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
-    nse_rows, nse_coverage = fetch_nse_actions(start, end)
-    instruments = upstox_export("instruments")
-    upstox_rows = upstox_export("actions")
+    print(json.dumps({"stage": "fetch_nse_actions", "status": "started"}), flush=True)
+    try:
+        nse_rows, nse_coverage = fetch_nse_actions(start, end)
+    except Exception as exc:
+        raise RuntimeError("stage=fetch_nse_actions; " + safe_error_detail(exc, TOKEN)) from exc
+    print(json.dumps({
+        "stage": "fetch_nse_actions", "status": "completed",
+        "rows": len(nse_rows), "windows_completed": nse_coverage["windows_completed"],
+        "windows_requested": nse_coverage["windows_requested"],
+    }), flush=True)
+
+    print(json.dumps({"stage": "export_upstox_instruments", "status": "started"}), flush=True)
+    try:
+        instruments = upstox_export("instruments")
+    except Exception as exc:
+        raise RuntimeError("stage=export_upstox_instruments; " + safe_error_detail(exc, TOKEN)) from exc
+    print(json.dumps({"stage": "export_upstox_instruments", "status": "completed", "rows": len(instruments)}), flush=True)
+
+    print(json.dumps({"stage": "export_upstox_actions", "status": "started"}), flush=True)
+    try:
+        upstox_rows = upstox_export("actions")
+    except Exception as exc:
+        raise RuntimeError("stage=export_upstox_actions; " + safe_error_detail(exc, TOKEN)) from exc
+    print(json.dumps({"stage": "export_upstox_actions", "status": "completed", "rows": len(upstox_rows)}), flush=True)
     required_isins = {str(row.get("isin") or "").strip().upper() for row in instruments}
     instruments_by_isin = {str(row.get("isin") or "").strip().upper(): row for row in instruments}
     universe_symbols = set()
@@ -601,9 +630,11 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
 
 
 def main() -> int:
+    stage = "validate_credentials"
     try:
         if not TOKEN:
             raise RuntimeError("UPSTOX_ANALYTICS_TOKEN is missing.")
+        stage = "load_private_corpus_status"
         response = requests.get(
             APP_URL + "/api/internal/upstox/sync-state",
             headers={"Authorization": "Bearer " + TOKEN, "Accept": "application/json"},
@@ -615,6 +646,7 @@ def main() -> int:
         end = parse_date(to_value)
         if not end:
             raise RuntimeError("Private Upstox corpus has no verified end date.")
+        stage = "cross_verify_nse_and_upstox_events"
         result = audit_and_build_ledger(START, end)
         print(json.dumps(result, indent=2))
         return 0
@@ -622,7 +654,9 @@ def main() -> int:
         OUT.mkdir(parents=True, exist_ok=True)
         report = {
             "status": "unavailable",
+            "stage": stage,
             "error_type": type(exc).__name__,
+            "error_detail": safe_error_detail(exc, TOKEN),
             "corporate_action_coverage_verified": False,
             "adjusted_training_ledger_written": False,
             "raw_market_data_exposed": False,
