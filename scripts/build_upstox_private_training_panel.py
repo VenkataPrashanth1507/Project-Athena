@@ -49,17 +49,33 @@ def private_corpus_status():
     corpus["toDate"] = latest
     return corpus
 
-def api_get(kind: str, offset: int, **params):
-    query = {"kind": kind, "offset": offset, "limit": PAGE_SIZE, **params}
+EXPORT_HTTP = requests.Session()
+
+def api_get(kind: str, offset: int, *, cursor=None, include_total=True, **params):
+    query = {
+        "kind": kind,
+        "offset": offset,
+        "limit": PAGE_SIZE,
+        "includeTotal": "true" if include_total else "false",
+        **params,
+    }
+    if cursor:
+        query["cursorDate"] = cursor["sessionDate"]
+        query["cursorIsin"] = cursor["isin"]
     url = BASE + "/api/internal/upstox/export?" + urlencode(query)
     headers = {"Authorization": "Bearer " + TOKEN, "Accept": "application/json"}
     last_error = "no response"
     for attempt in range(EXPORT_RETRIES):
         try:
-            response = requests.get(url, headers=headers, timeout=(20, 180))
+            response = EXPORT_HTTP.get(url, headers=headers, timeout=(20, 180))
             if response.status_code in {408, 425, 429, 500, 502, 503, 504}:
                 last_error = f"HTTP {response.status_code}"
-                time.sleep(min(2 ** attempt, 20))
+                retry_after = response.headers.get("Retry-After")
+                try:
+                    delay = min(float(retry_after), 30) if retry_after else min(2 ** attempt, 20)
+                except ValueError:
+                    delay = min(2 ** attempt, 20)
+                time.sleep(delay)
                 continue
             if response.status_code != 200:
                 try:
@@ -82,24 +98,44 @@ def api_get(kind: str, offset: int, **params):
         except requests.RequestException as exc:
             last_error = type(exc).__name__
             time.sleep(min(2 ** attempt, 20))
+    cursor_note = f", cursor={cursor}" if cursor else f", offset={offset}"
     raise RuntimeError(
-        f"Private Upstox export exhausted {EXPORT_RETRIES} retries: kind={kind}, offset={offset}, last={last_error}"
+        f"Private Upstox export exhausted {EXPORT_RETRIES} retries: kind={kind}{cursor_note}, last={last_error}"
     )
 
 def fetch_all(kind: str, **params):
     offset, rows, expected = 0, [], None
+    cursor = None
     while True:
-        page = api_get(kind, offset, **params)
+        page = api_get(
+            kind,
+            offset,
+            cursor=cursor if kind == "candles" else None,
+            include_total=(expected is None),
+            **params,
+        )
         if expected is None:
+            if page.get("total") is None:
+                raise RuntimeError(f"{kind} first export page omitted the corpus total.")
             expected = int(page["total"])
-        elif int(page["total"]) != expected:
+        elif page.get("total") is not None and int(page["total"]) != expected:
             raise RuntimeError(f"{kind} corpus changed while paging; restart export.")
         batch = page["rows"]
         rows.extend(batch)
-        offset += len(batch)
         print(json.dumps({"export":kind,"received":len(rows),"total":expected}))
-        if not batch or offset >= expected:
+        if not batch:
             break
+        if kind == "candles":
+            next_cursor = page.get("nextCursor")
+            if not next_cursor or next_cursor == cursor:
+                if len(rows) < expected:
+                    raise RuntimeError(f"Incomplete candles export: {len(rows)} of {expected}; cursor missing.")
+                break
+            cursor = next_cursor
+        else:
+            offset += len(batch)
+            if offset >= expected:
+                break
     if len(rows) != expected:
         raise RuntimeError(f"Incomplete {kind} export: {len(rows)} of {expected}.")
     return rows
