@@ -22,9 +22,9 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
 UPSTOX_BASE = "https://api.upstox.com"
-NSE_HOME = "https://www.nseindia.com"
+NSE_HOME = "https://www.nseindia.in"
 NSE_API = NSE_HOME + "/api/corporates-corporateActions"
-NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-application"
+NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-actions"
 START = date.fromisoformat(os.getenv("ATHENA_FROM_DATE", "2024-11-12"))
 APP_URL = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
@@ -220,20 +220,33 @@ def parse_nse_terms(row: dict) -> dict:
     elif kind == "rights":
         match = re.search(
             r"rights[^0-9]{0,40}(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)"
-            r".{0,80}?(?:at|@)\s*(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)",
+            r".{0,100}?(?:at|@)\s*(?:(premium)\s*)?(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)",
             lower,
         )
         if match:
-            new_shares, old_shares, price = map(float, match.groups())
-            if new_shares > 0 and old_shares > 0 and price > 0:
-                result.update({
-                    "old_shares": old_shares,
-                    "new_shares": new_shares,
-                    "subscription_price": price,
-                    "ratio_semantics": "normalized_old_to_new",
-                    "nse_ratio_text": match.group(1) + ":" + match.group(2),
-                    "terms_verified": True,
-                })
+            new_shares, old_shares = map(float, match.group(1, 2))
+            quoted_value = float(match.group(4))
+            if new_shares > 0 and old_shares > 0 and quoted_value > 0:
+                if match.group(3):
+                    try:
+                        face_value = float(row.get("faceVal") or row.get("face_value"))
+                    except (TypeError, ValueError):
+                        face_value = 0
+                    # NSE's "Premium Rs X" is the premium over face value,
+                    # not the full rights subscription price.
+                    subscription_price = face_value + quoted_value if face_value > 0 else None
+                else:
+                    subscription_price = quoted_value
+                if subscription_price is not None:
+                    result.update({
+                        "old_shares": old_shares,
+                        "new_shares": new_shares,
+                        "subscription_price": subscription_price,
+                        "rights_premium": quoted_value if match.group(3) else None,
+                        "ratio_semantics": "normalized_old_to_new",
+                        "nse_ratio_text": match.group(1) + ":" + match.group(2),
+                        "terms_verified": True,
+                    })
     elif kind == "dividend":
         amount = re.search(r"(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)\s*(?:per\s+share)?", lower)
         if amount:
@@ -272,6 +285,46 @@ def ratio_correlates(nse_terms: dict, upstox_ratio: object) -> bool:
     return (abs(values[0] - new) < 1e-8 and abs(values[1] - old) < 1e-8) or (
         abs(values[0] - old) < 1e-8 and abs(values[1] - new) < 1e-8
     )
+
+
+def upstox_rights_terms_correlate(nse_terms: dict, upstox_row: dict) -> bool:
+    """Require Upstox detail-level confirmation for the rights issue price.
+
+    The documented Upstox amount field is dividend-oriented. Do not treat it
+    as a rights subscription price. Accept only an explicitly labelled premium
+    or issue/subscription price in event_details or the raw event object.
+    """
+    details = upstox_row.get("event_details") or (
+        (upstox_row.get("raw_event") or {}).get("event_details")
+        if isinstance(upstox_row.get("raw_event"), dict) else []
+    )
+    if not isinstance(details, list):
+        details = []
+    raw = upstox_row.get("raw_event")
+    raw = raw if isinstance(raw, dict) else {}
+    candidates = list(details)
+    for key in ("premium", "rights_premium", "issue_price", "subscription_price"):
+        if raw.get(key) is not None:
+            candidates.append({"name": key, "value": raw.get(key)})
+    for item in candidates:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("name") or item.get("key") or "").strip().lower()
+        value = item.get("value")
+        try:
+            match = re.search(r"(\d+(?:\.\d+)?)", str(value or ""))
+            if not match:
+                continue
+            observed = float(match.group(1))
+        except (TypeError, ValueError):
+            continue
+        if "premium" in label and nse_terms.get("rights_premium") is not None:
+            if abs(observed - float(nse_terms["rights_premium"])) <= 0.02:
+                return True
+        if ("subscription" in label or "issue price" in label or "issue_price" in label):
+            if abs(observed - float(nse_terms.get("subscription_price") or 0)) <= 0.02:
+                return True
+    return False
 
 
 def upstox_type(row: dict) -> str:
@@ -430,6 +483,8 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         valid_terms = bool(nse_event.get("terms_verified"))
         if key[2] in {"bonus", "split", "rights"}:
             valid_terms = valid_terms and ratio_correlates(nse_event, up_event.get("ratio"))
+            if key[2] == "rights":
+                valid_terms = valid_terms and upstox_rights_terms_correlate(nse_event, up_event)
         elif key[2] == "dividend":
             try:
                 up_amount = float(up_event.get("amount"))

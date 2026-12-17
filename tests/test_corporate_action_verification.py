@@ -12,11 +12,23 @@ from verify_nse_corporate_actions import (
     date_windows,
     map_symbol_to_isin,
     parse_nse_terms,
-    ratio_correlates,
+    ratio_correlates, upstox_rights_terms_correlate,
+    NSE_HOME, NSE_PORTAL, NSE_API,
 )
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    def test_nse_audit_uses_official_corporate_actions_portal(self):
+        self.assertEqual(NSE_HOME, "https://www.nseindia.in")
+        self.assertEqual(
+            NSE_PORTAL,
+            "https://www.nseindia.in/companies-listing/corporate-filings-actions",
+        )
+        self.assertEqual(
+            NSE_API,
+            "https://www.nseindia.in/api/corporates-corporateActions",
+        )
+
     def test_bonus_ratio_normalizes_bonus_shares_per_existing_shares(self):
         terms = parse_nse_terms({
             "subject": "Bonus 1:2", "faceVal": "10",
@@ -48,6 +60,36 @@ class CorporateActionVerificationTests(unittest.TestCase):
         self.assertEqual(terms["old_shares"], 4.0)
         self.assertEqual(terms["new_shares"], 1.0)
         self.assertEqual(terms["subscription_price"], 25.0)
+
+    def test_nse_rights_premium_is_added_to_face_value(self):
+        terms = parse_nse_terms({
+            "subject": "Rights 51:290 @ Premium Rs 73/-",
+            "faceVal": "10",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["old_shares"], 290.0)
+        self.assertEqual(terms["new_shares"], 51.0)
+        self.assertEqual(terms["rights_premium"], 73.0)
+        self.assertEqual(terms["subscription_price"], 83.0)
+
+    def test_rights_price_requires_explicit_upstox_event_detail_verification(self):
+        nse_terms = {
+            "rights_premium": 73.0,
+            "subscription_price": 83.0,
+        }
+        self.assertTrue(upstox_rights_terms_correlate(nse_terms, {
+            "event_details": [{"name": "Premium", "value": "Rs 73/-"}],
+        }))
+        self.assertTrue(upstox_rights_terms_correlate(nse_terms, {
+            "event_details": [{"name": "Issue Price", "value": "83"}],
+        }))
+        self.assertFalse(upstox_rights_terms_correlate(nse_terms, {
+            "event_details": [{"name": "Record Date", "value": "18-Dec-2026"}],
+            "amount": 83,
+        }))
+        self.assertFalse(upstox_rights_terms_correlate(nse_terms, {
+            "event_details": [{"name": "Premium", "value": "Rs 70/-"}],
+        }))
 
     def test_dividend_amount_is_per_share(self):
         terms = parse_nse_terms({
