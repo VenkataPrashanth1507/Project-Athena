@@ -451,8 +451,8 @@ export async function exportUpstoxDataset({
     `;
     params = [pageLimit, pageOffset];
   } else if (kind === "candles") {
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(fromDate || ""))
-        || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(toDate || ""))
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fromDate || ""))
+        || !/^\d{4}-\d{2}-\d{2}$/.test(String(toDate || ""))
         || String(fromDate) > String(toDate)) {
       throw new TypeError("Candle export requires a valid inclusive date window.");
     }
@@ -462,7 +462,7 @@ export async function exportUpstoxDataset({
        WHERE session_date BETWEEN $1::date AND $2::date
     `;
     if (cursorDate !== null || cursorIsin !== null) {
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(cursorDate || ""))
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(cursorDate || ""))
           || !/^INE[A-Z0-9]{9}$/.test(String(cursorIsin || ""))) {
         throw new TypeError("Candle export cursor is invalid.");
       }
