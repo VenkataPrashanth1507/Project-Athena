@@ -365,18 +365,29 @@ def main():
     df["PIT_ELIGIBLE"]=False
     df["PIT_MAPPING_STATUS"]="no_valid_snapshot"
     df["MARKET_CAP_CLASS"]="Unverified"
-    for isin, indices in df.groupby("ISIN").groups.items():
+    # Vectorize the per-ISIN AMFI interval join. This preserves historical
+    # symbols while avoiding a Python-level loop over more than one million
+    # candle rows.
+    for isin, indices in df.groupby("ISIN", sort=False).groups.items():
         records=inst.get(str(isin),{}).get("pit_membership") or []
-        for idx in indices:
-            item=membership_for_day(records,df.at[idx,"DATE"].date())
-            if item:
-                # Upstox instrument keys are ISIN-stable; the symbol must be
-                # the AMFI snapshot's historical NSE symbol for this session,
-                # not today's symbol (which may have changed after a rename).
-                df.at[idx,"SYMBOL"]=str(item["nse_symbol"]).strip().upper()
-                df.at[idx,"PIT_ELIGIBLE"]=True
-                df.at[idx,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
-                df.at[idx,"MARKET_CAP_CLASS"]=item["category"]
+        idx=pd.Index(indices)
+        day_dates=df.loc[idx,"DATE"].dt.date
+        assigned=pd.Series(False,index=idx)
+        for item in records:
+            start=date.fromisoformat(str(item["valid_from"]))
+            end=date.fromisoformat(str(item["valid_to"]))
+            mask=day_dates.ge(start) & day_dates.le(end)
+            if (assigned & mask).any():
+                raise RuntimeError(f"Overlapping AMFI validity intervals for {isin}.")
+            matched=day_dates.index[mask]
+            if len(matched):
+                # Upstox keys are ISIN-stable; use each session's AMFI symbol,
+                # not today's symbol, which may have changed after a rename.
+                df.loc[matched,"SYMBOL"]=str(item["nse_symbol"]).strip().upper()
+                df.loc[matched,"PIT_ELIGIBLE"]=True
+                df.loc[matched,"PIT_MAPPING_STATUS"]="verified_small_mid_eq"
+                df.loc[matched,"MARKET_CAP_CLASS"]=item["category"]
+            assigned |= mask
     # Keep every exchange session through feature and target construction.
     # Filtering to PIT-eligible rows first would silently turn FWD1 into a
     # multi-session label whenever an instrument temporarily left the AMFI
