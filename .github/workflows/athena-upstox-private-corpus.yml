@@ -5,6 +5,8 @@ on:
     branches:
       - main
     paths:
+      - "server/index.js"
+      - "server/upstox_store.js"
       - "scripts/sync_upstox_private.py"
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
