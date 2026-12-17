@@ -19,6 +19,12 @@ import numpy as np
 import pandas as pd
 import requests
 
+from corporate_action_engine import (
+    apply_adjustments,
+    build_adjustment_decisions,
+    decisions_as_records,
+)
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
 NSE_MOCK_SESSIONS = {date(2025, 4, 26)}
@@ -373,6 +379,134 @@ def audit_actions(frame, actions):
     return out, set(), audit
 
 
+def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
+    """Load a separately curated action ledger; never promote provider events by inference.
+
+    Coverage is certified only when the ledger covers the complete panel date
+    window and every ISIN present in the panel. Every event must have two
+    independent source IDs and normalized terms. Missing ledger = no adjustment.
+    """
+    empty = {
+        "status": "missing",
+        "coverage_verified": False,
+        "reason": "No independently verified corporate-action ledger was supplied.",
+        "events": [],
+        "coverage": {},
+    }
+    if not path.is_file():
+        return [], empty
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return [], {**empty, "status": "invalid", "reason": f"Ledger could not be read: {type(exc).__name__}"}
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        return [], {**empty, "status": "invalid", "reason": "Ledger schema_version must equal 1."}
+    coverage = payload.get("coverage")
+    events = payload.get("events")
+    if not isinstance(coverage, dict) or not isinstance(events, list):
+        return [], {**empty, "status": "invalid", "reason": "Ledger coverage and events fields are required."}
+    try:
+        covered_from = date.fromisoformat(str(coverage.get("from_date", "")))
+        covered_to = date.fromisoformat(str(coverage.get("to_date", "")))
+        panel_from = pd.Timestamp(frame["DATE"].min()).date()
+        panel_to = pd.Timestamp(frame["DATE"].max()).date()
+    except (TypeError, ValueError):
+        return [], {**empty, "status": "invalid", "reason": "Ledger or panel coverage dates are invalid."}
+    coverage_sources = {str(x).strip() for x in coverage.get("source_ids", []) if str(x).strip()}
+    coverage_providers = {source.split(":", 1)[0].lower() for source in coverage_sources if ":" in source}
+    covered_isins = {str(x).strip().upper() for x in coverage.get("covered_isins", [])}
+    required_isins = set(frame["ISIN"].astype(str).str.upper())
+    coverage_ok = (
+        coverage.get("status") == "independently_verified"
+        and len(coverage_providers) >= 2
+        and covered_from <= panel_from and covered_to >= panel_to
+        and required_isins.issubset(covered_isins)
+    )
+    reasons = []
+    if coverage.get("status") != "independently_verified":
+        reasons.append("Coverage status is not independently_verified.")
+    if len(coverage_providers) < 2:
+        reasons.append("Coverage evidence must identify at least two distinct source providers.")
+    if covered_from > panel_from or covered_to < panel_to:
+        reasons.append("Ledger coverage does not span the complete candle window.")
+    missing_isins = sorted(required_isins - covered_isins)
+    if missing_isins:
+        reasons.append(f"Coverage is missing {len(missing_isins)} panel ISINs.")
+    seen = set()
+    clean_events = []
+    for event in events:
+        if not isinstance(event, dict):
+            reasons.append("Ledger contains a non-object event.")
+            continue
+        isin = str(event.get("isin", "")).strip().upper()
+        ex_date = str(event.get("ex_date", "")).strip()
+        key = (isin, ex_date)
+        source_ids = {str(x).strip() for x in event.get("source_ids", []) if str(x).strip()}
+        source_providers = {source.split(":", 1)[0].lower() for source in source_ids if ":" in source}
+        try:
+            date.fromisoformat(ex_date)
+        except ValueError:
+            reasons.append(f"Event has invalid ex_date for {isin or 'unknown ISIN'}.")
+            continue
+        if isin not in required_isins or key in seen:
+            reasons.append(f"Event ISIN/date is outside the panel or duplicated: {isin} {ex_date}.")
+            continue
+        seen.add(key)
+        if event.get("source_status") != "independently_verified" or len(source_providers) < 2:
+            reasons.append(f"Event {isin} {ex_date} lacks evidence from two distinct source providers.")
+            continue
+        event_type = str(event.get("event_type", "")).strip().lower()
+        if event_type in {"bonus", "split", "rights"} and event.get("ratio_semantics") != "normalized_old_to_new":
+            reasons.append(f"Event {isin} {ex_date} has unnormalized share-ratio semantics.")
+            continue
+        clean_events.append({**event, "isin": isin, "event_type": event_type, "source_ids": sorted(source_ids)})
+    if reasons:
+        coverage_ok = False
+    status = "verified" if coverage_ok else "incomplete"
+    return clean_events, {
+        "status": status,
+        "coverage_verified": bool(coverage_ok),
+        "coverage": coverage,
+        "panel_isins": len(required_isins),
+        "covered_panel_isins": len(required_isins & covered_isins),
+        "events_loaded": len(clean_events),
+        "reason": "Coverage and event provenance passed strict checks." if coverage_ok else "; ".join(reasons),
+    }
+
+
+def apply_verified_action_ledger(frame: pd.DataFrame, events: list[dict], coverage_verified: bool):
+    """Adjust OHLCV before features/labels; keep source candles untouched."""
+    original = frame.copy(deep=True)
+    previous_closes = {}
+    for event in events:
+        isin = event["isin"]
+        ex_date = pd.Timestamp(event["ex_date"])
+        matches = frame.loc[(frame["ISIN"].astype(str) == isin) & (frame["DATE"] == ex_date), "PREV_CLOSE"]
+        if len(matches) == 1 and pd.notna(matches.iloc[0]) and float(matches.iloc[0]) > 0:
+            previous_closes[(isin, ex_date.date().isoformat())] = float(matches.iloc[0])
+    decisions = build_adjustment_decisions(events, previous_closes)
+    adjusted = apply_adjustments(frame, decisions)
+    adjusted["PREV_CLOSE"] = adjusted.groupby("ISIN", sort=False)["CLOSE"].shift(1)
+    all_decisions_verified = all(item.status == "verified" for item in decisions)
+    applied = bool(coverage_verified and all_decisions_verified)
+    adjusted["CORPORATE_ACTION_ADJUSTED"] = applied
+    adjusted["CORPORATE_ACTION_COVERAGE_VERIFIED"] = bool(coverage_verified and all_decisions_verified)
+    audit = {
+        "coverage_verified": bool(coverage_verified and all_decisions_verified),
+        "decisions": decisions_as_records(decisions),
+        "decision_counts": {
+            status: sum(item.status == status for item in decisions)
+            for status in ("verified", "unverified", "rejected")
+        },
+        "adjusted_rows": int((adjusted["ADJUSTMENT_FACTOR"] != 1.0).sum()),
+        "raw_frame_unchanged": all(
+            frame[column].equals(original[column])
+            for column in ("OPEN", "HIGH", "LOW", "CLOSE", "VOLUME")
+        ),
+    }
+    return adjusted, audit
+
+
 def add_forward_target(frame):
     """Create distinct next-session discovery and executable-entry labels.
 
@@ -486,6 +620,16 @@ def main():
     if unsupported:
         df=df[~df["ISIN"].astype(str).isin(unsupported)].copy()
     if df.empty: raise RuntimeError("No rows remain after corporate-action exclusions.")
+    ledger_path = Path(os.getenv(
+        "ATHENA_VERIFIED_CORPORATE_ACTIONS_PATH",
+        str(OUT / "verified_corporate_actions.json"),
+    ))
+    verified_events, ledger_audit = load_verified_action_ledger(ledger_path, df)
+    df, adjustment_audit = apply_verified_action_ledger(
+        df, verified_events, ledger_audit["coverage_verified"]
+    )
+    action_audit["verified_ledger"] = ledger_audit
+    action_audit["adjustment_engine"] = adjustment_audit
     df=add_features(df)
     df=df.sort_values(["DATE","ISIN"]).reset_index(drop=True)
     df=add_forward_target(df)
@@ -502,8 +646,8 @@ def main():
     # historical coverage window of this endpoint. We must not certify a
     # price-adjusted training panel merely because the API returned events.
     # Keep the derived panel audit-only until coverage is independently attested.
-    df["CORPORATE_ACTION_ADJUSTED"]=False
-    df["CORPORATE_ACTION_COVERAGE_VERIFIED"]=False
+    # The verified ledger integration sets these flags before features and labels.
+    # Never override a failed or incomplete coverage audit here.
     feature_cols=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","BROAD_MARKET_RET5","CAP_BUCKET_RET5","MARKET_VOL20"]
     keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","CORPORATE_ACTION_COVERAGE_VERIFIED","FWD1_CLOSE_TO_CLOSE","FWD1_OPEN_TO_CLOSE","FWD1_OPEN_GAP","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols
     panel=df[keep].replace([np.inf,-np.inf],np.nan)
@@ -523,12 +667,16 @@ def main():
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
       "corporate_action_audit":action_audit,
       "reference_action_history_probe":reference_action_probe,
-      "corporate_action_coverage_verified":False,
+      "corporate_action_coverage_verified":bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()),
       "corporate_action_coverage_blocker":(
-          "Upstox corporate-actions documentation does not declare a complete historical coverage window or the ratio semantics required for split/bonus OHLCV transformations; "
-          + ("the known NSE 2024-10-28 Reliance 1:1 bonus was absent from the Upstox response; " if not reference_action_probe.get("known_2024_bonus_present") else "a single known 2024 event was present but does not prove complete coverage; ")
-          + "raw candles remain unadjusted."
+          None if bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()) else
+          (
+              ledger_audit.get("reason") if not ledger_audit.get("coverage_verified")
+              else "One or more corporate-action factor decisions failed validation or lack a verified prior-session close."
+          ) + " Raw candles remain available separately; only independently verified adjustments are applied."
       ),
+      "verified_action_ledger":ledger_audit,
+      "adjustment_engine_audit":adjustment_audit,
       "training_use_verified":data_rights_confirmed,
       "user_private_use_confirmation_received":data_rights_confirmed,
       "model_training_allowed":False,

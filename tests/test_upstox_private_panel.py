@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -8,7 +10,10 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_upstox_private_training_panel import add_forward_target, apply_point_in_time_membership, audit_actions, event_date, exclude_nse_mock_sessions
+from build_upstox_private_training_panel import (
+    add_forward_target, apply_point_in_time_membership, audit_actions, event_date,
+    exclude_nse_mock_sessions, load_verified_action_ledger, apply_verified_action_ledger,
+)
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
 )
@@ -93,6 +98,78 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertEqual(audit["events_within_candle_window"], 1)
         self.assertEqual(audit["ohlcv_adjustments_applied"], 0)
         self.assertFalse(audit["ratio_semantics_verified"])
+
+    def test_verified_action_ledger_adjusts_prices_before_ex_date_and_preserves_raw_frame(self):
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010"] * 3,
+            "DATE": pd.to_datetime(["2026-01-05", "2026-01-06", "2026-01-07"]),
+            "OPEN": [100.0, 20.0, 21.0],
+            "HIGH": [105.0, 22.0, 22.0],
+            "LOW": [95.0, 19.0, 20.0],
+            "CLOSE": [100.0, 21.0, 21.5],
+            "VOLUME": [1000.0, 5000.0, 4500.0],
+        })
+        frame["PREV_CLOSE"] = frame.groupby("ISIN")["CLOSE"].shift(1)
+        original = frame.copy(deep=True)
+        ledger = {
+            "schema_version": 1,
+            "coverage": {
+                "status": "independently_verified",
+                "from_date": "2026-01-05",
+                "to_date": "2026-01-07",
+                "covered_isins": ["INE123A01010"],
+                "source_ids": ["nse:coverage:2026", "issuer:coverage:2026"],
+            },
+            "events": [{
+                "isin": "INE123A01010", "ex_date": "2026-01-06",
+                "event_type": "split", "source_status": "independently_verified",
+                "source_ids": ["nse:filing:123", "issuer:filing:123"],
+                "ratio_semantics": "normalized_old_to_new",
+                "old_shares": 1, "new_shares": 5,
+            }],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "verified_corporate_actions.json"
+            path.write_text(json.dumps(ledger), encoding="utf-8")
+            events, audit = load_verified_action_ledger(path, frame)
+        self.assertTrue(audit["coverage_verified"])
+        adjusted, result = apply_verified_action_ledger(frame, events, audit["coverage_verified"])
+        self.assertTrue(result["coverage_verified"])
+        self.assertTrue(result["raw_frame_unchanged"])
+        self.assertTrue(frame.equals(original))
+        self.assertAlmostEqual(adjusted.loc[0, "CLOSE"], 20.0)
+        self.assertAlmostEqual(adjusted.loc[0, "VOLUME"], 5000.0)
+        self.assertAlmostEqual(adjusted.loc[1, "CLOSE"], 21.0)
+        self.assertTrue(adjusted["CORPORATE_ACTION_ADJUSTED"].all())
+
+    def test_verified_action_ledger_fails_closed_without_two_independent_sources(self):
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010", "INE123A01010"],
+            "DATE": pd.to_datetime(["2026-01-05", "2026-01-06"]),
+            "OPEN": [100.0, 50.0], "HIGH": [105.0, 55.0],
+            "LOW": [95.0, 48.0], "CLOSE": [100.0, 52.0],
+            "VOLUME": [1000.0, 2200.0],
+        })
+        frame["PREV_CLOSE"] = frame.groupby("ISIN")["CLOSE"].shift(1)
+        ledger = {
+            "schema_version": 1,
+            "coverage": {
+                "status": "independently_verified",
+                "from_date": "2026-01-05", "to_date": "2026-01-06",
+                "covered_isins": ["INE123A01010"],
+                "source_ids": ["only-one-source"],
+            },
+            "events": [],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "verified_corporate_actions.json"
+            path.write_text(json.dumps(ledger), encoding="utf-8")
+            events, audit = load_verified_action_ledger(path, frame)
+        self.assertFalse(audit["coverage_verified"])
+        adjusted, result = apply_verified_action_ledger(frame, events, audit["coverage_verified"])
+        self.assertFalse(result["coverage_verified"])
+        self.assertFalse(adjusted["CORPORATE_ACTION_ADJUSTED"].any())
+        self.assertEqual(adjusted.loc[0, "CLOSE"], 100.0)
 
     def test_point_in_time_join_admits_small_mid_and_rejects_large_cap(self):
         frame = pd.DataFrame({
