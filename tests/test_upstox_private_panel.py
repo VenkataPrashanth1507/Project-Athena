@@ -8,10 +8,52 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_upstox_private_training_panel import add_forward_target, apply_point_in_time_membership, audit_actions, event_date
+from build_upstox_private_training_panel import add_forward_target, apply_point_in_time_membership, audit_actions, event_date, exclude_nse_mock_sessions
+from sync_upstox_private import parse_suspended_instrument_master_rows
 
 
 class UpstoxPrivatePanelTests(unittest.TestCase):
+    def test_suspended_master_admits_only_exact_nse_eq_equity_instruments(self):
+        rows = [
+            {
+                "segment": "NSE_EQ", "exchange": "NSE", "instrument_type": "EQ",
+                "isin": "INE123A01010", "instrument_key": "NSE_EQ|INE123A01010",
+                "trading_symbol": "TESTEQ", "name": "Test Equity",
+            },
+            {
+                "segment": "NSE_EQ", "exchange": "NSE", "instrument_type": "BE",
+                "isin": "INE123A01011", "instrument_key": "NSE_EQ|INE123A01011",
+                "trading_symbol": "TESTBE", "name": "Test BE series",
+            },
+            {
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "EQ",
+                "isin": "INE123A01012", "instrument_key": "BSE_EQ|INE123A01012",
+                "trading_symbol": "BSETEST", "name": "BSE Equity",
+            },
+            {
+                "segment": "NSE_EQ", "exchange": "NSE", "instrument_type": "EQ",
+                "isin": "INE123A01013", "instrument_key": "NSE_EQ|INE000000000",
+                "trading_symbol": "BADKEY", "name": "Mismatched key",
+            },
+        ]
+        parsed = parse_suspended_instrument_master_rows(rows, "2026-12-17")
+        self.assertEqual(set(parsed), {"INE123A01010"})
+        self.assertEqual(parsed["INE123A01010"]["instrument_type"], "EQ")
+        self.assertEqual(parsed["INE123A01010"]["segment"], "NSE_EQ")
+        self.assertEqual(parsed["INE123A01010"]["instrument_master_status"], "suspended_upstox_master")
+
+    def test_nse_mock_session_is_removed_before_features_and_targets(self):
+        frame = pd.DataFrame({
+            "DATE": pd.to_datetime(["2025-04-25", "2025-04-26", "2025-04-28"]),
+            "ISIN": ["INE123A01010"] * 3,
+        })
+        cleaned = exclude_nse_mock_sessions(frame)
+        self.assertEqual(
+            list(cleaned["DATE"].dt.strftime("%Y-%m-%d")),
+            ["2025-04-25", "2025-04-28"],
+        )
+
+
     def test_corporate_action_audit_preserves_raw_prices_until_semantics_verified(self):
         frame = pd.DataFrame({
             "ISIN": ["INE123A01010", "INE123A01010"],
