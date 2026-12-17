@@ -21,12 +21,12 @@ from verify_nse_corporate_actions import (
 class CorporateActionVerificationTests(unittest.TestCase):
     def test_audit_error_detail_is_bounded_and_redacts_credentials(self):
         detail = safe_error_detail(
-            RuntimeError("HTTP 403\\nAuthorization: Bearer secret-token-value"),
+            RuntimeError("HTTP 403\nAuthorization: Bearer secret-token-value"),
             "secret-token-value",
         )
         self.assertIn("HTTP 403", detail)
         self.assertNotIn("secret-token-value", detail)
-        self.assertNotIn("\\n", detail)
+        self.assertNotIn("\n", detail)
         self.assertLessEqual(len(detail), 360)
 
     @patch("verify_nse_corporate_actions.requests.Session")
