@@ -13,9 +13,11 @@ on:
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/check_upstox_auth.py"
+      - "scripts/probe_unmatched_history.py"
       - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_training_preflight.py"
       - "tests/test_upstox_private_panel.py"
+      - "tests/test_check_upstox_auth.py"
       - ".github/workflows/athena-upstox-*.yml"
   workflow_dispatch:
 
@@ -56,6 +58,7 @@ jobs:
         run: |
           python -m py_compile scripts/sync_upstox_private.py
           python -m py_compile scripts/check_upstox_auth.py
+          python -m py_compile scripts/probe_unmatched_history.py
           python -m py_compile scripts/build_upstox_private_training_panel.py
           python -m py_compile scripts/run_indian_model_challenger.py
       - name: Run Upstox panel and fail-closed training-gate tests

@@ -101,12 +101,68 @@ def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def confirmed_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
+    """Return only positive per-ISIN Historical Candle V3 probe results."""
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return set()
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return set()
+    confirmed = set()
+    for row in results:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        if isin.startswith("INE") and len(isin) == 12:
+            confirmed.add(isin)
+    return confirmed
+
+
+def retryable_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
+    """Return confirmed history and inconclusive failures that must be retried.
+
+    Only an explicit HTTP 400 plus Upstox UDAPI100011 remains conclusive.
+    Timeouts, rate limits, empty responses and other codes override stale
+    permanent-failure manifest entries and get a real ingestion retry.
+    """
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return set()
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return set()
+    retryable = set()
+    for row in results:
+        if not isinstance(row, dict):
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        if not (isin.startswith("INE") and len(isin) == 12):
+            continue
+        status = str(row.get("status") or "")
+        code = str(row.get("provider_error_code") or "")
+        conclusively_unsupported = status == "http_400" and code == "UDAPI100011"
+        if not conclusively_unsupported:
+            retryable.add(isin)
+    return retryable
+
+
+def load_probe_retryable_history_isins() -> set[str]:
+    """Load private, same-run diagnostics written before the ingestion step."""
+    path = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
+    if not path.is_file():
+        return set()
+    try:
+        return retryable_history_isins_from_probe(read_json(path))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
 def is_known_unsupported_suspended(
-    isin: str, code: str, suspended_source_previously_attempted: bool
+    isin: str, code: str, suspended_source_previously_attempted: bool,
+    retryable_history_isins: set[str] | None = None,
 ) -> bool:
     """Skip only truly repeatable suspended-key failures.
 
-    A positive Historical Candle V3 probe overrides a stale UDAPI100011
+    A positive or inconclusive targeted probe overrides a stale UDAPI100011
     manifest entry, including for securities found in the suspended master.
     """
     normalized = str(isin or "").strip().upper()
@@ -114,6 +170,7 @@ def is_known_unsupported_suspended(
         suspended_source_previously_attempted
         and str(code) == "UDAPI100011"
         and normalized not in PROBE_CONFIRMED_HISTORY_ISINS
+        and normalized not in (retryable_history_isins or set())
     )
 
 
@@ -493,13 +550,17 @@ def main() -> int:
     # Historical HTTP-only 400/404 records are deliberately retried once so
     # their provider error codes can be captured; status alone is not proof
     # that an ISIN is permanently unsupported.
+    retryable_history_isins = (
+        set(PROBE_CONFIRMED_HISTORY_ISINS)
+        | load_probe_retryable_history_isins()
+    )
     known_unsupported_legacy = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
         if str(code) == "UDAPI100011"
         and isin not in instruments
         and isin not in suspended_instruments
-        and isin not in PROBE_CONFIRMED_HISTORY_ISINS
+        and isin not in retryable_history_isins
     }
     # The earlier corpus recorded 400s before the suspended master was
     # considered. Force one retry through this newly discovered source; only
@@ -511,7 +572,8 @@ def main() -> int:
         for isin, code in previous_failure_codes.items()
         if isin in suspended_instruments
         and is_known_unsupported_suspended(
-            isin, str(code), suspended_source_previously_attempted
+            isin, str(code), suspended_source_previously_attempted,
+            retryable_history_isins,
         )
     }
 
