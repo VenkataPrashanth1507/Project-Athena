@@ -109,7 +109,7 @@ def select_probe_candidates(
 
 
 def probe_unmatched_amfi_isins(
-    session: requests.Session, token: str, today: str, probe_limit: int = 1000,
+    session: requests.Session, token: str, today: str, probe_limit: int = 250,
     unresolved_isins: set[str] | None = None,
 ) -> dict:
     """Check whether Upstox retains daily candles for historical ISINs absent
