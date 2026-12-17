@@ -14,11 +14,51 @@ from verify_nse_corporate_actions import (
     map_symbol_to_isin,
     parse_nse_terms,
     ratio_correlates, upstox_rights_terms_correlate, safe_error_detail,
-    NSE_HOME, NSE_PORTAL, NSE_API, make_nse_session,
+    NSE_HOME, NSE_PORTAL, NSE_API, make_nse_session, resolve_corpus_end_date,
 )
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    def test_corpus_end_date_prefers_canonical_status_field(self):
+        end, source = resolve_corpus_end_date({
+            "corpus": {"toDate": "2026-12-16"},
+            "syncState": {"A": {"latest_session": "2026-12-15"}},
+        })
+        self.assertEqual(end, date(2026, 12, 16))
+        self.assertEqual(source, "corpus.toDate")
+
+    def test_corpus_end_date_falls_back_to_historical_window_manifest(self):
+        end, source = resolve_corpus_end_date({
+            "corpus": {
+                "status": "partial",
+                "manifest": {"historical_window": {
+                    "from": "2024-11-12", "to": "2026-12-16",
+                }},
+            }
+        })
+        self.assertEqual(end, date(2026, 12, 16))
+        self.assertEqual(source, "corpus.manifest.historical_window.to")
+
+    def test_corpus_end_date_falls_back_to_latest_persisted_candle_session(self):
+        end, source = resolve_corpus_end_date({
+            "syncState": {
+                "A": {"latest_session": "2026-12-15"},
+                "B": {"latest_session": "2026-12-16"},
+                "C": {"latest_session": None},
+                "D": None,
+            }
+        })
+        self.assertEqual(end, date(2026, 12, 16))
+        self.assertEqual(source, "syncState.max(latest_session)")
+
+    def test_corpus_end_date_fails_closed_without_any_verified_session(self):
+        end, source = resolve_corpus_end_date({
+            "corpus": {"status": "partial", "manifest": {}},
+            "syncState": {"A": {"latest_session": "not-a-date"}},
+        })
+        self.assertIsNone(end)
+        self.assertIsNone(source)
+
     def test_audit_error_detail_is_bounded_and_redacts_credentials(self):
         detail = safe_error_detail(
             RuntimeError("HTTP 403\nAuthorization: Bearer secret-token-value"),
