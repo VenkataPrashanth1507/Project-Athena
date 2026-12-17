@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test_correction",
+  "correctionVersion": 2,
+  "sessionDate": "2026-12-17",
+  "corrects": "data/validation/entry_opportunity/daily/2026-12-17.json",
+  "reason": "A second-pass repository audit found a valid immutable pre-open focus ranking archive for the 2026-12-17 next-session discovery cohort. The original record correctly rejected the missing suggestions forecast as a model-prediction signal, but incorrectly treated that as preventing a separate research-discovery cohort from being frozen. This addendum preserves the original record and separates the populations.",
+  "marketCalendar": {
+    "exchange": "NSE cash equities",
+    "status": "scheduled_trading_day",
+    "holiday": false,
+    "checkedAt": "2026-12-17",
+    "officialCalendarUrl": "https://www.nseindia.com/resources/exchange-communication-holidays"
+  },
+  "frozenDiscoveryCohort": {
+    "valid": true,
+    "targetSession": "2026-12-17",
+    "signalCutoff": "2026-12-16T17:43:16.967417+05:30",
+    "signalAvailableBeforeMarketOpen": true,
+    "scoringVersion": 3,
+    "shadowRankingVersion": "athena-v3.2",
+    "rankingArchive": {
+      "path": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+      "blobSha": "6972dd4454ae557f487fd084904f02a18a91a90c",
+      "generatedAt": "2026-12-16T12:13:16.967417+00:00",
+      "rankCount": 48
+    },
+    "focusArchive": {
+      "path": "data/focus/daily/2026-12-16-v3.2.json",
+      "blobSha": "2d9e5ba3a1d4e52f539351026ee0868f69943d73",
+      "asOf": "2026-12-16",
+      "generatedAt": "2026-12-16T12:13:16.967417+00:00",
+      "entryScoringVersion": 3
+    },
+    "featureSidecar": {
+      "path": "data/shadow/features/daily/2026-12-16-v3.2.json",
+      "blobSha": "9b8b939fb6e07abb63a9e4fcd7105f411e73e164",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rows": 1967,
+      "matchedFeatureRowsForRankedCohort": 48
+    },
+    "shadowArchive": {
+      "path": "data/shadow/current.json",
+      "blobSha": "6f5b90d7f83e4f8150119ff67b7ec0c923fc61c4",
+      "asOf": "2026-12-16",
+      "createdAt": "2026-12-16T17:42:45.685603+05:30",
+      "rankingAlgorithmVersion": "athena-v3.2",
+      "targetSession": null
+    },
+    "cohortReferenceOnly": true,
+    "repositoryVisibility": "public",
+    "candidatePayloadDuplicatedIntoRecord": false,
+    "note": "All 48 discovery rows, including raw consensus and entry opportunity scores/ranks, risk flags, ISIN and AMFI Small/Mid class, are preserved in the referenced immutable ranking archive. The full feature sidecar is referenced but not copied into this record because the connected repository is public."
+  },
+  "populations": {
+    "researchDiscoveries": 48,
+    "entryQualified": 5,
+    "riskBlocked": 43,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "eligibleUniverseRows": 1942,
+    "featureSidecarRows": 1967,
+    "discoveryCohortFrozen": true,
+    "modelPredictionCohortFrozen": false,
+    "reason": "The pre-open focus ranking archive freezes the research-discovery cohort. No matching data/suggestions/archive/2026-12-17.json or current suggestions target exists, so the model-prediction population remains unavailable."
+  },
+  "scoringAudit": {
+    "productionEntryScoringVersion": 3,
+    "shadowRankingVersion": "athena-v3.2",
+    "validationAggregateLegacyVersion": 2,
+    "versionMismatch": true,
+    "requestedV2IndependentReproduction": "NOT_RUN_PRODUCTION_ARCHIVE_IS_V3; do not relabel V3 as V2",
+    "dashboardParity": "NO_VALID_2026-12-17_SUGGESTIONS_FORECAST_ROW",
+    "rawConsensusVersusEntryV3Comparison": "Can be reconstructed from the same 48-row immutable archive; outcome comparison remains blocked.",
+    "scoringWeightsChanged": false
+  },
+  "outcomes": {
+    "labelDefinitions": {
+      "primary": "FWD1_CLOSE_TO_CLOSE = next session close / previous official close - 1",
+      "entry": "FWD1_OPEN_TO_CLOSE = next session close / next session open - 1",
+      "gap": "FWD1_OPEN_GAP = next session open / previous official close - 1",
+      "construction": "Complete per-ISIN exchange-session sequence before point-in-time AMFI row filtering."
+    },
+    "horizons": {
+      "1": {
+        "matured": true,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "2": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING_AND_DATA_BLOCKED"
+      },
+      "3": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING_AND_DATA_BLOCKED"
+      },
+      "5": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING_AND_DATA_BLOCKED"
+      }
+    },
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "INCOMPLETE",
+    "top10PrecisionRecall": "UNAVAILABLE",
+    "top20PrecisionRecall": "UNAVAILABLE",
+    "ndcg": "UNAVAILABLE",
+    "spearmanIC": "UNAVAILABLE",
+    "top1PctCapture": "UNAVAILABLE",
+    "reason": "Horizon 1 has matured by calendar sequence, but no valid outcome panel is publishable. Upstox ingestion run 61 is partial (193 missing matched instruments), ends 2026-12-16, and has no independently verified corporate-action ledger. A post-close 2026-12-17 corpus ingestion has not been verified."
+  },
+  "upstoxCorpusAudit": {
+    "runId": 49962743250,
+    "runNumber": 61,
+    "workflowConclusion": "success",
+    "corpusStatus": "partial",
+    "firstSession": "2024-11-12",
+    "latestSession": "2026-12-16",
+    "sessions": 506,
+    "candleExportRows": 1099292,
+    "processedPanelRows": 995815,
+    "uniqueIsins": 2164,
+    "matchedInstruments": 2357,
+    "processedInstruments": 2164,
+    "missingInstruments": 193,
+    "requiredStatus": "complete",
+    "requiredMissingInstruments": 0,
+    "corporateActions": {
+      "eventsReturned": 1867,
+      "affectedIsins": 1322,
+      "ohlcvAdjustmentsApplied": 0,
+      "ratioSemanticsVerified": false,
+      "historicalCoverageVerified": false,
+      "independentLedger": "missing",
+      "knownHistoricalEventProbePassed": false
+    },
+    "trainingStarted": false,
+    "eligibleRows": 0
+  },
+  "failureDiagnosis": [
+    {
+      "category": "data_integrity",
+      "severity": "blocking",
+      "evidence": "No matching immutable suggestions archive for 2026-12-17; model-prediction and paper-trade populations are empty."
+    },
+    {
+      "category": "data_integrity",
+      "severity": "blocking",
+      "evidence": "Upstox corpus partial: 2357 matched, 2164 processed, 193 missing; latest ingested session 2026-12-16."
+    },
+    {
+      "category": "corporate_action",
+      "severity": "blocking",
+      "evidence": "No independent action ledger; zero OHLCV adjustments applied; historical coverage and ratio semantics unverified."
+    },
+    {
+      "category": "data_integrity",
+      "severity": "warning",
+      "evidence": "Production scoring V3, shadow v3.2, validation aggregate legacy V2."
+    },
+    {
+      "category": "execution_assumption",
+      "severity": "blocking",
+      "evidence": "No complete verified execution-cost model or two-sided market depth for net returns."
+    }
+  ],
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met"
+  },
+  "repositoryVisibility": "public",
+  "securityDecision": "Only archive references and aggregate counts are stored in this record; no Upstox raw/private corpus or duplicated 48-row payload is committed.",
+  "deployment": {
+    "service": "project-athena-dashboard",
+    "autoDeploy": "yes",
+    "latestDashboardCommit": "32efb60f537de7cd0f533d14f52a6c35f97f832b",
+    "status": "queued_at_last_check",
+    "healthVerified": false
+  }
+}
