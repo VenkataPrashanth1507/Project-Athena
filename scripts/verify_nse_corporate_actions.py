@@ -24,7 +24,7 @@ OUT = ROOT / "build" / "athena-audit"
 UPSTOX_BASE = "https://api.upstox.com"
 NSE_HOME = "https://www.nseindia.com"
 NSE_API = NSE_HOME + "/api/corporates-corporateActions"
-NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-actions"
+NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-application"
 START = date.fromisoformat(os.getenv("ATHENA_FROM_DATE", "2024-11-12"))
 APP_URL = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
@@ -137,7 +137,7 @@ def fetch_nse_actions(start: date, end: date) -> tuple[list[dict], dict]:
         symbol = str(row.get("symbol") or row.get("comp") or "").strip().upper()
         ex_date = parse_date(row.get("exDate") or row.get("ex_date"))
         purpose = str(row.get("subject") or row.get("purpose") or "").strip()
-        keys.append((symbol, ex_date.isoformat() if ex_date else "", purpose))
+        keys.append((symbol, str(row.get("series") or ""), ex_date.isoformat() if ex_date else "", purpose))
     if len(keys) != len(set(keys)):
         raise RuntimeError("NSE corporate-actions export contains duplicate symbol/date/purpose rows.")
     return collected, {
@@ -320,7 +320,7 @@ def canonical_nse_event(row: dict, history: dict[str, list[dict]]) -> dict | Non
     symbol = str(row.get("symbol") or row.get("comp") or "").strip().upper()
     series = str(row.get("series") or "EQ").strip().upper()
     ex_date = parse_date(row.get("exDate") or row.get("ex_date"))
-    if not symbol or not ex_date or series not in {"EQ", ""}:
+    if not symbol or not ex_date:
         return None
     isin = map_symbol_to_isin(symbol, ex_date, history)
     if not isin:
