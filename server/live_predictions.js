@@ -203,7 +203,7 @@ export function buildFreeResearchSnapshot({
   receivedAt = new Date().toISOString(), feedFreshness = null,
 }) {
   if (!Array.isArray(candidates) || !Array.isArray(stocks)) {
-    throw new TypeError("Forecast candidate and NSE quote arrays are required");
+    throw new TypeError("Forecast candidate and market quote arrays are required");
   }
   const quoteBySymbol = new Map();
   const quoteByIsin = new Map();
@@ -276,13 +276,13 @@ export function buildFreeResearchSnapshot({
     : quoted > 0 ? "connected" : "data_unavailable";
 
   return {
-    engine: "athena_native_focus_market_monitor_v3",
+    engine: "athena_native_focus_market_monitor_v4",
     status,
-    source: "NSE CM Market MCP",
+    source: "Upstox Full Market Quotes V3",
     candidateSource: "Athena native daily focus list · risk-adjusted research priority",
     candidateListType: "native_daily_research_focus",
-    dataMode: "delayed_informational_snapshot",
-    expectedDelay: "Approximately 1–3 minutes; upstream cache freshness can vary.",
+    dataMode: "private_upstox_live_snapshot",
+    expectedDelay: "Request-time Upstox V3 quote snapshot; feed age and last-trade age are reported separately.",
     capturedAt: receivedAt,
     forecastDate: forecast.forecastDate || null,
     targetSession: forecast.targetSession || null,
@@ -302,16 +302,16 @@ export function buildFreeResearchSnapshot({
     quotesReceived: quoted,
     rows,
     feedFreshness,
-    signalPolicy: "Candidates come from the latest validated Athena native daily focus list. RRF and risk-adjusted scores are heuristic research priorities, not predictions or probabilities. NSE quotes are display-only and never feed into forecast scoring; entry confirmation and paper-trade admission are separate fail-closed gates.",
+    signalPolicy: "Candidates come from the latest validated Athena native daily focus list. RRF and risk-adjusted scores are heuristic research priorities, not predictions or probabilities. Upstox quotes are private, display-only snapshots and never feed into forecast scoring; entry confirmation and paper-trade admission are separate fail-closed gates.",
     limitations: [
       "The candidate list is sourced from the latest validated native Athena focus pointer and cross-checked against the matching shadow-ranking session; no historical Radar or assistant-list fallback is used.",
       "The consensus score is uncalibrated and must not be interpreted as a win probability, expected return or predicted price.",
       "Research discoveries are not paper-trade approvals. Paper-trade admission remains a separate, stricter gate.",
-      "NSE MCP values are delayed/cached informational snapshots, not real-time trading data.",
-      "NSE MCP terms do not grant permission to train or fine-tune AI systems, models or algorithms on this data; this endpoint is display-only.",
-      "This snapshot contains quotes, not a verified minute OHLCV history or order-book feed.",
-      "The native candlestick chart uses the separately configured authorised OHLCV provider; NSE quote snapshots are never converted into candles.",
-      "A quote can be missing or have no source timestamp. Missing values remain null and are not inferred.",
+      "Upstox market data is restricted to this account holder's private use and must not be redistributed or shown to other users.",
+      "A quote snapshot is not a guaranteed fill. Top-five depth is informational and paper-trade admission remains separate.",
+      "A quote is fresh only when feed and last-trade timestamps are within 120 seconds and a two-sided top-of-book is present.",
+      "The native candlestick chart uses the separately configured authorised OHLCV provider; quote snapshots are never converted into candles.",
+      "Missing values and stale timestamps remain null/stale and are never inferred or replaced with NSE cache values.",
     ],
   };
 }
