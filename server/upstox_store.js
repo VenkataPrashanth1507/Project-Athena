@@ -148,7 +148,7 @@ function cleanInstrument(value) {
   const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
   const historyCoverageFrom = value.history_coverage_from
     ? String(value.history_coverage_from).trim() : null;
-  if (historyCoverageFrom && !/^\\d{4}-\\d{2}-\\d{2}$/.test(historyCoverageFrom)) {
+  if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) {
     throw new TypeError("Invalid historical coverage marker.");
   }
   return {
