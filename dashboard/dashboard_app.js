@@ -41,7 +41,7 @@ function renderLive(payload){
  var message=source+" · "+String(payload.expectedDelay||"Request-time private quote snapshot")+
   ". Target session: "+targetSession+". Research data cutoff: "+discoveryAsOf+
   ". Snapshot received: "+(capturedAt||"not supplied")+
-  ". Quotes are display-only and never feed back into model scoring. No order-book depth or execution approval is provided. "+
+  ". Quotes are display-only and never feed back into model scoring. Top-five depth is informational; it is not execution approval. "+
   String(payload.error||payload.unavailableReason||"")+" "+limitations;
  document.getElementById("liveNotice").textContent=message;
  document.getElementById("liveChecked").textContent="Checked "+liveTime(capturedAt);
