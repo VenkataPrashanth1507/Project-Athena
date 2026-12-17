@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,6 +24,48 @@ TOKEN = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
 OUT = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
 TIMEOUT = (15, 90)
 PROBE_LIMIT = 1000
+
+
+CACHE_TTL = timedelta(days=30)
+
+
+def load_recent_conclusive_rejections(
+    payload: dict, now: datetime | None = None
+) -> dict[str, dict]:
+    """Reuse only recent definitive invalid-instrument-key results.
+
+    A transient provider error, empty history, a positive history result, an
+    invalid report or an expired cache is always probed again.
+    """
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return {}
+    generated_at = payload.get("generated_at")
+    try:
+        checked = datetime.fromisoformat(str(generated_at))
+    except (TypeError, ValueError):
+        return {}
+    if checked.tzinfo is None:
+        return {}
+    current = now or datetime.now(ZoneInfo("Asia/Kolkata"))
+    age = current - checked.astimezone(current.tzinfo)
+    if age < timedelta(0) or age > CACHE_TTL:
+        return {}
+    cached = {}
+    for row in payload.get("results", []):
+        if not isinstance(row, dict):
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        if (
+            len(isin) == 12
+            and isin.startswith("INE")
+            and row.get("status") == "http_400"
+            and row.get("provider_error_code") == "UDAPI100011"
+        ):
+            cached[isin] = {
+                "status": "http_400",
+                "provider_error_code": "UDAPI100011",
+            }
+    return cached
 
 
 def main() -> int:
@@ -50,13 +92,22 @@ def main() -> int:
                 "Private corpus is partial but its manifest has no unresolved ISIN lists."
             )
 
-        today = datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+        now = datetime.now(ZoneInfo("Asia/Kolkata"))
+        today = now.date().isoformat()
+        previous_probe = {}
+        if OUT.is_file():
+            try:
+                previous_probe = json.loads(OUT.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                previous_probe = {}
+        cached_rejections = load_recent_conclusive_rejections(previous_probe, now)
         result = probe_unmatched_amfi_isins(
             session,
             TOKEN,
             today,
             probe_limit=PROBE_LIMIT,
             unresolved_isins=unresolved,
+            cached_unsupported_results=cached_rejections,
         )
         if result.get("unprobed_candidates", 0) > 0:
             raise RuntimeError(
@@ -89,6 +140,8 @@ def main() -> int:
             "empty_history": result.get("empty_history"),
             "rejected_or_failed": result.get("rejected_or_failed"),
             "provider_error_code_counts": result.get("provider_error_code_counts"),
+            "api_requests": result.get("api_requests"),
+            "cached_results_reused": result.get("cached_results_reused"),
             "unresolved_isins_now_in_current_master": result.get(
                 "unresolved_isins_now_in_current_master"
             ),
