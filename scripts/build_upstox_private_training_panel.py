@@ -346,6 +346,7 @@ def main():
     if not candles: raise RuntimeError("Private Upstox candle corpus is empty.")
     inst={str(x["isin"]):x for x in instruments}
     df=pd.DataFrame(candles)
+    df["ISIN"]=df["isin"].astype(str).str.strip().str.upper()
     df["DATE"]=pd.to_datetime(df["session_date"],errors="coerce").dt.normalize()
     for c in ("open","high","low","close","volume"):
         df[c]=pd.to_numeric(df[c],errors="coerce")
