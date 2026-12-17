@@ -51,6 +51,52 @@ def private_corpus_status():
 
 EXPORT_HTTP = requests.Session()
 
+def wait_for_keyset_export(to_date: str):
+    """Wait until the deployed authenticated export route supports stable keyset paging."""
+    headers = {"Authorization": "Bearer " + TOKEN, "Accept": "application/json"}
+    base_query = {
+        "kind": "candles", "offset": 0, "limit": 1,
+        "fromDate": START, "toDate": to_date, "includeTotal": "false",
+    }
+    for attempt in range(16):
+        try:
+            first_response = EXPORT_HTTP.get(
+                BASE + "/api/internal/upstox/export?" + urlencode(base_query),
+                headers=headers, timeout=(20, 60),
+            )
+            if first_response.status_code == 200:
+                first = first_response.json()
+                cursor = first.get("nextCursor")
+                rows = first.get("rows") or []
+                if first.get("status") == "exported" and cursor and rows:
+                    second_query = {
+                        **base_query,
+                        "cursorDate": cursor.get("sessionDate"),
+                        "cursorIsin": cursor.get("isin"),
+                    }
+                    second_response = EXPORT_HTTP.get(
+                        BASE + "/api/internal/upstox/export?" + urlencode(second_query),
+                        headers=headers, timeout=(20, 60),
+                    )
+                    if second_response.status_code == 200:
+                        second = second_response.json()
+                        second_rows = second.get("rows") or []
+                        if second.get("status") == "exported" and second_rows:
+                            first_key = (str(rows[0]["session_date"]), str(rows[0]["isin"]))
+                            second_key = (
+                                str(second_rows[0]["session_date"]),
+                                str(second_rows[0]["isin"]),
+                            )
+                            if second_key > first_key:
+                                return
+        except (requests.RequestException, ValueError, KeyError, TypeError):
+            pass
+        time.sleep(15 if attempt < 8 else 30)
+    raise RuntimeError(
+        "The private Upstox export service did not become keyset-pagination ready; "
+        "the full historical panel was not built."
+    )
+
 def api_get(kind: str, offset: int, *, cursor=None, include_total=True, **params):
     query = {
         "kind": kind,
@@ -294,6 +340,7 @@ def main():
     )
     if verified_end < START:
         raise RuntimeError("Private Upstox corpus ends before the requested panel start.")
+    wait_for_keyset_export(verified_end)
     candle_params={"fromDate":START,"toDate":verified_end}
     candles=fetch_all("candles",**candle_params)
     if not candles: raise RuntimeError("Private Upstox candle corpus is empty.")
