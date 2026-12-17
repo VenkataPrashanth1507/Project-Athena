@@ -287,6 +287,46 @@ def ratio_correlates(nse_terms: dict, upstox_ratio: object) -> bool:
     )
 
 
+def upstox_rights_terms_correlate(nse_terms: dict, upstox_row: dict) -> bool:
+    """Require Upstox detail-level confirmation for the rights issue price.
+
+    The documented Upstox amount field is dividend-oriented. Do not treat it
+    as a rights subscription price. Accept only an explicitly labelled premium
+    or issue/subscription price in event_details or the raw event object.
+    """
+    details = upstox_row.get("event_details") or (
+        (upstox_row.get("raw_event") or {}).get("event_details")
+        if isinstance(upstox_row.get("raw_event"), dict) else []
+    )
+    if not isinstance(details, list):
+        details = []
+    raw = upstox_row.get("raw_event")
+    raw = raw if isinstance(raw, dict) else {}
+    candidates = list(details)
+    for key in ("premium", "rights_premium", "issue_price", "subscription_price"):
+        if raw.get(key) is not None:
+            candidates.append({"name": key, "value": raw.get(key)})
+    for item in candidates:
+        if not isinstance(item, dict):
+            continue
+        label = str(item.get("name") or item.get("key") or "").strip().lower()
+        value = item.get("value")
+        try:
+            match = re.search(r"(\d+(?:\.\d+)?)", str(value or ""))
+            if not match:
+                continue
+            observed = float(match.group(1))
+        except (TypeError, ValueError):
+            continue
+        if "premium" in label and nse_terms.get("rights_premium") is not None:
+            if abs(observed - float(nse_terms["rights_premium"])) <= 0.02:
+                return True
+        if ("subscription" in label or "issue price" in label or "issue_price" in label):
+            if abs(observed - float(nse_terms.get("subscription_price") or 0)) <= 0.02:
+                return True
+    return False
+
+
 def upstox_type(row: dict) -> str:
     return classify_action(row.get("event_name") or (row.get("raw_event") or {}).get("name"))
 
@@ -443,6 +483,8 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         valid_terms = bool(nse_event.get("terms_verified"))
         if key[2] in {"bonus", "split", "rights"}:
             valid_terms = valid_terms and ratio_correlates(nse_event, up_event.get("ratio"))
+            if key[2] == "rights":
+                valid_terms = valid_terms and upstox_rights_terms_correlate(nse_event, up_event)
         elif key[2] == "dividend":
             try:
                 up_amount = float(up_event.get("amount"))
