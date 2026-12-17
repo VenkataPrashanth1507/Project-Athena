@@ -219,8 +219,8 @@ def parse_nse_terms(row: dict) -> dict:
                 })
     elif kind == "rights":
         match = re.search(
-            r"rights[^0-9]{0,40}(\\d+(?:\\.\\d+)?)\\s*:\\s*(\\d+(?:\\.\\d+)?)"
-            r".{0,100}?(?:at|@)\\s*(?:(premium)\\s*)?(?:rs\\.?|₹)\\s*(\\d+(?:\\.\\d+)?)",
+            r"rights[^0-9]{0,40}(\d+(?:\.\d+)?)\s*:\s*(\d+(?:\.\d+)?)"
+            r".{0,100}?(?:at|@)\s*(?:(premium)\s*)?(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)",
             lower,
         )
         if match:
