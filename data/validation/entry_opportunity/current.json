@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "updatedForSession": "2026-12-16",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-16.json",
+  "updatedForSession": "2026-12-17",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-17.json",
   "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-15-v2.json",
   "scoringVersion": 2,
   "latestVerifiedMarketSession": "2026-12-14",
-  "forecastDate": "2026-12-15",
+  "forecastDate": "2026-12-17",
   "status": "DATA_BLOCKED",
   "maturedHorizons": {
     "1": {
@@ -48,12 +48,12 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Authorised Upstox Historical Candle V3/corporate-action feed and data-use rights remain unverified. In addition, no valid pre-open forecast archive exists for 2026-12-16. NSE public/raw archive outcomes are not substituted for this private adjusted-outcome test.",
+  "sourceBlocker": "Upstox Historical Candle V3 ingestion run 61 completed but corpus remains partial: matched=2357, processed=2164, missing=193. Corporate-action ledger is missing, historical coverage and adjustment semantics are unverified. No matching 2026-12-17 immutable suggestions forecast archive.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
-    "sessionDate": "2026-12-16",
-    "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SIGNAL",
+    "sessionDate": "2026-12-17",
+    "status": "DATA_BLOCKED_NO_VALID_PREOPEN_SUGGESTIONS_ARCHIVE",
     "productionEntryScoringVersionObserved": 3,
     "productionShadowVersionObserved": "athena-v3.2",
     "diagnosticCounts": {
@@ -63,7 +63,7 @@
       "eligibleUniverseRows": 1942
     },
     "cohortFrozen": false,
-    "reason": "No matching 2026-12-16 pre-open suggestions archive. Focus and feature snapshots were generated after the cash-market close; do not use them as a signal."
+    "reason": "No matching immutable 2026-12-17 suggestions forecast archive; Upstox corpus partial (2357 matched, 2164 processed, 193 missing) and independent corporate-action coverage absent."
   },
   "latestProductionScoringObserved": {
     "focusEntryScoringVersion": 3,
