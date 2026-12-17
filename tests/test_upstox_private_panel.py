@@ -16,11 +16,42 @@ from build_upstox_private_training_panel import (
 )
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
-    PROBE_CONFIRMED_HISTORY_ISINS,
+    PROBE_CONFIRMED_HISTORY_ISINS, history_coverage_is_complete,
 )
 
 
 class UpstoxPrivatePanelTests(unittest.TestCase):
+    def test_latest_candle_does_not_prove_full_historical_window_coverage(self):
+        previous = {
+            "first_session": "2025-06-02",
+            "latest_session": "2026-12-16",
+            "candle_count": 380,
+        }
+        self.assertFalse(history_coverage_is_complete(previous, "2024-11-12"))
+
+    def test_explicit_full_backfill_marker_proves_requested_window(self):
+        previous = {
+            "first_session": "2025-06-02",
+            "latest_session": "2026-12-16",
+            "history_coverage_from": "2024-11-12",
+            "candle_count": 380,
+        }
+        self.assertTrue(history_coverage_is_complete(previous, "2024-11-12"))
+        self.assertFalse(history_coverage_is_complete(previous, "2024-01-01"))
+
+    def test_existing_history_starting_before_requested_window_is_covered(self):
+        previous = {
+            "first_session": "2024-11-12",
+            "latest_session": "2026-12-16",
+            "candle_count": 506,
+        }
+        self.assertTrue(history_coverage_is_complete(previous, "2024-11-12"))
+
+    def test_invalid_or_missing_history_dates_fail_closed(self):
+        self.assertFalse(history_coverage_is_complete({}, "2024-11-12"))
+        self.assertFalse(history_coverage_is_complete(
+            {"first_session": "not-a-date"}, "2024-11-12"
+        ))
     def test_probe_confirmed_historical_isins_are_retried_after_stale_provider_rejection(self):
         self.assertEqual(len(PROBE_CONFIRMED_HISTORY_ISINS), 122)
         self.assertTrue(all(len(isin) == 12 and isin.startswith("INE") for isin in PROBE_CONFIRMED_HISTORY_ISINS))

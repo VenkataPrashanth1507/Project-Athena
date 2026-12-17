@@ -37,6 +37,7 @@ export async function ensureUpstoxSchema() {
           exchange TEXT NOT NULL DEFAULT 'NSE',
           pit_membership JSONB NOT NULL DEFAULT '[]'::jsonb,
           source_master_asof DATE,
+          history_coverage_from DATE,
           corporate_actions_checked_at TIMESTAMPTZ,
           first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -121,6 +122,10 @@ export async function ensureUpstoxSchema() {
           manifest JSONB NOT NULL DEFAULT '{}'::jsonb
         );
       `);
+      // CREATE TABLE IF NOT EXISTS does not evolve existing Neon installations.
+      await getPool().query(
+        "ALTER TABLE athena_upstox_instruments ADD COLUMN IF NOT EXISTS history_coverage_from DATE"
+      );
       return true;
     })().catch((error) => {
       schemaPromise = null;
@@ -141,6 +146,11 @@ function cleanInstrument(value) {
     throw new TypeError("Only NSE main-board EQ instruments are admitted.");
   }
   const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
+  const historyCoverageFrom = value.history_coverage_from
+    ? String(value.history_coverage_from).trim() : null;
+  if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) {
+    throw new TypeError("Invalid historical coverage marker.");
+  }
   return {
     isin,
     instrumentKey,
@@ -151,6 +161,7 @@ function cleanInstrument(value) {
     exchange: "NSE",
     memberships,
     masterAsOf: value.source_master_asof || null,
+    historyCoverageFrom,
   };
 }
 
@@ -213,14 +224,20 @@ export async function getUpstoxSyncState() {
   await ensureUpstoxSchema();
   const result = await getPool().query(`
     SELECT i.isin,
+           COALESCE(MIN(c.session_date)::text, '') AS first_session,
            COALESCE(MAX(c.session_date)::text, '') AS latest_session,
+           COUNT(c.session_date)::int AS candle_count,
+           i.history_coverage_from::text AS history_coverage_from,
            i.corporate_actions_checked_at
       FROM athena_upstox_instruments i
       LEFT JOIN athena_upstox_daily_candles c ON c.instrument_key = i.instrument_key
-     GROUP BY i.isin, i.corporate_actions_checked_at
+     GROUP BY i.isin, i.history_coverage_from, i.corporate_actions_checked_at
   `);
   return Object.fromEntries(result.rows.map((row) => [row.isin, {
+    first_session: row.first_session || null,
     latest_session: row.latest_session || null,
+    candle_count: Number(row.candle_count || 0),
+    history_coverage_from: row.history_coverage_from || null,
     corporate_actions_checked_at: row.corporate_actions_checked_at
       ? new Date(row.corporate_actions_checked_at).toISOString() : null,
   }]));
@@ -246,9 +263,10 @@ export async function ingestUpstoxBatch(payload) {
       await client.query(`
         INSERT INTO athena_upstox_instruments
           (instrument_key, isin, trading_symbol, instrument_name, segment, instrument_type, exchange,
-           pit_membership, source_master_asof, corporate_actions_checked_at, last_seen_at)
+           pit_membership, source_master_asof, corporate_actions_checked_at,
+           history_coverage_from, last_seen_at)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::date,
-                CASE WHEN $10::boolean THEN NOW() ELSE NULL END, NOW())
+                CASE WHEN $10::boolean THEN NOW() ELSE NULL END, $11::date, NOW())
         ON CONFLICT (instrument_key) DO UPDATE SET
           isin = EXCLUDED.isin,
           trading_symbol = EXCLUDED.trading_symbol,
@@ -260,10 +278,17 @@ export async function ingestUpstoxBatch(payload) {
           source_master_asof = EXCLUDED.source_master_asof,
           corporate_actions_checked_at = CASE WHEN $10::boolean
             THEN NOW() ELSE athena_upstox_instruments.corporate_actions_checked_at END,
+          history_coverage_from = CASE WHEN $11::date IS NOT NULL
+            THEN LEAST(
+              COALESCE(athena_upstox_instruments.history_coverage_from, $11::date),
+              $11::date
+            )
+            ELSE athena_upstox_instruments.history_coverage_from END,
           last_seen_at = NOW()
       `, [
         meta.instrumentKey, meta.isin, meta.symbol, meta.name, meta.segment, meta.type,
-        meta.exchange, JSON.stringify(meta.memberships), meta.masterAsOf, item.corporate_actions_checked === true,
+        meta.exchange, JSON.stringify(meta.memberships), meta.masterAsOf,
+        item.corporate_actions_checked === true, meta.historyCoverageFrom,
       ]);
 
       if (clean.length) {
