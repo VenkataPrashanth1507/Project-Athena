@@ -1,0 +1,91 @@
+from __future__ import annotations
+
+import sys
+import unittest
+from datetime import date
+
+ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+from verify_nse_corporate_actions import (
+    classify_action,
+    date_windows,
+    map_symbol_to_isin,
+    parse_nse_terms,
+    ratio_correlates,
+)
+
+
+class CorporateActionVerificationTests(unittest.TestCase):
+    def test_bonus_ratio_normalizes_bonus_shares_per_existing_shares(self):
+        terms = parse_nse_terms({
+            "subject": "Bonus 1:2", "faceVal": "10",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["event_type"], "bonus")
+        self.assertEqual(terms["old_shares"], 2.0)
+        self.assertEqual(terms["new_shares"], 1.0)
+        self.assertEqual(terms["ratio_semantics"], "normalized_old_to_new")
+        self.assertTrue(ratio_correlates(terms, "1:2"))
+        self.assertTrue(ratio_correlates(terms, "2:1"))
+
+    def test_split_face_value_ratio_normalizes_new_share_count(self):
+        terms = parse_nse_terms({
+            "subject": "Face Value Split (Sub-Division) - From Rs. 10/- Per Share To Rs. 2/- Per Share",
+            "faceVal": "2",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["event_type"], "split")
+        self.assertEqual(terms["old_shares"], 1.0)
+        self.assertEqual(terms["new_shares"], 5.0)
+        self.assertTrue(ratio_correlates(terms, "1:5"))
+
+    def test_rights_ratio_requires_subscription_price(self):
+        terms = parse_nse_terms({
+            "subject": "Rights 1:4 at Rs. 25 per share",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["old_shares"], 4.0)
+        self.assertEqual(terms["new_shares"], 1.0)
+        self.assertEqual(terms["subscription_price"], 25.0)
+
+    def test_dividend_amount_is_per_share(self):
+        terms = parse_nse_terms({
+            "subject": "Final Dividend Rs. 5.50 per share",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["cash_amount_per_share"], 5.5)
+
+    def test_dividend_percent_uses_face_value(self):
+        terms = parse_nse_terms({
+            "subject": "Final Dividend 50%",
+            "faceVal": "10",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["cash_amount_per_share"], 5.0)
+
+    def test_unknown_and_incomplete_terms_fail_closed(self):
+        self.assertEqual(classify_action("Buyback"), "other")
+        terms = parse_nse_terms({"subject": "Bonus shares"})
+        self.assertFalse(terms["terms_verified"])
+
+    def test_symbol_mapping_requires_one_point_in_time_match(self):
+        history = {
+            "ABC": [
+                {"isin": "INE123A01010", "valid_from": date(2024, 1, 1), "valid_to": date(2025, 12, 31)},
+                {"isin": "INE999A01010", "valid_from": date(2026, 1, 1), "valid_to": date(2026, 12, 31)},
+            ]
+        }
+        self.assertEqual(map_symbol_to_isin("ABC", date(2025, 1, 1), history), "INE123A01010")
+        self.assertIsNone(map_symbol_to_isin("ABC", date(2027, 1, 1), history))
+
+    def test_date_windows_are_contiguous_and_non_overlapping(self):
+        windows = list(date_windows(date(2024, 11, 12), date(2025, 2, 10), days=30))
+        self.assertEqual(windows[0][0], date(2024, 11, 12))
+        self.assertEqual(windows[-1][1], date(2025, 2, 10))
+        for left, right in zip(windows, windows[1:]):
+            self.assertEqual(right[0], left[1] + __import__("datetime").timedelta(days=1))
+
+
+if __name__ == "__main__":
+    unittest.main()
