@@ -16,10 +16,16 @@ from build_upstox_private_training_panel import (
 )
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
+    PROBE_CONFIRMED_HISTORY_ISINS,
 )
 
 
 class UpstoxPrivatePanelTests(unittest.TestCase):
+    def test_probe_confirmed_historical_isins_are_retried_after_stale_provider_rejection(self):
+        self.assertEqual(len(PROBE_CONFIRMED_HISTORY_ISINS), 122)
+        self.assertTrue(all(len(isin) == 12 and isin.startswith("INE") for isin in PROBE_CONFIRMED_HISTORY_ISINS))
+        self.assertIn("INE005I01014", PROBE_CONFIRMED_HISTORY_ISINS)
+        self.assertIn("INE626Z01029", PROBE_CONFIRMED_HISTORY_ISINS)
     def test_upstox_error_code_extraction_is_specific_and_bounded(self):
         self.assertEqual(
             extract_upstox_error_code({
