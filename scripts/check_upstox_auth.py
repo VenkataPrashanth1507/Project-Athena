@@ -149,7 +149,8 @@ def audit_reference_action_history(action_rows: list[dict]) -> dict:
         "earliest_event_date": min(dates).isoformat() if dates else None,
         "latest_event_date": max(dates).isoformat() if dates else None,
         "known_nse_2024_10_28_bonus_present": known_bonus_present,
-        "full_historical_coverage_proven": known_bonus_present,
+        "known_historical_event_probe_passed": known_bonus_present,
+        "full_historical_coverage_proven": False,
         "raw_event_payload_exposed": False,
     }
 
