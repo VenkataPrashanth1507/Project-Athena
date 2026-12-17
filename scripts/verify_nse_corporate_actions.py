@@ -203,8 +203,8 @@ def parse_nse_terms(row: dict) -> dict:
                 })
     elif kind == "split":
         match = re.search(
-            r"from\s*(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)\s*(?:/-)?[^a-z0-9]{0,35}"
-            r"(?:per\s+share\s*)?to\s*(?:rs\.?|₹)\s*(\d+(?:\.\d+)?)",
+            r"from\\s*(?:rs\\.?|₹)?\\s*(\\d+(?:\\.\\d+)?)\\s*(?:/-)?\\s*(?:per\\s+share\\s*)?"
+            r"to\\s*(?:rs\\.?|₹)?\\s*(\\d+(?:\\.\\d+)?)",
             lower,
         )
         if match:
