@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from verify_nse_corporate_actions import (
     classify_action,
+    deduplicate_exact_nse_rows,
     date_windows,
     map_symbol_to_isin,
     parse_nse_terms,
@@ -19,6 +20,31 @@ from verify_nse_corporate_actions import (
 
 
 class CorporateActionVerificationTests(unittest.TestCase):
+    def test_exact_duplicate_nse_action_rows_are_removed(self):
+        original = {
+            "symbol": "ABC",
+            "series": "EQ",
+            "exDate": "12-Dec-2025",
+            "subject": "Interim Dividend Rs. 2/-",
+            "recDate": "13-Dec-2025",
+        }
+        rows, removed = deduplicate_exact_nse_rows([original, dict(original)])
+        self.assertEqual(rows, [original])
+        self.assertEqual(removed, 1)
+
+    def test_distinct_nse_rows_sharing_symbol_date_purpose_are_retained(self):
+        first = {
+            "symbol": "ABC",
+            "series": "EQ",
+            "exDate": "12-Dec-2025",
+            "subject": "Interim Dividend Rs. 2/-",
+            "recDate": "13-Dec-2025",
+        }
+        second = {**first, "recDate": "14-Dec-2025"}
+        rows, removed = deduplicate_exact_nse_rows([first, second])
+        self.assertEqual(rows, [first, second])
+        self.assertEqual(removed, 0)
+
     def test_corpus_end_date_prefers_canonical_status_field(self):
         end, source = resolve_corpus_end_date({
             "corpus": {"toDate": "2026-12-16"},
