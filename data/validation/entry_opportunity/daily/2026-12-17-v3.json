@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test_correction",
+  "correctionVersion": 3,
+  "sessionDate": "2026-12-17",
+  "corrects": "data/validation/entry_opportunity/daily/2026-12-17-v2.json",
+  "reason": "A final universe-parity audit found that the focus eligible universe and matching shadow feature universe have different row counts. This must be resolved before any full-universe recall, lift or top-1% capture calculation.",
+  "universeParity": {
+    "focusEligibleUniverseRows": 1942,
+    "shadowFeatureUniverseRows": 1967,
+    "differenceRows": 25,
+    "rankedDiscoveryRows": 48,
+    "rankedDiscoveryRowsWithExactISINFeatureMatch": 48,
+    "status": "UNRECONCILED",
+    "consequence": "The 48-row discovery cohort remains frozen and auditable, but the full eligible-universe denominator cannot yet be treated as identical across focus and shadow. Do not publish precision/recall, lift, NDCG against the full universe, Spearman comparisons or top-1% capture until the 25-row discrepancy is reconciled by exact ISIN/AMFI validity."
+  },
+  "versionParity": {
+    "productionEntryScoringVersion": 3,
+    "shadowRankingAlgorithmVersion": "athena-v3.2",
+    "validationAggregateLegacyVersion": 2,
+    "requestedEntryOpportunityV2Comparison": "NOT AVAILABLE FROM THIS PRODUCTION ARCHIVE",
+    "consequence": "Do not label the V3 production archive as V2 or compare it to a V2 baseline as if versions match."
+  },
+  "outcomes": {
+    "oneSessionHorizon": {
+      "calendarMatured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "horizons2to5": {
+      "status": "PENDING"
+    },
+    "reason": "Upstox corpus is partial (193 instruments missing), latest ingestion session is 2026-12-16, corporate-action history coverage is unverified, and no post-close 2026-12-17 ingestion has been verified."
+  },
+  "repositoryVisibility": "public",
+  "dataHandling": "No candidate-level or raw Upstox payload copied into this addendum. The immutable focus ranking and feature sidecar are referenced by path and blob SHA only.",
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met"
+  }
+}
