@@ -8,7 +8,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-from build_upstox_private_training_panel import add_forward_target, audit_actions, event_date
+from build_upstox_private_training_panel import add_forward_target, apply_point_in_time_membership, audit_actions, event_date
 
 
 class UpstoxPrivatePanelTests(unittest.TestCase):
@@ -40,6 +40,33 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertEqual(audit["events_within_candle_window"], 1)
         self.assertEqual(audit["ohlcv_adjustments_applied"], 0)
         self.assertFalse(audit["ratio_semantics_verified"])
+
+    def test_point_in_time_join_admits_small_mid_and_rejects_large_cap(self):
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010", "INE123A01010"],
+            "DATE": pd.to_datetime(["2026-01-05", "2026-01-07"]),
+            "SYMBOL": ["OLD", "OLD"],
+        })
+        instruments = {
+            "INE123A01010": {
+                "pit_membership": [
+                    {
+                        "valid_from": "2026-01-01", "valid_to": "2026-01-06",
+                        "category": "Small Cap", "nse_symbol": "SMALL",
+                    },
+                    {
+                        "valid_from": "2026-01-07", "valid_to": "2026-01-31",
+                        "category": "Large Cap", "nse_symbol": "LARGE",
+                    },
+                ]
+            }
+        }
+        joined = apply_point_in_time_membership(frame, instruments)
+        self.assertTrue(bool(joined.loc[0, "PIT_ELIGIBLE"]))
+        self.assertEqual(joined.loc[0, "MARKET_CAP_CLASS"], "Small Cap")
+        self.assertEqual(joined.loc[0, "SYMBOL"], "SMALL")
+        self.assertFalse(bool(joined.loc[1, "PIT_ELIGIBLE"]))
+        self.assertEqual(joined.loc[1, "MARKET_CAP_CLASS"], "Unverified")
 
     def test_forward_target_uses_immediately_next_exchange_session_before_pit_filter(self):
         frame = pd.DataFrame({
