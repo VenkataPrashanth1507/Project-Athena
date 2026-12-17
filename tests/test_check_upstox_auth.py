@@ -2,10 +2,23 @@ import unittest
 
 from scripts.check_upstox_auth import (
     extract_error_code, select_probe_candidates, unresolved_isins_from_manifest,
+    should_run_standalone_historical_probe,
 )
 
 
 class UpstoxErrorCodeTests(unittest.TestCase):
+    def test_standalone_history_probe_is_off_by_default(self):
+        self.assertFalse(should_run_standalone_historical_probe({}))
+        self.assertFalse(should_run_standalone_historical_probe({
+            "ATHENA_RUN_HISTORICAL_ISIN_PROBE": "false"
+        }))
+
+    def test_standalone_history_probe_is_explicitly_opt_in(self):
+        for value in ("1", "true", "YES", "on"):
+            self.assertTrue(should_run_standalone_historical_probe({
+                "ATHENA_RUN_HISTORICAL_ISIN_PROBE": value
+            }))
+
     def test_manifest_unresolved_sets_are_combined_and_normalized(self):
         self.assertEqual(
             unresolved_isins_from_manifest({
