@@ -162,7 +162,7 @@ def is_known_unsupported_suspended(
 ) -> bool:
     """Skip only truly repeatable suspended-key failures.
 
-    A positive Historical Candle V3 probe overrides a stale UDAPI100011
+    A positive or inconclusive targeted probe overrides a stale UDAPI100011
     manifest entry, including for securities found in the suspended master.
     """
     normalized = str(isin or "").strip().upper()
