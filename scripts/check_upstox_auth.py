@@ -52,6 +52,21 @@ def get_json(session: requests.Session, url: str, token: str) -> tuple[int, dict
     return response.status_code, payload if isinstance(payload, dict) else None
 
 
+def unresolved_isins_from_manifest(manifest: dict) -> set[str]:
+    """Combine the manifest's legacy and suspended unresolved NSE ISIN sets."""
+    unresolved = set()
+    for field in ("unmatched_historical_isins", "suspended_master_nse_eq_missing"):
+        values = manifest.get(field) or []
+        if not isinstance(values, list):
+            raise ValueError(f"Corpus manifest field {field} is not a list.")
+        unresolved.update(
+            str(value or "").strip().upper()
+            for value in values
+            if str(value or "").strip()
+        )
+    return unresolved
+
+
 def probe_unmatched_amfi_isins(
     session: requests.Session, token: str, today: str, probe_limit: int = 1000,
     unresolved_isins: set[str] | None = None,
