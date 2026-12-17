@@ -16634,10 +16634,26 @@
     "forecastDate": "2026-12-17",
     "latestVerifiedMarketSession": "2026-12-14",
     "maturedHorizons": {
-      "1": 0,
-      "2": 0,
-      "3": 0,
-      "5": 0
+      "1": {
+        "matured": true,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "2": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING"
+      },
+      "3": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING"
+      },
+      "5": {
+        "matured": false,
+        "validSamples": 0,
+        "status": "PENDING"
+      }
     },
     "pendingHorizons": [
       1,
@@ -16665,7 +16681,11 @@
     "modelPredictionCohortFrozen": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "cohortNote": "48-row pre-open research discovery cohort frozen from the immutable 2026-12-16 ranking archive for target session 2026-12-17; model prediction archive remains unavailable."
+    "cohortNote": "48-row pre-open research discovery cohort frozen from the immutable 2026-12-16 ranking archive for target session 2026-12-17; model prediction archive remains unavailable.",
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "INCOMPLETE",
+    "baselineComparison": "UNAVAILABLE",
+    "corporateActionCoverage": "UNVERIFIED"
   },
   "researchDiscovery": {
     "targetSession": "2026-12-17",
