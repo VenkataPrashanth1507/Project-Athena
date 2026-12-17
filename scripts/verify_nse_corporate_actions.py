@@ -408,6 +408,50 @@ def safe_error_detail(exc: Exception, secret: str = "") -> str:
     return detail[:360]
 
 
+def resolve_corpus_end_date(payload: dict) -> tuple[date | None, str | None]:
+    """Resolve the verified latest Upstox session from supported private metadata.
+
+    Prefer the canonical corpus toDate field. Older service versions and
+    transitional responses can expose the same bound through to_date or the
+    stored historical-window manifest. As a final fallback, use the maximum
+    latest_session from the private instrument sync-state, which is backed by
+    persisted Upstox candles rather than today's calendar date.
+    """
+    if not isinstance(payload, dict):
+        return None, None
+    corpus = payload.get("corpus")
+    corpus = corpus if isinstance(corpus, dict) else {}
+    manifest = corpus.get("manifest")
+    manifest = manifest if isinstance(manifest, dict) else {}
+    window = manifest.get("historical_window")
+    window = window if isinstance(window, dict) else {}
+
+    candidates = (
+        (corpus.get("toDate"), "corpus.toDate"),
+        (corpus.get("to_date"), "corpus.to_date"),
+        (window.get("to"), "corpus.manifest.historical_window.to"),
+        (manifest.get("toDate"), "corpus.manifest.toDate"),
+        (manifest.get("to_date"), "corpus.manifest.to_date"),
+    )
+    for raw, source in candidates:
+        parsed = parse_date(raw)
+        if parsed:
+            return parsed, source
+
+    sync_state = payload.get("syncState")
+    if isinstance(sync_state, dict):
+        observed = []
+        for item in sync_state.values():
+            if not isinstance(item, dict):
+                continue
+            parsed = parse_date(item.get("latest_session"))
+            if parsed:
+                observed.append(parsed)
+        if observed:
+            return max(observed), "syncState.max(latest_session)"
+    return None, None
+
+
 def audit_and_build_ledger(start: date, end: date) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
     print(json.dumps({"stage": "fetch_nse_actions", "status": "started"}), flush=True)
@@ -642,10 +686,24 @@ def main() -> int:
         )
         response.raise_for_status()
         payload = response.json()
-        to_value = (payload.get("corpus") or {}).get("toDate")
-        end = parse_date(to_value)
+        end, end_source = resolve_corpus_end_date(payload)
         if not end:
-            raise RuntimeError("Private Upstox corpus has no verified end date.")
+            corpus = payload.get("corpus")
+            corpus = corpus if isinstance(corpus, dict) else {}
+            sync_state = payload.get("syncState")
+            sync_state_count = len(sync_state) if isinstance(sync_state, dict) else 0
+            raise RuntimeError(
+                "Private Upstox corpus has no verifiable end date; "
+                f"corpus_fields={sorted(corpus.keys())}; "
+                f"sync_state_instruments={sync_state_count}."
+            )
+        print(json.dumps({
+            "stage": "load_private_corpus_status",
+            "status": "completed",
+            "end_date": end.isoformat(),
+            "end_date_source": end_source,
+            "corpus_status": (payload.get("corpus") or {}).get("status"),
+        }), flush=True)
         stage = "cross_verify_nse_and_upstox_events"
         result = audit_and_build_ledger(START, end)
         print(json.dumps(result, indent=2))
