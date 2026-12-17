@@ -276,11 +276,21 @@ def audit_actions(frame, actions):
 
 
 def add_forward_target(frame):
-    """Label the immediately following exchange session before PIT row filtering."""
+    """Create distinct next-session discovery and executable-entry labels.
+
+    FWD1_CLOSE_TO_CLOSE measures the official next-session gainer return from
+    the prior close. FWD1_OPEN_TO_CLOSE measures the return available after a
+    next-session open entry. FWD1_OPEN_GAP isolates the overnight gap.
+    Construct all labels before PIT filtering so every label is exactly one
+    exchange session ahead.
+    """
     out=frame.copy()
     next_open=out.groupby("ISIN",sort=False)["OPEN"].shift(-1)
     next_close=out.groupby("ISIN",sort=False)["CLOSE"].shift(-1)
+    current_close=pd.to_numeric(out["CLOSE"],errors="coerce")
+    out["FWD1_CLOSE_TO_CLOSE"]=next_close/current_close-1
     out["FWD1_OPEN_TO_CLOSE"]=next_close/next_open-1
+    out["FWD1_OPEN_GAP"]=next_open/current_close-1
     return out
 
 def add_features(frame):
@@ -415,7 +425,7 @@ def main():
     df["CORPORATE_ACTION_ADJUSTED"]=False
     df["CORPORATE_ACTION_COVERAGE_VERIFIED"]=False
     feature_cols=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","BROAD_MARKET_RET5","CAP_BUCKET_RET5","MARKET_VOL20"]
-    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","CORPORATE_ACTION_COVERAGE_VERIFIED","FWD1_OPEN_TO_CLOSE","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols
+    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","CORPORATE_ACTION_COVERAGE_VERIFIED","FWD1_CLOSE_TO_CLOSE","FWD1_OPEN_TO_CLOSE","FWD1_OPEN_GAP","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols
     panel=df[keep].replace([np.inf,-np.inf],np.nan)
     OUT.mkdir(parents=True,exist_ok=True)
     target=OUT/"price_panel_audit.parquet"
