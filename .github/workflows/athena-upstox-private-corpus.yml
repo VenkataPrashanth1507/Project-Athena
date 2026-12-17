@@ -16,6 +16,7 @@ on:
       - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_corporate_action_verification.py"
       - "tests/test_upstox_private_panel.py"
+      - "tests/test_check_upstox_auth.py"
       - "tests/test_training_preflight.py"
       - "tests/test_indian_prediction_model.py"
       - ".github/workflows/athena-upstox-private-corpus.yml"
