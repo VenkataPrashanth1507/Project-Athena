@@ -60,6 +60,17 @@ class CorporateActionVerificationTests(unittest.TestCase):
         self.assertEqual(terms["new_shares"], 1.0)
         self.assertEqual(terms["subscription_price"], 25.0)
 
+    def test_nse_rights_premium_is_added_to_face_value(self):
+        terms = parse_nse_terms({
+            "subject": "Rights 51:290 @ Premium Rs 73/-",
+            "faceVal": "10",
+        })
+        self.assertTrue(terms["terms_verified"])
+        self.assertEqual(terms["old_shares"], 290.0)
+        self.assertEqual(terms["new_shares"], 51.0)
+        self.assertEqual(terms["rights_premium"], 73.0)
+        self.assertEqual(terms["subscription_price"], 83.0)
+
     def test_dividend_amount_is_per_share(self):
         terms = parse_nse_terms({
             "subject": "Final Dividend Rs. 5.50 per share",
