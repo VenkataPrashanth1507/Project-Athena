@@ -101,8 +101,37 @@ def read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def confirmed_history_isins_from_probe(payload: dict[str, Any]) -> set[str]:
+    """Return only positive per-ISIN Historical Candle V3 probe results."""
+    if not isinstance(payload, dict) or payload.get("status") != "success":
+        return set()
+    results = payload.get("results")
+    if not isinstance(results, list):
+        return set()
+    confirmed = set()
+    for row in results:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        if isin.startswith("INE") and len(isin) == 12:
+            confirmed.add(isin)
+    return confirmed
+
+
+def load_probe_confirmed_history_isins() -> set[str]:
+    """Load private, same-run diagnostics written before the ingestion step."""
+    path = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
+    if not path.is_file():
+        return set()
+    try:
+        return confirmed_history_isins_from_probe(read_json(path))
+    except (OSError, ValueError, TypeError):
+        return set()
+
+
 def is_known_unsupported_suspended(
-    isin: str, code: str, suspended_source_previously_attempted: bool
+    isin: str, code: str, suspended_source_previously_attempted: bool,
+    confirmed_history_isins: set[str] | None = None,
 ) -> bool:
     """Skip only truly repeatable suspended-key failures.
 
@@ -114,6 +143,7 @@ def is_known_unsupported_suspended(
         suspended_source_previously_attempted
         and str(code) == "UDAPI100011"
         and normalized not in PROBE_CONFIRMED_HISTORY_ISINS
+        and normalized not in (confirmed_history_isins or set())
     )
 
 
@@ -493,13 +523,17 @@ def main() -> int:
     # Historical HTTP-only 400/404 records are deliberately retried once so
     # their provider error codes can be captured; status alone is not proof
     # that an ISIN is permanently unsupported.
+    confirmed_history_isins = (
+        set(PROBE_CONFIRMED_HISTORY_ISINS)
+        | load_probe_confirmed_history_isins()
+    )
     known_unsupported_legacy = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
         if str(code) == "UDAPI100011"
         and isin not in instruments
         and isin not in suspended_instruments
-        and isin not in PROBE_CONFIRMED_HISTORY_ISINS
+        and isin not in confirmed_history_isins
     }
     # The earlier corpus recorded 400s before the suspended master was
     # considered. Force one retry through this newly discovered source; only
@@ -511,7 +545,8 @@ def main() -> int:
         for isin, code in previous_failure_codes.items()
         if isin in suspended_instruments
         and is_known_unsupported_suspended(
-            isin, str(code), suspended_source_previously_attempted
+            isin, str(code), suspended_source_previously_attempted,
+            confirmed_history_isins,
         )
     }
 
