@@ -35,7 +35,7 @@ test("keeps discovery order by score and does not add liquidity as a bonus", () 
   assert.equal(selected[0].symbol, "THIN");
 });
 
-test("free NSE snapshot is display-only and never infers a signal", () => {
+test("private Upstox snapshot is display-only and never infers a signal", () => {
   const candidates = [
     { symbol: "ABC", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 88, liquidity: "Thin" },
     { symbol: "XYZ", isin: "INE123A01024", marketCapClass: "Mid Cap", radarScore: 72, liquidity: "Moderate" },
@@ -48,17 +48,41 @@ test("free NSE snapshot is display-only and never infers a signal", () => {
     receivedAt: "2026-12-03T10:02:00Z",
   });
   assert.equal(result.status, "connected");
-  assert.equal(result.dataMode, "delayed_informational_snapshot");
+  assert.equal(result.dataMode, "private_upstox_live_snapshot");
   assert.equal(result.quotesReceived, 1);
   assert.equal(result.rows[0].ltp, 123.4);
   assert.equal(result.rows[1].ltp, null);
   assert.equal(result.rows[0].displayOnly, true);
-  assert.match(result.signalPolicy, /NSE quotes are display-only and never feed into forecast scoring/);
+  assert.match(result.signalPolicy, /Upstox quotes are private, display-only snapshots and never feed into forecast scoring/);
   assert.equal(Object.hasOwn(result.rows[0], "signal"), false);
 });
 
 
-test("free NSE snapshot does not count zero or missing LTP as a received quote", () => {
+test("private Upstox snapshot matches stable ISIN before a renamed symbol", () => {
+  const candidates = [
+    { symbol: "OLDNAME", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 80 },
+  ];
+  const result = buildFreeResearchSnapshot({
+    candidates,
+    stocks: [{
+      symbol: "NEWNAME", isin: "INE123A01016", series: "EQ",
+      ltp: 123.4, previousClose: 121, changePct: 1.98,
+      sourceTimestamp: "2026-12-17T04:00:00Z",
+      lastTradeTime: "2026-12-17T04:00:00Z",
+      quoteAgeSeconds: 2, lastTradeAgeSeconds: 2,
+      depthAvailable: true, bestBid: 123.3, bestAsk: 123.4,
+      spreadPct: 0.08, quoteFresh: true,
+    }],
+    receivedAt: "2026-12-17T04:00:02Z",
+  });
+  assert.equal(result.rows[0].symbol, "OLDNAME");
+  assert.equal(result.rows[0].ltp, 123.4);
+  assert.equal(result.rows[0].quoteFresh, true);
+  assert.equal(result.rows[0].lastTradeAgeSeconds, 2);
+  assert.equal(result.rows[0].bestBid, 123.3);
+});
+
+test("private Upstox snapshot does not count zero or missing LTP as a received quote", () => {
   const candidates = [
     { symbol: "ZERO", isin: "INE123A01016", marketCapClass: "Small Cap", radarScore: 80, liquidity: "Thin" },
   ];
@@ -185,7 +209,7 @@ test("native focus blocks stale session data and expired target sessions", () =>
   assert.equal(expiredTarget.status, "stale_forecast");
 });
 
-test("NSE Monitor candidates come from forecast research discoveries and retain forecast rank", () => {
+test("Upstox Monitor candidates come from forecast research discoveries and retain forecast rank", () => {
   const rows = [
     forecastResearch({ rank: 2, symbol: "XYZ", isin: "INE123A01024", marketCapClass: "Mid Cap", consensusScore: 91 }),
     forecastResearch({ rank: 1 }),
@@ -223,7 +247,7 @@ test("forecast research selector rejects missing mappings and never falls back t
   assert.deepEqual(selected, []);
 });
 
-test("NSE snapshot carries target-session forecast provenance and separates research from paper admission", () => {
+test("Upstox snapshot carries target-session forecast provenance and separates research from paper admission", () => {
   const candidates = selectForecastResearchCandidates(
     [forecastResearch()],
     { ABC: "Small Cap" },
