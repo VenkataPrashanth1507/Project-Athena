@@ -421,7 +421,10 @@ export async function getUpstoxCorpusStatus() {
  * The caller must authenticate at the HTTP bridge; no market data is exposed
  * through the public dashboard routes.
  */
-export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, limit = 5000 }) {
+export async function exportUpstoxDataset({
+  kind, fromDate, toDate, offset = 0, limit = 5000,
+  cursorDate = null, cursorIsin = null, includeTotal = true,
+}) {
   await ensureUpstoxSchema();
   const pageOffset = Number(offset);
   const pageLimit = Number(limit);
@@ -435,6 +438,7 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
   let countSql;
   let rowsSql;
   let params = [];
+  let countParams = [];
   if (kind === "instruments") {
     countSql = "SELECT COUNT(*)::int AS total FROM athena_upstox_instruments";
     rowsSql = `
@@ -447,8 +451,8 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
     `;
     params = [pageLimit, pageOffset];
   } else if (kind === "candles") {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(fromDate || ""))
-        || !/^\d{4}-\d{2}-\d{2}$/.test(String(toDate || ""))
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(fromDate || ""))
+        || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(toDate || ""))
         || String(fromDate) > String(toDate)) {
       throw new TypeError("Candle export requires a valid inclusive date window.");
     }
@@ -457,19 +461,43 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
         FROM athena_upstox_daily_candles
        WHERE session_date BETWEEN $1::date AND $2::date
     `;
-    rowsSql = `
-      SELECT c.isin,
-             c.session_date::text AS session_date,
-             c.open::text AS open, c.high::text AS high,
-             c.low::text AS low, c.close::text AS close,
-             c.volume::text AS volume,
-             c.candle_timestamp::text AS candle_timestamp
-        FROM athena_upstox_daily_candles c
-       WHERE c.session_date BETWEEN $1::date AND $2::date
-       ORDER BY c.session_date, c.isin
-       LIMIT $3 OFFSET $4
-    `;
-    params = [String(fromDate), String(toDate), pageLimit, pageOffset];
+    if (cursorDate !== null || cursorIsin !== null) {
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(cursorDate || ""))
+          || !/^INE[A-Z0-9]{9}$/.test(String(cursorIsin || ""))) {
+        throw new TypeError("Candle export cursor is invalid.");
+      }
+      rowsSql = `
+        SELECT c.isin, i.trading_symbol, i.pit_membership,
+               c.session_date::text AS session_date,
+               c.open::text AS open, c.high::text AS high,
+               c.low::text AS low, c.close::text AS close,
+               c.volume::text AS volume,
+               c.candle_timestamp::text AS candle_timestamp
+          FROM athena_upstox_daily_candles c
+          JOIN athena_upstox_instruments i ON i.instrument_key = c.instrument_key
+         WHERE c.session_date BETWEEN $1::date AND $2::date
+           AND (c.session_date, c.isin) > ($3::date, $4::text)
+         ORDER BY c.session_date, c.isin
+         LIMIT $5
+      `;
+      params = [String(fromDate), String(toDate), String(cursorDate), String(cursorIsin), pageLimit];
+    } else {
+      rowsSql = `
+        SELECT c.isin, i.trading_symbol, i.pit_membership,
+               c.session_date::text AS session_date,
+               c.open::text AS open, c.high::text AS high,
+               c.low::text AS low, c.close::text AS close,
+               c.volume::text AS volume,
+               c.candle_timestamp::text AS candle_timestamp
+          FROM athena_upstox_daily_candles c
+          JOIN athena_upstox_instruments i ON i.instrument_key = c.instrument_key
+         WHERE c.session_date BETWEEN $1::date AND $2::date
+         ORDER BY c.session_date, c.isin
+         LIMIT $3 OFFSET $4
+      `;
+      params = [String(fromDate), String(toDate), pageLimit, pageOffset];
+    }
+    countParams = [String(fromDate), String(toDate)];
   } else if (kind === "actions") {
     countSql = "SELECT COUNT(*)::int AS total FROM athena_upstox_corporate_actions";
     rowsSql = `
@@ -484,16 +512,21 @@ export async function exportUpstoxDataset({ kind, fromDate, toDate, offset = 0, 
     throw new TypeError("Export kind must be instruments, candles, or actions.");
   }
 
-  const countParams = kind === "candles" ? params.slice(0, 2) : [];
   const [count, page] = await Promise.all([
-    getPool().query(countSql, countParams),
+    includeTotal ? getPool().query(countSql, countParams) : Promise.resolve(null),
     getPool().query(rowsSql, params),
   ]);
+  const rows = page.rows;
+  const last = rows.at(-1);
+  const nextCursor = kind === "candles" && rows.length
+    ? { sessionDate: last.session_date, isin: last.isin }
+    : null;
   return {
     kind,
-    total: Number(count.rows[0]?.total || 0),
+    total: count ? Number(count.rows[0]?.total || 0) : null,
     offset: pageOffset,
     limit: pageLimit,
-    rows: page.rows,
+    rows,
+    nextCursor,
   };
 }
