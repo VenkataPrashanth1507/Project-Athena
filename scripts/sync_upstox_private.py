@@ -428,10 +428,17 @@ def main() -> int:
         and isin not in instruments
         and isin not in suspended_instruments
     }
+    # The earlier corpus recorded 400s before the suspended master was
+    # considered. Force one retry through this newly discovered source; only
+    # treat later 400/404s as permanent after the manifest proves that source
+    # has already been attempted at least once.
+    suspended_source_previously_attempted = bool(previous_manifest.get("suspended_master_asof"))
     known_unsupported_suspended = {
         str(isin).upper()
         for isin, code in previous_failure_codes.items()
-        if str(code) in {"400", "404"} and isin in suspended_instruments
+        if suspended_source_previously_attempted
+        and str(code) in {"400", "404"}
+        and isin in suspended_instruments
     }
 
     processed = 0
