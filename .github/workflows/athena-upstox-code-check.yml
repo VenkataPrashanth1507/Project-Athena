@@ -15,6 +15,8 @@ on:
       - "scripts/sync_upstox_private.py"
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
+      - "scripts/fundamental_momentum_filter.py"
+      - "tests/test_fundamental_momentum_filter.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
       - "scripts/verify_nse_corporate_actions.py"
@@ -67,6 +69,7 @@ jobs:
           python -m py_compile scripts/probe_unmatched_history.py
           python -m py_compile scripts/build_upstox_private_training_panel.py
           python -m py_compile scripts/run_indian_model_challenger.py
+          python -m py_compile scripts/fundamental_momentum_filter.py
       - name: Run Upstox panel and fail-closed training-gate tests
         run: |
           python -m unittest discover -s tests -p 'test_upstox_private_panel.py'
@@ -75,6 +78,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_check_upstox_auth.py'
       - name: Test cached historical ISIN probe behavior
         run: python -m unittest discover -s tests -p 'test_probe_unmatched_history.py'
+      - name: Test fundamental acceleration and price-confirmation filter
+        run: python -m unittest discover -s tests -p 'test_fundamental_momentum_filter.py' -v
       - name: Test independent corporate-action evidence and normalization
         run: python -m unittest discover -s tests -p 'test_corporate_action_verification.py'
       - name: Confirm the ingestion code does not write corpus files to Git
