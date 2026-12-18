@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "updatedForSession": "2026-12-17",
   "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-17.json",
-  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v3.json",
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v4.json",
   "scoringVersion": 2,
-  "latestVerifiedMarketSession": "2026-12-14",
+  "latestVerifiedMarketSession": "2026-12-16",
   "forecastDate": "2026-12-17",
   "status": "DATA_BLOCKED",
   "maturedHorizons": {
@@ -26,10 +26,10 @@
     }
   },
   "latestCohort": {
-    "eligibleUniverse": 1970,
-    "discoveries": 1970,
-    "entryQualified": 897,
-    "riskBlocked": 1073,
+    "eligibleUniverse": 1967,
+    "discoveries": 48,
+    "entryQualified": 5,
+    "riskBlocked": 43,
     "selectedResearchCandidates": 5,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0
@@ -48,7 +48,7 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Upstox corpus partial (matched=2357, processed=2164, missing=193), latest session 2026-12-16; independent corporate-action ledger and adjustment coverage unverified; no 2026-12-17 suggestions forecast archive; focus eligible universe 1942 vs shadow feature universe 1967 remains unreconciled.",
+  "sourceBlocker": "NSE-only research mode: 517 NSE sessions are provenance-verified through 2026-12-16, but applicable written data-use authorization is not confirmed, a complete independently verified corporate-action ledger is unavailable, and the 2026-12-17 post-close outcome panel is not yet verified. No model predictions or paper-trade admissions are permitted.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
@@ -60,13 +60,15 @@
       "eligibleConsensus": 48,
       "entryQualified": 5,
       "riskBlocked": 43,
-      "eligibleUniverseRows": 1942,
+      "eligibleUniverseRows": 1967,
+      "rankedUniverseRows": 1942,
+      "unrankedLowCoverageRows": 25,
       "featureSidecarRows": 1967
     },
     "cohortFrozen": true,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "reason": "Valid immutable pre-open 48-row focus ranking archive found for research discovery; no matching suggestions forecast archive. Outcomes remain blocked by partial Upstox corpus and unverified corporate-action coverage."
+    "reason": "The frozen 48-row pre-open discovery cohort remains auditable. Focus and shadow eligible-universe denominators are reconciled at 1,967 identities; 25 low-coverage identities remain unranked and excluded from candidate ranking. Outcome labels remain blocked by missing written data-use authorization, unverified corporate-action coverage and the missing verified post-close 2026-12-17 outcome panel."
   },
   "latestProductionScoringObserved": {
     "focusEntryScoringVersion": 3,
