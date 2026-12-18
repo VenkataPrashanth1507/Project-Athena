@@ -479,6 +479,16 @@ export async function getUpstoxCorpusStatus() {
     : null;
   const storedInstruments = Number(totals.stored_instruments || 0);
   const instrumentsWithHistory = Number(totals.instruments_with_history || 0);
+  // The store retains prior ISIN rows for audit after a verified NSE successor
+  // mapping. They are not current-universe gaps and must not inflate missing.
+  const instrumentsWithoutHistory = missingInstruments;
+  const supersededInstrumentRowsWithoutHistory = Math.max(
+    0, storedInstruments - instrumentsWithHistory - missingInstruments
+  );
+  const successorIsinMappings = Object.keys(
+    manifest.nse_successor_isin_map && typeof manifest.nse_successor_isin_map === "object"
+      ? manifest.nse_successor_isin_map : {}
+  ).length;
   return {
     status: row.status,
     latestRunId: row.latest_run_id,
@@ -491,7 +501,9 @@ export async function getUpstoxCorpusStatus() {
     historyCoveragePct,
     storedInstruments,
     instrumentsWithHistory,
-    instrumentsWithoutHistory: Math.max(0, storedInstruments - instrumentsWithHistory),
+    instrumentsWithoutHistory,
+    supersededInstrumentRowsWithoutHistory,
+    successorIsinMappings,
     // Backward-compatible names now correctly mean cumulative stored totals.
     candleRows: Number(totals.stored_candle_rows || 0),
     corporateActionRows: Number(totals.stored_corporate_action_rows || 0),
