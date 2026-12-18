@@ -941,7 +941,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
+  if (req.method === "GET" && url.pathname === "/api/upstox/watchlist-snapshot") {
     try {
       const items = await listWatchlistItems();
       const candidates = await Promise.all(items.map(async item => {
@@ -950,10 +950,23 @@ const server = http.createServer(async (req, res) => {
       }));
       const valid = candidates.filter(Boolean);
       const snapshot = await fetchUpstoxWatchlistQuotes(valid);
+      const stocks = snapshot.stocks || [];
+      const gainers = stocks.filter(row => Number(row.changePct) > 0).sort((a,b) => Number(b.changePct) - Number(a.changePct));
+      const losers = stocks.filter(row => Number(row.changePct) < 0).sort((a,b) => Number(a.changePct) - Number(b.changePct));
       json(res, snapshot.status === "connected" ? 200 : 503, {
-        ...snapshot, quotes: snapshot.stocks || [], quotesReceived: snapshot.stocks?.length || 0,
+        ...snapshot, quotes: stocks, quotesReceived: stocks.length,
         candidateCount: valid.length, capturedAt: snapshot.receivedAt,
         source: "Upstox Full Market Quotes V3", feedMode: "private_account_snapshot",
+        universe: { coverage: valid.length && stocks.length === valid.length ? "watchlist_complete" : "watchlist_partial",
+          retrievedUniqueCount: stocks.length, expectedCount: valid.length,
+          coveragePct: valid.length ? Number((stocks.length / valid.length * 100).toFixed(1)) : 0 },
+        indices: [], movers: { gainers, losers },
+        limitations: [
+          "This is a private snapshot of saved Watchlist instruments only, not the full exchange universe.",
+          "Upstox quote freshness and last-trade freshness are checked independently.",
+          "A quote snapshot is not a guaranteed fill and does not grant paper-trade eligibility.",
+          "Market data must remain private to the account holder and must not be redistributed.",
+        ],
       });
     } catch (error) {
       json(res, 503, { status: "data_unavailable", source: "Upstox Full Market Quotes V3",
