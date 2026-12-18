@@ -428,26 +428,72 @@ export async function completeUpstoxIngestion(payload) {
 
 export async function getUpstoxCorpusStatus() {
   await ensureUpstoxSchema();
-  const result = await getPool().query(`
-    SELECT corpus_key, latest_run_id, status, from_date, to_date,
-           matched_instruments, processed_instruments, missing_instruments,
-           candle_rows, corporate_action_rows, updated_at, manifest
-      FROM athena_upstox_corpus_status WHERE corpus_key = 'main'
-  `);
+  const [result, totalsResult] = await Promise.all([
+    getPool().query(`
+      SELECT corpus_key, latest_run_id, status, from_date, to_date,
+             matched_instruments, processed_instruments, missing_instruments,
+             candle_rows, corporate_action_rows, updated_at, manifest
+        FROM athena_upstox_corpus_status WHERE corpus_key = 'main'
+    `),
+    // Health figures must describe the full private corpus, not just rows
+    // inserted by the most recent incremental ingestion run.
+    getPool().query(`
+      SELECT
+        (SELECT COUNT(*)::bigint FROM athena_upstox_instruments) AS stored_instruments,
+        (SELECT COUNT(DISTINCT instrument_key)::bigint FROM athena_upstox_daily_candles) AS instruments_with_history,
+        (SELECT COUNT(*)::bigint FROM athena_upstox_daily_candles) AS stored_candle_rows,
+        (SELECT MIN(session_date)::text FROM athena_upstox_daily_candles) AS first_session,
+        (SELECT MAX(session_date)::text FROM athena_upstox_daily_candles) AS latest_session,
+        (SELECT COUNT(*)::bigint FROM athena_upstox_corporate_actions) AS stored_corporate_action_rows,
+        (SELECT COUNT(DISTINCT isin)::bigint FROM athena_upstox_corporate_actions) AS instruments_with_corporate_actions,
+        (SELECT MIN(effective_date)::text FROM athena_upstox_corporate_actions) AS first_corporate_action_date,
+        (SELECT MAX(effective_date)::text FROM athena_upstox_corporate_actions) AS latest_corporate_action_date
+    `)
+  ]);
   if (!result.rowCount) return { status: "not_started" };
   const row = result.rows[0];
+  const totals = totalsResult.rows[0] || {};
+  const manifest = row.manifest && typeof row.manifest === "object" ? row.manifest : {};
+  const matchedInstruments = Number(row.matched_instruments || 0);
+  const processedInstruments = Number(row.processed_instruments || 0);
+  const missingInstruments = Number(row.missing_instruments || 0);
+  const universeInstruments = Number(manifest.nse_pit_isins || matchedInstruments);
+  const historyCoveragePct = universeInstruments > 0
+    ? Number((processedInstruments / universeInstruments * 100).toFixed(2))
+    : null;
+  const storedInstruments = Number(totals.stored_instruments || 0);
+  const instrumentsWithHistory = Number(totals.instruments_with_history || 0);
   return {
     status: row.status,
     latestRunId: row.latest_run_id,
-    fromDate: row.from_date,
-    toDate: row.to_date,
-    matchedInstruments: row.matched_instruments,
-    processedInstruments: row.processed_instruments,
-    missingInstruments: row.missing_instruments,
-    candleRows: Number(row.candle_rows),
-    corporateActionRows: Number(row.corporate_action_rows),
+    fromDate: totals.first_session || row.from_date,
+    toDate: totals.latest_session || row.to_date,
+    matchedInstruments,
+    processedInstruments,
+    missingInstruments,
+    universeInstruments,
+    historyCoveragePct,
+    storedInstruments,
+    instrumentsWithHistory,
+    instrumentsWithoutHistory: Math.max(0, storedInstruments - instrumentsWithHistory),
+    // Backward-compatible names now correctly mean cumulative stored totals.
+    candleRows: Number(totals.stored_candle_rows || 0),
+    corporateActionRows: Number(totals.stored_corporate_action_rows || 0),
+    corporateActionInstrumentCount: Number(totals.instruments_with_corporate_actions || 0),
+    firstCorporateActionDate: totals.first_corporate_action_date || null,
+    latestCorporateActionDate: totals.latest_corporate_action_date || null,
+    latestSession: totals.latest_session || null,
+    latestRun: {
+      candleRows: Number(row.candle_rows || 0),
+      corporateActionRows: Number(row.corporate_action_rows || 0),
+      matchedInstruments,
+      processedInstruments,
+      missingInstruments,
+      status: row.status,
+      completedAt: row.updated_at ? new Date(row.updated_at).toISOString() : null,
+    },
     updatedAt: new Date(row.updated_at).toISOString(),
-    manifest: row.manifest,
+    manifest,
   };
 }
 
