@@ -171,7 +171,7 @@
       var symbol = document.createElement("strong");
       symbol.textContent = item.symbol;
       var details = document.createElement("span");
-      details.textContent = item.name + " · NSE " + item.series;
+      details.textContent = item.name + " · Upstox " + item.series;
       select.appendChild(symbol);
       select.appendChild(details);
       select.addEventListener("click", function () { selectItem(item); });
