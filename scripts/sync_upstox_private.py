@@ -582,6 +582,11 @@ def main() -> int:
         for row in probe_payload.get("bse_fallbacks", [])
         if isinstance(row, dict) and row.get("status") == "history_available"
     } if probe_payload.get("status") == "success" else set()
+    bse_history_isins.update(
+        str(row.get("isin") or "").strip().upper()
+        for row in probe_payload.get("symbol_fallbacks", [])
+        if isinstance(row, dict) and row.get("status") == "history_available" and row.get("segment") == "BSE_EQ"
+    )
     nse_search_fallback_matches = 0
     symbol_search_fallback_matches = 0
     for row in probe_payload.get("symbol_fallbacks", []) if probe_payload.get("status") == "success" else []:
@@ -604,7 +609,7 @@ def main() -> int:
                 "instrument_master_status": "nse_symbol_search_fallback",
             }
             symbol_search_fallback_matches += 1
-        elif segment == "BSE_EQ" and exchange == "BSE" and 1 <= len(instrument_type) <= 3 and instrument_type.isalpha() and isin not in bse_instruments:
+        elif segment == "BSE_EQ" and exchange == "BSE" and 1 <= len(instrument_type) <= 3 and instrument_type.isalpha():
             bse_instruments[isin] = {
                 "isin": isin, "instrument_key": key, "trading_symbol": symbol,
                 "instrument_name": str(row.get("instrument_name") or symbol),
