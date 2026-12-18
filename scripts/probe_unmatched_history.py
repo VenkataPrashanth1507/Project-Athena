@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -68,21 +69,48 @@ def load_recent_conclusive_rejections(
     return cached
 
 
+def fetch_private_sync_state(
+    session: requests.Session,
+    attempts: int = 15,
+    sleep_fn=time.sleep,
+) -> dict:
+    """Wait through transient Render restarts before reading the private corpus state."""
+    headers = {
+        "Authorization": "Bearer " + TOKEN,
+        "Accept": "application/json",
+    }
+    last_error = "The private Upstox sync-state route did not respond."
+    for attempt in range(attempts):
+        try:
+            response = session.get(
+                APP_URL + "/api/internal/upstox/sync-state",
+                headers=headers,
+                timeout=TIMEOUT,
+            )
+            if response.status_code in {502, 503, 504}:
+                last_error = "HTTP " + str(response.status_code)
+            else:
+                response.raise_for_status()
+                payload = response.json()
+                if not isinstance(payload, dict):
+                    raise RuntimeError("The private Upstox sync-state response is not a JSON object.")
+                return payload
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            last_error = type(exc).__name__ + ": " + str(exc)[:160]
+        if attempt + 1 < attempts:
+            sleep_fn(min(20, 3 + attempt * 2))
+    raise RuntimeError(
+        "The private Athena API did not become ready after "
+        + str(attempts) + " attempts: " + last_error
+    )
+
+
 def main() -> int:
     try:
         if not TOKEN:
             raise RuntimeError("UPSTOX_ANALYTICS_TOKEN is missing.")
         session = requests.Session()
-        response = session.get(
-            APP_URL + "/api/internal/upstox/sync-state",
-            headers={
-                "Authorization": "Bearer " + TOKEN,
-                "Accept": "application/json",
-            },
-            timeout=TIMEOUT,
-        )
-        response.raise_for_status()
-        payload = response.json()
+        payload = fetch_private_sync_state(session)
         corpus = payload.get("corpus") or {}
         manifest = corpus.get("manifest") or {}
         unresolved = unresolved_isins_from_manifest(manifest)
