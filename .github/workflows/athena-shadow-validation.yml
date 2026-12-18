@@ -31,7 +31,7 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Compile all Python modules
         run: python -m compileall -q scripts tests
-      - name: Validate NSE-only market-feed server syntax
+      - name: Validate Upstox-only market-data server syntax
         run: |
           node --check server/index.js
           node --check server/technical_analysis.js
