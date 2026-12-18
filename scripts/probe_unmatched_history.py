@@ -157,99 +157,140 @@ def main() -> int:
                 "Some unresolved ISINs have no current NSE symbol to construct a provider key."
             )
 
-        # The NSE ISIN key can be unrecognised even when the same issuer has
-        # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
-        # before declaring the historical ISIN irretrievable.
-        bse_master, bse_master_asof = load_upstox_bse_instrument_master(session)
-        bse_suspended, bse_suspended_asof = load_suspended_bse_instrument_master(session)
-        bse_instruments = dict(bse_master)
-        bse_suspended_matches = 0
-        for isin, instrument in bse_suspended.items():
-            if isin not in bse_instruments:
-                bse_instruments[isin] = instrument
-                bse_suspended_matches += 1
-        bse_limiter = RateLimiter(0.15)
-        bse_search_matches = 0
-        bse_search_errors = 0
-        # Search by ISIN as a second independent Upstox lookup. The search
-        # endpoint returns all exchange listings for the same security and can
-        # surface a BSE series that is absent from the downloadable BOD file.
-        for isin in unresolved:
-            if isin in bse_instruments:
-                continue
-            try:
-                search_url = (
-                    API_BASE + "/v2/instruments/search?query=" + isin
-                    + "&exchanges=BSE&segments=EQ&page_number=1&records=30"
-                )
-                search_payload = upstox_get(session, search_url, TOKEN, bse_limiter)
-                search_rows = search_payload.get("data") or []
-                if search_rows:
-                    parsed = parse_bse_instrument_master_rows(search_rows, bse_master_asof)
-                    if isin in parsed:
-                        parsed[isin]["instrument_master_status"] = "bse_instrument_search_fallback"
-                        bse_instruments[isin] = parsed[isin]
-                        bse_search_matches += 1
-            except UpstoxApiError:
-                bse_search_errors += 1
-        bse_candidates = [
-            (isin, bse_instruments[isin])
-            for isin in unresolved
-            if isin in bse_instruments
-        ]
-        bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today)
-        bse_fallbacks = []
-        for isin, instrument in bse_candidates:
-            try:
-                candles = fetch_candles(
-                    session, TOKEN, instrument["instrument_key"],
-                    "2024-11-12", bse_to_date, bse_limiter,
-                )
-                dates = sorted(
-                    str(row[0])[:10] for row in candles
-                    if isinstance(row, list) and row and row[0]
-                )
-                bse_fallbacks.append({
-                    "isin": isin,
-                    "instrument_key": instrument["instrument_key"],
-                    "trading_symbol": instrument["trading_symbol"],
-                    "instrument_name": instrument.get("instrument_name") or instrument["trading_symbol"],
-                    "instrument_type": instrument.get("instrument_type") or "A",
-                    "segment": "BSE_EQ",
-                    "exchange": "BSE",
-                    "source_master_asof": instrument.get("source_master_asof") or bse_master_asof,
-                    "instrument_master_status": instrument.get("instrument_master_status") or "bse_bod_fallback",
-                    "status": "history_available" if dates else "empty_history",
-                    "first_session": dates[0] if dates else None,
-                    "latest_session": dates[-1] if dates else None,
-                    "candle_count": len(candles),
-                })
-            except UpstoxApiError as exc:
-                bse_fallbacks.append({
-                    "isin": isin,
-                    "instrument_key": instrument["instrument_key"],
-                    "status": "http_400" if exc.status_code == 400 else "provider_error",
-                    "provider_error_code": exc.api_error_code,
-                })
-            except Exception as exc:
-                bse_fallbacks.append({
-                    "isin": isin,
-                    "instrument_key": instrument["instrument_key"],
-                    "status": "probe_error",
-                    "error_type": type(exc).__name__,
-                })
+        source_run_id = corpus.get("latestRunId") or corpus.get("latest_run_id")
+        cached_bse_summary = previous_probe.get("bse_probe") or {}
+        cached_generated = previous_probe.get("generated_at")
+        try:
+            cached_bse_time = datetime.fromisoformat(str(cached_generated))
+            cached_bse_age = now - cached_bse_time.astimezone(now.tzinfo)
+        except (TypeError, ValueError):
+            cached_bse_age = timedelta(days=999)
+        reuse_bse_probe = (
+            previous_probe.get("status") == "success"
+            and previous_probe.get("source_run_id") == source_run_id
+            and timedelta(0) <= cached_bse_age <= timedelta(days=1)
+            and isinstance(previous_probe.get("bse_fallbacks"), list)
+            and isinstance(cached_bse_summary, dict)
+        )
+        bse_limiter = RateLimiter(1.05)
+        if reuse_bse_probe:
+            bse_probe_summary = dict(cached_bse_summary)
+            bse_fallbacks = list(previous_probe.get("bse_fallbacks") or [])
+            bse_master_asof = bse_probe_summary.get("master_asof") or today
+            bse_suspended_asof = bse_probe_summary.get("bse_suspended_master_asof") or today
+            bse_master_matches = int(bse_probe_summary.get("bse_master_matches") or 0)
+            bse_suspended_matches = int(bse_probe_summary.get("bse_suspended_master_matches") or 0)
+            bse_search_matches = int(bse_probe_summary.get("bse_instrument_search_matches") or 0)
+            bse_search_errors = int(bse_probe_summary.get("bse_instrument_search_errors") or 0)
+            bse_history_available = int(bse_probe_summary.get("history_available") or 0)
+            bse_empty_history = int(bse_probe_summary.get("empty_history") or 0)
+            bse_rejected = int(bse_probe_summary.get("rejected_or_failed") or 0)
+            bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today)
+        else:
+            # The NSE ISIN key can be unrecognised even when the same issuer has
+            # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
+            # before declaring the historical ISIN irretrievable.
+            bse_master, bse_master_asof = load_upstox_bse_instrument_master(session)
+            bse_suspended, bse_suspended_asof = load_suspended_bse_instrument_master(session)
+            bse_instruments = dict(bse_master)
+            bse_suspended_matches = 0
+            for isin, instrument in bse_suspended.items():
+                if isin not in bse_instruments:
+                    bse_instruments[isin] = instrument
+                    bse_suspended_matches += 1
+            bse_limiter = RateLimiter(1.05)
+            bse_search_matches = 0
+            bse_search_errors = 0
+            # Search by ISIN as a second independent Upstox lookup. The search
+            # endpoint returns all exchange listings for the same security and can
+            # surface a BSE series that is absent from the downloadable BOD file.
+            for isin in unresolved:
+                if isin in bse_instruments:
+                    continue
+                try:
+                    search_url = (
+                        API_BASE + "/v2/instruments/search?query=" + isin
+                        + "&exchanges=BSE&segments=EQ&page_number=1&records=30"
+                    )
+                    search_payload = upstox_get(session, search_url, TOKEN, bse_limiter)
+                    search_rows = search_payload.get("data") or []
+                    if search_rows:
+                        parsed = parse_bse_instrument_master_rows(search_rows, bse_master_asof)
+                        if isin in parsed:
+                            parsed[isin]["instrument_master_status"] = "bse_instrument_search_fallback"
+                            bse_instruments[isin] = parsed[isin]
+                            bse_search_matches += 1
+                except UpstoxApiError:
+                    bse_search_errors += 1
+            bse_candidates = [
+                (isin, bse_instruments[isin])
+                for isin in unresolved
+                if isin in bse_instruments
+            ]
+            bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today)
+            bse_fallbacks = []
+            for isin, instrument in bse_candidates:
+                try:
+                    candles = fetch_candles(
+                        session, TOKEN, instrument["instrument_key"],
+                        "2024-11-12", bse_to_date, bse_limiter,
+                    )
+                    dates = sorted(
+                        str(row[0])[:10] for row in candles
+                        if isinstance(row, list) and row and row[0]
+                    )
+                    bse_fallbacks.append({
+                        "isin": isin,
+                        "instrument_key": instrument["instrument_key"],
+                        "trading_symbol": instrument["trading_symbol"],
+                        "instrument_name": instrument.get("instrument_name") or instrument["trading_symbol"],
+                        "instrument_type": instrument.get("instrument_type") or "A",
+                        "segment": "BSE_EQ",
+                        "exchange": "BSE",
+                        "source_master_asof": instrument.get("source_master_asof") or bse_master_asof,
+                        "instrument_master_status": instrument.get("instrument_master_status") or "bse_bod_fallback",
+                        "status": "history_available" if dates else "empty_history",
+                        "first_session": dates[0] if dates else None,
+                        "latest_session": dates[-1] if dates else None,
+                        "candle_count": len(candles),
+                    })
+                except UpstoxApiError as exc:
+                    bse_fallbacks.append({
+                        "isin": isin,
+                        "instrument_key": instrument["instrument_key"],
+                        "status": "http_400" if exc.status_code == 400 else "provider_error",
+                        "provider_error_code": exc.api_error_code,
+                    })
+                except Exception as exc:
+                    bse_fallbacks.append({
+                        "isin": isin,
+                        "instrument_key": instrument["instrument_key"],
+                        "status": "probe_error",
+                        "error_type": type(exc).__name__,
+                    })
 
-        bse_history_available = sum(
-            row["status"] == "history_available" for row in bse_fallbacks
-        )
-        bse_empty_history = sum(
-            row["status"] == "empty_history" for row in bse_fallbacks
-        )
-        bse_rejected = sum(
-            row["status"] in {"http_400", "provider_error", "probe_error"}
-            for row in bse_fallbacks
-        )
+            bse_history_available = sum(
+                row["status"] == "history_available" for row in bse_fallbacks
+            )
+            bse_empty_history = sum(
+                row["status"] == "empty_history" for row in bse_fallbacks
+            )
+            bse_rejected = sum(
+                row["status"] in {"http_400", "provider_error", "probe_error"}
+                for row in bse_fallbacks
+            )
 
+        bse_probe_summary = {
+            "master_asof": bse_master_asof,
+            "bse_master_matches": bse_master_matches,
+            "bse_suspended_master_matches": bse_suspended_matches,
+            "bse_suspended_master_asof": bse_suspended_asof,
+            "bse_instrument_search_matches": bse_search_matches,
+            "bse_instrument_search_errors": bse_search_errors,
+            "history_available": bse_history_available,
+            "empty_history": bse_empty_history,
+            "rejected_or_failed": bse_rejected,
+        }
         # The NSE BOD and suspended files can lag the instrument-search index.
         # Search by ISIN and accept only an exact same-ISIN NSE EQ result.
         nse_known_unsupported = {
@@ -343,17 +384,7 @@ def main() -> int:
             "probe": {
                 key: value for key, value in result.items() if key != "results"
             },
-            "bse_probe": {
-                "master_asof": bse_master_asof,
-                "bse_master_matches": len(bse_master),
-                "bse_suspended_master_matches": bse_suspended_matches,
-                "bse_suspended_master_asof": bse_suspended_asof,
-                "bse_instrument_search_matches": bse_search_matches,
-                "bse_instrument_search_errors": bse_search_errors,
-                "history_available": bse_history_available,
-                "empty_history": bse_empty_history,
-                "rejected_or_failed": bse_rejected,
-            },
+            "bse_probe": bse_probe_summary,
             "bse_fallbacks": bse_fallbacks,
             "nse_probe": {
                 "instrument_search_matches": nse_search_matches,
