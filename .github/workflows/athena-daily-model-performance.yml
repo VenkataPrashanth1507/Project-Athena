@@ -1,8 +1,8 @@
 name: Athena Daily Model Performance Scorecard
 
 on:
-  # Legacy broker-dependent scorecard is disabled during the NSE-only migration.
-  # NSE-only scorecard generation is handled by athena-nse-only-refresh.yml.
+  # Legacy scorecard is disabled until the Upstox-only training and outcome gates pass.
+  # Active private ingestion and panel validation are handled by athena-upstox-private-corpus.yml.
   workflow_dispatch:
 
 permissions:
