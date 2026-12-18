@@ -137,7 +137,7 @@ async function readJsonBody(req, maxBytes = 4096) {
 }
 
 async function getTradeFilterLiveSnapshot() {
-  // Upstox private research mode: delayed CM Market snapshots are display-only and
+  // Upstox private research mode: request-time quote snapshots are informational only and
   // do not provide execution-grade order-book depth or verified private-use rights.
   // Keep paper-trade admission fail-closed; delayed exchange snapshots are not execution evidence.
   return {
@@ -746,10 +746,10 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       json(res, 503, {
         status: "data_unavailable",
-        source: "NSE-verified Athena Small/Mid-cap Radar universe",
+        source: "Upstox-synced point-in-time Small/Mid-cap universe",
         count: 0,
         instruments: [],
-        error: error instanceof Error ? error.message : "NSE Radar instrument search unavailable.",
+        error: error instanceof Error ? error.message : "Upstox instrument search unavailable.",
       });
     }
     return;
