@@ -317,6 +317,22 @@ def load_upstox_bse_instrument_master(session: requests.Session) -> tuple[dict[s
     return parse_bse_instrument_master_rows(rows, as_of), as_of
 
 
+def load_suspended_bse_instrument_master(session: requests.Session) -> tuple[dict[str, dict[str, Any]], str]:
+    """Load BSE cash-equity series from Upstox's separate suspended master."""
+    response = session.get(SUSPENDED_INSTRUMENTS_URL, timeout=TIMEOUT)
+    response.raise_for_status()
+    try:
+        raw = gzip.decompress(response.content)
+        rows = json.loads(raw.decode("utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise RuntimeError("Upstox suspended-instrument master is not valid gzip JSON.") from exc
+    as_of = datetime.now(timezone.utc).date().isoformat()
+    parsed = parse_bse_instrument_master_rows(rows, as_of)
+    for instrument in parsed.values():
+        instrument["instrument_master_status"] = "bse_suspended_fallback"
+    return parsed, as_of
+
+
 def parse_suspended_instrument_master_rows(
     rows: list[Any], as_of: str
 ) -> dict[str, dict[str, Any]]:
@@ -590,7 +606,7 @@ def main() -> int:
                     "instrument_type": series,
                     "exchange": "BSE",
                     "source_master_asof": row.get("source_master_asof") or bse_master_asof,
-                    "instrument_master_status": "bse_instrument_search_fallback",
+                    "instrument_master_status": row.get("instrument_master_status") or "bse_instrument_search_fallback",
                 }
                 bse_search_fallback_matches += 1
     candidates: list[dict[str, Any]] = []
@@ -878,9 +894,11 @@ def main() -> int:
         "bse_master_asof": bse_master_asof,
         "bse_bod_fallback_matches": bse_bod_matches,
         "bse_instrument_search_fallback_matches": bse_search_fallback_matches,
+        "bse_suspended_fallback_matches": sum(1 for row in probe_payload.get("bse_fallbacks", []) if isinstance(row, dict) and row.get("instrument_master_status") == "bse_suspended_fallback"),
         "bse_bod_fallback_history_verified": len(bse_history_isins),
         "bse_bod_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_bod_fallback"),
         "bse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_instrument_search_fallback"),
+        "bse_suspended_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_suspended_fallback"),
         "suspended_master_asof": suspended_master_asof,
         "pit_source": "AMFI half-year snapshots, joined by ISIN",
         "pit_snapshots": snapshot_count,
