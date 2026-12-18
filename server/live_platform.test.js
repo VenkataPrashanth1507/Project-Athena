@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("NSE monitor defines the refresh handler before registering refresh controls", async () => {
+test("Upstox monitor defines the refresh handler before registering refresh controls", async () => {
   const script = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
   assert.match(script, /async function refresh\(\)/);
   assert.match(script, /fetch\("\/api\/live\/free-research\?limit=10/);
@@ -11,7 +11,7 @@ test("NSE monitor defines the refresh handler before registering refresh control
   assert.match(script, /if \(section\.classList\.contains\("active"\)\) refresh\(\)/);
 });
 
-test("NSE monitor renders structured unavailable responses instead of remaining CONNECTING", async () => {
+test("Upstox monitor renders structured unavailable responses instead of remaining CONNECTING", async () => {
   const script = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
   assert.match(script, /response\.json\(\)\.catch\(function \(\) \{ return null; \}\)/);
   assert.match(script, /renderKpis\(data\);[\s\S]*?renderRows\(data\);[\s\S]*?renderFreshness\(data\)/);
@@ -21,7 +21,7 @@ test("NSE monitor renders structured unavailable responses instead of remaining 
   assert.match(script, /id="lp-notice"[^']*hidden/);
 });
 
-test("NSE daily chart quote badge has a defined updater", async () => {
+test("Upstox daily chart quote badge has a defined updater", async () => {
   const script = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
   assert.match(script, /function updateChartQuote\(data\)/);
   assert.match(script, /if \(!intraday\) updateChartQuote\(state\.lastResearchData\)/);

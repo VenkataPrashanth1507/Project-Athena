@@ -1,4 +1,4 @@
-/* Athena NSE monitor: validated watchlist quotes plus native server-fed OHLCV candles. */
+/* Athena Upstox monitor: validated watchlist quotes plus native server-fed OHLCV candles. */
 (function () {
   if (document.getElementById("live-platform")) return;
   var nav = document.querySelector(".nav");
@@ -131,36 +131,36 @@
   }
   button.type = "button";
   button.setAttribute("data-tab", "live-platform");
-  button.setAttribute("aria-label", "Open the NSE market monitor");
-  button.innerHTML = "<b>02</b> NSE Market Monitor";
+  button.setAttribute("aria-label", "Open the Upstox market monitor");
+  button.innerHTML = "<b>02</b> Upstox Market Monitor";
 
   var section = document.createElement("section");
   section.className = "section";
   section.id = "live-platform";
   section.innerHTML =
-    '<div class="head"><div><div class="eyebrow">02 / NSE MARKET DATA</div><h2>NSE research monitor</h2><p>NSE CM Market quote snapshots + official NSE Bhavcopy daily OHLCV candles. No broker account or API token.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
+    '<div class="head"><div><div class="eyebrow">02 / UPSTOX MARKET DATA</div><h2>Upstox research monitor</h2><p>Upstox Full Market Quotes V3 snapshots + private Upstox Historical Candle V3 daily OHLCV. An authenticated Analytics Token is required.</p></div><span class="lp-status" id="lp-status"><i class="lp-dot"></i><span id="lp-status-text">CONNECTING</span></span></div>' +
     '<div class="cards" id="lp-kpis">' +
       '<div class="card"><div class="label">Forecast discoveries</div><div class="value">—</div><div class="hint">Awaiting current forecast</div></div>' +
-      '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">NSE delayed snapshot</div></div>' +
-      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">NSE CM Market</div><div class="hint">Official NSE MCP snapshot</div></div>' +
-      '<div class="card"><div class="label">Target NSE session</div><div class="value" style="font-size:15px">—</div><div class="hint">Current forecast target</div></div>' +
+      '<div class="card"><div class="label">Quotes received</div><div class="value">—</div><div class="hint">Upstox quote snapshot</div></div>' +
+      '<div class="card"><div class="label">Quote source</div><div class="value" style="font-size:14px">Upstox Full Market Quotes</div><div class="hint">Upstox API snapshot</div></div>' +
+      '<div class="card"><div class="label">Target cash-equity session</div><div class="value" style="font-size:15px">—</div><div class="hint">Current forecast target</div></div>' +
       '<div class="card"><div class="label">Last refresh</div><div class="value" style="font-size:15px">—</div><div class="hint">India time</div></div>' +
     '</div>' +
     '<div class="notice" id="lp-notice" role="alert" aria-live="polite" hidden></div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed NSE quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
-        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the NSE market feed.</td></tr></tbody></table></div>' +
-        '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. NSE quotes are display-only.</div>' +
+        '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the Upstox market feed.</td></tr></tbody></table></div>' +
+        '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. Upstox quotes are private-use snapshots.</div>' +
       '</div>' +
-      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">NSE daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request official NSE Bhavcopy daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">NSE · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Delayed NSE CM quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · NSE Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Upstox daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request private Upstox daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">UPSTOX · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Upstox quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · Upstox Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
-        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">NSE-only mode shows completed daily Bhavcopy candles. Intraday broker candles are disabled.</div>' +
+        '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Upstox mode shows stored completed daily candles. Corporate-action completeness is unverified; raw history remains unadjusted.</div>' +
       '</div>' +
     '</div>' +
     '<div class="lp-layout">' +
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
-      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">NSE CM Market MCP supplies delayed informational quote snapshots; NSE Bhavcopy MCP supplies daily end-of-day OHLCV history. No intraday broker candles are requested. Missing values remain unavailable; quote samples are never converted into fabricated candles. NSE MCP data is display-only and is not used for model training or execution.</div></div>' +
+      '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">Upstox Full Market Quotes MCP supplies delayed informational quote snapshots; Upstox Historical Candle V3 supplies daily end-of-day OHLCV history. No intraday broker candles are requested. Missing values remain unavailable; quote samples are never converted into fabricated candles. NSE MCP data is display-only and is not used for model training or execution.</div></div>' +
     '</div>' +
     '<div class="fine">The dashboard checks NSE CM delayed quote snapshots through a 45-second server cache; upstream snapshot timestamps may be older. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart uses NSE daily OHLCV only. It includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
@@ -224,13 +224,13 @@
     var targetSession = data.targetSession || "—";
     var rows = [
       ["Forecast discoveries", String(data.candidateCount || 0), data.discoveryStatus === "available" ? "Validated research-candidate list" : "Current forecast status: " + (data.discoveryStatus || "unavailable")],
-      ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "NSE quote matches"],
-      ["Quote source", data.source || "NSE CM Market MCP", "Delayed informational snapshot"],
-      ["Target NSE session", targetSession, "Latest forecast target"],
+      ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "Upstox quote matches"],
+      ["Quote source", data.source || "Upstox Full Market Quotes MCP", "Delayed informational snapshot"],
+      ["Target cash-equity session", targetSession, "Latest forecast target"],
       ["Last refresh", data.capturedAt ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "—", "Browser request time"]
     ];
     document.getElementById("lp-kpis").innerHTML = rows.map(function (r) {
-      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Target NSE session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
+      return '<div class="card"><div class="label">' + esc(r[0]) + '</div><div class="value" style="font-size:' + (r[0] === "Quote source" || r[0] === "Target cash-equity session" || r[0] === "Last refresh" ? "14px" : "23px") + '">' + esc(r[1]) + '</div><div class="hint">' + esc(r[2]) + '</div></div>';
     }).join("");
     var status = document.getElementById("lp-status");
     var isConnected = data.status === "connected";
@@ -238,10 +238,10 @@
     var stale = data.status === "stale_forecast";
     status.classList.toggle("ok", isConnected || noCandidates);
     status.classList.toggle("down", !isConnected && !noCandidates && !stale);
-    document.getElementById("lp-status-text").textContent = isConnected ? "NSE QUOTES AVAILABLE" :
+    document.getElementById("lp-status-text").textContent = isConnected ? "UPSTOX QUOTES AVAILABLE" :
       noCandidates ? "NO RESEARCH DISCOVERIES" :
       stale ? "FORECAST OUT OF DATE" :
-      data.providerStatus === "upstream_cache_unavailable" ? "NSE UPSTREAM CACHE UNAVAILABLE" : "NSE DATA UNAVAILABLE";
+      data.providerStatus === "upstream_cache_unavailable" ? "UPSTOX QUOTE SERVICE UNAVAILABLE" : "UPSTOX DATA UNAVAILABLE";
   }
 
   function renderRows(data) {
@@ -317,7 +317,7 @@
     var items = [
       ["Candidate source", data.candidateSource],
       ["Forecast date", data.forecastDate],
-      ["Target NSE session", data.targetSession],
+      ["Target cash-equity session", data.targetSession],
       ["Discovery data as of", data.discoveryAsOf],
       ["Forecast batch", data.forecastBatchId],
       ["Forecast published", data.forecastPublishedAt],
@@ -346,14 +346,14 @@
     } else if (data && data.status !== "connected" && data.status !== "no_candidates") {
       message = data.error || data.unavailableReason ||
         (data.providerStatus === "upstream_cache_unavailable"
-          ? "NSE CM Market's upstream all-stocks cache is unavailable. Athena cannot force the provider's crawler to refresh."
-          : "The NSE CM Market provider returned no verified quote data.");
+          ? "Upstox Full Market Quotes's upstream all-stocks cache is unavailable. Athena cannot force the provider's crawler to refresh."
+          : "The Upstox Full Market Quotes provider returned no verified quote data.");
     }
     if (!message && httpStatus && httpStatus >= 400) {
-      message = "The NSE market snapshot endpoint returned HTTP " + httpStatus + ".";
+      message = "The Upstox market snapshot endpoint returned HTTP " + httpStatus + ".";
     }
     if (!message && !data) {
-      message = "The NSE market snapshot has not returned a usable response.";
+      message = "The Upstox market snapshot has not returned a usable response.";
     }
     notice.textContent = message;
     notice.hidden = !message;
@@ -366,14 +366,14 @@
     var row = rows.find(function (item) { return item.symbol === state.selected; });
     if (row && row.quoteAvailable) {
       badge.textContent = "CM quote · " + formatSourceTime(row.sourceTimestamp);
-      badge.title = "Delayed NSE CM Market quote for " + row.symbol +
+      badge.title = "Delayed Upstox Full Market Quotes quote for " + row.symbol +
         ". Source timestamp: " + (row.sourceTimestamp || "not supplied") +
         ". Received: " + (row.receivedAt || data.capturedAt || "not supplied");
     } else {
       badge.textContent = "CM quote · unavailable";
       badge.title = state.selected
-        ? "No verified NSE CM Market quote is available for " + state.selected + "."
-        : "Select a Radar candidate to inspect its separate delayed NSE CM Market quote.";
+        ? "No verified Upstox Full Market Quotes quote is available for " + state.selected + "."
+        : "Select a Radar candidate to inspect its separate delayed Upstox Full Market Quotes quote.";
     }
   }
 
@@ -450,7 +450,7 @@
     var analysisEndpoint = options.analysisEndpoint || "/api/analysis/candlestick";
     var series = String(options.series || "EQ");
     if (!Array.isArray(candles) || !candles.length) {
-      root.textContent = "No verified NSE daily candles are available.";
+      root.textContent = "No verified Upstox daily candles are available.";
       return;
     }
 
@@ -904,9 +904,9 @@
       var renderSource = "(" + createInteractiveCandlestickChart.toString() + ")";
       var popupTheme = document.documentElement.getAttribute("data-theme") || "dark";
       var html = "<!doctype html><html data-theme='" + popupTheme + "'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>" +
-        "<title>" + String(symbol).replace(/[&<>]/g, "") + " · NSE Daily Candles · Project Athena</title>" +
+        "<title>" + String(symbol).replace(/[&<>]/g, "") + " · Upstox Daily Candles · Project Athena</title>" +
         "<style>:root{--chart-bg:#0b1218;--chart-grid:#263945;--chart-text:#9ab0bd;--chart-grid-strong:#304654;--chart-muted:#7f96a4;--chart-up:#61c99d;--chart-down:#ec8084;--chart-marker:#e8c77a;--chart-highlight:#eacb82;--chart-guide:#16b99a;--chart-guide-fill:#0e9f86;--chart-guide-text:#fff;--chart-crosshair:#b7c8d1;--chart-crosshair-fill:#526b79;--t:#d9e5ec;--m:#9eb3bf;--line:#263d4d;--control-bg:#15313b;--c:#62d8d0;--a:#e9bd72;--g:#61c99d;--r:#ec8084}html[data-theme='light']{color-scheme:light;--chart-bg:#fbfcfd;--chart-grid:#e1e7eb;--chart-text:#536571;--chart-grid-strong:#cbd5dc;--chart-muted:#6d7d88;--chart-up:#16845b;--chart-down:#c44953;--chart-marker:#9a6a12;--chart-highlight:#a16d13;--chart-guide:#087e8b;--chart-guide-fill:#087e8b;--chart-crosshair:#82929c;--chart-crosshair-fill:#536571;--t:#1c2a34;--m:#61727e;--line:#d8e1e7;--control-bg:#f3f6f8;--c:#087e8b;--a:#93651d;--g:#16845b;--r:#c44953}html,body{margin:0;height:100%;background:var(--chart-bg);color:var(--t);font:13px system-ui}body{padding:16px;box-sizing:border-box}.lp-chart-module{display:flex;flex-direction:column;gap:9px;height:calc(100vh - 32px)}.lp-chart-actions{display:flex;flex-wrap:wrap;gap:6px}.lp-chart-actions button{background:#15313b;border:1px solid #355567;border-radius:7px;color:#d9e5ec;padding:7px 10px;font:inherit;cursor:pointer}.lp-chart-actions button[aria-pressed=true]{background:#235042}.lp-chart-stage{position:relative;flex:1;min-height:260px;border:1px solid #233a48;border-radius:9px;background:#0b1218;overflow:hidden}.lp-chart-canvas{display:block;width:100%;height:100%;background:#0b1218;touch-action:none}.lp-chart-readout{display:flex;flex-wrap:wrap;gap:8px 14px;padding:9px;background:#10202b;border:1px solid #263d4d;border-radius:8px;font-size:11px;color:#9fb3c0}.lp-chart-readout strong{color:#e5edf2}.lp-pattern-panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,.9fr);gap:9px;max-height:110px;overflow:auto}.lp-pattern-list{display:flex;flex-wrap:wrap;gap:6px}.lp-pattern-chip{display:flex;flex-direction:column;gap:2px;text-align:left;background:#142b35;border:1px solid #345161;border-radius:7px;padding:6px 8px;color:#d8e5eb;font:inherit;font-size:9px;cursor:pointer}.lp-pattern-chip.bull{border-color:#35745d}.lp-pattern-chip.bear{border-color:#865057}.lp-pattern-chip span,.lp-muted{color:#9eb3bf;font-size:9px}.lp-chart-module:fullscreen{position:fixed;inset:0;background:#0c1720;padding:16px;height:100vh;width:100vw;box-sizing:border-box}.lp-chart-module:fullscreen .lp-chart-stage{min-height:0}html[data-theme='light'] body{background:#f3f6f8;color:#1c2a34}html[data-theme='light'] .lp-chart-stage,html[data-theme='light'] .lp-chart-canvas{background:var(--chart-bg);border-color:var(--line)}html[data-theme='light'] .lp-chart-actions button,html[data-theme='light'] .lp-chart-readout,html[data-theme='light'] .lp-pattern-chip{background:#fff;color:var(--t);border-color:var(--line)}html[data-theme='light'] .lp-chart-readout strong{color:var(--t)}html[data-theme='light'] .lp-muted,html[data-theme='light'] .lp-pattern-chip span{color:var(--m)}</style>" +
-        "</head><body><h2 style='margin:0 0 10px'>" + String(symbol).replace(/[&<>]/g, "") + " · NSE Bhavcopy daily candlestick analysis</h2><div id='chart'></div>" +
+        "</head><body><h2 style='margin:0 0 10px'>" + String(symbol).replace(/[&<>]/g, "") + " · Upstox daily candlestick analysis</h2><div id='chart'></div>" +
         "<script>window.addEventListener('DOMContentLoaded',function(){(" + renderSource + ")(document.getElementById('chart')," +
         symbolJson + "," + candlesJson + ",{standalone:true});});" + "</" + "script></body></html>";
       popup.document.open();
@@ -1045,7 +1045,7 @@
         renderAiAnalysis(report);
       } catch (error) {
         analysisPanel.innerHTML = "";
-        addAnalysisText(analysisPanel, "p", "lp-ai-error", "Analysis unavailable: " + (error && error.message ? error.message : "unknown error") + ". Check the NSE history feed and try again.");
+        addAnalysisText(analysisPanel, "p", "lp-ai-error", "Analysis unavailable: " + (error && error.message ? error.message : "unknown error") + ". Check the Upstox history feed and try again.");
       } finally {
         aiAnalysisButton.disabled = false;
       }
@@ -1344,9 +1344,9 @@
     var note = document.getElementById("lp-chart-note");
     var sourceBadge = document.getElementById("lp-chart-source-badge");
     var intraday = false;
-    if (sourceBadge) sourceBadge.textContent = "NSE BHAVCOPY · 1D";
+    if (sourceBadge) sourceBadge.textContent = "UPSTOX · 1D";
     title.textContent = symbol + " · NSE daily candles";
-    subtitle.textContent = "Fetching official NSE Bhavcopy daily OHLCV history…";
+    subtitle.textContent = "Fetching official Upstox Historical Candle V3 history…";
     root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting Upstox daily candles…</div>';
     note.textContent = "Source: Upstox Historical Candle V3 · daily OHLCV. Corporate-action completeness and ratio semantics are not certified; raw daily prices remain unadjusted.";
     try {
@@ -1367,11 +1367,11 @@
       }) : [];
       if (response.ok && candles.length) {
         drawCandles(symbol, candles, interval);
-        subtitle.textContent = (data.source || (intraday ? "NSE Bhavcopy daily OHLCV" : "NSE Bhavcopy")) +
+        subtitle.textContent = (data.source || (intraday ? "Upstox Historical Candle V3" : "NSE Bhavcopy")) +
           " · " + interval + " · " + candles.length + " candles · source time " + formatSourceTime(data.sourceTimestamp);
         if (!intraday) updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
-        note.textContent = "Source: " + (data.source || ("NSE Bhavcopy MCP")) +
+        note.textContent = "Source: " + (data.source || ("Upstox Historical Candle V3")) +
           " · Latest candle: " + (last.date || last.timestamp) +
           " · Data received: " + formatSourceTime(data.capturedAt || data.receivedAt) +
           (data.cached ? " · Server cache age " + (data.cacheAgeSeconds ?? "—") + "s." : ". ") +
@@ -1381,10 +1381,10 @@
         }
         if (!intraday) {
           var corporateNote = data.corporateActionsStatus === "unavailable"
-            ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "NSE lookup unavailable") + "."
+            ? "Corporate actions could not be verified: " + (data.corporateActionsWarning || "Upstox lookup unavailable") + "."
             : data.corporateActionsStatus === "incomplete"
-              ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "NSE warning returned") + "."
-              : (data.corporateActions || []).length + " NSE corporate-action event(s) checked.";
+              ? "Corporate-action list may be incomplete: " + (data.corporateActionsWarning || "Upstox warning returned") + "."
+              : (data.corporateActions || []).length + " Upstox corporate-action event(s) checked.";
           var matchedMoves = (data.corporateActionDiscontinuities || []).map(function (event) {
             return event.date + " " + event.actionType + " (" + number(event.changePct, 2) + "%)";
           });
@@ -1401,7 +1401,7 @@
       root.innerHTML = '<div class="lp-chart-empty lp-muted"></div>';
       var reason = data.error || "The provider returned no valid " + interval + " OHLCV candles.";
       root.firstChild.textContent = reason;
-      subtitle.textContent = intraday ? "NSE daily history unavailable" : "NSE daily history unavailable";
+      subtitle.textContent = intraday ? "Upstox daily history unavailable" : "Upstox daily history unavailable";
       note.textContent = "Status: " + (data.status || "candles_unavailable") + ". No synthetic bars, stale prices or alternative feeds were substituted.";
     } catch (error) {
       if (requestId !== state.chartRequestId) return;

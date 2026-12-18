@@ -21,7 +21,10 @@ test("Upstox token is supplied to the private ingestion runner, not Render bluep
   assert.doesNotMatch(renderSource, /UPSTOX_ANALYTICS_TOKEN/);
 });
 
-test("NSE historical candle route stays active for legacy comparison and research", () => {
-  assert.match(serverSource, /\/api\/nse\/daily-history/);
-  assert.match(serverSource, /NSE Bhavcopy/);
+test("Upstox is the active daily-history provider and the legacy NSE data routes are retired", () => {
+  assert.match(serverSource, /\/api\/upstox\/daily-history/);
+  assert.match(serverSource, /\/api\/upstox\/watchlist-performance/);
+  assert.match(serverSource, /Upstox Historical Candle V3/);
+  assert.match(serverSource, /Upstox Full Market Quotes V3/);
+  assert.doesNotMatch(serverSource, /\/api\/nse\/daily-history|\/api\/nse\/watchlist-performance/);
 });

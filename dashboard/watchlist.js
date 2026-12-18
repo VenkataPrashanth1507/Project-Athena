@@ -159,7 +159,7 @@
     if (!listRoot) return;
     countNode.textContent = String(state.items.length);
     if (!state.items.length) {
-      listRoot.innerHTML = '<div class="watchlist-empty">Your watchlist is empty. Bookmark a stock from Athena’s tables or search for an NSE stock above.</div>';
+      listRoot.innerHTML = '<div class="watchlist-empty">Your watchlist is empty. Bookmark a stock from Athena’s tables or search for a Small/Mid-cap stock above.</div>';
       return;
     }
     listRoot.innerHTML = "";
@@ -260,7 +260,7 @@
     if (!instruments.length) {
       var empty = document.createElement("div");
       empty.className = "watchlist-empty";
-      empty.textContent = "No matching symbol was found in the verified NSE Small/Mid-cap Radar universe.";
+      empty.textContent = "No matching symbol was found in the verified AMFI Small/Mid-cap Radar universe.";
       searchResults.appendChild(empty);
       return;
     }
@@ -286,7 +286,7 @@
   }
   async function searchInstruments(query) {
     var request = ++state.searchRequest;
-    showMessage("Searching the verified NSE Small/Mid-cap Radar universe…");
+    showMessage("Searching the verified AMFI Small/Mid-cap Radar universe…");
     searchResults.innerHTML = '<div class="watchlist-empty">Searching…</div>';
     try {
       var response = await fetch("/api/upstox/instruments?query=" + encodeURIComponent(query), {
@@ -363,7 +363,7 @@
       var payload = await response.json();
       if (request !== state.chartRequest) return;
       if (!response.ok || !Array.isArray(payload.candles) || !payload.candles.length) {
-        throw new Error(payload.error || "No valid candles are currently available from NSE Bhavcopy.");
+        throw new Error(payload.error || "No valid candles are currently available in the private Upstox corpus.");
       }
       draw(item, payload, tf);
       showMessage(item.symbol + " · " + tf + " chart loaded from " + payload.source + ".");
@@ -374,7 +374,7 @@
       problem.className = "watchlist-empty error";
       problem.textContent = error.message || "Candle request failed.";
       chartRoot.appendChild(problem);
-      chartNote.textContent = "No fallback candles are used. Check the symbol against the current Athena Small/Mid-cap Radar universe and NSE Bhavcopy availability.";
+      chartNote.textContent = "No fallback candles are used. Check the symbol against the current Athena Small/Mid-cap Radar universe and Upstox corpus coverage.";
     }
   }
   function formatPercent(value) {
@@ -489,14 +489,14 @@
     if (!root || !label) return;
     root.innerHTML = "";
     if (!payload.afterClose) {
-      label.textContent = "After NSE cash close";
+      label.textContent = "After cash-equity close";
       root.textContent = "The retrospective review runs after 15:45 IST, once the current session has completed.";
       return;
     }
     label.textContent = payload.sessionDate ? "Latest session · " + payload.sessionDate : "Session date unavailable";
     var rows = (payload.rows || []).filter(function (row) { return row.status === "available"; });
     if (!rows.length) {
-      root.textContent = "No completed-session performance rows were available from NSE Bhavcopy. Try Refresh performance after the archive is published.";
+      root.textContent = "No completed-session performance rows were available from Upstox. Try Refresh performance after the latest ingestion completes.";
       return;
     }
     var positives = rows.filter(function (row) { return Number(row.dailyChangePct) > 0; })
@@ -558,7 +558,7 @@
         ["Stocks tracked", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily histories"],
         ["Best session move", best ? best.symbol + " · " + formatPercent(best.dailyChangePct) : "—", best?.sessionDate || "No completed session"],
         ["Strong movers", String(rows.filter(function (x) { return x.strongMover; }).length), "Daily gain ≥ 2%"],
-        ["NSE EOD history coverage", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily Bhavcopy histories"]
+        ["Upstox EOD history coverage", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily Bhavcopy histories"]
       ].forEach(function (entry) {
         var card = document.createElement("div"); card.className = "card";
         addNode(card, "div", "label", entry[0]); addNode(card, "div", "value", entry[1]); addNode(card, "div", "hint", entry[2]);
@@ -569,7 +569,7 @@
     if (body) {
       body.innerHTML = "";
       if (!state.items.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Add stocks to begin monitoring.</td></tr>';
-      else if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Performance data unavailable: ' + String((payload.error || (payload.rows || []).find(function (x) { return x.error; })?.error || "check NSE Bhavcopy data")) .replace(/[&<>]/g,"") + '</td></tr>';
+      else if (!rows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Performance data unavailable: ' + String((payload.error || (payload.rows || []).find(function (x) { return x.error; })?.error || "check Upstox corpus coverage")) .replace(/[&<>]/g,"") + '</td></tr>';
       rows.forEach(function (item) {
         var row = document.createElement("tr");
         performanceCell(row, item.symbol);
@@ -610,7 +610,7 @@
     var includeNews = options.includeNews === true || (!options.manual && afterNseClose());
     var refreshDaily = options.refreshDaily === true;
     var body = document.getElementById("watchlist-performance-rows");
-    if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading NSE daily performance data…</td></tr>';
+    if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading Upstox daily performance data…</td></tr>';
     try {
       var response = await fetch("/api/upstox/watchlist-performance", {
         method: "POST", credentials: "same-origin", cache: "no-store",
@@ -630,7 +630,7 @@
       if (target) {
         target.innerHTML = "";
         var row = document.createElement("tr"); var cell = document.createElement("td"); cell.colSpan = 9;
-        cell.className = "watchlist-empty error"; cell.textContent = "NSE performance request failed: " + (error.message || "unknown error");
+        cell.className = "watchlist-empty error"; cell.textContent = "Upstox performance request failed: " + (error.message || "unknown error");
         row.appendChild(cell); target.appendChild(row);
       }
       showMessage("Watchlist performance unavailable: " + (error.message || "unknown error"), true);
@@ -643,7 +643,7 @@
     searchResults.hidden = Boolean(collapsed);
     searchToggle.textContent = collapsed ? "＋ Add stock" : "− Close search";
     searchToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-    searchToggle.title = collapsed ? "Open NSE stock search" : "Collapse NSE stock search";
+    searchToggle.title = collapsed ? "Open stock search" : "Collapse stock search";
   }
 
   function setupSearchControls() {
@@ -655,7 +655,7 @@
 
     searchToggle = document.getElementById("watchlist-search-toggle");
     if (!searchToggle) {
-      searchToggle = makeButton("＋ Add stock", "watchlist-search-toggle", "Open NSE stock search");
+      searchToggle = makeButton("＋ Add stock", "watchlist-search-toggle", "Open stock search");
       searchToggle.id = "watchlist-search-toggle";
       panel.insertBefore(searchToggle, searchForm);
     }
@@ -682,14 +682,14 @@
     if (!searchPanel) return;
     var wrapper = document.createElement("div");
     wrapper.innerHTML = '<div class="panel" style="margin-bottom:13px">' +
-      '<div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">NSE daily session changes, volume and distance to verified daily support/resistance.</div></div>' +
+      '<div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Upstox daily session changes, volume and distance to verified daily support/resistance.</div></div>' +
       '<div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div></div>' +
-      '<div class="notice">NSE-only mode: daily change, open-to-close return and volume are calculated from completed NSE Bhavcopy candles. No broker quote, intraday feed or stale-price fallback is used. Support/resistance are historical technical references, not guaranteed floors or ceilings.</div>' +
+      '<div class="notice">Upstox-only mode: daily change, open-to-close return and volume are calculated from completed Upstox candles. Corporate-action coverage is not certified, so raw multi-session returns may be distorted. No NSE fallback is used.</div>' +
       '<div class="cards" id="watchlist-performance-kpis"></div>' +
       '<div class="tablewrap" style="margin-top:10px"><table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>' +
       '<tbody id="watchlist-performance-rows"><tr><td colspan="9" class="watchlist-empty">Save a stock to begin monitoring its performance.</td></tr></tbody></table></div>' +
       '<div id="watchlist-performance-detail" class="watchlist-performance-detail fine" aria-live="polite">Select Analyse on a stock to inspect its technical evidence, levels, indicators and available news context.</div></div>' +
-      '<div class="panel" id="watchlist-eod-review" style="margin-bottom:13px"><div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed NSE session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>' +
+      '<div class="panel" id="watchlist-eod-review" style="margin-bottom:13px"><div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed cash-equity session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>' +
       '<div class="notice">Athena compares the completed session&#39;s return, opening gap, intraday close, volume, breakout/trend evidence and relevant headlines. These are possible contributors—not proof of causation.</div>' +
       '<div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div></div>';
     var anchor = searchPanel;
