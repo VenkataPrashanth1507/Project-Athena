@@ -464,6 +464,25 @@ export async function getUpstoxInstrumentKeysByIsins(isins) {
 }
 
 
+export function currentPitMembership(records, asOfDate) {
+  const date = String(asOfDate || new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+  }).format(new Date())).slice(0, 10);
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError("A valid AMFI as-of date is required.");
+  const matches = (Array.isArray(records) ? records : [])
+    .filter((item) => {
+      const from = String(item?.valid_from || "").slice(0, 10);
+      const to = String(item?.valid_to || "").slice(0, 10);
+      return /^\\d{4}-\\d{2}-\\d{2}$/.test(from) &&
+        from <= date && (!to || to >= date);
+    })
+    .sort((a, b) => String(b.valid_from).localeCompare(String(a.valid_from)));
+  if (matches.length > 1 && String(matches[0].valid_from) === String(matches[1].valid_from)) {
+    throw new Error("Overlapping point-in-time AMFI membership records are ambiguous.");
+  }
+  return matches[0] || null;
+}
+
 export async function findUpstoxInstrumentBySymbol(symbolValue) {
   await ensureUpstoxSchema();
   const symbol = String(symbolValue || "").trim().toUpperCase();
@@ -480,10 +499,13 @@ export async function findUpstoxInstrumentBySymbol(symbolValue) {
     throw new Error(result.rowCount ? "Upstox instrument symbol is ambiguous." : "Symbol is not present in the synced Upstox small/mid-cap universe.");
   }
   const row = result.rows[0];
+  const memberships = Array.isArray(row.pit_membership) ? row.pit_membership : [];
+  const currentMembership = currentPitMembership(memberships);
   return {
     isin: row.isin, instrumentKey: row.instrument_key, symbol: row.trading_symbol,
     name: row.instrument_name || row.trading_symbol,
-    memberships: Array.isArray(row.pit_membership) ? row.pit_membership : [],
+    memberships, currentMembership,
+    marketCapClass: currentMembership?.category || null,
     masterAsOf: row.source_master_asof || null,
   };
 }
@@ -503,12 +525,17 @@ export async function searchUpstoxInstruments(queryValue, limit = 20) {
      ORDER BY trading_symbol
      LIMIT $2
   `, ["%" + query + "%", count]);
-  return result.rows.map(row => ({
-    symbol: row.trading_symbol, series: "EQ", name: row.instrument_name || row.trading_symbol,
-    isin: row.isin, marketCapClass: null,
-    pitMembership: Array.isArray(row.pit_membership) ? row.pit_membership : [],
-    masterAsOf: row.source_master_asof || null,
-  }));
+  const asOfDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  return result.rows.map(row => {
+    const pitMembership = Array.isArray(row.pit_membership) ? row.pit_membership : [];
+    const currentMembership = currentPitMembership(pitMembership, asOfDate);
+    return {
+      symbol: row.trading_symbol, series: "EQ", name: row.instrument_name || row.trading_symbol,
+      isin: row.isin, marketCapClass: currentMembership?.category || null,
+      pitMembership, currentMembership,
+      masterAsOf: row.source_master_asof || null,
+    };
+  }).filter(row => ["Small Cap", "Mid Cap"].includes(row.marketCapClass)).slice(0, count);
 }
 
 export async function getUpstoxDailyCandlesByIsin(isin, limit = 600) {
