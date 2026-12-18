@@ -41,7 +41,8 @@ export async function ensureUpstoxSchema() {
           corporate_actions_checked_at TIMESTAMPTZ,
           first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          CHECK (isin ~ '^INE[A-Z0-9]{9}
+          CHECK (isin ~ '^INE[A-Z0-9]{9}$')
+        );
 
         CREATE INDEX IF NOT EXISTS athena_upstox_instruments_isin_idx
           ON athena_upstox_instruments (isin);
