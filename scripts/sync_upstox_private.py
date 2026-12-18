@@ -22,7 +22,6 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 API_BASE = "https://api.upstox.com"
 INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz"
-BSE_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/BSE.json.gz"
 SUSPENDED_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/suspended-instrument.json.gz"
 DEFAULT_FROM_DATE = "2024-11-12"
 BATCH_SIZE = 8
@@ -273,66 +272,6 @@ def load_upstox_instrument_master(session: requests.Session) -> tuple[dict[str, 
 
 
 
-def parse_bse_instrument_master_rows(rows: list[Any], as_of: str) -> dict[str, dict[str, Any]]:
-    """Parse only BSE cash-equity EQ rows, keyed by the same issuer ISIN."""
-    if not isinstance(rows, list) or not rows:
-        raise RuntimeError("Upstox BSE instrument master is empty or has an unexpected schema.")
-    result: dict[str, dict[str, Any]] = {}
-    for row in rows:
-        if not isinstance(row, dict):
-            continue
-        series = str(row.get("instrument_type") or "").strip().upper()
-        if row.get("segment") != "BSE_EQ" or row.get("exchange") != "BSE" or not (1 <= len(series) <= 3 and series.isalpha()):
-            continue
-        isin = str(row.get("isin") or "").strip().upper()
-        key = str(row.get("instrument_key") or "").strip()
-        symbol = str(row.get("trading_symbol") or "").strip().upper()
-        if not isin.startswith("INE") or len(isin) != 12 or key != "BSE_EQ|" + isin or not symbol:
-            continue
-        result[isin] = {
-            "isin": isin,
-            "instrument_key": key,
-            "trading_symbol": symbol,
-            "instrument_name": str(row.get("name") or symbol),
-            "segment": "BSE_EQ",
-            "instrument_type": series,
-            "exchange": "BSE",
-            "source_master_asof": as_of,
-            "instrument_master_status": "bse_bod_fallback",
-            "lot_size": row.get("lot_size"),
-            "tick_size": row.get("tick_size"),
-        }
-    return result
-
-
-def load_upstox_bse_instrument_master(session: requests.Session) -> tuple[dict[str, dict[str, Any]], str]:
-    response = session.get(BSE_INSTRUMENTS_URL, timeout=TIMEOUT)
-    response.raise_for_status()
-    try:
-        raw = gzip.decompress(response.content)
-        rows = json.loads(raw.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Upstox BSE instrument master is not valid gzip JSON.") from exc
-    as_of = datetime.now(timezone.utc).date().isoformat()
-    return parse_bse_instrument_master_rows(rows, as_of), as_of
-
-
-def load_suspended_bse_instrument_master(session: requests.Session) -> tuple[dict[str, dict[str, Any]], str]:
-    """Load BSE cash-equity series from Upstox's separate suspended master."""
-    response = session.get(SUSPENDED_INSTRUMENTS_URL, timeout=TIMEOUT)
-    response.raise_for_status()
-    try:
-        raw = gzip.decompress(response.content)
-        rows = json.loads(raw.decode("utf-8"))
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise RuntimeError("Upstox suspended-instrument master is not valid gzip JSON.") from exc
-    as_of = datetime.now(timezone.utc).date().isoformat()
-    parsed = parse_bse_instrument_master_rows(rows, as_of)
-    for instrument in parsed.values():
-        instrument["instrument_master_status"] = "bse_suspended_fallback"
-    return parsed, as_of
-
-
 def parse_suspended_instrument_master_rows(
     rows: list[Any], as_of: str
 ) -> dict[str, dict[str, Any]]:
@@ -570,23 +509,61 @@ def main() -> int:
 
     pit_membership, snapshot_count = load_pit_small_mid_universe()
     instruments, master_asof = load_upstox_instrument_master(http)
-    bse_instruments, bse_master_asof = load_upstox_bse_instrument_master(http)
     suspended_instruments, suspended_master_asof = load_suspended_instrument_master(http)
     probe_path = ROOT / "build" / "athena-audit" / "historical_isin_probe.json"
     try:
         probe_payload = read_json(probe_path) if probe_path.is_file() else {}
     except (OSError, ValueError, TypeError):
         probe_payload = {}
-    bse_history_isins = {
-        str(row.get("isin") or "").strip().upper()
-        for row in probe_payload.get("bse_fallbacks", [])
-        if isinstance(row, dict) and row.get("status") == "history_available"
-    } if probe_payload.get("status") == "success" else set()
-    bse_history_isins.update(
-        str(row.get("isin") or "").strip().upper()
-        for row in probe_payload.get("symbol_fallbacks", [])
-        if isinstance(row, dict) and row.get("status") == "history_available" and row.get("segment") == "BSE_EQ"
-    )
+    successor_groups: dict[str, dict[str, dict[str, Any]]] = {}
+    for row in probe_payload.get("successor_fallbacks", []) if probe_payload.get("status") == "success" else []:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        old_isin = str(row.get("old_isin") or "").strip().upper()
+        new_isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        first_session = str(row.get("first_session") or "")[:10]
+        if (
+            not old_isin.startswith("INE") or len(old_isin) != 12
+            or not new_isin.startswith("INE") or len(new_isin) != 12
+            or old_isin == new_isin
+            or key != "NSE_EQ|" + new_isin
+            or row.get("segment") != "NSE_EQ" or row.get("exchange") != "NSE"
+            or row.get("instrument_type") != "EQ" or not symbol
+            or not first_session or first_session > from_date
+        ):
+            continue
+        successor_groups.setdefault(old_isin, {})[new_isin] = row
+
+    successor_mapping: dict[str, str] = {}
+    for old_isin, group in successor_groups.items():
+        # Ambiguous successor ISIN assignments are never auto-merged.
+        if len(group) != 1 or old_isin not in pit_membership:
+            continue
+        new_isin, row = next(iter(group.items()))
+        successor_mapping[old_isin] = new_isin
+        moved_memberships = []
+        for membership in pit_membership.pop(old_isin):
+            moved_memberships.append({
+                **membership,
+                "historical_isin": old_isin,
+                "successor_isin": new_isin,
+            })
+        pit_membership.setdefault(new_isin, []).extend(moved_memberships)
+        if new_isin not in instruments:
+            instruments[new_isin] = {
+                "isin": new_isin,
+                "instrument_key": row["instrument_key"],
+                "trading_symbol": row["trading_symbol"],
+                "instrument_name": str(row.get("instrument_name") or row["trading_symbol"]),
+                "segment": "NSE_EQ",
+                "instrument_type": "EQ",
+                "exchange": "NSE",
+                "source_master_asof": master_asof,
+                "instrument_master_status": "nse_successor_symbol_search",
+            }
+
     nse_search_fallback_matches = 0
     symbol_search_fallback_matches = 0
     for row in probe_payload.get("symbol_fallbacks", []) if probe_payload.get("status") == "success" else []:
@@ -607,15 +584,6 @@ def main() -> int:
                 "segment": "NSE_EQ", "instrument_type": "EQ", "exchange": "NSE",
                 "source_master_asof": row.get("source_master_asof"),
                 "instrument_master_status": "nse_symbol_search_fallback",
-            }
-            symbol_search_fallback_matches += 1
-        elif segment == "BSE_EQ" and exchange == "BSE" and 1 <= len(instrument_type) <= 3 and instrument_type.isalpha():
-            bse_instruments[isin] = {
-                "isin": isin, "instrument_key": key, "trading_symbol": symbol,
-                "instrument_name": str(row.get("instrument_name") or symbol),
-                "segment": "BSE_EQ", "instrument_type": instrument_type, "exchange": "BSE",
-                "source_master_asof": row.get("source_master_asof") or bse_master_asof,
-                "instrument_master_status": "bse_symbol_search_fallback",
             }
             symbol_search_fallback_matches += 1
     for row in probe_payload.get("nse_fallbacks", []) if probe_payload.get("status") == "success" else []:
@@ -642,46 +610,12 @@ def main() -> int:
                 "instrument_master_status": "nse_instrument_search_fallback",
             }
             nse_search_fallback_matches += 1
-    bse_bod_matches = len(bse_instruments)
-    bse_search_fallback_matches = 0
-    for row in probe_payload.get("bse_fallbacks", []) if probe_payload.get("status") == "success" else []:
-        if not isinstance(row, dict) or row.get("status") != "history_available":
-            continue
-        isin = str(row.get("isin") or "").strip().upper()
-        key = str(row.get("instrument_key") or "").strip()
-        symbol = str(row.get("trading_symbol") or "").strip().upper()
-        series = str(row.get("instrument_type") or "").strip().upper()
-        if (
-            isin in bse_history_isins and key == "BSE_EQ|" + isin
-            and row.get("segment") == "BSE_EQ" and row.get("exchange") == "BSE"
-            and 1 <= len(series) <= 3 and series.isalpha() and symbol
-        ):
-            if isin not in bse_instruments:
-                fallback_status = row.get("instrument_master_status") or "bse_instrument_search_fallback"
-                bse_instruments[isin] = {
-                    "isin": isin,
-                    "instrument_key": key,
-                    "trading_symbol": symbol,
-                    "instrument_name": str(row.get("instrument_name") or symbol),
-                    "segment": "BSE_EQ",
-                    "instrument_type": series,
-                    "exchange": "BSE",
-                    "source_master_asof": row.get("source_master_asof") or bse_master_asof,
-                    "instrument_master_status": fallback_status,
-                }
-                if fallback_status == "bse_instrument_search_fallback":
-                    bse_search_fallback_matches += 1
     candidates: list[dict[str, Any]] = []
     legacy_nse_isins: list[str] = []
     suspended_master_nse_isins: list[str] = []
     for isin, memberships in sorted(pit_membership.items()):
         if isin in instruments:
             candidates.append({**instruments[isin], "pit_membership": memberships})
-            continue
-        # If the NSE key is absent or rejected, use a verified BSE listing for
-        # the same ISIN only after the targeted Upstox candle probe confirms history.
-        if isin in bse_instruments and isin in bse_history_isins:
-            candidates.append({**bse_instruments[isin], "pit_membership": memberships})
             continue
         # Suspended securities are published in a separate Upstox master.
         # Admit only exact NSE_EQ/EQ rows; non-EQ series remain out of scope.
@@ -952,20 +886,14 @@ def main() -> int:
         "provider": "Upstox",
         "price_api": "Historical Candle V3",
         "corporate_actions_api": "Fundamentals Corporate Actions",
-        "source_master": "Upstox NSE BOD JSON and suspended NSE_EQ/EQ master, plus AMFI historical NSE-symbol ISIN keys",
+        "source_master": "Upstox NSE BOD JSON, suspended NSE_EQ/EQ master, and verified NSE-only successor-key history",
         "source_master_asof": master_asof,
-        "bse_master_asof": bse_master_asof,
         "nse_instrument_search_fallback_matches": nse_search_fallback_matches,
+        "nse_successor_isin_mappings": len(successor_mapping),
+        "nse_successor_isin_map": successor_mapping,
         "nse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "nse_instrument_search_fallback"),
         "symbol_search_fallback_matches": symbol_search_fallback_matches,
-        "symbol_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") in {"nse_symbol_search_fallback", "bse_symbol_search_fallback"}),
-        "bse_bod_fallback_matches": bse_bod_matches,
-        "bse_instrument_search_fallback_matches": bse_search_fallback_matches,
-        "bse_suspended_fallback_matches": sum(1 for row in probe_payload.get("bse_fallbacks", []) if isinstance(row, dict) and row.get("instrument_master_status") == "bse_suspended_fallback"),
-        "bse_bod_fallback_history_verified": len(bse_history_isins),
-        "bse_bod_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_bod_fallback"),
-        "bse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_instrument_search_fallback"),
-        "bse_suspended_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_suspended_fallback"),
+        "symbol_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "nse_symbol_search_fallback"),
         "suspended_master_asof": suspended_master_asof,
         "pit_source": "AMFI half-year snapshots, joined by ISIN",
         "pit_snapshots": snapshot_count,
@@ -992,10 +920,11 @@ def main() -> int:
         "corporate_action_api_errors": corporate_action_api_errors,
         "data_storage": "Private Neon PostgreSQL; no market data committed to GitHub",
         "all_rows_are_upstox": True,
+        "exchange_scope": "NSE only",
+        "bse_provider_used": False,
         "point_in_time_limitations": [
             "AMFI records without an NSE symbol are excluded from this NSE-only corpus.",
-            "Historical NSE-symbol ISINs absent from the NSE BOD master are checked against Upstox BSE EQ listings for the same ISIN; BSE candles are used only after a positive Upstox historical-candle probe.",
-            "BSE fallback candles retain their BSE_EQ instrument key and exchange metadata; they are never relabelled as NSE prices.",
+            "Historical ISIN changes are merged only when a unique historical NSE ticker resolves through Upstox to a current NSE_EQ/EQ key and that successor key returns candles from the requested corpus start date.",
             "NSE suspended EQ keys are retained only when Upstox historical candles are recognised.",
             "Historical Small/Mid-cap membership is retained by snapshot validity intervals.",
             "Upstox daily candles are not assumed corporate-action-adjusted; the adjustment audit is a separate gate.",
