@@ -456,8 +456,14 @@ export async function getUpstoxCorpusStatus() {
     // inserted by the most recent incremental ingestion run.
     getPool().query(`
       SELECT
-        (SELECT COUNT(*)::bigint FROM athena_upstox_instruments) AS stored_instruments,
-        (SELECT COUNT(DISTINCT instrument_key)::bigint FROM athena_upstox_daily_candles) AS instruments_with_history,
+        (SELECT COUNT(DISTINCT isin)::bigint FROM athena_upstox_instruments) AS stored_instruments,
+        (SELECT COUNT(DISTINCT i.isin)::bigint
+           FROM athena_upstox_instruments i
+          WHERE EXISTS (
+            SELECT 1 FROM athena_upstox_daily_candles c
+             WHERE c.instrument_key = i.instrument_key
+          )
+        ) AS instruments_with_history,
         (SELECT COUNT(*)::bigint FROM athena_upstox_daily_candles) AS stored_candle_rows,
         (SELECT MIN(session_date)::text FROM athena_upstox_daily_candles) AS first_session,
         (SELECT MAX(session_date)::text FROM athena_upstox_daily_candles) AS latest_session,
