@@ -170,7 +170,11 @@ function cleanInstrument(value) {
   const validListing = ((segment === "NSE_EQ" && exchange === "NSE") || (segment === "BSE_EQ" && exchange === "BSE"));
   if (!validListing || instrumentKey !== segment + "|" + isin) throw new TypeError("Upstox instrument key does not match a supported EQ listing and its ISIN.");
   if (!/^[A-Z0-9&.\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
-  if (value?.instrument_type !== "EQ") throw new TypeError("Only NSE/BSE main-board EQ instruments are admitted.");
+  const instrumentType = String(value?.instrument_type || "").trim().toUpperCase();
+  const validType = segment === "NSE_EQ"
+    ? instrumentType === "EQ"
+    : /^[A-Z]{1,3}$/.test(instrumentType);
+  if (!validType) throw new TypeError("Only NSE EQ or BSE cash-equity series are admitted.");
   const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
   const historyCoverageFrom = value.history_coverage_from ? String(value.history_coverage_from).trim() : null;
   if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) throw new TypeError("Invalid historical coverage marker.");
