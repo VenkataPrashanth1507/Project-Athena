@@ -7,6 +7,9 @@ on:
     paths:
       - "server/index.js"
       - "server/upstox_store.js"
+      - "dashboard/**"
+      - "scripts/build_dashboard.py"
+      - "tests/test_dashboard_artifact.py"
       - "server/nse_only_runtime.test.js"
       - "server/watchlist_ui.test.js"
       - "scripts/sync_upstox_private.py"
@@ -55,6 +58,8 @@ jobs:
         run: npm test
       - name: Install Python research and test dependencies
         run: python -m pip install -r requirements.txt
+      - name: Validate Upstox-only dashboard privacy contract
+        run: python -m unittest discover -s tests -p 'test_dashboard_artifact.py' -v
       - name: Compile private Upstox ingestion scripts
         run: |
           python -m py_compile scripts/sync_upstox_private.py
