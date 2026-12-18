@@ -19,7 +19,7 @@ on:
       - "tests/test_training_preflight.py"
       - "tests/test_indian_prediction_model.py"
   schedule:
-    # 19:30 Asia/Kolkata, after the NSE cash session and provider data finalisation.
+    # 19:30 Asia/Kolkata, after the Upstox historical data finalisation window.
     - cron: "0 14 * * 1-5"
   workflow_dispatch:
     inputs:
