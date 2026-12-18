@@ -327,6 +327,9 @@ async function getUpstoxProviderHealth() {
   const overallStatus = usableCorpusState && hasStoredHistory
     ? (corpus.status === "complete" ? "connected" : "degraded")
     : "unavailable";
+  const manifest = corpus.manifest && typeof corpus.manifest === "object" ? corpus.manifest : {};
+  const unsupportedLegacyIsinKeys = Number(manifest.legacy_isin_key_permanent_400_skipped || 0);
+  const unsupportedSuspendedMasterKeys = Number(manifest.suspended_master_nse_eq_unsupported_400_skipped || 0);
   return {
     checkedAt: new Date().toISOString(),
     overallStatus,
@@ -349,6 +352,13 @@ async function getUpstoxProviderHealth() {
         storedInstruments: corpus.storedInstruments ?? null,
         instrumentsWithHistory: corpus.instrumentsWithHistory ?? null,
         instrumentsWithoutHistory: corpus.instrumentsWithoutHistory ?? null,
+        unsupportedHistoricalInstruments: {
+          total: unsupportedLegacyIsinKeys + unsupportedSuspendedMasterKeys,
+          legacyIsinKeys: unsupportedLegacyIsinKeys,
+          suspendedMasterNseEqKeys: unsupportedSuspendedMasterKeys,
+          providerErrorCode: "UDAPI100011",
+          reason: "Upstox does not recognise these historical instrument keys; they are excluded rather than represented as extracted.",
+        },
         candleRows: corpus.candleRows ?? 0,
         corporateActionRows: corpus.corporateActionRows ?? 0,
         corporateActionInstrumentCount: corpus.corporateActionInstrumentCount ?? 0,
