@@ -764,16 +764,81 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/live/free-research") {
-    json(res, 503, {
-      engine: "athena_upstox_research_monitor",
-      status: "data_unavailable",
-      source: "Upstox private historical corpus",
-      providerStatus: "upstox_corpus_only",
-      candidateSource: "Awaiting a validated Upstox-only frozen discovery cohort",
-      candidateCount: 0, quotesReceived: 0, rows: [],
-      error: "NSE-derived discovery snapshots are disabled. The Upstox-only discovery cohort will be published after the private corpus and chronological validation gates pass.",
-      limitations: ["No NSE prices, quotes, archives or cached snapshots are used.", "No fitted-model predictions or paper-trade admissions are published until the Upstox-only training gate passes."]
-    });
+    try {
+      const report = await getUpstoxResearchReport();
+      if (!report || report.status !== "research_rank_only" || !Array.isArray(report.topCandidates)) {
+        json(res, 200, {
+          engine: "athena_upstox_research_monitor", status: "no_candidates",
+          source: "Upstox Full Market Quotes V3", providerStatus: "upstox_corpus_only",
+          candidateSource: "Private Upstox intraday ranker",
+          candidateCount: 0, quotesReceived: 0, rows: [], paperTradeCandidateCount: 0,
+          limitations: ["Only privately stored Upstox research rankings are displayed.",
+            "No probabilities, predicted returns or paper-entry admissions are generated."]
+        });
+        return;
+      }
+      const ranked = report.topCandidates.slice(0, 5);
+      const resolved = await Promise.all(ranked.map(async (candidate) => {
+        try {
+          const instrument = await findVerifiedUpstoxCandidate(candidate.symbol);
+          return { ...instrument, rank: candidate.rank, rankScore: candidate.rankScore,
+            marketCapClass: candidate.marketCapClass };
+        } catch { return null; }
+      }));
+      const instruments = resolved.filter(Boolean);
+      let quoteSnapshot = { status: "data_unavailable", source: "Upstox Full Market Quotes V3",
+        receivedAt: new Date().toISOString(), stocks: [],
+        feedFreshness: { quoteCount: 0, freshQuoteCount: 0, staleQuoteCount: 0 } };
+      if (instruments.length) {
+        try { quoteSnapshot = await fetchUpstoxWatchlistQuotes(instruments); }
+        catch (error) { quoteSnapshot.error = error instanceof Error ? error.message : "Upstox quote snapshot unavailable."; }
+      }
+      const bySymbol = new Map((quoteSnapshot.stocks || []).map((item) => [item.symbol, item]));
+      const rows = instruments.map((candidate) => {
+        const quote = bySymbol.get(candidate.symbol) || {};
+        return {
+          rank: candidate.rank, symbol: candidate.symbol, series: "EQ", isin: candidate.isin,
+          marketCapClass: candidate.marketCapClass, candidateTier: "Research only",
+          rankerAgreement: "Upstox intraday ensemble", consensusScore: candidate.rankScore,
+          riskAdjustedResearchScore: candidate.rankScore,
+          scoreType: "Ensemble percentile rank; not a probability or confidence estimate",
+          entryStatus: "disabled", riskFlags: ["Rank-only research candidate", "No paper-trade admission"],
+          quoteAvailable: Number.isFinite(Number(quote.ltp)) && Number(quote.ltp) > 0,
+          ltp: quote.ltp ?? null, changePct: quote.changePct ?? null,
+          high: quote.high ?? null, low: quote.low ?? null, volume: quote.volume ?? null,
+          sourceTimestamp: quote.sourceTimestamp ?? null,
+          receivedAt: quote.receivedAt ?? quoteSnapshot.receivedAt,
+          quoteFresh: quote.quoteFresh === true
+        };
+      });
+      const quoteCount = rows.filter((row) => row.quoteAvailable).length;
+      json(res, 200, {
+        engine: "athena_upstox_research_monitor",
+        status: quoteSnapshot.status === "connected" ? "connected" : "stale",
+        source: "Upstox Full Market Quotes V3", providerStatus: quoteSnapshot.status,
+        providerError: quoteSnapshot.error || null,
+        expectedDelay: "Request-time private Upstox quote snapshot",
+        candidateSource: "Private Upstox intraday ensemble",
+        candidateCount: rows.length, quotesReceived: quoteCount, rows,
+        forecastDate: report.forecastDate, discoveryAsOf: report.forecastDate,
+        targetSession: null, forecastPublishedAt: report.updatedAt,
+        modelStatus: report.status, tradeFilterStatus: "fail_closed",
+        paperTradeCandidateCount: 0,
+        feedFreshness: { ...(quoteSnapshot.feedFreshness || {}), quoteCount,
+          receivedAt: quoteSnapshot.receivedAt || new Date().toISOString() },
+        limitations: [
+          "The five rows are private Upstox intraday research ranks, not calibrated predictions.",
+          "Quote snapshots are informational; missing or stale quotes remain blank.",
+          "No probabilities, predicted returns, paper-trade admissions or orders are produced.",
+          "Market data is for the account holder's private use and is not redistributed."
+        ]
+      });
+    } catch (error) {
+      json(res, 503, { engine: "athena_upstox_research_monitor", status: "data_unavailable",
+        source: "Upstox private research", providerStatus: "upstox_research_error",
+        candidateCount: 0, quotesReceived: 0, rows: [], paperTradeCandidateCount: 0,
+        error: error instanceof Error ? error.message : "Private Upstox research monitor failed." });
+    }
     return;
   }
 

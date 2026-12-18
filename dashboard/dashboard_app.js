@@ -31,7 +31,7 @@ D = Object.assign({}, D, {
 var S=D.summary;
 var providerBanner=document.createElement("div");
 providerBanner.className="notice";
-providerBanner.textContent="UPSTOX-ONLY MIGRATION: legacy NSE-derived Radar, suggestions, market breadth and backtest outputs are withheld. Active market data now comes only from the private Upstox corpus. Model predictions and paper-trade admissions remain disabled until the Upstox coverage, corporate-action and chronological validation gates pass.";
+providerBanner.textContent="UPSTOX-ONLY MIGRATION: legacy NSE-derived Radar, suggestions, market breadth and backtest outputs are withheld. Active market data now comes only from the private Upstox corpus. The private Upstox five-name rank-only research list appears in Model Performance and the Upstox Market Monitor. Probabilities, predicted returns and paper-trade admissions stay disabled.";
 var dashboardMain=document.querySelector("main");
 if(dashboardMain)dashboardMain.insertBefore(providerBanner,dashboardMain.firstChild);
 function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}

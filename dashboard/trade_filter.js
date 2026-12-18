@@ -28,7 +28,7 @@
   section.id = "trade-filter";
   section.innerHTML =
     '<div class="head"><div><div class="eyebrow">09 / EXECUTION SAFETY</div><h2>Independent Trade Filter</h2><p>Safety gate downstream of Radar; rejected names remain discoveries.</p></div><span class="pill" id="tf-status">Fail-closed</span></div>' +
-    '<div class="notice">Upstox-only private research mode. This panel does not place orders or certify paper-entry execution. Daily NSE OHLCV supports discovery, but cannot verify a live spread, order-book depth, market impact, circuit status or opening gap. Missing execution evidence blocks paper eligibility.</div>' +
+    '<div class="notice">Upstox-only private research mode. This panel does not place orders or certify paper-entry execution. Daily Upstox OHLCV supports research discovery, but cannot verify a live spread, order-book depth, market impact, circuit status or opening gap. Missing execution evidence blocks paper eligibility.</div>' +
     '<div class="cards" id="tf-kpis"></div>' +
     '<div class="panel"><div class="panel-head"><div><h3>Candidate-by-candidate execution assessment</h3><div class="desc">Tier thresholds are initial heuristics, not statistically validated cutoffs.</div></div></div><div id="tf-table" class="tablewrap"></div></div>' +
     '<div class="panel" style="margin-top:13px"><h3>Data contract and missing controls</h3><div id="tf-limits"></div></div>';

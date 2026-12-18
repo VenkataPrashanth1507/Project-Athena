@@ -153,7 +153,7 @@
         '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The live candidate list is withheld until a validated Upstox-only discovery cohort and chronological model checks are available. Upstox quotes are private-use snapshots.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Upstox daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request private Upstox daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">UPSTOX · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Upstox quote snapshot, shown separately from the daily candles">Upstox snapshot · waiting</span></div></div>' +
-        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · Upstox Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
+        '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="Upstox daily OHLCV only"><option value="1D" selected>1D · Upstox Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
         '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Upstox mode shows stored completed daily candles. Corporate-action completeness is unverified; raw history remains unadjusted.</div>' +
       '</div>' +
@@ -184,14 +184,14 @@
     if (!Number.isFinite(stamp)) return "Time unavailable";
     return new Date(stamp).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" });
   }
-  // Official 2026 NSE cash-equity holidays. Update when NSE publishes the next annual circular.
-  var NSE_CASH_HOLIDAYS = new Set([
+  // 2026 Indian cash-equity session calendar metadata; not a market-data provider.
+  var INDIA_CASH_EQUITY_HOLIDAYS = new Set([
     "2026-01-26", "2026-03-03", "2026-03-26",
     "2026-03-31", "2026-04-03", "2026-04-14", "2026-05-01",
     "2026-05-28", "2026-06-26", "2026-09-14", "2026-10-02",
     "2026-10-20", "2026-11-10", "2026-11-24", "2026-12-25"
   ]);
-  function isNseCashSessionWindow() {
+  function isIndiaCashEquitySessionWindow() {
     var parts = new Intl.DateTimeFormat("en-US", {
       timeZone: "Asia/Kolkata",
       year: "numeric",
