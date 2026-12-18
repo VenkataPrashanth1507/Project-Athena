@@ -21,7 +21,7 @@ class BseInstrumentFallbackTests(unittest.TestCase):
     def test_only_verified_bse_eq_instrument_keys_are_admitted(self):
         rows = [
             {
-                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "EQ",
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "A",
                 "isin": "INE123A01010", "instrument_key": "BSE_EQ|INE123A01010",
                 "trading_symbol": "ALPHA", "name": "Alpha Limited",
             },
@@ -31,7 +31,7 @@ class BseInstrumentFallbackTests(unittest.TestCase):
                 "trading_symbol": "BETA", "name": "Beta Limited",
             },
             {
-                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "FUT",
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "INDEX",
                 "isin": "INE123A01012", "instrument_key": "BSE_EQ|INE123A01012",
                 "trading_symbol": "GAMMA", "name": "Gamma Future",
             },
