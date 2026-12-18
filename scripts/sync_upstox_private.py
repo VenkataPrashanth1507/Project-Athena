@@ -583,6 +583,36 @@ def main() -> int:
         if isinstance(row, dict) and row.get("status") == "history_available"
     } if probe_payload.get("status") == "success" else set()
     nse_search_fallback_matches = 0
+    symbol_search_fallback_matches = 0
+    for row in probe_payload.get("symbol_fallbacks", []) if probe_payload.get("status") == "success" else []:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        segment = str(row.get("segment") or "")
+        exchange = str(row.get("exchange") or "")
+        instrument_type = str(row.get("instrument_type") or "").strip().upper()
+        if not (isin and key.startswith(segment + "|") and key.split("|", 1)[1] and symbol):
+            continue
+        if segment == "NSE_EQ" and exchange == "NSE" and instrument_type == "EQ" and isin not in instruments:
+            instruments[isin] = {
+                "isin": isin, "instrument_key": key, "trading_symbol": symbol,
+                "instrument_name": str(row.get("instrument_name") or symbol),
+                "segment": "NSE_EQ", "instrument_type": "EQ", "exchange": "NSE",
+                "source_master_asof": row.get("source_master_asof"),
+                "instrument_master_status": "nse_symbol_search_fallback",
+            }
+            symbol_search_fallback_matches += 1
+        elif segment == "BSE_EQ" and exchange == "BSE" and 1 <= len(instrument_type) <= 3 and instrument_type.isalpha() and isin not in bse_instruments:
+            bse_instruments[isin] = {
+                "isin": isin, "instrument_key": key, "trading_symbol": symbol,
+                "instrument_name": str(row.get("instrument_name") or symbol),
+                "segment": "BSE_EQ", "instrument_type": instrument_type, "exchange": "BSE",
+                "source_master_asof": row.get("source_master_asof") or bse_master_asof,
+                "instrument_master_status": "bse_symbol_search_fallback",
+            }
+            symbol_search_fallback_matches += 1
     for row in probe_payload.get("nse_fallbacks", []) if probe_payload.get("status") == "success" else []:
         if not isinstance(row, dict) or row.get("status") != "history_available":
             continue
@@ -921,6 +951,8 @@ def main() -> int:
         "bse_master_asof": bse_master_asof,
         "nse_instrument_search_fallback_matches": nse_search_fallback_matches,
         "nse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "nse_instrument_search_fallback"),
+        "symbol_search_fallback_matches": symbol_search_fallback_matches,
+        "symbol_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") in {"nse_symbol_search_fallback", "bse_symbol_search_fallback"}),
         "bse_bod_fallback_matches": bse_bod_matches,
         "bse_instrument_search_fallback_matches": bse_search_fallback_matches,
         "bse_suspended_fallback_matches": sum(1 for row in probe_payload.get("bse_fallbacks", []) if isinstance(row, dict) and row.get("instrument_master_status") == "bse_suspended_fallback"),
