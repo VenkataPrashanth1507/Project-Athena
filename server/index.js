@@ -311,13 +311,10 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
 
 async function findVerifiedRadarCandidate(symbol) {
   const instrument = await findUpstoxInstrumentBySymbol(symbol);
-  const eligible = instrument.memberships.some((item) =>
-    item && ["Small Cap", "Mid Cap"].includes(String(item.market_cap_class || item.marketCapClass || item.category || ""))
-  );
-  if (!eligible) {
-    throw new Error("Instrument has no verified point-in-time Small/Mid-cap AMFI membership in the synced Upstox universe.");
+  if (!instrument.currentMembership || !["Small Cap", "Mid Cap"].includes(instrument.marketCapClass)) {
+    throw new Error("Instrument has no currently valid point-in-time Small/Mid-cap AMFI membership in the synced Upstox universe.");
   }
-  return { ...instrument, series: "EQ", marketCapClass: "Point-in-time AMFI verified" };
+  return { ...instrument, series: "EQ" };
 }
 
 async function getUpstoxProviderHealth() {
