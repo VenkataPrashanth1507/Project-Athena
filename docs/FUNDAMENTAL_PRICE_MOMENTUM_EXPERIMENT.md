@@ -1,6 +1,6 @@
 # Athena Fundamental-to-Price Momentum Experiment
 
-Status: research design approved for implementation; no empirical result is claimed until a point-in-time fundamentals panel is available.
+Status: an initial 20-issuer exploratory event-study pilot has been run using official BSE standalone filings and private Upstox daily candles. Results are stored in private Neon and displayed in Athena's authenticated dashboard. This is not a statistically validated or release-ready signal.
 
 ## Research question
 
