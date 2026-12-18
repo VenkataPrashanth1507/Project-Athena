@@ -25,7 +25,7 @@
   "noResearchDiscoveries": false,
   "noQualifyingCandidates": false,
   "sourceRowCount": 199,
-  "fullUniverseRowCount": 1942,
+  "fullUniverseRowCount": 1967,
   "fullUniverseCandidatesAdded": 1839,
   "eligibleConsensusCount": 48,
   "entryQualifiedCandidateCount": 5,
@@ -48,7 +48,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 1.0,
+        "V2 Discovery": 1,
         "Technical": 14.333333333333334
       },
       "engineRanks": {
@@ -74,7 +74,7 @@
         "RET20": 0.4777,
         "REL_VOL20": 284.85,
         "REL_TURN20": 382.66,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7239884393063588,
         "VOL_NORM_MOM": 10.162545724579884,
         "VOLATILITY20": 0.036359,
@@ -114,10 +114,10 @@
         "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
       ],
       "entryScoringVersion": 3,
-      "entryOpportunityScore": 0.0,
+      "entryOpportunityScore": 0,
       "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
       "riskPenaltyPoints": 98,
-      "riskAdjustedResearchScore": 0.0,
+      "riskAdjustedResearchScore": 0,
       "medianTurnoverCr": 2.74,
       "minimumMedianTurnoverCrForEntryQueue": 0.25,
       "paperTradeEligible": false,
@@ -143,8 +143,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 3.0,
-        "Technical": 13.0
+        "V2 Discovery": 3,
+        "Technical": 13
       },
       "engineRanks": {
         "Liquidity-aware": 36,
@@ -152,10 +152,10 @@
         "V2": 3,
         "V3": 1
       },
-      "technicalFamilyRank": 13.0,
+      "technicalFamilyRank": 13,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 8.0,
+      "meanEngineRank": 8,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Breakout structure",
@@ -169,8 +169,8 @@
         "RET20": 0.2593,
         "REL_VOL20": 135.22,
         "REL_TURN20": 166.89,
-        "BREAK20": 1.0,
-        "CLOSE_LOCATION": 1.0,
+        "BREAK20": 1,
+        "CLOSE_LOCATION": 1,
         "VOL_NORM_MOM": 5.703106473796537,
         "VOLATILITY20": 0.025302,
         "MEDIAN_TURNOVER_CR": 2.62
@@ -238,8 +238,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 4.0,
-        "Technical": 15.0
+        "V2 Discovery": 4,
+        "Technical": 15
       },
       "engineRanks": {
         "Liquidity-aware": 35,
@@ -247,7 +247,7 @@
         "V2": 4,
         "V3": 9
       },
-      "technicalFamilyRank": 15.0,
+      "technicalFamilyRank": 15,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "meanEngineRank": 9.5,
@@ -264,7 +264,7 @@
         "RET20": 1.1025,
         "REL_VOL20": 140.99,
         "REL_TURN20": 278.6,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.9020870909559389,
         "VOL_NORM_MOM": 5.196261115908436,
         "VOLATILITY20": 0.066009,
@@ -304,10 +304,10 @@
         "Relative volume >=50x with a >=4% prior-session move: verify catalyst, corporate action, liquidity and source data."
       ],
       "entryScoringVersion": 3,
-      "entryOpportunityScore": 0.0,
+      "entryOpportunityScore": 0,
       "entryOpportunityScoreType": "Heuristic entry-opportunity screen; not an expected return, probability or forecast.",
       "riskPenaltyPoints": 90,
-      "riskAdjustedResearchScore": 0.0,
+      "riskAdjustedResearchScore": 0,
       "medianTurnoverCr": 3.08,
       "minimumMedianTurnoverCrForEntryQueue": 0.25,
       "paperTradeEligible": false,
@@ -333,7 +333,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 7.0,
+        "V2 Discovery": 7,
         "Technical": 22.333333333333332
       },
       "engineRanks": {
@@ -359,7 +359,7 @@
         "RET20": 0.12560000000000002,
         "REL_VOL20": 367.31,
         "REL_TURN20": 400.97,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8742921857304639,
         "VOL_NORM_MOM": 7.254915393574021,
         "VOLATILITY20": 0.014597,
@@ -425,7 +425,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 6.0,
+        "V2 Discovery": 6,
         "Technical": 24.666666666666668
       },
       "engineRanks": {
@@ -449,9 +449,9 @@
         "RET1": 0.1534,
         "RET5": 0.1324,
         "RET20": 0.1213,
-        "REL_VOL20": 238.0,
+        "REL_VOL20": 238,
         "REL_TURN20": 281.42,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.801476014760147,
         "VOL_NORM_MOM": 4.988696307460437,
         "VOLATILITY20": 0.02654,
@@ -518,8 +518,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 43.0,
-        "Technical": 33.0
+        "V2 Discovery": 43,
+        "Technical": 33
       },
       "engineRanks": {
         "Liquidity-aware": 26,
@@ -527,10 +527,10 @@
         "V2": 43,
         "V3": 33
       },
-      "technicalFamilyRank": 33.0,
+      "technicalFamilyRank": 33,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 38.0,
+      "meanEngineRank": 38,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Participation",
@@ -543,7 +543,7 @@
         "RET20": 0.0748,
         "REL_VOL20": 16.37,
         "REL_TURN20": 18.14,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.5719424460431656,
         "VOL_NORM_MOM": 3.3992897006595633,
         "VOLATILITY20": 0.023652,
@@ -600,7 +600,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 15.0,
+        "V2 Discovery": 15,
         "Technical": 178.66666666666666
       },
       "engineRanks": {
@@ -624,7 +624,7 @@
         "RET20": -0.0906,
         "REL_VOL20": 17.86,
         "REL_TURN20": 17.55,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.4464060529634301,
         "VOL_NORM_MOM": -0.43663104676548314,
         "VOLATILITY20": 0.008703,
@@ -681,7 +681,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 9.0,
+        "V2 Discovery": 9,
         "Technical": 306.6666666666667
       },
       "engineRanks": {
@@ -705,7 +705,7 @@
         "RET20": -0.1321,
         "REL_VOL20": 37.85,
         "REL_TURN20": 38.35,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.3300865800865806,
         "VOL_NORM_MOM": -2.1418556302277234,
         "VOLATILITY20": 0.020683,
@@ -762,8 +762,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 40.0,
-        "Technical": 162.0
+        "V2 Discovery": 40,
+        "Technical": 162
       },
       "engineRanks": {
         "Liquidity-aware": 269,
@@ -771,10 +771,10 @@
         "V2": 40,
         "V3": 96
       },
-      "technicalFamilyRank": 162.0,
+      "technicalFamilyRank": 162,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 101.0,
+      "meanEngineRank": 101,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Participation"
@@ -786,7 +786,7 @@
         "RET20": 0.0070999999999999995,
         "REL_VOL20": 8.57,
         "REL_TURN20": 9.06,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.5336257309941522,
         "VOL_NORM_MOM": -0.8472541419407953,
         "VOLATILITY20": 0.029153,
@@ -843,7 +843,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 35.0,
+        "V2 Discovery": 35,
         "Technical": 340.6666666666667
       },
       "engineRanks": {
@@ -867,7 +867,7 @@
         "RET20": 0.061900000000000004,
         "REL_VOL20": 1.18,
         "REL_TURN20": 1.23,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.9033149171270731,
         "VOL_NORM_MOM": -1.8493346687652021,
         "VOLATILITY20": 0.027956,
@@ -929,9 +929,9 @@
         "RET1": 0.0388,
         "RET5": 0.0774,
         "RET20": 0.26539999999999997,
-        "REL_VOL20": 5.0,
+        "REL_VOL20": 5,
         "REL_TURN20": 5.54,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.6873786407767007,
         "VOL_NORM_MOM": 3.161377282195809,
         "VOLATILITY20": 0.024483,
@@ -995,7 +995,7 @@
         "RET20": 0.0872,
         "REL_VOL20": 3.5,
         "REL_TURN20": 3.58,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.5112903225806459,
         "VOL_NORM_MOM": 3.5417341539790512,
         "VOLATILITY20": 0.009261,
@@ -1041,7 +1041,7 @@
       "series": "EQ",
       "isin": "INE935A01035",
       "marketCapClass": "Mid Cap",
-      "technicalFamilyRank": 25.0,
+      "technicalFamilyRank": 25,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -1055,7 +1055,7 @@
         "RET20": 0.19469999999999998,
         "REL_VOL20": 2.22,
         "REL_TURN20": 2.4,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7944711538461502,
         "VOL_NORM_MOM": 1.0679093247900588,
         "VOLATILITY20": 0.020601,
@@ -1115,7 +1115,7 @@
         "RET20": 0.171,
         "REL_VOL20": 3.05,
         "REL_TURN20": 3.63,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7362385321100918,
         "VOL_NORM_MOM": 4.07446510525522,
         "VOLATILITY20": 0.046411,
@@ -1179,7 +1179,7 @@
         "RET20": 0.4951,
         "REL_VOL20": 1.44,
         "REL_TURN20": 1.74,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7299813780260731,
         "VOL_NORM_MOM": 6.642747309072272,
         "VOLATILITY20": 0.01951,
@@ -1244,7 +1244,7 @@
         "RET20": 0.0438,
         "REL_VOL20": 4.59,
         "REL_TURN20": 4.74,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7263969171483617,
         "VOL_NORM_MOM": 6.7107212031445815,
         "VOLATILITY20": 0.008777,
@@ -1294,7 +1294,7 @@
       "series": "EQ",
       "isin": "INE914M01019",
       "marketCapClass": "Mid Cap",
-      "technicalFamilyRank": 35.0,
+      "technicalFamilyRank": 35,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -1308,7 +1308,7 @@
         "RET20": 0.18280000000000002,
         "REL_VOL20": 1.97,
         "REL_TURN20": 2.24,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.6197183098591562,
         "VOL_NORM_MOM": 4.352059607975953,
         "VOLATILITY20": 0.023621,
@@ -1372,7 +1372,7 @@
         "RET20": 0.0787,
         "REL_VOL20": 2.47,
         "REL_TURN20": 2.68,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8796954314720778,
         "VOL_NORM_MOM": 5.615853658536586,
         "VOLATILITY20": 0.0164,
@@ -1418,7 +1418,7 @@
       "series": "EQ",
       "isin": "INE575C01027",
       "marketCapClass": "Small Cap",
-      "technicalFamilyRank": 39.0,
+      "technicalFamilyRank": 39,
       "technicalRankerSupport": 2,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -1431,7 +1431,7 @@
         "RET20": 0.0227,
         "REL_VOL20": 7.39,
         "REL_TURN20": 7.58,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.8828828828828844,
         "VOL_NORM_MOM": 6.562021439509953,
         "VOLATILITY20": 0.01306,
@@ -1483,7 +1483,7 @@
       "series": "EQ",
       "isin": "INE320B01020",
       "marketCapClass": "Small Cap",
-      "technicalFamilyRank": 40.0,
+      "technicalFamilyRank": 40,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -1497,7 +1497,7 @@
         "RET20": 0.08259999999999999,
         "REL_VOL20": 4.88,
         "REL_TURN20": 5.53,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.41660231660231517,
         "VOL_NORM_MOM": 1.7008265252496295,
         "VOLATILITY20": 0.041862,
@@ -1543,7 +1543,7 @@
       "series": "EQ",
       "isin": "INE665A01038",
       "marketCapClass": "Small Cap",
-      "technicalFamilyRank": 40.0,
+      "technicalFamilyRank": 40,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -1557,7 +1557,7 @@
         "RET20": 0.2101,
         "REL_VOL20": 1.86,
         "REL_TURN20": 2.22,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.660508083140876,
         "VOL_NORM_MOM": 4.054351171892177,
         "VOLATILITY20": 0.022741,
@@ -1621,7 +1621,7 @@
         "RET20": 0.23800000000000002,
         "REL_VOL20": 1.62,
         "REL_TURN20": 1.81,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8719999999999951,
         "VOL_NORM_MOM": 1.7815126050420165,
         "VOLATILITY20": 0.026775,
@@ -1685,7 +1685,7 @@
         "RET20": 0.1367,
         "REL_VOL20": 1.97,
         "REL_TURN20": 2.08,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.6364883401920444,
         "VOL_NORM_MOM": 5.475614414873296,
         "VOLATILITY20": 0.015706,
@@ -1745,7 +1745,7 @@
         "RET20": 0.4239,
         "REL_VOL20": 2.61,
         "REL_TURN20": 3.04,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.720233139050792,
         "VOL_NORM_MOM": 1.7232534278518794,
         "VOLATILITY20": 0.042884,
@@ -1809,7 +1809,7 @@
         "RET20": 0.1877,
         "REL_VOL20": 2.98,
         "REL_TURN20": 3.42,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.4949928469241774,
         "VOL_NORM_MOM": 2.630173564753004,
         "VOLATILITY20": 0.02247,
@@ -1869,7 +1869,7 @@
         "RET20": 0.08380000000000001,
         "REL_VOL20": 3.12,
         "REL_TURN20": 3.32,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.5738858483189998,
         "VOL_NORM_MOM": 3.812043706208046,
         "VOLATILITY20": 0.020409,
@@ -1929,7 +1929,7 @@
         "RET20": 0.3807,
         "REL_VOL20": 1.53,
         "REL_TURN20": 2.03,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8723404255319149,
         "VOL_NORM_MOM": 6.925217041531191,
         "VOLATILITY20": 0.029833,
@@ -1995,7 +1995,7 @@
         "RET20": 0.031,
         "REL_VOL20": 3.41,
         "REL_TURN20": 3.47,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.866167023554604,
         "VOL_NORM_MOM": 3.6311181854357337,
         "VOLATILITY20": 0.020104,
@@ -2041,7 +2041,7 @@
       "series": "EQ",
       "isin": "INE02A801020",
       "marketCapClass": "Small Cap",
-      "technicalFamilyRank": 46.0,
+      "technicalFamilyRank": 46,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -2055,7 +2055,7 @@
         "RET20": 0.0559,
         "REL_VOL20": 2.83,
         "REL_TURN20": 2.99,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.644578313253014,
         "VOL_NORM_MOM": 1.777616542717214,
         "VOLATILITY20": 0.022052,
@@ -2101,7 +2101,7 @@
       "series": "EQ",
       "isin": "INE324L01013",
       "marketCapClass": "Small Cap",
-      "technicalFamilyRank": 46.0,
+      "technicalFamilyRank": 46,
       "technicalRankerSupport": 2,
       "technicalRankerCount": 3,
       "engineRanks": {
@@ -2114,7 +2114,7 @@
         "RET20": 0.1911,
         "REL_VOL20": 10.32,
         "REL_TURN20": 10.98,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.6568627450980399,
         "VOL_NORM_MOM": 0.037243177256833085,
         "VOLATILITY20": 0.048331,
@@ -2179,7 +2179,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 27.0,
+        "V2 Discovery": 27,
         "Technical": 5.666666666666667
       },
       "engineRanks": {
@@ -2205,7 +2205,7 @@
         "RET20": 0.19760000000000003,
         "REL_VOL20": 8.59,
         "REL_TURN20": 9.97,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.9352517985611515,
         "VOL_NORM_MOM": 3.375960891282015,
         "VOLATILITY20": 0.028229,
@@ -2266,7 +2266,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 21.0,
+        "V2 Discovery": 21,
         "Technical": 11.333333333333334
       },
       "engineRanks": {
@@ -2292,7 +2292,7 @@
         "RET20": 0.1114,
         "REL_VOL20": 11.63,
         "REL_TURN20": 13.52,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7563829787234033,
         "VOL_NORM_MOM": 7.816746473404944,
         "VOLATILITY20": 0.023181,
@@ -2357,8 +2357,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 17.0,
-        "Technical": 35.0
+        "V2 Discovery": 17,
+        "Technical": 35
       },
       "engineRanks": {
         "Liquidity-aware": 68,
@@ -2366,10 +2366,10 @@
         "V2": 17,
         "V3": 18
       },
-      "technicalFamilyRank": 35.0,
+      "technicalFamilyRank": 35,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 26.0,
+      "meanEngineRank": 26,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Breakout structure",
@@ -2383,7 +2383,7 @@
         "RET20": 0.0989,
         "REL_VOL20": 45.01,
         "REL_TURN20": 49.92,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.5401234567901235,
         "VOL_NORM_MOM": 8.512143362414525,
         "VOLATILITY20": 0.012723,
@@ -2446,7 +2446,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 23.0,
+        "V2 Discovery": 23,
         "Technical": 15.333333333333334
       },
       "engineRanks": {
@@ -2472,7 +2472,7 @@
         "RET20": 0.1991,
         "REL_VOL20": 11.24,
         "REL_TURN20": 13.34,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7582501918649278,
         "VOL_NORM_MOM": 2.204932652684667,
         "VOLATILITY20": 0.032518,
@@ -2535,8 +2535,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 44.0,
-        "Technical": 11.0
+        "V2 Discovery": 44,
+        "Technical": 11
       },
       "engineRanks": {
         "Liquidity-aware": 2,
@@ -2544,7 +2544,7 @@
         "V2": 44,
         "V3": 16
       },
-      "technicalFamilyRank": 11.0,
+      "technicalFamilyRank": 11,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "meanEngineRank": 27.5,
@@ -2561,7 +2561,7 @@
         "RET20": 0.5056,
         "REL_VOL20": 4.98,
         "REL_TURN20": 5.56,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.7749627421758571,
         "VOL_NORM_MOM": 2.095808383233533,
         "VOLATILITY20": 0.04342,
@@ -2624,7 +2624,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 26.0,
+        "V2 Discovery": 26,
         "Technical": 77.66666666666667
       },
       "engineRanks": {
@@ -2648,7 +2648,7 @@
         "RET20": -0.0279,
         "REL_VOL20": 11.38,
         "REL_TURN20": 11.19,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.6616915422885573,
         "VOL_NORM_MOM": -0.025554206861304544,
         "VOLATILITY20": 0.015653,
@@ -2709,8 +2709,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 25.0,
-        "Technical": 16.0
+        "V2 Discovery": 25,
+        "Technical": 16
       },
       "engineRanks": {
         "Liquidity-aware": 10,
@@ -2718,7 +2718,7 @@
         "V2": 25,
         "V3": 17
       },
-      "technicalFamilyRank": 16.0,
+      "technicalFamilyRank": 16,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
       "meanEngineRank": 20.5,
@@ -2735,7 +2735,7 @@
         "RET20": 0.08990000000000001,
         "REL_VOL20": 64.61,
         "REL_TURN20": 73.22,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.5771084337349405,
         "VOL_NORM_MOM": 3.8098641887062183,
         "VOLATILITY20": 0.01399,
@@ -2798,7 +2798,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 20.0,
+        "V2 Discovery": 20,
         "Technical": 45.666666666666664
       },
       "engineRanks": {
@@ -2824,7 +2824,7 @@
         "RET20": 0.1617,
         "REL_VOL20": 15.21,
         "REL_TURN20": 18.89,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.5447154471544715,
         "VOL_NORM_MOM": 7.5642594859241115,
         "VOLATILITY20": 0.03268,
@@ -2887,7 +2887,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 48.0,
+        "V2 Discovery": 48,
         "Technical": 105.33333333333333
       },
       "engineRanks": {
@@ -2912,7 +2912,7 @@
         "RET20": -0.0004,
         "REL_VOL20": 8.85,
         "REL_TURN20": 9.07,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.603174603174603,
         "VOL_NORM_MOM": 3.701968134957826,
         "VOLATILITY20": 0.017072,
@@ -2973,7 +2973,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 36.0,
+        "V2 Discovery": 36,
         "Technical": 59.333333333333336
       },
       "engineRanks": {
@@ -2997,8 +2997,8 @@
         "RET5": -0.0138,
         "RET20": 0.0195,
         "REL_VOL20": 7.11,
-        "REL_TURN20": 7.0,
-        "BREAK20": 0.0,
+        "REL_TURN20": 7,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.8794520547945212,
         "VOL_NORM_MOM": -0.5754075803694283,
         "VOLATILITY20": 0.023983,
@@ -3059,8 +3059,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 16.0,
-        "Technical": 20.0
+        "V2 Discovery": 16,
+        "Technical": 20
       },
       "engineRanks": {
         "Liquidity-aware": 31,
@@ -3068,10 +3068,10 @@
         "V2": 16,
         "V3": 15
       },
-      "technicalFamilyRank": 20.0,
+      "technicalFamilyRank": 20,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 18.0,
+      "meanEngineRank": 18,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Breakout structure",
@@ -3085,7 +3085,7 @@
         "RET20": 0.054299999999999994,
         "REL_VOL20": 105.58,
         "REL_TURN20": 116.45,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8278427205100951,
         "VOL_NORM_MOM": 5.072841588713387,
         "VOLATILITY20": 0.032605,
@@ -3150,7 +3150,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 32.0,
+        "V2 Discovery": 32,
         "Technical": 18.333333333333332
       },
       "engineRanks": {
@@ -3176,7 +3176,7 @@
         "RET20": 0.7934,
         "REL_VOL20": 6.45,
         "REL_TURN20": 10.73,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.9847161572052416,
         "VOL_NORM_MOM": 8.055192988998696,
         "VOLATILITY20": 0.032178,
@@ -3239,7 +3239,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 34.0,
+        "V2 Discovery": 34,
         "Technical": 43.666666666666664
       },
       "engineRanks": {
@@ -3264,7 +3264,7 @@
         "RET20": 0.10529999999999999,
         "REL_VOL20": 26.69,
         "REL_TURN20": 29.58,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.7306818181818177,
         "VOL_NORM_MOM": 2.435756911460236,
         "VOLATILITY20": 0.024633,
@@ -3327,8 +3327,8 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 31.0,
-        "Technical": 255.0
+        "V2 Discovery": 31,
+        "Technical": 255
       },
       "engineRanks": {
         "Liquidity-aware": 190,
@@ -3336,10 +3336,10 @@
         "V2": 31,
         "V3": 251
       },
-      "technicalFamilyRank": 255.0,
+      "technicalFamilyRank": 255,
       "technicalRankerSupport": 3,
       "technicalRankerCount": 3,
-      "meanEngineRank": 143.0,
+      "meanEngineRank": 143,
       "evidenceFamilyCount": 5,
       "evidenceFamilies": [
         "Reversal structure"
@@ -3351,7 +3351,7 @@
         "RET20": -0.028300000000000002,
         "REL_VOL20": 1.22,
         "REL_TURN20": 1.19,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.8739985433357618,
         "VOL_NORM_MOM": -0.8695211296169544,
         "VOLATILITY20": 0.039447,
@@ -3412,7 +3412,7 @@
       "rankerVotes": 3,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 13.0,
+        "V2 Discovery": 13,
         "Technical": 86.33333333333333
       },
       "engineRanks": {
@@ -3435,7 +3435,7 @@
         "RET20": -0.0638,
         "REL_VOL20": 27.14,
         "REL_TURN20": 25.98,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.6184971098265906,
         "VOL_NORM_MOM": -0.22117777163395078,
         "VOLATILITY20": 0.018085,
@@ -3496,7 +3496,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 12.0,
+        "V2 Discovery": 12,
         "Technical": 51.333333333333336
       },
       "engineRanks": {
@@ -3521,7 +3521,7 @@
         "RET20": -0.0638,
         "REL_VOL20": 29.64,
         "REL_TURN20": 30.66,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.761952191235061,
         "VOL_NORM_MOM": 7.389553331706127,
         "VOLATILITY20": 0.016388,
@@ -3586,7 +3586,7 @@
       "rankerVotes": 3,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 42.0,
+        "V2 Discovery": 42,
         "Technical": 41.666666666666664
       },
       "engineRanks": {
@@ -3610,7 +3610,7 @@
         "RET20": 0.1711,
         "REL_VOL20": 9.73,
         "REL_TURN20": 10.61,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.5100105374077968,
         "VOL_NORM_MOM": 4.581470946769606,
         "VOLATILITY20": 0.019688,
@@ -3671,7 +3671,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 49.0,
+        "V2 Discovery": 49,
         "Technical": 77.66666666666667
       },
       "engineRanks": {
@@ -3696,7 +3696,7 @@
         "RET20": -0.0384,
         "REL_VOL20": 17.91,
         "REL_TURN20": 17.01,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.6397058823529411,
         "VOL_NORM_MOM": 1.6516438284791328,
         "VOLATILITY20": 0.019193,
@@ -3759,7 +3759,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 33.0,
+        "V2 Discovery": 33,
         "Technical": 415.3333333333333
       },
       "engineRanks": {
@@ -3783,7 +3783,7 @@
         "RET20": -0.1848,
         "REL_VOL20": 10.76,
         "REL_TURN20": 8.87,
-        "BREAK20": 0.0,
+        "BREAK20": 0,
         "CLOSE_LOCATION": 0.21594684385382043,
         "VOL_NORM_MOM": -4.187417924130925,
         "VOLATILITY20": 0.040359,
@@ -3844,7 +3844,7 @@
       "rankerVotes": 4,
       "rankerCount": 4,
       "familyRanks": {
-        "V2 Discovery": 7.0,
+        "V2 Discovery": 7,
         "Technical": 22.333333333333332
       },
       "engineRanks": {
@@ -3870,7 +3870,7 @@
         "RET20": 0.12560000000000002,
         "REL_VOL20": 367.31,
         "REL_TURN20": 400.97,
-        "BREAK20": 1.0,
+        "BREAK20": 1,
         "CLOSE_LOCATION": 0.8742921857304639,
         "VOL_NORM_MOM": 7.254915393574021,
         "VOLATILITY20": 0.014597,
@@ -3936,5 +3936,7 @@
   "archiveStatus": "preserved_existing_immutable_archive",
   "archiveAsOf": "2026-12-16",
   "rankingArchiveStatus": "preserved_existing_immutable_archive",
-  "rankingArchive": "data/focus/rankings/daily/2026-12-16-v3.2.json"
+  "rankingArchive": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+  "fullUniverseRankedRowCount": 1942,
+  "fullUniverseUnrankedRowCount": 25
 }
