@@ -506,10 +506,18 @@ def post_private(
         raise RuntimeError("Private Athena endpoint returned a non-JSON response.") from exc
     if not response.ok:
         # Do not echo the request, credentials, market data or full upstream body.
+        detail = str(data.get("error") or "")
+        safe_prefixes = (
+            "Invalid ISIN", "Upstox instrument key", "Invalid Upstox trading symbol",
+            "Only NSE EQ", "Invalid historical coverage", "Invalid or duplicate Upstox",
+            "Non-numeric Upstox", "Upstox candle failed",
+        )
+        safe_detail = detail[:160] if detail.startswith(safe_prefixes) else "server-side validation/database rejection"
         raise RuntimeError(
             "Private Athena endpoint rejected the batch (HTTP "
             + str(response.status_code) + "; status="
-            + str(data.get("status", "unknown")) + ")."
+            + str(data.get("status", "unknown")) + "; detail="
+            + safe_detail + ")."
         )
     if not isinstance(data, dict):
         raise RuntimeError("Private Athena endpoint returned an invalid response.")
