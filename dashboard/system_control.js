@@ -15,10 +15,10 @@
     node.innerHTML = '<strong>' + esc(title) + '</strong><span>' + esc(detail) + '</span>';
     node.className = "sc-status " + (state || "unknown");
   }
-  async function json(url) {
+  async function json(url, allowBlocked) {
     const response = await fetch(url, { cache: "no-store", headers: { Accept: "application/json" } });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(body.error || body.message || ("HTTP " + response.status));
+    if (!response.ok && !allowBlocked) throw new Error(body.error || body.message || ("HTTP " + response.status));
     return body;
   }
   async function refresh() {
