@@ -41,8 +41,7 @@ export async function ensureUpstoxSchema() {
           corporate_actions_checked_at TIMESTAMPTZ,
           first_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           last_seen_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-          CHECK (isin ~ '^INE[A-Z0-9]{9}$'),
-          CHECK (instrument_key = 'NSE_EQ|' || isin)
+          CHECK (isin ~ '^INE[A-Z0-9]{9}$')
         );
 
         CREATE INDEX IF NOT EXISTS athena_upstox_instruments_isin_idx
@@ -136,6 +135,22 @@ export async function ensureUpstoxSchema() {
       await getPool().query(
         "ALTER TABLE athena_upstox_instruments ADD COLUMN IF NOT EXISTS history_coverage_from DATE"
       );
+      // Idempotently replace the legacy NSE-only key constraint with a
+      // strict exchange/segment/ISIN mapping for NSE and verified BSE fallback.
+      await getPool().query(`
+        ALTER TABLE athena_upstox_instruments
+          DROP CONSTRAINT IF EXISTS athena_upstox_instruments_check,
+          DROP CONSTRAINT IF EXISTS athena_upstox_instruments_exchange_key_check
+      `);
+      await getPool().query(`
+        ALTER TABLE athena_upstox_instruments
+          ADD CONSTRAINT athena_upstox_instruments_exchange_key_check
+          CHECK (
+            (segment = 'NSE_EQ' AND exchange = 'NSE' AND instrument_key = 'NSE_EQ|' || isin)
+            OR
+            (segment = 'BSE_EQ' AND exchange = 'BSE' AND instrument_key = 'BSE_EQ|' || isin)
+          )
+      `);
       return true;
     })().catch((error) => {
       schemaPromise = null;
@@ -149,30 +164,17 @@ function cleanInstrument(value) {
   const isin = String(value?.isin || "").trim().toUpperCase();
   const instrumentKey = String(value?.instrument_key || "").trim();
   const symbol = String(value?.trading_symbol || "").trim().toUpperCase();
+  const segment = String(value?.segment || "");
+  const exchange = String(value?.exchange || "");
   if (!/^INE[A-Z0-9]{9}$/.test(isin)) throw new TypeError("Invalid ISIN in Upstox instrument.");
-  if (instrumentKey !== "NSE_EQ|" + isin) throw new TypeError("Upstox instrument key does not match its ISIN.");
+  const validListing = ((segment === "NSE_EQ" && exchange === "NSE") || (segment === "BSE_EQ" && exchange === "BSE"));
+  if (!validListing || instrumentKey !== segment + "|" + isin) throw new TypeError("Upstox instrument key does not match a supported EQ listing and its ISIN.");
   if (!/^[A-Z0-9&.\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
-  if (value?.segment !== "NSE_EQ" || value?.instrument_type !== "EQ") {
-    throw new TypeError("Only NSE main-board EQ instruments are admitted.");
-  }
+  if (value?.instrument_type !== "EQ") throw new TypeError("Only NSE/BSE main-board EQ instruments are admitted.");
   const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
-  const historyCoverageFrom = value.history_coverage_from
-    ? String(value.history_coverage_from).trim() : null;
-  if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) {
-    throw new TypeError("Invalid historical coverage marker.");
-  }
-  return {
-    isin,
-    instrumentKey,
-    symbol,
-    name: String(value.instrument_name || symbol).slice(0, 160),
-    segment: "NSE_EQ",
-    type: "EQ",
-    exchange: "NSE",
-    memberships,
-    masterAsOf: value.source_master_asof || null,
-    historyCoverageFrom,
-  };
+  const historyCoverageFrom = value.history_coverage_from ? String(value.history_coverage_from).trim() : null;
+  if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) throw new TypeError("Invalid historical coverage marker.");
+  return { isin, instrumentKey, symbol, name: String(value.instrument_name || symbol).slice(0, 160), segment, type: "EQ", exchange, memberships, masterAsOf: value.source_master_asof || null, historyCoverageFrom };
 }
 
 function cleanCandles(rows, isin, instrumentKey) {
@@ -270,6 +272,17 @@ export async function ingestUpstoxBatch(payload) {
       const meta = cleanInstrument(item);
       const clean = cleanCandles(item.candles || [], meta.isin, meta.instrumentKey);
       const corporate = cleanActions(item.corporate_actions || [], meta.isin);
+      if (meta.segment === "BSE_EQ") {
+        // Remove only an empty NSE placeholder; retain every verified NSE candle.
+        await client.query(`
+          DELETE FROM athena_upstox_instruments i
+           WHERE i.isin = $1 AND i.segment = 'NSE_EQ'
+             AND NOT EXISTS (
+               SELECT 1 FROM athena_upstox_daily_candles c
+                WHERE c.instrument_key = i.instrument_key
+             )
+        `, [meta.isin]);
+      }
       await client.query(`
         INSERT INTO athena_upstox_instruments
           (instrument_key, isin, trading_symbol, instrument_name, segment, instrument_type, exchange,
