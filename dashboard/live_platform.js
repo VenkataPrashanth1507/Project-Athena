@@ -148,7 +148,7 @@
     '</div>' +
     '<div class="notice" id="lp-notice" role="alert" aria-live="polite" hidden></div>' +
     '<div class="lp-layout">' +
-      '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed NSE quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
+      '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed Upstox quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the Upstox market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. Upstox quotes are private-use snapshots.</div>' +
       '</div>' +
@@ -162,7 +162,7 @@
       '<div class="lp-panel"><h3>Data freshness & integrity</h3><div id="lp-freshness" class="lp-muted">No source timestamps received yet.</div></div>' +
       '<div class="lp-panel"><h3>Data boundaries</h3><div class="lp-muted">Upstox Full Market Quotes MCP supplies delayed informational quote snapshots; Upstox Historical Candle V3 supplies daily end-of-day OHLCV history. No intraday broker candles are requested. Missing values remain unavailable; quote samples are never converted into fabricated candles. NSE MCP data is display-only and is not used for model training or execution.</div></div>' +
     '</div>' +
-    '<div class="fine">The dashboard checks NSE CM delayed quote snapshots through a 45-second server cache; upstream snapshot timestamps may be older. This is not a promise of a new NSE tick every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart uses NSE daily OHLCV only. It includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
+    '<div class="fine">The dashboard checks Upstox quote snapshots through a 45-second server cache; upstream snapshot timestamps may be older. This is not a promise of a new Upstox quote every 10 seconds. Daily Bhavcopy candles are refreshed after the trading day and are never fabricated from delayed quote samples. The chart uses NSE daily OHLCV only. It includes cursor-anchored zoom, smooth fractional drag-pan, right-side price scale, volume, crosshair OHLCV, pattern annotations, quick date ranges, pop-out and fullscreen. The free Render service may sleep after 15 minutes without inbound activity and can take about a minute to wake.</div>';
   main.insertBefore(section, main.querySelector("footer"));
 
   var state = { selected: "", selectedSeries: "EQ", refreshing: false, chartSymbol: "", chartInterval: "1D", chartMode: "AUTO", chartRequestId: 0, lastResearchData: null };
@@ -1077,10 +1077,10 @@
       dayButton = addAction("Single day", "Show only one selected daily candle. Use Latest or a date range to restore multiple sessions.", function () {
         setSingleDay(view.selected);
       }, false);
-      previousDayButton = addAction("← Day", "Move to the previous NSE trading session", function () {
+      previousDayButton = addAction("← Day", "Move to the previous cash-equity trading session", function () {
         setSingleDay(view.selected - 1);
       }, false);
-      nextDayButton = addAction("Day →", "Move to the next NSE trading session", function () {
+      nextDayButton = addAction("Day →", "Move to the next cash-equity trading session", function () {
         setSingleDay(view.selected + 1);
       }, false);
     }
@@ -1345,7 +1345,7 @@
     var sourceBadge = document.getElementById("lp-chart-source-badge");
     var intraday = false;
     if (sourceBadge) sourceBadge.textContent = "UPSTOX · 1D";
-    title.textContent = symbol + " · NSE daily candles";
+    title.textContent = symbol + " · Upstox daily candles";
     subtitle.textContent = "Fetching official Upstox Historical Candle V3 history…";
     root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting Upstox daily candles…</div>';
     note.textContent = "Source: Upstox Historical Candle V3 · daily OHLCV. Corporate-action completeness and ratio semantics are not certified; raw daily prices remain unadjusted.";
