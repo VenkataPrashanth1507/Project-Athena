@@ -468,12 +468,12 @@ export function currentPitMembership(records, asOfDate) {
   const date = String(asOfDate || new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Kolkata",
   }).format(new Date())).slice(0, 10);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) throw new TypeError("A valid AMFI as-of date is required.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError("A valid AMFI as-of date is required.");
   const matches = (Array.isArray(records) ? records : [])
     .filter((item) => {
       const from = String(item?.valid_from || "").slice(0, 10);
       const to = String(item?.valid_to || "").slice(0, 10);
-      return /^\\d{4}-\\d{2}-\\d{2}$/.test(from) &&
+      return /^\d{4}-\d{2}-\d{2}$/.test(from) &&
         from <= date && (!to || to >= date);
     })
     .sort((a, b) => String(b.valid_from).localeCompare(String(a.valid_from)));
@@ -524,7 +524,7 @@ export async function searchUpstoxInstruments(queryValue, limit = 20) {
        AND (trading_symbol ILIKE $1 OR instrument_name ILIKE $1)
      ORDER BY trading_symbol
      LIMIT $2
-  `, ["%" + query + "%", count]);
+  `, ["%" + query + "%", Math.min(1000, count * 20)]);
   const asOfDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   return result.rows.map(row => {
     const pitMembership = Array.isArray(row.pit_membership) ? row.pit_membership : [];
