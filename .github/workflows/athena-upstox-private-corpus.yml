@@ -88,11 +88,44 @@ jobs:
           key: athena-historical-isins-v1-${{ github.run_id }}
       - name: Ingest private Upstox history and corporate actions
         run: python scripts/sync_upstox_private.py
+      - name: Gate research training on complete historical corpus
+        id: corpus_gate
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+          ATHENA_APP_URL: https://project-athena-dashboard.onrender.com
+        run: |
+          python - <<'PY'
+          import json, os, requests
+          url = os.environ["ATHENA_APP_URL"].rstrip("/") + "/api/internal/upstox/sync-state"
+          response = requests.get(url, headers={
+              "Authorization": "Bearer " + os.environ["UPSTOX_ANALYTICS_TOKEN"],
+              "Accept": "application/json",
+          }, timeout=(15, 60))
+          response.raise_for_status()
+          payload = response.json()
+          corpus = payload.get("corpus") or {}
+          missing = int(corpus.get("missingInstruments") or 0)
+          without_history = int(corpus.get("instrumentsWithoutHistory") or 0)
+          ready = corpus.get("status") == "complete" and missing == 0 and without_history == 0
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("training_ready=" + ("true" if ready else "false") + "\\n")
+          print(json.dumps({
+              "historical_corpus_status": corpus.get("status"),
+              "universe_instruments": corpus.get("universeInstruments"),
+              "processed_instruments": corpus.get("processedInstruments"),
+              "missing_instruments": missing,
+              "instruments_without_history": without_history,
+              "training_released": ready,
+          }, indent=2))
+          PY
       - name: Build private Upstox training panel and audit Upstox corporate actions
+        if: steps.corpus_gate.outputs.training_ready == 'true'
         run: python scripts/build_upstox_private_training_panel.py
       - name: Train and privately publish Upstox intraday research ranking
+        if: steps.corpus_gate.outputs.training_ready == 'true'
         run: python scripts/run_upstox_intraday_research_model.py
       - name: Enforce rank-only output and zero paper admissions
+        if: steps.corpus_gate.outputs.training_ready == 'true'
         run: |
           python - <<'PY'
           import json
@@ -119,6 +152,9 @@ jobs:
               "paper_trade_admissions": 0,
           }, indent=2))
           PY
+      - name: Keep model training closed while historical coverage is partial
+        if: steps.corpus_gate.outputs.training_ready != 'true'
+        run: echo "Research training remains closed until the complete historical corpus is verified."
       - name: Confirm no private market data was staged in Git
         shell: bash
         run: |
