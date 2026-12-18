@@ -566,6 +566,33 @@ def main() -> int:
         for row in probe_payload.get("bse_fallbacks", [])
         if isinstance(row, dict) and row.get("status") == "history_available"
     } if probe_payload.get("status") == "success" else set()
+    bse_bod_matches = len(bse_instruments)
+    bse_search_fallback_matches = 0
+    for row in probe_payload.get("bse_fallbacks", []) if probe_payload.get("status") == "success" else []:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        series = str(row.get("instrument_type") or "").strip().upper()
+        if (
+            isin in bse_history_isins and key == "BSE_EQ|" + isin
+            and row.get("segment") == "BSE_EQ" and row.get("exchange") == "BSE"
+            and 1 <= len(series) <= 3 and series.isalpha() and symbol
+        ):
+            if isin not in bse_instruments:
+                bse_instruments[isin] = {
+                    "isin": isin,
+                    "instrument_key": key,
+                    "trading_symbol": symbol,
+                    "instrument_name": str(row.get("instrument_name") or symbol),
+                    "segment": "BSE_EQ",
+                    "instrument_type": series,
+                    "exchange": "BSE",
+                    "source_master_asof": row.get("source_master_asof") or bse_master_asof,
+                    "instrument_master_status": "bse_instrument_search_fallback",
+                }
+                bse_search_fallback_matches += 1
     candidates: list[dict[str, Any]] = []
     legacy_nse_isins: list[str] = []
     suspended_master_nse_isins: list[str] = []
@@ -849,9 +876,11 @@ def main() -> int:
         "source_master": "Upstox NSE BOD JSON and suspended NSE_EQ/EQ master, plus AMFI historical NSE-symbol ISIN keys",
         "source_master_asof": master_asof,
         "bse_master_asof": bse_master_asof,
-        "bse_bod_fallback_matches": sum(1 for isin in pit_membership if isin in bse_instruments),
+        "bse_bod_fallback_matches": bse_bod_matches,
+        "bse_instrument_search_fallback_matches": bse_search_fallback_matches,
         "bse_bod_fallback_history_verified": len(bse_history_isins),
         "bse_bod_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_bod_fallback"),
+        "bse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "bse_instrument_search_fallback"),
         "suspended_master_asof": suspended_master_asof,
         "pit_source": "AMFI half-year snapshots, joined by ISIN",
         "pit_snapshots": snapshot_count,
