@@ -99,11 +99,15 @@
     document.getElementById("performanceTable").innerHTML = renderScorecard(data.scorecard || []);
     document.getElementById("performanceLatest").innerHTML = renderLatest(latest);
     document.getElementById("performanceCases").innerHTML = renderCases(latest && latest.caseStudies);
+    var market = data.marketData || {};
+    var pit = market.pointInTimeUniverse || market.pit || {};
+    var challenger = data.modelChallenger || {};
     document.getElementById("performanceLimitations").innerHTML =
-      '<div class="stat"><span>Point-in-time identity coverage</span><strong>' +
-      esc(num(data.marketData && data.marketData.pit && data.marketData.pit.rows_with_isin, 0)) +
-      ' / ' + esc(num(data.marketData && data.marketData.pit && data.marketData.pit.rows_total, 0)) +
-      ' rows mapped</strong></div>' +
+      '<div class="stat"><span>Upstox historical corpus</span><strong>' + esc(market.ingestionStatus || "Not reported") + '</strong></div>' +
+      '<div class="stat"><span>Point-in-time universe</span><strong>' + esc(pit.status || "Pending") + '</strong></div>' +
+      '<div class="stat"><span>Corporate-action coverage</span><strong>' + esc(market.corporate_action_coverage || data.forwardTestStatus && data.forwardTestStatus.corporateActionCoverage || "Unverified") + '</strong></div>' +
+      '<div class="stat"><span>ML challenger</span><strong>' + esc(challenger.status || "Not started") + '</strong></div>' +
+      '<div class="stat"><span>Training started</span><strong>' + (challenger.trainingStarted ? "Yes" : "No") + '</strong></div>' +
       (data.limitations || []).map(function (item) { return '<div class="stat"><span>' + esc(item) + '</span></div>'; }).join("");
   }
   async function load() {
