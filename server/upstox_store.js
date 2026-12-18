@@ -6,10 +6,18 @@ let pool = null;
 let schemaPromise = null;
 
 function getPool() {
-  const connectionString = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
-  if (!connectionString) {
+  const rawConnectionString = process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED;
+  if (!rawConnectionString) {
     throw new Error("DATABASE_URL is not configured for the private Upstox corpus.");
   }
+  // pg-connection-string v3 now warns on implicit/legacy SSL modes. Explicitly
+  // preserve the current verified TLS behavior without weakening certificate checks.
+  const parsedConnectionString = new URL(rawConnectionString);
+  const sslMode = String(parsedConnectionString.searchParams.get("sslmode") || "").toLowerCase();
+  if (!sslMode || ["prefer", "require", "verify-ca"].includes(sslMode)) {
+    parsedConnectionString.searchParams.set("sslmode", "verify-full");
+  }
+  const connectionString = parsedConnectionString.toString();
   if (!pool) {
     pool = new Pool({
       connectionString,
