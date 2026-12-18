@@ -209,7 +209,8 @@ def build_focus_list(
     # point-in-time cross-section. These rows carry full-universe V3 and
     # Precision-first ranks; they are not promoted as three independent votes.
     full_universe = shadow.get("featureUniverse")
-    full_universe_valid_rows = 0
+    full_universe_identities: dict[tuple[str, str], tuple[str, str]] = {}
+    full_universe_ranked_symbols: set[tuple[str, str]] = set()
     full_universe_added_symbols = set()
     if isinstance(full_universe, list):
         for row in full_universe:
@@ -226,11 +227,38 @@ def build_focus_list(
                 not symbol or series != "EQ"
                 or not ISIN_PATTERN.fullmatch(isin)
                 or category not in ELIGIBLE_CLASSES
-                or (v3_rank is None and precision_rank is None and laf_rank is None)
             ):
                 continue
-            full_universe_valid_rows += 1
+
+            # The denominator is the complete valid Small/Mid EQ identity
+            # universe. Rank availability is a separate feature-coverage
+            # outcome and must not silently shrink the universe denominator.
             key = (symbol, series)
+            identity = (isin, category)
+            prior_identity = full_universe_identities.get(key)
+            if prior_identity is not None and prior_identity != identity:
+                conflicts.add(key)
+                continue
+            full_universe_identities[key] = identity
+
+            existing_item = records.get(key)
+            if existing_item is not None and (
+                existing_item["isin"] != isin
+                or existing_item["marketCapClass"] != category
+            ):
+                conflicts.add(key)
+                continue
+
+            has_engine_rank = any(
+                rank is not None for rank in (v3_rank, precision_rank, laf_rank)
+            )
+            if has_engine_rank:
+                full_universe_ranked_symbols.add(key)
+            else:
+                # Keep low-coverage identities in the denominator, but never
+                # turn an unranked row into a discovery or a candidate.
+                continue
+
             if key not in records:
                 full_universe_added_symbols.add(key)
             item = records.setdefault(
@@ -244,9 +272,6 @@ def build_focus_list(
                     "featureCoverageSources": {},
                 },
             )
-            if item["isin"] != isin or item["marketCapClass"] != category:
-                conflicts.add(key)
-                continue
             if v3_rank is not None:
                 item["engineRanks"].setdefault("V3", v3_rank)
             if precision_rank is not None:
@@ -279,7 +304,13 @@ def build_focus_list(
                     item["features"].setdefault(feature, value)
                     item["featureCoverageSources"].setdefault(feature, "Full-universe snapshot")
 
-    if source_rows == 0 and full_universe_valid_rows == 0:
+    # Conflicting or duplicate symbol/series identities are excluded from both
+    # the ranked set and the denominator; exact duplicate rows count only once.
+    full_universe_valid_rows = len(set(full_universe_identities) - conflicts)
+    full_universe_ranked_rows = len(full_universe_ranked_symbols - conflicts)
+    full_universe_unranked_rows = full_universe_valid_rows - full_universe_ranked_rows
+
+    if source_rows == 0 and full_universe_ranked_rows == 0:
         return {
             "schemaVersion": 3,
             "focusContractVersion": 3,
@@ -290,7 +321,7 @@ def build_focus_list(
             "availableRankers": available_rankers,
             "sourceRowCount": 0,
             "candidates": [],
-            "message": "Ranker files and the full-universe feature snapshot contain no rows; this is a data-readiness failure, not a valid zero-discovery result.",
+            "message": "Ranker files and the full-universe feature snapshot contain no rankable rows; this is a data-readiness failure, not a valid zero-discovery result.",
         }
 
     available_technical = [
@@ -476,6 +507,8 @@ def build_focus_list(
         "noQualifyingCandidates": not has_discoveries,  # Deprecated alias; refers to discovery only.
         "sourceRowCount": source_rows,
         "fullUniverseRowCount": full_universe_valid_rows,
+        "fullUniverseRankedRowCount": full_universe_ranked_rows,
+        "fullUniverseUnrankedRowCount": full_universe_unranked_rows,
         "fullUniverseCandidatesAdded": len(full_universe_added_symbols),
         "eligibleConsensusCount": len(ranked),
         "entryQualifiedCandidateCount": len(entry_qualified),
