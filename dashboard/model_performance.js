@@ -29,7 +29,7 @@
       esc(value) + '</div><div class="hint">' + esc(hint || "") + '</div></div>';
   }
   function renderScorecard(rows) {
-    if (!rows.length) return '<div class="fine">No matured forecast outcomes yet. New predictions are frozen after the exchange close and evaluated only when later verified NSE sessions arrive.</div>';
+    if (!rows.length) return '<div class="fine">No matured forecast outcomes yet. New predictions are frozen after the exchange close and evaluated only when later verified Upstox cash-equity sessions arrive.</div>';
     var html = "<div class='tablewrap'><table><thead><tr>" +
       ["Model", "Top-K", "Horizon", "Forecast dates", "Scored predictions", "Coverage", "Mean return", "Positive hit rate", "Excess vs universe", "Precision@K", "Recall@K"].map(function (x) {
         return "<th>" + x + "</th>";
@@ -64,7 +64,7 @@
       });
       html += "</tr>";
     });
-    html += "</tbody></table></div><div class='fine'>Pending horizons are intentionally left blank until the required number of later NSE trading sessions has elapsed.</div>";
+    html += "</tbody></table></div><div class='fine'>Pending horizons are intentionally left blank until the required number of later cash-equity sessions has elapsed.</div>";
     return html;
   }
   function renderCases(cases) {
@@ -85,12 +85,12 @@
   function render(data) {
     var latest = data.latestForecast || null;
     document.getElementById("performanceAsOf").textContent =
-      "NSE data through " + (data.marketData && data.marketData.latest_session || "—");
+      "Upstox data through " + (data.marketData && data.marketData.latest_session || "—");
     document.getElementById("performanceStatus").textContent =
       data.status === "available" ? "Scorecard available" : data.status || "Unavailable";
     document.getElementById("performanceKpis").innerHTML = [
       stat("Frozen forecast dates", num(data.forecastCount, 0), "Archived daily rankings"),
-      stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Verified NSE exchange date"),
+      stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Latest Upstox historical session"),
       stat("Forecast maturity", num(data.maturedForecastDateCount, 0) + " / " + num(data.forecastCount, 0),
         num(data.pendingForecastDateCount, 0) + " pending · not yet scored"),
       stat("Return basis", "Raw", "Corporate actions not adjusted"),
