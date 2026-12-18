@@ -29,7 +29,7 @@
       esc(value) + '</div><div class="hint">' + esc(hint || "") + '</div></div>';
   }
   function renderScorecard(rows) {
-    if (!rows.length) return '<div class="fine">No matured forecast outcomes yet. New predictions are frozen after the exchange close and evaluated only when later verified Upstox cash-equity sessions arrive.</div>';
+    if (!rows.length) return '<div class="fine">The legacy frozen-forecast scorecard is retired. Current research evidence is reported from the private Upstox chronological walk-forward run below.</div>';
     var html = "<div class='tablewrap'><table><thead><tr>" +
       ["Model", "Top-K", "Horizon", "Forecast dates", "Scored predictions", "Coverage", "Mean return", "Positive hit rate", "Excess vs universe", "Precision@K", "Recall@K"].map(function (x) {
         return "<th>" + x + "</th>";
@@ -88,14 +88,16 @@
     document.getElementById("performanceAsOf").textContent =
       "Upstox data through " + (data.marketData && data.marketData.latest_session || "—");
     document.getElementById("performanceStatus").textContent =
-      data.status === "available" ? "Scorecard available" : data.status || "Unavailable";
+      challenger.status === "research_rank_only" ? "Upstox ranker trained" : challenger.status || "Research report";
+    var walk = challenger.walkForward || {};
+    var ensemble = walk.ensemble || {};
+    var baseline = walk.momentum_baseline || {};
     document.getElementById("performanceKpis").innerHTML = [
-      stat("Frozen forecast dates", num(data.forecastCount, 0), "Archived daily rankings"),
-      stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Latest Upstox historical session"),
-      stat("Forecast maturity", num(data.maturedForecastDateCount, 0) + " / " + num(data.forecastCount, 0),
-        num(data.pendingForecastDateCount, 0) + " pending · not yet scored"),
-      stat("Research target", "Intraday", "Next-session open to close"),
-      stat("Forecast type", "Rank-only", "No probability or return estimate"),
+      stat("Training rows", num(challenger.trainingRows, 0), "Private Upstox panel"),
+      stat("Training sessions", num(challenger.trainingSessions, 0), "Chronological fit"),
+      stat("Walk-forward test days", num(walk.test_sessions, 0), "Out-of-sample sessions"),
+      stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Upstox Historical Candle V3"),
+      stat("Paper-trade admissions", "0", "No broker orders are submitted"),
     ].join("");
     document.getElementById("performanceTable").innerHTML = renderScorecard(data.scorecard || []);
     var candidates = Array.isArray(challenger.topCandidates) ? challenger.topCandidates : [];
@@ -109,7 +111,21 @@
     } else {
       candidateHtml += '<div class="fine">No private Upstox research ranking has been stored yet.</div>';
     }
-    candidateHtml += '<div class="fine">Target: next-session open-to-close return. Historical walk-forward results are gross; probability, expected-return and paper-entry outputs remain disabled.</div></div>';
+    candidateHtml +=
+      '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Chronological walk-forward validation</h3><div class="desc">' +
+      esc(num(walk.test_sessions, 0)) + ' out-of-sample sessions · ' + esc(num(walk.embargo_sessions, 0)) +
+      ' session embargo · gross returns before execution costs</div></div></div>' +
+      '<div class="grid">' +
+      stat("Top-5 mean return", pct(ensemble.top5_mean_realised_return_pct), "Out-of-sample, gross") +
+      stat("Top-5 positive hit rate", ensemble.top5_positive_hit_rate_pct == null ? "—" : num(ensemble.top5_positive_hit_rate_pct, 1) + "%", "Sessions with positive Top-5 average") +
+      stat("Top-5 recall", ensemble.top5_recall_of_actual_best_five == null ? "—" : num(ensemble.top5_recall_of_actual_best_five * 100, 1) + "%", "Overlap with actual best five") +
+      stat("Mean rank IC", num(ensemble.mean_rank_ic, 3), "Daily Spearman rank correlation") +
+      stat("Momentum baseline return", pct(baseline.top5_mean_realised_return_pct), "Same walk-forward dates") +
+      stat("Momentum baseline recall", baseline.top5_recall_of_actual_best_five == null ? "—" : num(baseline.top5_recall_of_actual_best_five * 100, 1) + "%", "Same Top-5 selection size") +
+      '</div><div class="fine">The ranker beats the simple momentum baseline on mean return: ' +
+      (walk.beats_momentum_baseline_mean_return ? "Yes" : "No") +
+      '. All results are gross and are not net of brokerage, taxes, spread, slippage or market impact.</div></div>' +
+      '<div class="fine">Target: next-session open-to-close return. Output is ordinal research rank only. Probabilities, expected returns, price targets and paper-entry admissions remain disabled.</div></div>';
     document.getElementById("performanceLatest").innerHTML = renderLatest(latest) + candidateHtml;
     document.getElementById("performanceCases").innerHTML = renderCases(latest && latest.caseStudies);
     var market = data.marketData || {};
