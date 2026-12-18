@@ -464,6 +464,43 @@ export async function getUpstoxInstrumentKeysByIsins(isins) {
 }
 
 
+export async function getUpstoxDailyCandlesByIsin(isin, limit = 600) {
+  await ensureUpstoxSchema();
+  const clean = String(isin || "").trim().toUpperCase();
+  const count = Number(limit);
+  if (!/^INE[A-Z0-9]{9}$/.test(clean)) throw new TypeError("A valid ISIN is required.");
+  if (!Number.isSafeInteger(count) || count < 1 || count > 1000) {
+    throw new TypeError("Candle history limit must be between 1 and 1000.");
+  }
+  const result = await getPool().query(`
+    SELECT session_date::text AS date,
+           open::float8 AS open, high::float8 AS high,
+           low::float8 AS low, close::float8 AS close,
+           volume::float8 AS volume,
+           candle_timestamp::text AS timestamp
+      FROM athena_upstox_daily_candles
+     WHERE isin = $1
+     ORDER BY session_date DESC
+     LIMIT $2
+  `, [clean, count]);
+  return result.rows.reverse();
+}
+
+export async function getUpstoxCorporateActionsByIsin(isin) {
+  await ensureUpstoxSchema();
+  const clean = String(isin || "").trim().toUpperCase();
+  if (!/^INE[A-Z0-9]{9}$/.test(clean)) throw new TypeError("A valid ISIN is required.");
+  const result = await getPool().query(`
+    SELECT event_name, effective_date::text AS effective_date,
+           amount::float8 AS amount, ratio, event_details
+      FROM athena_upstox_corporate_actions
+     WHERE isin = $1
+     ORDER BY effective_date NULLS FIRST, event_hash
+  `, [clean]);
+  return result.rows;
+}
+
+
 /**
  * Read-only, token-gated export for private model research jobs.
  * The caller must authenticate at the HTTP bridge; no market data is exposed
