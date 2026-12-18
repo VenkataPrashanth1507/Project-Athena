@@ -194,7 +194,7 @@ def main() -> int:
             bse_history_available = int(bse_probe_summary.get("history_available") or 0)
             bse_empty_history = int(bse_probe_summary.get("empty_history") or 0)
             bse_rejected = int(bse_probe_summary.get("rejected_or_failed") or 0)
-            bse_to_date = None
+            bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today)
         else:
             # The NSE ISIN key can be unrecognised even when the same issuer has
             # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
