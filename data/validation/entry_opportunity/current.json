@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "updatedForSession": "2026-12-18",
   "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-18.json",
-  "latestCorrection": null,
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-18-v2.json",
   "scoringVersion": 3,
   "latestVerifiedMarketSession": "2026-12-17",
   "forecastDate": null,
@@ -14,19 +14,19 @@
       "status": "DATA_BLOCKED"
     },
     "2": {
-      "matured": true,
+      "matured": false,
       "validSamples": 0,
-      "status": "DATA_BLOCKED"
+      "status": "PENDING"
     },
     "3": {
-      "matured": true,
+      "matured": false,
       "validSamples": 0,
-      "status": "DATA_BLOCKED"
+      "status": "PENDING"
     },
     "5": {
       "matured": false,
       "validSamples": 0,
-      "status": "PENDING_AND_DATA_BLOCKED"
+      "status": "PENDING"
     }
   },
   "latestCohort": {
@@ -64,7 +64,8 @@
     "cohortFrozen": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "reason": "No matching point-in-time production snapshot; Upstox corpus incomplete; corporate-action gate not passed."
+    "reason": "No matching point-in-time production snapshot; Upstox corpus incomplete; corporate-action gate not passed.",
+    "horizonCorrection": "data/validation/entry_opportunity/daily/2026-12-18-v2.json"
   },
   "latestProductionScoringObserved": {
     "provider": "UPSTOX",
