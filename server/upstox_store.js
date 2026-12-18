@@ -138,7 +138,8 @@ export async function ensureUpstoxSchema() {
       // fallback for the same point-in-time issuer ISIN.
       await getPool().query(`
         ALTER TABLE athena_upstox_instruments
-          DROP CONSTRAINT IF EXISTS athena_upstox_instruments_check
+          DROP CONSTRAINT IF EXISTS athena_upstox_instruments_check,
+          DROP CONSTRAINT IF EXISTS athena_upstox_instruments_exchange_key_check
       `);
       await getPool().query(`
         ALTER TABLE athena_upstox_instruments
