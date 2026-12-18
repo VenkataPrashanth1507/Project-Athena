@@ -661,6 +661,12 @@ const server = http.createServer(async (req, res) => {
         liveQuoteSource: "Upstox Full Market Quotes V3",
         latest_session: corpus.toDate || base.marketData?.latest_session || null,
         ingestionStatus: String(corpus.status || "unknown").toUpperCase(),
+        sessions: Number(report?.walkForward?.sessions || 0),
+        panelRows: Number(report?.trainingRows || 0),
+        pointInTimeUniverse: {
+          status: report?.universeCoverage?.status || "mapped_upstox_pit_cohort",
+          unmatchedHistoricalIsins: Number(report?.universeCoverage?.unresolvedInstruments || corpus.missingInstruments || 0)
+        },
         matchedInstruments: Number(corpus.matchedInstruments || 0),
         processedInstruments: Number(corpus.processedInstruments || 0),
         missingInstruments: Number(corpus.missingInstruments || 0),

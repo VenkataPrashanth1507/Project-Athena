@@ -403,6 +403,10 @@ def load():
     return df, manifest, cov, paths
 
 def main():
+    raise SystemExit(
+        "The legacy NSE dashboard builder is retired. "
+        "Project Athena now serves private Upstox research through the authenticated dashboard."
+    )
     df, manifest, cov, parquet_paths = load()
     df.columns = [str(c).strip().upper() for c in df.columns]
     required = {"SYMBOL","SERIES","EXCHANGE_DATE","PREV_CLOSE","HIGH_PRICE","CLOSE_PRICE","TTL_TRD_QNTY","TURNOVER_LACS"}
