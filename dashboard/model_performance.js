@@ -1,4 +1,4 @@
-/* Project Athena — frozen daily forecast performance scorecard. */
+/* Project Athena — private Upstox intraday research performance report. */
 (function () {
   "use strict";
   var root = document.getElementById("performance");
