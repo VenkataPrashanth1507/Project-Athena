@@ -1077,6 +1077,20 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (req.method === "GET" && url.pathname === "/api/live/free-research") {
+    json(res, 503, {
+      engine: "athena_upstox_research_monitor",
+      status: "data_unavailable",
+      source: "Upstox private historical corpus",
+      providerStatus: "upstox_corpus_only",
+      candidateSource: "Awaiting a validated Upstox-only frozen discovery cohort",
+      candidateCount: 0, quotesReceived: 0, rows: [],
+      error: "NSE-derived discovery snapshots are disabled. The Upstox-only discovery cohort will be published after the private corpus and chronological validation gates pass.",
+      limitations: ["No NSE prices, quotes, archives or cached snapshots are used.", "No fitted-model predictions or paper-trade admissions are published until the Upstox-only training gate passes."]
+    });
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/live/free-research-legacy-disabled") {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
     try {
@@ -1388,19 +1402,22 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/cm-market/snapshot") {
     try {
-      const snapshot = await getCmMarketSnapshot();
-      json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
-    } catch (error) {
-      json(res, 503, {
-        status: "disconnected",
-        source: "Upstox Full Market Quotes V3",
-        error: error instanceof Error ? error.message : "Upstox Full Market Quotes V3 feed unavailable",
-        receivedAt: new Date().toISOString(),
-        universe: { coverage: "unverified", expectedCount: null, retrievedUniqueCount: 0 },
-        stocks: [],
-        indices: [],
-        movers: { gainers: [], losers: [] },
+      const items = await listWatchlistItems();
+      const candidates = await Promise.all(items.map(async item => {
+        try { return { ...await findVerifiedRadarCandidate(item.symbol), name: item.name || item.symbol }; }
+        catch { return null; }
+      }));
+      const valid = candidates.filter(Boolean);
+      const snapshot = await fetchUpstoxWatchlistQuotes(valid);
+      json(res, snapshot.status === "connected" ? 200 : 503, {
+        ...snapshot, quotes: snapshot.stocks || [], quotesReceived: snapshot.stocks?.length || 0,
+        candidateCount: valid.length, capturedAt: snapshot.receivedAt,
+        source: "Upstox Full Market Quotes V3", feedMode: "private_account_snapshot",
       });
+    } catch (error) {
+      json(res, 503, { status: "data_unavailable", source: "Upstox Full Market Quotes V3",
+        error: error instanceof Error ? error.message : "Upstox quote snapshot unavailable",
+        receivedAt: new Date().toISOString(), quotes: [], stocks: [], candidateCount: 0, quotesReceived: 0 });
     }
     return;
   }
@@ -1428,22 +1445,24 @@ const server = http.createServer(async (req, res) => {
 
   if (req.method === "GET" && url.pathname === "/api/live/snapshot") {
     try {
-      const snapshot = await getSnapshot();
-      const statusCode = snapshot.status === "connected" ? 200 : 503;
-      json(res, statusCode, snapshot);
-    } catch (error) {
-      json(res, 503, {
-        status: "data_unavailable",
-        connected: false,
-        source: "Upstox Full Market Quotes V3",
-        feedMode: "delayed_informational_snapshot",
-        capturedAt: new Date().toISOString(),
-        asOf: null,
-        candidateCount: 0,
-        quotesReceived: 0,
-        quotes: [],
-        error: error instanceof Error ? error.message : "Upstox market-data request failed",
+      const items = await listWatchlistItems();
+      const candidates = await Promise.all(items.map(async item => {
+        try { return { ...await findVerifiedRadarCandidate(item.symbol), name: item.name || item.symbol }; }
+        catch { return null; }
+      }));
+      const valid = candidates.filter(Boolean);
+      const snapshot = await fetchUpstoxWatchlistQuotes(valid);
+      json(res, snapshot.status === "connected" ? 200 : 503, {
+        ...snapshot, quotes: snapshot.stocks || [], quotesReceived: snapshot.stocks?.length || 0,
+        candidateCount: valid.length, capturedAt: snapshot.receivedAt,
+        source: "Upstox Full Market Quotes V3", feedMode: "private_account_snapshot",
       });
+    } catch (error) {
+      json(res, 503, { status: "data_unavailable", connected: false,
+        source: "Upstox Full Market Quotes V3", feedMode: "private_account_snapshot",
+        capturedAt: new Date().toISOString(), asOf: null, candidateCount: 0,
+        quotesReceived: 0, quotes: [], stocks: [],
+        error: error instanceof Error ? error.message : "Upstox market-data request failed" });
     }
     return;
   }
