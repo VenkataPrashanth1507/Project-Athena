@@ -1,9 +1,9 @@
 {
-  "schemaVersion": 1,
-  "status": "blocked_data_quality",
+  "schemaVersion": 2,
+  "status": "upstox_migration_in_progress",
   "maturedForecastDateCount": 0,
   "pendingForecastDateCount": 0,
-  "updatedAt": "2026-12-18T13:21:10.662Z",
+  "updatedAt": "2026-12-18T18:30:00+05:30",
   "marketData": {
     "activeProvider": "UPSTOX",
     "providerMode": "private_only",
@@ -16,7 +16,12 @@
     "rawDataCommittedToGit": false,
     "dataUseAuthorization": "UPSTOX_PRIVATE_USE",
     "corporate_action_coverage": "UNVERIFIED",
-    "priceBasis": "RAW_UNADJUSTED"
+    "priceBasis": "RAW_UNADJUSTED",
+    "pointInTimeUniverse": {
+      "status": "PENDING_UPSTOX_REBUILD",
+      "method": "Upstox instrument master ISIN joined to point-in-time AMFI snapshots",
+      "legacyNseSymbolJoinUsed": false
+    }
   },
   "latestForecast": null,
   "forecastDates": [],
@@ -29,18 +34,21 @@
     "probabilitiesAllowed": false,
     "predictedReturnsAllowed": false,
     "topCandidates": [],
-    "note": "The Upstox-only corpus refresh and panel audit are in progress. No fitted model, predicted returns, calibrated probabilities or paper-trade admissions are published until point-in-time coverage and corporate-action label safety pass."
+    "note": "No fitted model, predicted returns, calibrated probabilities or paper-trade admissions are published until the Upstox-only corpus, point-in-time universe, corporate-action evidence and chronological validation gates pass."
   },
   "limitations": [
-    "Upstox is the sole active provider for live quotes, historical candles and corporate-action event retrieval.",
-    "Upstox market data is private-use only and is not redistributed or committed to Git.",
-    "Provider-returned corporate-action events do not certify complete historical coverage or ratio direction; raw candles remain unadjusted.",
-    "The private Upstox corpus refresh is in progress. No Upstox-only model predictions or paper-trade admissions are currently available.",
-    "Legacy NSE-derived rankings and scorecards are archived and must not be treated as current Upstox research outputs."
+    "All legacy NSE-derived forecasts and ranking outputs are withheld from the active dashboard.",
+    "Upstox private historical ingestion is in progress; the current corpus has not passed completeness reconciliation.",
+    "Upstox corporate-action events are available but complete historical coverage and ratio normalization are not certified.",
+    "Prices remain raw and unadjusted. Multi-session return labels are blocked until corporate-action treatment is independently audited.",
+    "The point-in-time Small/Mid-cap universe must be rebuilt from Upstox instrument identity and AMFI snapshots; no NSE symbol-based historical mapping is used.",
+    "No fitted-model predictions, calibrated probabilities, predicted returns or paper-trade admissions are available.",
+    "A successful API authentication or ingestion run is not evidence of predictive validity."
   ],
   "forwardTestStatus": {
     "provider": "UPSTOX",
     "status": "DATA_BLOCKED",
+    "sessionDate": "2026-12-18",
     "latestVerifiedMarketSession": "2026-12-17",
     "maturedHorizons": {
       "1": {
@@ -70,14 +78,16 @@
     "dataUseAuthorization": "UPSTOX_PRIVATE_USE",
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "blocker": "Upstox private historical ingestion is running. The last completed Upstox corpus snapshot ends on 2026-12-17. Upstox corporate-action events are available, but complete historical coverage and ratio normalization are not certified. The Upstox-only feature panel and immutable discovery cohort have not yet passed validation."
+    "blocker": "Upstox-only historical ingestion and point-in-time panel validation are not yet complete. Corporate-action history is not certified for adjusted outcome labels. No legacy NSE-derived cohort or outcome data is eligible for the new model."
   },
   "researchDiscovery": {
-    "provider": "UPSTOX",
-    "status": "UPSTOX_REBUILD_PENDING",
-    "candidates": [],
-    "modelPredictions": 0,
-    "paperTradeAdmissions": 0,
-    "note": "Legacy NSE-derived discovery snapshots are archived and are not displayed as current Upstox predictions."
+    "targetSession": "2026-12-18",
+    "status": "pending_upstox_rebuild",
+    "discoveries": 0,
+    "entryQualified": 0,
+    "riskBlocked": 0,
+    "rankingArchive": null,
+    "scoringVersion": null,
+    "note": "The previous NSE-derived discovery cohort is preserved only as an audit artifact and is not used or displayed during the Upstox migration."
   }
 }
