@@ -49,7 +49,7 @@
       " · Missing: " + (up.missingInstruments == null ? "—" : up.missingInstruments) +
       " · Candles: " + (up.candleRows == null ? "—" : Number(up.candleRows).toLocaleString("en-IN")) +
       " · Latest: " + (up.latestSession || "—");
-    set("sc-market", tokenReady ? (complete ? "Upstox connected · corpus complete" : "Upstox connected · corpus partial") : "Upstox credentials unavailable",
+    set("sc-market", tokenReady ? (complete ? "Upstox token configured · corpus complete" : "Upstox token configured · corpus partial") : "Upstox credentials unavailable",
       corpusDetail + (market && market.checkedAt ? " · " + date(market.checkedAt) : " · " + error(1)),
       complete ? "good" : tokenReady ? "warn" : "bad");
     const research = value(2);
