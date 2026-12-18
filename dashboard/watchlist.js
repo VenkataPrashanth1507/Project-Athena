@@ -558,7 +558,7 @@
         ["Stocks tracked", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily histories"],
         ["Best session move", best ? best.symbol + " · " + formatPercent(best.dailyChangePct) : "—", best?.sessionDate || "No completed session"],
         ["Strong movers", String(rows.filter(function (x) { return x.strongMover; }).length), "Daily gain ≥ 2%"],
-        ["Upstox EOD history coverage", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified daily Bhavcopy histories"]
+        ["Upstox EOD history coverage", String(rows.length) + " / " + String(payload.requestedCount || state.items.length), "Verified Upstox daily histories"]
       ].forEach(function (entry) {
         var card = document.createElement("div"); card.className = "card";
         addNode(card, "div", "label", entry[0]); addNode(card, "div", "value", entry[1]); addNode(card, "div", "hint", entry[2]);
@@ -752,7 +752,7 @@
       event.preventDefault();
       var query = String(searchInput.value || "").trim();
       if (query.length < 2) {
-        showMessage("Enter at least two characters of an NSE symbol or company name.", true);
+        showMessage("Enter at least two characters of an Upstox symbol or company name.", true);
         return;
       }
       searchInstruments(query);
