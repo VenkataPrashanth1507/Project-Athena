@@ -3,8 +3,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
 import { buildWatchlistPerformance, isAfterCashClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
@@ -38,14 +36,10 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DASHBOARD_DIR = path.join(ROOT, "dashboard");
 const PORT = Number(process.env.PORT || 3000);
-const NSE_MCP_URL = "https://mcp.nseindia.in/cmmkt/mcp";
-const NSE_BHAVCOPY_MCP_URL = "https://mcp.nseindia.in/bhavcopy/cm/mcp";
 const CACHE_TTL_MS = 60_000;
 const CM_MARKET_CACHE_TTL_MS = 120_000;
 const MAX_QUOTE_ROWS = 100;
 
-let nseClientPromise = null;
-let nseBhavcopyClientPromise = null;
 let snapshotCache = null;
 let snapshotCacheAt = 0;
 let inFlight = null;
@@ -59,10 +53,6 @@ let freeResearchCacheKey = null;
 const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const UPSTOX_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
-const NSE_PROVIDER_HEALTH_CACHE_TTL_MS = 30_000;
-let nseProviderHealthCache = null;
-let nseProviderHealthCacheAt = 0;
-let nseProviderHealthInFlight = null;
 
 const upstoxDailyHistoryCache = new Map();
 const upstoxDailyHistoryInFlight = new Map();
@@ -178,159 +168,6 @@ async function loadUniverse() {
       });
   }
   return universePromise;
-}
-
-async function getNseClient() {
-  if (!nseClientPromise) {
-    nseClientPromise = (async () => {
-      const client = new Client(
-        { name: "project-athena-live-dashboard", version: "1.0.0" },
-        { capabilities: {} },
-      );
-      const transport = new StreamableHTTPClientTransport(new URL(NSE_MCP_URL));
-      await client.connect(transport);
-      return client;
-    })().catch((error) => {
-      nseClientPromise = null;
-      throw error;
-    });
-  }
-  return nseClientPromise;
-}
-
-async function getNseBhavcopyClient() {
-  if (!nseBhavcopyClientPromise) {
-    nseBhavcopyClientPromise = (async () => {
-      const client = new Client(
-        { name: "project-athena-bhavcopy-dashboard", version: "1.0.0" },
-        { capabilities: {} },
-      );
-      const transport = new StreamableHTTPClientTransport(new URL(NSE_BHAVCOPY_MCP_URL));
-      await client.connect(transport);
-      return client;
-    })().catch((error) => {
-      nseBhavcopyClientPromise = null;
-      throw error;
-    });
-  }
-  return nseBhavcopyClientPromise;
-}
-
-
-function parseToolResult(result) {
-  if (result?.isError) throw new Error("NSE MCP returned a tool error");
-
-  if (result?.structuredContent && typeof result.structuredContent === "object") {
-    if (result.structuredContent.error) throw new Error(String(result.structuredContent.error));
-    return result.structuredContent;
-  }
-
-  const textBlocks = (result?.content || [])
-    .filter((item) => item?.type === "text")
-    .map((item) => item.text);
-  if (!textBlocks.length) throw new Error("NSE MCP response contained no text payload");
-
-  let data;
-  try {
-    data = JSON.parse(textBlocks.join("\n"));
-  } catch {
-    throw new Error("NSE MCP returned an unexpected response format");
-  }
-  if (data?.error) throw new Error(String(data.error));
-  return data;
-}
-
-async function getNseProviderHealth() {
-  const now = Date.now();
-  if (nseProviderHealthCache && now - nseProviderHealthCacheAt < NSE_PROVIDER_HEALTH_CACHE_TTL_MS) {
-    return { ...nseProviderHealthCache, cached: true };
-  }
-  if (nseProviderHealthInFlight) return nseProviderHealthInFlight;
-
-  nseProviderHealthInFlight = (async () => {
-    const checkCmMarket = async () => {
-      try {
-        const client = await getNseClient();
-        const listing = await client.listTools();
-        const names = new Set((listing?.tools || []).map((tool) => tool.name));
-        const required = ["cm_get_data_status", "cm_get_allstocks_status", "nse_get_market_movers", "cm_get_live_indices"];
-        const toolAvailability = Object.fromEntries(required.map((name) => [name, names.has(name)]));
-        const caches = {};
-        for (const [key, name] of [
-          ["marketMovers", "cm_get_data_status"],
-          ["allStocks", "cm_get_allstocks_status"],
-        ]) {
-          if (!names.has(name)) {
-            caches[key] = { status: "tool_missing" };
-            continue;
-          }
-          try {
-            caches[key] = parseToolResult(await client.callTool({ name, arguments: {} }));
-          } catch (error) {
-            caches[key] = {
-              status: "probe_failed",
-              error: error instanceof Error ? error.message : String(error),
-            };
-          }
-        }
-        return {
-          transport: "connected",
-          endpoint: NSE_MCP_URL,
-          toolCount: names.size,
-          requiredTools: toolAvailability,
-          caches,
-        };
-      } catch (error) {
-        nseClientPromise = null;
-        return {
-          transport: "unavailable",
-          endpoint: NSE_MCP_URL,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-    };
-
-    const checkBhavcopy = async () => {
-      try {
-        const client = await getNseBhavcopyClient();
-        const listing = await client.listTools();
-        const names = new Set((listing?.tools || []).map((tool) => tool.name));
-        return {
-          transport: "connected",
-          endpoint: NSE_BHAVCOPY_MCP_URL,
-          toolCount: names.size,
-          requiredTools: {
-            getStockHistory: names.has("get_stock_history"),
-            getCorporateActions: names.has("get_corporate_actions"),
-          },
-        };
-      } catch (error) {
-        nseBhavcopyClientPromise = null;
-        return {
-          transport: "unavailable",
-          endpoint: NSE_BHAVCOPY_MCP_URL,
-          error: error instanceof Error ? error.message : String(error),
-        };
-      }
-    };
-
-    const [cmMarket, bhavcopy] = await Promise.all([checkCmMarket(), checkBhavcopy()]);
-    return {
-      checkedAt: new Date().toISOString(),
-      overallStatus: cmMarket.transport === "connected" && bhavcopy.transport === "connected"
-        ? "connected"
-        : "degraded",
-      providers: { cmMarket, bhavcopy },
-      note: "Read-only transport and cache-health diagnostic. No stock quotes are exposed by this endpoint.",
-    };
-  })().then((health) => {
-    nseProviderHealthCache = health;
-    nseProviderHealthCacheAt = Date.now();
-    return { ...health, cached: false };
-  }).finally(() => {
-    nseProviderHealthInFlight = null;
-  });
-  return nseProviderHealthInFlight;
 }
 
 async function fetchLiveSnapshot() {
