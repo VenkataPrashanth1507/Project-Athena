@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   review:
-    if: false # Disabled while Athena operates on NSE-only data.
+    if: false # Disabled pending complete Upstox Watchlist history and verified corporate-action coverage.
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
