@@ -6,7 +6,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
-import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
+import { buildWatchlistPerformance, isAfterCashClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
 import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
 import {
@@ -906,7 +906,7 @@ const server = http.createServer(async (req, res) => {
     let runId = null;
     try {
       runId = await startWatchlistJobRun("watchlist-eod-review");
-      if (!isAfterNseClose()) {
+      if (!isAfterCashClose()) {
         await finishWatchlistJobRun(runId, { status: "skipped_before_close", details: { reason: "cash session has not closed." } });
         json(res, 409, { status: "skipped_before_close", message: "The Cash-equity session has not closed yet." });
         return;
@@ -1279,7 +1279,7 @@ const server = http.createServer(async (req, res) => {
       });
       await Promise.all(workers);
       const rows = output.filter(Boolean);
-      const afterClose = isAfterNseClose();
+      const afterClose = isAfterCashClose();
       const positiveMovers = rows
         .filter((row) => row.status === "available" && Number.isFinite(row.dailyChangePct) && row.dailyChangePct > 0)
         .sort((a, b) => b.dailyChangePct - a.dailyChangePct)
