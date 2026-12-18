@@ -1,35 +1,39 @@
 {
   "schemaVersion": 1,
   "updatedForSession": "2026-12-18",
-  "latestDailyRecord": null,
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-18.json",
   "latestCorrection": null,
-  "scoringVersion": null,
+  "scoringVersion": 3,
   "latestVerifiedMarketSession": "2026-12-17",
   "forecastDate": null,
-  "status": "UPSTOX_REBUILD_PENDING",
+  "status": "DATA_BLOCKED_NO_VALID_COHORT",
   "maturedHorizons": {
     "1": {
+      "matured": true,
       "validSamples": 0,
-      "status": "blocked"
+      "status": "DATA_BLOCKED"
     },
     "2": {
+      "matured": true,
       "validSamples": 0,
-      "status": "blocked"
+      "status": "DATA_BLOCKED"
     },
     "3": {
+      "matured": true,
       "validSamples": 0,
-      "status": "blocked"
+      "status": "DATA_BLOCKED"
     },
     "5": {
+      "matured": false,
       "validSamples": 0,
-      "status": "blocked"
+      "status": "PENDING_AND_DATA_BLOCKED"
     }
   },
   "latestCohort": {
-    "eligibleUniverse": 0,
-    "discoveries": 0,
-    "entryQualified": 0,
-    "riskBlocked": 0,
+    "eligibleUniverse": null,
+    "discoveries": null,
+    "entryQualified": null,
+    "riskBlocked": null,
     "selectedResearchCandidates": 0,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0
@@ -39,7 +43,9 @@
     "top20": "unavailable",
     "ndcg": "unavailable",
     "spearmanIC": "unavailable",
-    "reason": "No validated Upstox-only discovery cohort or permitted adjusted outcome panel is available yet."
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "DATA_BLOCKED",
+    "reason": "No valid frozen cohort; Upstox corpus incomplete and corporate-action coverage/adjustment audit not verified."
   },
   "grossReturns": "DATA_BLOCKED",
   "netReturns": "DATA_BLOCKED",
@@ -48,21 +54,21 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "Upstox private historical ingestion is in progress. The last completed Upstox corpus snapshot ends on 2026-12-17. Corporate-action event completeness and ratio normalization remain unverified, and the Upstox-only discovery/feature cohort has not yet been built and validated. Legacy NSE-derived forward-test rows are archived and are not used as current Upstox outcomes.",
+  "sourceBlocker": "No exact-date Upstox-only focus/shadow/feature cohort or matching forecast exists for 2026-12-18. Latest private Upstox corpus run is partial: 2164/2357 processed, 193 missing. Corporate-action coverage and adjustment audit remain unverified.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
     "sessionDate": "2026-12-18",
-    "status": "UPSTOX_PRIVATE_CORPUS_INGESTION_IN_PROGRESS",
+    "status": "DATA_BLOCKED_NO_VALID_COHORT",
     "provider": "UPSTOX",
     "cohortFrozen": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "reason": "The active source has switched to Upstox Historical Candle V3, Upstox Full Market Quotes V3 and Upstox Fundamentals corporate actions. No Upstox-only discovery cohort is published until the private corpus refresh, identity audit and corporate-action label checks complete."
+    "reason": "No matching point-in-time production snapshot; Upstox corpus incomplete; corporate-action gate not passed."
   },
   "latestProductionScoringObserved": {
     "provider": "UPSTOX",
-    "discoveryStatus": "PENDING_UPSTOX_REBUILD",
+    "discoveryStatus": "NO_VALID_UPSTOX_COHORT",
     "legacyNseSnapshotsActive": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0
