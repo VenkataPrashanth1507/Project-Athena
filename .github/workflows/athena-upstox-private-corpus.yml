@@ -21,6 +21,7 @@ on:
       - "tests/test_check_upstox_auth.py"
       - "tests/test_training_preflight.py"
       - "tests/test_indian_prediction_model.py"
+      - ".github/workflows/athena-upstox-private-corpus.yml"
   schedule:
     # 19:30 Asia/Kolkata, after the Upstox historical data finalisation window.
     - cron: "0 14 * * 1-5"
