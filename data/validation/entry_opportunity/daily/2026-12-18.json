@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 1,
+  "sessionDate": "2026-12-18",
+  "status": "DATA_BLOCKED_NO_VALID_COHORT",
+  "calendar": {
+    "source": "NSE official 2026 equity holiday calendar",
+    "scheduledSession": true
+  },
+  "productionSnapshot": {
+    "focusAsOf": "2026-12-16",
+    "focusGeneratedAt": "2026-12-16T23:58:23.174142+00:00",
+    "shadowAsOf": "2026-12-16",
+    "shadowCreatedAt": "2026-12-16T17:42:45.685603+05:30",
+    "entryScoringVersion": 3,
+    "shadowVersion": "athena-v3.2",
+    "exactDateFeatureSidecar": false,
+    "exactDateRankingArchive": false,
+    "forecastTargetSession": "2026-12-15",
+    "forecastCurrentIsStale": true
+  },
+  "cohort": {
+    "frozen": false,
+    "discoveries": null,
+    "entryQualified": null,
+    "riskBlocked": null,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0,
+    "reason": "No exact-date Upstox-only production focus/shadow/feature snapshot or matching forecast for 2026-12-18."
+  },
+  "upstoxCorpus": {
+    "storage": "authenticated private Neon",
+    "latestStatus": "partial",
+    "latestRunId": "324cdb61-aca4-49a7-814f-efe7c94467ba",
+    "fromDate": "2024-11-12",
+    "toDate": "2026-12-17",
+    "matchedInstruments": 2357,
+    "processedInstruments": 2164,
+    "missingInstruments": 193,
+    "requiredStatus": "complete",
+    "requiredMissingInstruments": 0,
+    "requiredProcessedEqualsMatched": true,
+    "candleApiErrors": 0,
+    "latestAttemptCandleRows": 7,
+    "corporateActionRowsInLatestAttempt": 0,
+    "privateRawDataNotExported": true
+  },
+  "corporateActionGate": {
+    "eventRowsInPrivateStore": 1872,
+    "affectedIsins": 1326,
+    "coverageIndependentlyVerified": false,
+    "adjustmentAuditPassed": false,
+    "returnsAllowed": false
+  },
+  "horizons": {
+    "1": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "2": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "3": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "5": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING_AND_DATA_BLOCKED"
+    }
+  },
+  "metrics": {
+    "top10": "unavailable",
+    "top20": "unavailable",
+    "ndcg": "unavailable",
+    "spearmanIC": "unavailable",
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "DATA_BLOCKED",
+    "reason": "No valid frozen cohort; Upstox corpus incomplete and corporate-action coverage/adjustment audit not verified."
+  },
+  "baselines": {
+    "rawRRF": "not_comparable",
+    "priorSessionMomentum": "not_comparable",
+    "momentum3": "not_comparable",
+    "momentum5": "not_comparable",
+    "relativeVolumeBreakout": "not_comparable"
+  },
+  "diagnosis": [
+    "stale_or_missing_production_snapshot",
+    "missing_exact_date_feature_sidecar",
+    "missing_matching_forecast",
+    "upstox_corpus_partial",
+    "corporate_action_coverage_unverified"
+  ],
+  "productionScoringChanged": false,
+  "liveTradingEnabled": false,
+  "limitations": [
+    "Repository is publicly readable; this record contains aggregate status only and no candidate-level or raw Upstox data.",
+    "Do not infer zero returns or model failure from unavailable outcomes."
+  ]
+}
