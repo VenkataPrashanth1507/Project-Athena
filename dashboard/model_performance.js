@@ -122,11 +122,10 @@
       esc(num(market.candleRows, 0)) + " candles · " + esc(num(market.sessions, 0)) + " sessions</strong></div>" +
       '<div class="stat"><span>Private training panel</span><strong>' + esc(num(market.panelRows, 0)) + ' rows · ' +
       esc(market.pointInTimeUniverse && market.pointInTimeUniverse.status || "Pending") + '</strong></div>' +
-      '<div class="stat"><span>Point-in-time identity gaps</span><strong>' +
+      '<div class="stat"><span>Unresolved Upstox instruments</span><strong>' +
       esc(num(pit.unmatchedHistoricalIsins, 0)) + ' unmatched historical ISINs</strong></div>' +
-      '<div class="stat"><span>Corporate-action coverage</span><strong>' +
-      esc(market.corporate_action_coverage || data.forwardTestStatus && data.forwardTestStatus.corporateActionCoverage || "Unverified") +
-      ' · ' + esc(num(market.corporateActionRows, 0)) + ' events stored, not completeness-certified</strong></div>' +
+      '<div class="stat"><span>Intraday target adjustment</span><strong>Not required · same-session price ratios</strong></div>' +
+      '<div class="stat"><span>Upstox corporate-action events archived</span><strong>' + esc(num(market.corporateActionRows, 0)) + '</strong></div>' +
       '<div class="stat"><span>ML challenger</span><strong>' + esc(challenger.status || "Not started") + '</strong></div>' +
       '<div class="stat"><span>Training started</span><strong>' + (challenger.trainingStarted ? "Yes" : "No") + '</strong></div>' +
       (data.limitations || []).map(function (item) { return '<div class="stat"><span>' + esc(item) + '</span></div>'; }).join("");

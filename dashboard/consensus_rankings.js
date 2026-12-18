@@ -130,11 +130,11 @@
     var rankPolicy = Number(data.consensusAlgorithmVersion) >= 2
       ? "Missing Top-50 outputs receive a censored penalty of 51 for ordering, not an invented actual rank. Observed mean is shown separately. "
       : "Legacy consensus uses the available published ranks only. ";
-    els.notice.textContent = freshNotice +
-      (data.status === "available" ? rows.length + " corroborated candidates ranked from " :
-        "No qualifying consensus candidates from ") +
-      names.join(", ") + ". Lower censored mean rank is better. " +
-      rankPolicy + "Model support measures ranking coverage, not predictive confidence.";
+    els.notice.textContent = data.status === "available"
+      ? freshNotice + rows.length + " corroborated candidates ranked from " + names.join(", ") +
+        ". Lower censored mean rank is better. " + rankPolicy +
+        "Model support measures ranking coverage, not predictive confidence."
+      : "The legacy static consensus archive is retired. Current five-name research ranks are shown in the Upstox Market Monitor and Model Performance modules.";
     els.ml.innerHTML = (data.modelChallengers || []).map(function (model) {
       return '<div class="consensus-model"><strong>' + safe(model.name) +
         '</strong><span>NO LIVE RANK PUBLISHED</span><span>' +
