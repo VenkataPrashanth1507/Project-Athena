@@ -7,6 +7,7 @@ import os
 import sys
 import time
 from datetime import datetime, timedelta
+from urllib.parse import quote
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -394,6 +395,122 @@ def main() -> int:
                 for row in nse_fallbacks
             )
 
+        reuse_symbol_search = (
+            reuse_previous_full_probe
+            and isinstance(previous_probe.get("symbol_fallbacks"), list)
+            and isinstance(previous_probe.get("symbol_probe"), dict)
+        )
+        if reuse_symbol_search:
+            symbol_probe_summary = dict(previous_probe.get("symbol_probe") or {})
+            symbol_fallbacks = list(previous_probe.get("symbol_fallbacks") or [])
+            symbol_search_matches = int(symbol_probe_summary.get("instrument_search_matches") or 0)
+            symbol_search_errors = int(symbol_probe_summary.get("search_errors") or 0)
+            symbol_history_available = int(symbol_probe_summary.get("history_available") or 0)
+            symbol_empty_history = int(symbol_probe_summary.get("empty_history") or 0)
+            symbol_rejected_or_failed = int(symbol_probe_summary.get("rejected_or_failed") or 0)
+        else:
+            symbol_by_isin = {
+                str(row.get("isin") or "").strip().upper(): str(row.get("symbol") or "").strip().upper()
+                for row in result.get("results", [])
+                if isinstance(row, dict) and row.get("isin") and row.get("symbol")
+            }
+            known_unsupported_keys = {
+                "NSE_EQ|" + str(row.get("isin") or "").strip().upper()
+                for row in result.get("results", [])
+                if isinstance(row, dict) and row.get("status") == "http_400"
+                and row.get("provider_error_code") == "UDAPI100011"
+            }
+            known_unsupported_keys.update(
+                str(row.get("instrument_key") or "").strip()
+                for row in bse_fallbacks
+                if row.get("status") == "http_400" and row.get("provider_error_code") == "UDAPI100011"
+            )
+            symbol_search_matches = 0
+            symbol_search_errors = 0
+            symbol_fallbacks = []
+            for isin in unresolved:
+                symbol = symbol_by_isin.get(isin)
+                if not symbol:
+                    continue
+                try:
+                    search_url = (
+                        API_BASE + "/v2/instruments/search?query=" + quote(symbol, safe="")
+                        + "&exchanges=NSE,BSE&segments=EQ&page_number=1&records=30"
+                    )
+                    search_payload = upstox_get(session, search_url, TOKEN, bse_limiter)
+                    candidates = []
+                    for row in search_payload.get("data") or []:
+                        if not isinstance(row, dict) or str(row.get("isin") or "").strip().upper() != isin:
+                            continue
+                        segment = str(row.get("segment") or "")
+                        exchange = str(row.get("exchange") or "")
+                        instrument_type = str(row.get("instrument_type") or "").strip().upper()
+                        key = str(row.get("instrument_key") or "").strip()
+                        trading_symbol = str(row.get("trading_symbol") or "").strip().upper()
+                        valid_nse = segment == "NSE_EQ" and exchange == "NSE" and instrument_type == "EQ"
+                        valid_bse = segment == "BSE_EQ" and exchange == "BSE" and 1 <= len(instrument_type) <= 3 and instrument_type.isalpha()
+                        if not (valid_nse or valid_bse) or not key.startswith(segment + "|") or not key.split("|", 1)[1] or not trading_symbol:
+                            continue
+                        symbol_search_matches += 1
+                        if key in known_unsupported_keys:
+                            continue
+                        candidates.append((row, segment, exchange, instrument_type, key, trading_symbol))
+                    for row, segment, exchange, instrument_type, key, trading_symbol in candidates:
+                        try:
+                            candles = fetch_candles(
+                                session, TOKEN, key, "2024-11-12", bse_to_date or today, bse_limiter,
+                            )
+                            dates = sorted(
+                                str(candle[0])[:10] for candle in candles
+                                if isinstance(candle, list) and candle and candle[0]
+                            )
+                            status = "history_available" if dates else "empty_history"
+                            symbol_fallbacks.append({
+                                "isin": isin,
+                                "instrument_key": key,
+                                "trading_symbol": trading_symbol,
+                                "instrument_name": str(row.get("name") or trading_symbol),
+                                "instrument_type": instrument_type,
+                                "segment": segment,
+                                "exchange": exchange,
+                                "source_master_asof": today,
+                                "instrument_master_status": "nse_symbol_search_fallback" if segment == "NSE_EQ" else "bse_symbol_search_fallback",
+                                "status": status,
+                                "first_session": dates[0] if dates else None,
+                                "latest_session": dates[-1] if dates else None,
+                                "candle_count": len(candles),
+                            })
+                            if status == "history_available":
+                                break
+                        except UpstoxApiError as exc:
+                            symbol_fallbacks.append({
+                                "isin": isin, "instrument_key": key,
+                                "status": "http_400" if exc.status_code == 400 else "provider_error",
+                                "provider_error_code": exc.api_error_code,
+                            })
+                        except Exception as exc:
+                            symbol_fallbacks.append({
+                                "isin": isin, "instrument_key": key,
+                                "status": "probe_error", "error_type": type(exc).__name__,
+                            })
+                except UpstoxApiError:
+                    symbol_search_errors += 1
+                except Exception:
+                    symbol_search_errors += 1
+            symbol_history_available = sum(row.get("status") == "history_available" for row in symbol_fallbacks)
+            symbol_empty_history = sum(row.get("status") == "empty_history" for row in symbol_fallbacks)
+            symbol_rejected_or_failed = sum(
+                row.get("status") in {"http_400", "provider_error", "probe_error"}
+                for row in symbol_fallbacks
+            )
+        symbol_probe_summary = {
+            "instrument_search_matches": symbol_search_matches,
+            "search_errors": symbol_search_errors,
+            "history_available": symbol_history_available,
+            "empty_history": symbol_empty_history,
+            "rejected_or_failed": symbol_rejected_or_failed,
+        }
+
         document = {
             "status": "success",
             "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
@@ -406,6 +523,8 @@ def main() -> int:
             "bse_fallbacks": bse_fallbacks,
             "nse_probe": nse_probe_summary,
             "nse_fallbacks": nse_fallbacks,
+            "symbol_probe": symbol_probe_summary,
+            "symbol_fallbacks": symbol_fallbacks,
             "results": result.get("results", []),
         }
         OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -440,6 +559,11 @@ def main() -> int:
             "nse_history_available": nse_history_available,
             "nse_empty_history": nse_empty_history,
             "nse_rejected_or_failed": nse_rejected_or_failed,
+            "symbol_search_matches": symbol_search_matches,
+            "symbol_search_errors": symbol_search_errors,
+            "symbol_history_available": symbol_history_available,
+            "symbol_empty_history": symbol_empty_history,
+            "symbol_rejected_or_failed": symbol_rejected_or_failed,
             "bse_failure_status_counts": {
                 status: sum(row.get("status") == status for row in bse_fallbacks)
                 for status in sorted({str(row.get("status")) for row in bse_fallbacks})
