@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedForSession": "2026-12-17",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-17.json",
-  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-17-v4.json",
-  "scoringVersion": 2,
-  "latestVerifiedMarketSession": "2026-12-16",
-  "forecastDate": "2026-12-17",
-  "status": "DATA_BLOCKED",
+  "updatedForSession": "2026-12-18",
+  "latestDailyRecord": null,
+  "latestCorrection": null,
+  "scoringVersion": null,
+  "latestVerifiedMarketSession": "2026-12-17",
+  "forecastDate": null,
+  "status": "UPSTOX_REBUILD_PENDING",
   "maturedHorizons": {
     "1": {
       "validSamples": 0,
@@ -26,11 +26,11 @@
     }
   },
   "latestCohort": {
-    "eligibleUniverse": 1967,
-    "discoveries": 48,
-    "entryQualified": 5,
-    "riskBlocked": 43,
-    "selectedResearchCandidates": 5,
+    "eligibleUniverse": 0,
+    "discoveries": 0,
+    "entryQualified": 0,
+    "riskBlocked": 0,
+    "selectedResearchCandidates": 0,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0
   },
@@ -39,41 +39,32 @@
     "top20": "unavailable",
     "ndcg": "unavailable",
     "spearmanIC": "unavailable",
-    "reason": "No permitted complete realised outcome panel."
+    "reason": "No validated Upstox-only discovery cohort or permitted adjusted outcome panel is available yet."
   },
   "grossReturns": "DATA_BLOCKED",
-  "netReturns": "incomplete",
+  "netReturns": "DATA_BLOCKED",
   "releaseGate": {
     "requiredChronologicalOosSessions": 60,
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "NSE-only research mode: 517 NSE sessions are provenance-verified through 2026-12-16, but applicable written data-use authorization is not confirmed, a complete independently verified corporate-action ledger is unavailable, and the 2026-12-17 post-close outcome panel is not yet verified. No model predictions or paper-trade admissions are permitted.",
+  "sourceBlocker": "Upstox private historical ingestion is in progress. The last completed Upstox corpus snapshot ends on 2026-12-17. Corporate-action event completeness and ratio normalization remain unverified, and the Upstox-only discovery/feature cohort has not yet been built and validated. Legacy NSE-derived forward-test rows are archived and are not used as current Upstox outcomes.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
-    "sessionDate": "2026-12-17",
-    "status": "DISCOVERY_COHORT_FROZEN_OUTCOMES_DATA_BLOCKED",
-    "productionEntryScoringVersionObserved": 3,
-    "productionShadowVersionObserved": "athena-v3.2",
-    "diagnosticCounts": {
-      "eligibleConsensus": 48,
-      "entryQualified": 5,
-      "riskBlocked": 43,
-      "eligibleUniverseRows": 1967,
-      "rankedUniverseRows": 1942,
-      "unrankedLowCoverageRows": 25,
-      "featureSidecarRows": 1967
-    },
-    "cohortFrozen": true,
+    "sessionDate": "2026-12-18",
+    "status": "UPSTOX_PRIVATE_CORPUS_INGESTION_IN_PROGRESS",
+    "provider": "UPSTOX",
+    "cohortFrozen": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "reason": "The frozen 48-row pre-open discovery cohort remains auditable. Focus and shadow eligible-universe denominators are reconciled at 1,967 identities; 25 low-coverage identities remain unranked and excluded from candidate ranking. Outcome labels remain blocked by missing written data-use authorization, unverified corporate-action coverage and the missing verified post-close 2026-12-17 outcome panel."
+    "reason": "The active source has switched to Upstox Historical Candle V3, Upstox Full Market Quotes V3 and Upstox Fundamentals corporate actions. No Upstox-only discovery cohort is published until the private corpus refresh, identity audit and corporate-action label checks complete."
   },
   "latestProductionScoringObserved": {
-    "focusEntryScoringVersion": 3,
-    "shadowRankingAlgorithmVersion": "athena-v3.2",
-    "validationAggregateVersion": 2,
-    "versionMismatch": true
+    "provider": "UPSTOX",
+    "discoveryStatus": "PENDING_UPSTOX_REBUILD",
+    "legacyNseSnapshotsActive": false,
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0
   }
 }
