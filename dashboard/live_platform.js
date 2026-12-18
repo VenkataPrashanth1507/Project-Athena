@@ -1347,10 +1347,10 @@
     if (sourceBadge) sourceBadge.textContent = "NSE BHAVCOPY · 1D";
     title.textContent = symbol + " · NSE daily candles";
     subtitle.textContent = "Fetching official NSE Bhavcopy daily OHLCV history…";
-    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting NSE daily candles…</div>';
-    note.textContent = "Source: NSE Bhavcopy MCP · daily end-of-day OHLCV. Intraday broker candles are disabled in NSE-only mode. Raw daily prices are not automatically adjusted for corporate actions.";
+    root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting Upstox daily candles…</div>';
+    note.textContent = "Source: Upstox Historical Candle V3 · daily OHLCV. Corporate-action completeness and ratio semantics are not certified; raw daily prices remain unadjusted.";
     try {
-      var url = "/api/nse/daily-history?symbol=" + encodeURIComponent(symbol) +
+      var url = "/api/upstox/daily-history?symbol=" + encodeURIComponent(symbol) +
         "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now();
       var response = await fetch(url, {
         cache: "no-store",

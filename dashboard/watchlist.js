@@ -140,7 +140,7 @@
       state.chartRequest += 1;
       chartTitle.textContent = "Select a stock";
       chartRoot.textContent = "Choose a saved stock to open its chart.";
-      chartNote.textContent = "Watchlist charts use verified NSE Bhavcopy daily OHLCV only.";
+      chartNote.textContent = "Watchlist charts use verified Upstox daily OHLCV only.";
     }
     persist();
     showMessage("Stock removed from your watchlist.");
@@ -289,7 +289,7 @@
     showMessage("Searching the verified NSE Small/Mid-cap Radar universe…");
     searchResults.innerHTML = '<div class="watchlist-empty">Searching…</div>';
     try {
-      var response = await fetch("/api/nse/instruments?query=" + encodeURIComponent(query), {
+      var response = await fetch("/api/upstox/instruments?query=" + encodeURIComponent(query), {
         method: "GET",
         credentials: "same-origin",
         cache: "no-store",
@@ -299,7 +299,7 @@
       if (request !== state.searchRequest) return;
       if (!response.ok) throw new Error(payload.error || "Instrument search failed.");
       showSearchResults(Array.isArray(payload.instruments) ? payload.instruments : []);
-      showMessage((payload.count || 0) + " NSE Radar match(es). Only verified Small/Mid-cap equity names are searchable.");
+      showMessage((payload.count || 0) + " Athena Small/Mid-cap Radar match(es). Only verified Small/Mid-cap equity names are searchable.");
     } catch (error) {
       if (request !== state.searchRequest) return;
       searchResults.innerHTML = "";
@@ -349,10 +349,10 @@
     timeframe.value = "1D";
     var request = ++state.chartRequest;
     chartTitle.textContent = item.symbol + " · " + (tf === "1D" ? "Daily" : tf + " intraday") + " candles";
-    chartRoot.innerHTML = '<div class="watchlist-empty">Requesting verified NSE Bhavcopy ' + tf + ' candles…</div>';
-    chartNote.textContent = "NSE Bhavcopy daily history is used. Intraday broker candles are disabled in NSE-only mode.";
+    chartRoot.innerHTML = '<div class="watchlist-empty">Requesting verified Upstox ' + tf + ' candles…</div>';
+    chartNote.textContent = "Upstox Historical Candle V3 history is used. Intraday broker candles are not part of the daily Upstox history view.";
     try {
-      var url = "/api/nse/daily-history?symbol=" + encodeURIComponent(item.symbol) +
+      var url = "/api/upstox/daily-history?symbol=" + encodeURIComponent(item.symbol) +
         (force ? "&refresh=1" : "") + "&_=" + Date.now();
       var response = await fetch(url, {
         method: "GET",
@@ -374,7 +374,7 @@
       problem.className = "watchlist-empty error";
       problem.textContent = error.message || "Candle request failed.";
       chartRoot.appendChild(problem);
-      chartNote.textContent = "No fallback candles are used. Check the symbol against the current NSE Radar universe and NSE Bhavcopy availability.";
+      chartNote.textContent = "No fallback candles are used. Check the symbol against the current Athena Small/Mid-cap Radar universe and NSE Bhavcopy availability.";
     }
   }
   function formatPercent(value) {
@@ -612,7 +612,7 @@
     var body = document.getElementById("watchlist-performance-rows");
     if (body && !state.performanceRows.length) body.innerHTML = '<tr><td colspan="9" class="watchlist-empty">Loading NSE daily performance data…</td></tr>';
     try {
-      var response = await fetch("/api/nse/watchlist-performance", {
+      var response = await fetch("/api/upstox/watchlist-performance", {
         method: "POST", credentials: "same-origin", cache: "no-store",
         headers: {"Content-Type":"application/json","Accept":"application/json"},
         body: JSON.stringify({items:state.items.map(function (item) { return {symbol:item.symbol,series:item.series,name:item.name}; }),refreshDaily:refreshDaily,includeNews:includeNews})

@@ -5,9 +5,6 @@ import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { mapMover } from "./normalizers.js";
-import { fetchCmMarketSnapshot, fetchCmWatchlistQuotes } from "./cm_market.js";
-import { fetchNseDailyHistory } from "./nse_bhavcopy.js";
 import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
 import { buildWatchlistPerformance, isAfterNseClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
@@ -30,6 +27,8 @@ import {
   completeUpstoxIngestion,
   getUpstoxCorpusStatus,
   getUpstoxInstrumentKeysByIsins,
+  getUpstoxDailyCandlesByIsin,
+  getUpstoxCorporateActionsByIsin,
   exportUpstoxDataset,
 } from "./upstox_store.js";
 
@@ -57,14 +56,14 @@ let freeResearchCacheAt = 0;
 let freeResearchCacheKey = null;
 const freeResearchInFlight = new Map();
 const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
-const NSE_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
+const UPSTOX_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
 const NSE_PROVIDER_HEALTH_CACHE_TTL_MS = 30_000;
 let nseProviderHealthCache = null;
 let nseProviderHealthCacheAt = 0;
 let nseProviderHealthInFlight = null;
 
-const nseDailyHistoryCache = new Map();
-const nseDailyHistoryInFlight = new Map();
+const upstoxDailyHistoryCache = new Map();
+const upstoxDailyHistoryInFlight = new Map();
 let tradeFilterLiveCache = null;
 let tradeFilterLiveCacheAt = 0;
 let tradeFilterLiveInFlight = null;
@@ -333,55 +332,69 @@ async function getNseProviderHealth() {
 }
 
 async function fetchLiveSnapshot() {
-  const universe = await loadUniverse();
-  if (!Object.keys(universe).length) {
-    throw new Error("Official AMFI market-cap map is empty; refusing to show unclassified quotes");
+  const raw = await fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8");
+  const dashboard = JSON.parse(raw);
+  const seen = new Set();
+  const candidates = (Array.isArray(dashboard.radar) ? dashboard.radar : [])
+    .filter((row) =>
+      String(row?.series || "").toUpperCase() === "EQ" &&
+      row?.assetClass === "Equity" &&
+      ["Small Cap", "Mid Cap"].includes(String(row?.marketCapClass || "")) &&
+      /^INE[A-Z0-9]{9}$/.test(String(row?.isin || ""))
+    )
+    .filter((row) => {
+      const isin = String(row.isin).toUpperCase();
+      if (seen.has(isin)) return false;
+      seen.add(isin);
+      return true;
+    })
+    .map((row) => ({
+      symbol: String(row.symbol || "").toUpperCase(),
+      isin: String(row.isin || "").toUpperCase(),
+      series: "EQ",
+      name: row.name || row.companyName || row.symbol,
+      marketCapClass: row.marketCapClass,
+    }));
+  if (!candidates.length) {
+    throw new Error("The AMFI Small/Mid EQ Radar contains no valid ISIN-mapped instruments.");
   }
-
-  const client = await getNseClient();
-  let result;
-  try {
-    result = await client.callTool({
-      name: "nse_get_market_movers",
-      arguments: { indexName: "", limit: 50 },
-    });
-  } catch (error) {
-    nseClientPromise = null;
-    throw error;
-  }
-  const response = parseToolResult(result);
-  const data = response.data && typeof response.data === "object" ? response.data : response;
-  const gainers = Array.isArray(data.gainers) ? data.gainers : [];
-  const losers = Array.isArray(data.losers) ? data.losers : [];
-
-  if (!gainers.length && !losers.length) {
-    throw new Error("NSE did not return mover rows");
-  }
-
-  const asOf = data.gainersUpdatedAt || data.losersUpdatedAt || data.updatedAt || null;
-  const mapped = [
-    ...gainers.map((row) => mapMover(row, universe, "gainer", asOf)),
-    ...losers.map((row) => mapMover(row, universe, "loser", asOf)),
-  ].filter(Boolean);
-
-  const unique = new Map();
-  for (const quote of mapped) unique.set(quote.symbol, quote);
-  const quotes = [...unique.values()]
-    .sort((a, b) => b.changePct - a.changePct)
-    .slice(0, MAX_QUOTE_ROWS);
-
+  const market = await fetchUpstoxWatchlistQuotes(candidates);
+  const capByIsin = new Map(candidates.map((row) => [row.isin, row.marketCapClass]));
+  const quotes = (market.stocks || []).map((row) => ({
+    ...row,
+    marketCapClass: capByIsin.get(row.isin) || null,
+    assetClass: "Equity",
+  })).sort((a, b) => Number(b.changePct || 0) - Number(a.changePct || 0));
+  const gainers = quotes.filter((row) => Number(row.changePct) > 0).slice(0, 20);
+  const losers = quotes.filter((row) => Number(row.changePct) < 0)
+    .sort((a, b) => Number(a.changePct) - Number(b.changePct)).slice(0, 20);
   return {
-    status: "connected",
-    connected: true,
-    source: "NSE CM Market MCP",
-    feedMode: "delayed",
-    delayNote: "NSE describes this feed as approximately 1–3 minutes behind real time. The request returns up to 50 gainers and 50 losers before Athena applies its AMFI Small-/Mid-cap filter; the upstream cache may refresh less frequently.",
-    asOf: asOf || new Date().toISOString(),
-    receivedAt: new Date().toISOString(),
-    upstreamTimestampAvailable: Boolean(asOf),
-    universe: "AMFI Small Cap + Mid Cap; SME platform excluded",
-    cacheTtlSeconds: CM_MARKET_CACHE_TTL_MS / 1000,
-    quotes,
+    status: market.status,
+    connected: market.status === "connected",
+    source: "Upstox Full Market Quotes V3",
+    feedMode: "private_request_time_snapshot",
+    delayNote: "Request-time Upstox quote snapshot. Feed age and last-trade age are checked separately; a quote is not a guaranteed fill.",
+    asOf: market.receivedAt,
+    receivedAt: market.receivedAt,
+    upstreamTimestampAvailable: quotes.some((row) => Boolean(row.sourceTimestamp)),
+    universe: "AMFI Small Cap + Mid Cap EQ; only instruments present in the private Upstox corpus",
+    cacheTtlSeconds: CACHE_TTL_MS / 1000,
+    expectedUniverseCount: candidates.length,
+    retrievedUniqueCount: quotes.length,
+    missingInstrumentCount: market.missingSymbols?.length || 0,
+    feedFreshness: market.feedFreshness,
+    quotes: quotes.slice(0, MAX_QUOTE_ROWS),
+    stocks: quotes,
+    movers: { gainers, losers },
+    indices: [],
+    missingSymbols: market.missingSymbols || [],
+    quoteFailures: market.quoteFailures || [],
+    limitations: [
+      "Upstox market data is restricted to the account holder's private use; do not redistribute or show it to other users.",
+      "Only instruments present in the authenticated Upstox private corpus can be quoted.",
+      "Stale or missing quote values remain stale/null and are never substituted with NSE data.",
+      "A quote snapshot is not a guaranteed fill. Paper-trade admission remains a separate fail-closed gate.",
+    ],
   };
 }
 
@@ -406,13 +419,13 @@ async function getSnapshot() {
 
 
 async function getTradeFilterLiveSnapshot() {
-  // NSE-only research mode: delayed CM Market snapshots are display-only and
+  // Upstox private research mode: delayed CM Market snapshots are display-only and
   // do not provide execution-grade order-book depth or verified private-use rights.
   // Keep paper-trade admission fail-closed; delayed exchange snapshots are not execution evidence.
   return {
     status: "not_certified",
     mode: "fail_closed",
-    source: "NSE-only research mode",
+    source: "Upstox private research mode",
     asOf: new Date().toISOString(),
     candidateCount: 0,
     conditionalPaperEligible: 0,
@@ -421,40 +434,21 @@ async function getTradeFilterLiveSnapshot() {
     candidates: [],
     feed: {
       status: "not_queried",
-      source: "NSE CM Market MCP",
+      source: "Upstox Full Market Quotes V3",
       asOf: null,
       quotesReceived: 0,
       error: null,
     },
     dataLimitations: [
-      "NSE CM Market MCP quotes are delayed informational snapshots, not execution-grade order-book depth.",
-      "No broker feed is used in NSE-only mode.",
+      "Upstox Full Market Quotes V3 quotes are delayed informational snapshots, not execution-grade order-book depth.",
+      "Upstox quotes are private and paper-trade admission remains separately gated.",
       "Paper-trade admission remains disabled until a rights-verified, execution-grade NSE data source and all trade-filter inputs are available.",
     ],
   };
 }
 
 async function getCmMarketSnapshot() {
-  const now = Date.now();
-  if (cmMarketCache && now - cmMarketCacheAt < CM_MARKET_CACHE_TTL_MS) {
-    return { ...cmMarketCache, cached: true };
-  }
-  if (cmMarketInFlight) return cmMarketInFlight;
-  cmMarketInFlight = (async () => {
-    try {
-      const client = await getNseClient();
-      const snapshot = await fetchCmMarketSnapshot(client);
-      cmMarketCache = snapshot;
-      cmMarketCacheAt = Date.now();
-      return { ...snapshot, cached: false, cacheTtlSeconds: CM_MARKET_CACHE_TTL_MS / 1000 };
-    } catch (error) {
-      nseClientPromise = null;
-      throw error;
-    }
-  })().finally(() => {
-    cmMarketInFlight = null;
-  });
-  return cmMarketInFlight;
+  return getSnapshot();
 }
 
 
@@ -484,33 +478,41 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
     };
   }
 
-  const query = new URLSearchParams({ instrument_key: instrumentKeys.join(",") });
-  const response = await fetch(
-    "https://api.upstox.com/v3/market-quote/quotes?" + query.toString(),
-    {
-      headers: { Accept: "application/json", Authorization: "Bearer " + token },
-      signal: AbortSignal.timeout(15_000),
-    },
-  );
-  if (!response.ok) {
-    let detail = "";
-    try {
-      const errorPayload = await response.json();
-      detail = String(errorPayload?.errors?.[0]?.message || errorPayload?.message || errorPayload?.status || "");
-    } catch {}
-    throw new Error("Upstox Full Market Quotes V3 returned HTTP " + response.status +
-      (detail ? ": " + detail.slice(0, 180) : ""));
+  const chunks = [];
+  for (let i = 0; i < instrumentKeys.length; i += 500) {
+    chunks.push(instrumentKeys.slice(i, i + 500));
   }
-  const payload = await response.json();
-  if (payload?.status !== "success" || !payload?.data || typeof payload.data !== "object") {
-    throw new Error("Upstox Full Market Quotes V3 returned an invalid quote payload.");
-  }
+  const quotePayloads = await Promise.all(chunks.map(async (keys) => {
+    const query = new URLSearchParams({ instrument_key: keys.join(",") });
+    const response = await fetch(
+      "https://api.upstox.com/v3/market-quote/quotes?" + query.toString(),
+      {
+        headers: { Accept: "application/json", Authorization: "Bearer " + token },
+        signal: AbortSignal.timeout(15_000),
+      },
+    );
+    if (!response.ok) {
+      let detail = "";
+      try {
+        const errorPayload = await response.json();
+        detail = String(errorPayload?.errors?.[0]?.message || errorPayload?.message || errorPayload?.status || "");
+      } catch {}
+      throw new Error("Upstox Full Market Quotes V3 returned HTTP " + response.status +
+        (detail ? ": " + detail.slice(0, 180) : ""));
+    }
+    const payload = await response.json();
+    if (payload?.status !== "success" || !payload?.data || typeof payload.data !== "object") {
+      throw new Error("Upstox Full Market Quotes V3 returned an invalid quote payload.");
+    }
+    return payload.data;
+  }));
 
   const now = Date.now();
   const stocks = [];
   const quoteFailures = [];
   const seenIsins = new Set();
-  for (const [responseKey, quote] of Object.entries(payload.data)) {
+  for (const quoteData of quotePayloads) {
+    for (const [responseKey, quote] of Object.entries(quoteData)) {
     const instrumentToken = String(quote?.instrument_token || responseKey.replace(":", "|"));
     const instrument = instrumentByKey.get(instrumentToken);
     if (!instrument) continue;
@@ -562,6 +564,7 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
       spreadPct,
       quoteFresh,
     });
+    }
   }
 
   const freshQuoteCount = stocks.filter((row) => row.quoteFresh).length;
@@ -692,31 +695,89 @@ async function findVerifiedRadarCandidate(symbol) {
   return matches[0];
 }
 
-async function getNseDailyHistory(symbol, { forceRefresh = false } = {}) {
+async function getUpstoxProviderHealth() {
+  const corpus = await getUpstoxCorpusStatus();
+  const tokenConfigured = Boolean(String(process.env.UPSTOX_ANALYTICS_TOKEN || "").trim());
+  const connected = tokenConfigured && ["complete", "partial"].includes(String(corpus.status || ""));
+  return {
+    checkedAt: new Date().toISOString(),
+    overallStatus: connected ? (corpus.status === "complete" ? "connected" : "degraded") : "unavailable",
+    providers: {
+      upstox: {
+        transport: tokenConfigured ? "credential_configured" : "credential_missing",
+        corpusStatus: corpus.status || "not_started",
+        latestSession: corpus.toDate || null,
+        matchedInstruments: corpus.matchedInstruments ?? null,
+        processedInstruments: corpus.processedInstruments ?? null,
+        missingInstruments: corpus.missingInstruments ?? null,
+        candleRows: corpus.candleRows ?? null,
+        corporateActionRows: corpus.corporateActionRows ?? null,
+        privateOnly: true,
+      },
+    },
+  };
+}
+
+async function getUpstoxDailyHistory(symbol, { forceRefresh = false } = {}) {
+  const key = String(symbol || "").trim().toUpperCase();
   const now = Date.now();
-  const cached = nseDailyHistoryCache.get(symbol);
-  if (!forceRefresh && cached && now - cached.at < NSE_DAILY_HISTORY_CACHE_TTL_MS) {
+  const cached = upstoxDailyHistoryCache.get(key);
+  if (!forceRefresh && cached && now - cached.at < UPSTOX_DAILY_HISTORY_CACHE_TTL_MS) {
     return { ...cached.value, cached: true };
   }
-  const pending = nseDailyHistoryInFlight.get(symbol);
+  const pending = upstoxDailyHistoryInFlight.get(key);
   if (pending) return pending;
   const request = (async () => {
-    try {
-      const candidate = await findVerifiedRadarCandidate(symbol);
-      const client = await getNseBhavcopyClient();
-      const value = await fetchNseDailyHistory(candidate.symbol, { client });
-      nseDailyHistoryCache.set(symbol, { at: Date.now(), value });
-      return { ...value, cached: false };
-    } catch (error) {
-      nseBhavcopyClientPromise = null;
-      throw error;
+    const candidate = await findVerifiedRadarCandidate(key);
+    const [candles, actions, corpus] = await Promise.all([
+      getUpstoxDailyCandlesByIsin(candidate.isin, 600),
+      getUpstoxCorporateActionsByIsin(candidate.isin),
+      getUpstoxCorpusStatus(),
+    ]);
+    if (!Array.isArray(candles) || !candles.length) {
+      throw new Error("No Upstox historical candles are stored for this instrument yet.");
     }
+    const latest = candles[candles.length - 1];
+    const value = {
+      status: "available",
+      symbol: candidate.symbol,
+      series: "EQ",
+      isin: candidate.isin,
+      source: "Upstox Historical Candle V3 · private Neon cache",
+      dataMode: "private_upstox_historical",
+      sourceTimestamp: latest.date,
+      candles,
+      corporateActions: actions.map((row) => ({
+        eventName: row.event_name,
+        effectiveDate: row.effective_date,
+        amount: row.amount,
+        ratio: row.ratio,
+      })),
+      corporateActionsStatus: actions.length
+        ? "provider_events_available_unverified"
+        : "no_provider_events_returned_unverified",
+      corporateActionsWarning:
+        "Upstox corporate-action responses do not attest complete historical coverage or ratio direction. Candles remain raw and unadjusted.",
+      limitations: [
+        "Historical OHLCV is sourced only from Upstox Historical Candle V3.",
+        "Corporate-action events are sourced only from Upstox Fundamentals; completeness and adjustment semantics are not certified.",
+        "Raw candles are not adjusted. Multi-session returns spanning corporate actions must not be treated as adjusted performance.",
+        "This market data is restricted to the account holder's private use and must not be redistributed or shown to other users.",
+      ],
+      unexplainedPriceDiscontinuities: [],
+      corpusStatus: corpus.status || "unknown",
+      cached: false,
+    };
+    upstoxDailyHistoryCache.set(key, { at: Date.now(), value });
+    return value;
   })();
-  nseDailyHistoryInFlight.set(symbol, request);
+  upstoxDailyHistoryInFlight.set(key, request);
   try {
     return await request;
   } finally {
-    if (nseDailyHistoryInFlight.get(symbol) === request) nseDailyHistoryInFlight.delete(symbol);
+    if (upstoxDailyHistoryInFlight.get(key) === request) {
+      upstoxDailyHistoryInFlight.delete(key);
+    }
   }
 }
 
@@ -771,7 +832,7 @@ const server = http.createServer(async (req, res) => {
   // health only; it never returns stock data, credentials or dashboard content.
   if (url.pathname === "/health/market-data") {
     try {
-      json(res, 200, await getNseProviderHealth());
+      json(res, 200, await getUpstoxProviderHealth());
     } catch (error) {
       json(res, 200, {
         checkedAt: new Date().toISOString(),
@@ -860,7 +921,7 @@ const server = http.createServer(async (req, res) => {
       runId = await startWatchlistJobRun("watchlist-eod-review");
       if (!isAfterNseClose()) {
         await finishWatchlistJobRun(runId, { status: "skipped_before_close", details: { reason: "NSE cash session has not closed." } });
-        json(res, 409, { status: "skipped_before_close", message: "The NSE cash session has not closed yet." });
+        json(res, 409, { status: "skipped_before_close", message: "The Cash-equity session has not closed yet." });
         return;
       }
 
@@ -875,7 +936,7 @@ const server = http.createServer(async (req, res) => {
       const password = process.env.ATHENA_DASHBOARD_PASSWORD;
       if (!password) throw new Error("ATHENA_DASHBOARD_PASSWORD is not configured.");
       const basicAuth = "Basic " + Buffer.from("athena:" + password, "utf8").toString("base64");
-      const performanceResponse = await fetch("http://127.0.0.1:" + PORT + "/api/nse/watchlist-performance", {
+      const performanceResponse = await fetch("http://127.0.0.1:" + PORT + "/api/upstox/watchlist-performance", {
         method: "POST",
         headers: { Authorization: basicAuth, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ items, refreshDaily: true, includeNews: true }),
@@ -883,7 +944,7 @@ const server = http.createServer(async (req, res) => {
       });
       const report = await performanceResponse.json().catch(() => ({}));
       if (!performanceResponse.ok && !Array.isArray(report.rows)) {
-        throw new Error(report.error || "The NSE Watchlist performance analysis failed.");
+        throw new Error(report.error || "The Upstox Watchlist performance analysis failed.");
       }
       if (report.afterClose !== true || !/^\d{4}-\d{2}-\d{2}$/.test(String(report.sessionDate || ""))) {
         throw new Error("The provider did not return a verified completed NSE session date.");
@@ -903,7 +964,7 @@ const server = http.createServer(async (req, res) => {
         json(res, 200, {
           status: "already_processed",
           sessionDate: report.sessionDate,
-          message: "This NSE session already has a saved review; no duplicate was created.",
+          message: "This cash-equity session already has a saved review; no duplicate was created.",
         });
         return;
       }
@@ -1032,9 +1093,9 @@ const server = http.createServer(async (req, res) => {
     const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
     const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
     try {
-      // The NSE Monitor follows Athena's native, risk-adjusted daily focus list.
+      // The Upstox Monitor follows Athena's native, risk-adjusted daily focus list.
       // The pointer is accepted only when it matches the same-day shadow snapshot.
-      // The assistant forecast supplies the next NSE target session and model status,
+      // The assistant forecast supplies the next cash-equity target session and model status,
       // never the candidate names. No historical Radar or stale assistant fallback.
       const [focusRaw, shadowRaw, symbolMapRaw, isinMapRaw, calendarRaw] = await Promise.all([
         fs.readFile(path.join(ROOT, "data", "focus", "current.json"), "utf8"),
@@ -1118,14 +1179,14 @@ const server = http.createServer(async (req, res) => {
         candidateCount: 0,
         quotesReceived: 0,
         rows: [],
-        signalPolicy: "The NSE Monitor uses only the current validated native focus list; it does not fall back to historical Radar or a stale assistant list.",
+        signalPolicy: "The Upstox Monitor uses only the current validated native focus list; it does not fall back to historical Radar or a stale assistant list.",
         error: error instanceof Error ? error.message : "Current native focus market snapshot unavailable",
       });
     }
     return;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/nse/instruments") {
+  if (req.method === "GET" && url.pathname === "/api/upstox/instruments") {
     const query = String(url.searchParams.get("query") || "").trim().toUpperCase();
     const limit = Math.max(1, Math.min(30, Number(url.searchParams.get("limit") || 20)));
     if (query.length < 1 || query.length > 40) {
@@ -1166,11 +1227,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (req.method === "POST" && url.pathname === "/api/nse/watchlist-performance") {
+  if (req.method === "POST" && url.pathname === "/api/upstox/watchlist-performance") {
     try {
       const body = await readJsonBody(req, 65_536);
       if (!Array.isArray(body?.items) || body.items.length < 1 || body.items.length > 100) {
-        json(res, 400, { status: "invalid_request", error: "Provide between 1 and 100 saved NSE Radar stocks." });
+        json(res, 400, { status: "invalid_request", error: "Provide between 1 and 100 saved Small/Mid-cap Radar stocks." });
         return;
       }
       const seen = new Set();
@@ -1186,7 +1247,7 @@ const server = http.createServer(async (req, res) => {
         return true;
       });
       if (!requested.length) {
-        json(res, 400, { status: "invalid_request", error: "No valid Small/Mid-cap NSE EQ/BZ symbols were supplied." });
+        json(res, 400, { status: "invalid_request", error: "No valid Small/Mid-cap EQ symbols were supplied." });
         return;
       }
 
@@ -1199,7 +1260,7 @@ const server = http.createServer(async (req, res) => {
           }
           return { ...instrument, name: item.name || instrument.name || item.symbol, resolutionStatus: "verified" };
         } catch (error) {
-          return { ...item, resolutionStatus: "unavailable", error: error instanceof Error ? error.message : "NSE instrument resolution failed." };
+          return { ...item, resolutionStatus: "unavailable", error: error instanceof Error ? error.message : "Upstox instrument resolution failed." };
         }
       }));
       const instruments = resolution.filter((item) => item.resolutionStatus === "verified");
@@ -1210,7 +1271,7 @@ const server = http.createServer(async (req, res) => {
           const index = cursor++;
           const instrument = instruments[index];
           try {
-            const history = await getNseDailyHistory(instrument.symbol, { forceRefresh: body.refreshDaily === true });
+            const history = await getUpstoxDailyHistory(instrument.symbol, { forceRefresh: body.refreshDaily === true });
             const performance = buildWatchlistPerformance({ instrument, quote: null, candles: history.candles });
             output[index] = {
               ...performance,
@@ -1224,7 +1285,7 @@ const server = http.createServer(async (req, res) => {
               series: instrument.series,
               name: instrument.name || instrument.symbol,
               status: "daily_history_unavailable",
-              error: error instanceof Error ? error.message : "NSE daily history unavailable.",
+              error: error instanceof Error ? error.message : "Upstox daily history unavailable.",
             };
           }
         }
@@ -1255,7 +1316,7 @@ const server = http.createServer(async (req, res) => {
       const successfulRows = rows.filter((row) => row.status === "available").length;
       json(res, successfulRows ? 200 : 503, {
         status: successfulRows === rows.length && resolution.length === requested.length ? "connected" : "partial",
-        source: "NSE Bhavcopy daily OHLCV",
+        source: "Upstox Historical Candle V3",
         capturedAt: new Date().toISOString(),
         afterClose,
         sessionDate: rows.filter((row) => row.status === "available").map((row) => row.sessionDate).sort().at(-1) || null,
@@ -1266,7 +1327,7 @@ const server = http.createServer(async (req, res) => {
           symbol: item.symbol, series: item.series, error: item.error,
         })),
         quoteStatus: "not_used",
-        quoteSource: "NSE Bhavcopy daily OHLCV; no broker quotes",
+        quoteSource: "Upstox Historical Candle V3; no broker quotes",
         quoteCapturedAt: null,
         quoteCoveragePct: 0,
         outperformerCount: rows.filter((row) => row.strongMover).length,
@@ -1284,16 +1345,16 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       json(res, 503, {
         status: "data_unavailable",
-        source: "NSE Bhavcopy daily OHLCV",
+        source: "Upstox Historical Candle V3",
         capturedAt: new Date().toISOString(),
         rows: [],
-        error: error instanceof Error ? error.message : "NSE Watchlist performance request failed.",
+        error: error instanceof Error ? error.message : "Upstox Watchlist performance request failed.",
       });
     }
     return;
   }
 
-  if (req.method === "GET" && url.pathname === "/api/nse/daily-history") {
+  if (req.method === "GET" && url.pathname === "/api/upstox/daily-history") {
     const symbol = String(url.searchParams.get("symbol") || "").trim().toUpperCase();
     if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) {
       json(res, 400, { status: "invalid_request", error: "A valid NSE symbol query parameter is required." });
@@ -1301,15 +1362,15 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const forceRefresh = url.searchParams.get("refresh") === "1";
-      json(res, 200, await getNseDailyHistory(symbol, { forceRefresh }));
+      json(res, 200, await getUpstoxDailyHistory(symbol, { forceRefresh }));
     } catch (error) {
       json(res, 503, {
         status: "history_unavailable",
-        source: "NSE Bhavcopy MCP",
+        source: "Upstox Historical Candle V3",
         symbol,
         timeframe: "1D",
         candles: [],
-        error: error instanceof Error ? error.message : "NSE daily history unavailable",
+        error: error instanceof Error ? error.message : "Upstox daily history unavailable",
       });
     }
     return;
@@ -1324,7 +1385,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const requestedAsOf = body?.asOf === undefined ? null : String(body.asOf);
-      const history = await getNseDailyHistory(symbol, { forceRefresh: false });
+      const history = await getUpstoxDailyHistory(symbol, { forceRefresh: false });
       const analysisCandles = requestedAsOf
         ? candlesThroughDate(history.candles, requestedAsOf)
         : history.candles;
@@ -1359,7 +1420,7 @@ const server = http.createServer(async (req, res) => {
     } catch (error) {
       json(res, 503, {
         status: "disconnected",
-        source: "NSE CM Market MCP",
+        source: "Upstox Full Market Quotes V3",
         error: error instanceof Error ? error.message : "NSE CM Market feed unavailable",
         receivedAt: new Date().toISOString(),
         universe: { coverage: "unverified", expectedCount: null, retrievedUniqueCount: 0 },
@@ -1401,7 +1462,7 @@ const server = http.createServer(async (req, res) => {
       json(res, 503, {
         status: "data_unavailable",
         connected: false,
-        source: "NSE CM Market MCP",
+        source: "Upstox Full Market Quotes V3",
         feedMode: "delayed_informational_snapshot",
         capturedAt: new Date().toISOString(),
         asOf: null,

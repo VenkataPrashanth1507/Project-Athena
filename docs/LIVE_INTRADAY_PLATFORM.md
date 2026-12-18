@@ -11,12 +11,12 @@
 - Provider source timestamps and Athena receipt timestamps are kept separately. A successful request only proves that the provider returned a response; it does not prove tick freshness or execution readiness.
 - These values are not converted into OHLCV bars, persisted as the historical training corpus, or used to approve an entry.
 
-### NSE Bhavcopy MCP
+### Upstox Historical Candle V3
 
-- `GET /api/nse/daily-history?symbol=SYMBOL` returns validated daily end-of-day OHLCV for a selected NSE symbol.
-- The adapter checks dates, numeric OHLCV values and OHLC consistency, retains returned corporate-action observations and warns when corporate-action history is incomplete or unexplained price discontinuities are detected.
+- `GET /api/upstox/daily-history?symbol=SYMBOL` returns stored daily OHLCV for a verified Small/Mid EQ ISIN from the private Upstox corpus.
+- The dashboard reads Upstox Historical Candle V3 candles and Upstox Fundamentals corporate-action events from Neon. It never labels provider-returned events as a complete historical ledger.
 - The chart and Watchlist use completed daily bars only. Intraday 1-, 2-, 3-, 5-, 10-, 15- and 30-minute candles are not available in the active NSE-only runtime.
-- Raw Bhavcopy history is not automatically treated as corporate-action-adjusted training data.
+- Raw Upstox history is not automatically treated as corporate-action-adjusted training data.
 
 ## Watchlist
 

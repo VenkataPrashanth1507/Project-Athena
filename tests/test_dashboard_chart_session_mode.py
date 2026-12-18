@@ -25,11 +25,11 @@ class DashboardChartSessionModeTests(unittest.TestCase):
         self.assertIn('loadChart(state.selected, true)', self.ui)
 
     def test_daily_candles_use_nse_bhavcopy_without_intraday_fallback(self):
-        self.assertIn('"/api/nse/daily-history?symbol="', self.ui)
-        self.assertIn('const NSE_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000', self.server)
-        self.assertIn('url.pathname === "/api/nse/daily-history"', self.server)
+        self.assertIn('"/api/upstox/daily-history?symbol="', self.ui)
+        self.assertIn('const UPSTOX_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000', self.server)
+        self.assertIn('url.pathname === "/api/upstox/daily-history"', self.server)
         self.assertIn('No synthetic bars, stale prices or alternative feeds were substituted.', self.ui)
-        self.assertIn('Intraday broker candles are disabled in NSE-only mode.', self.ui)
+        self.assertIn('Intraday broker candles are disabled in Upstox private mode.', self.ui)
 
     def test_chart_ui_does_not_call_upstox_intraday_endpoint(self):
         self.assertNotIn("UPSTOX", self.ui)

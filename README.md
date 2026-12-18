@@ -13,9 +13,10 @@ The public repository may retain legacy broker-era files and routes from earlier
 
 ## Current provider architecture — NSE-only (15 December 2026)
 
-- The active `GET /api/live/snapshot` and `GET /api/cm-market/snapshot` routes use the NSE CM Market MCP for delayed informational snapshots. The provider's own cache timestamp is shown separately from Athena's receipt time.
-- The active `GET /api/nse/daily-history?symbol=SYMBOL` route uses NSE Bhavcopy daily end-of-day OHLCV. The Watchlist and candlestick workspace are daily-only; minute candles and broker quotes are not part of the active runtime.
-- No broker token or broker API is required by the active server. Legacy broker-era source files and historical documentation may remain in the repository as inactive archives, but are not imported or called by `server/index.js`.
+- The active `GET /api/live/snapshot` and `GET /api/cm-market/snapshot` routes use Upstox Full Market Quotes V3. Requests are batched within Upstox's documented instrument-key limit, and feed age and last-trade age are checked separately.
+- The active `GET /api/upstox/daily-history?symbol=SYMBOL` route reads private Upstox Historical Candle V3 data from the authenticated Neon corpus. Watchlist and candlestick history use this same Upstox source.
+- Upstox corporate actions are retrieved through the Upstox Fundamentals API. The dashboard explicitly marks event coverage and ratio semantics as unverified; raw candles are not represented as adjusted prices.
+- The Upstox Analytics Token is a private server-side credential. Market data is for the account holder's private use only and is not redistributed or exposed to other users.
 - NSE CM Market and NSE Bhavcopy MCP access is restricted to informational/display use. It is not a permitted shortcut for model training, fine-tuning, virtual trading or paper-trading simulation.
 - **Fitted-model training remains blocked by evidence, not by a software flag.** A compatible written data-use agreement, complete corporate-action history, certified point-in-time identity, and chronological validation are still required. See [the NSE training-data audit](docs/TRAINING_DATA_AUDIT.md).
 
@@ -153,8 +154,8 @@ Athena's **02 – NSE Market Monitor** uses only the two official NSE public MCP
 
 ### Daily candlesticks — NSE Bhavcopy MCP
 
-- The authenticated `GET /api/nse/daily-history?symbol=SYMBOL` endpoint uses NSE's public Bhavcopy MCP server at `https://mcp.nseindia.in/bhavcopy/cm/mcp`.
-- It calls NSE's `get_corporate_actions` first, then `get_stock_history` with the schema-required `symbol`, `months=3` and `endDate=today` parameters. Each request is limited to three months; NSE supplies a pagination date for older chunks.
+- The authenticated `GET /api/upstox/daily-history?symbol=SYMBOL` endpoint reads Upstox Historical Candle V3 data from the private Neon corpus.
+- It resolves the instrument by ISIN and reads the stored daily candles and provider-returned corporate-action events from Upstox.
 - The server validates date and OHLCV fields, positive prices, non-negative volume and OHLC consistency. It also checks returned corporate-action ex-dates against single-session price moves over 20%.
 - The dashboard draws an Athena-native, interactive daily (1D) candlestick and volume chart. Smooth fractional drag-pan, cursor-anchored wheel zoom, a right-side price scale, crosshair OHLCV readout, keyboard navigation, quick daily-history ranges, heuristic pattern annotations, a pop-out analysis window and an expanded fullscreen workspace are available. The separate delayed CM Market quote is displayed as a quote snapshot, never converted into a synthetic candle.
 - Pattern annotations are descriptive OHLC heuristics, not predictive probabilities or standalone buy/sell signals. They do not change the source granularity.
