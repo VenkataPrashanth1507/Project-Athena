@@ -309,7 +309,7 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
   };
 }
 
-async function findVerifiedRadarCandidate(symbol) {
+async function findVerifiedUpstoxCandidate(symbol) {
   const instrument = await findUpstoxInstrumentBySymbol(symbol);
   if (!instrument.currentMembership || !["Small Cap", "Mid Cap"].includes(instrument.marketCapClass)) {
     throw new Error("Instrument has no currently valid point-in-time Small/Mid-cap AMFI membership in the synced Upstox universe.");
@@ -350,7 +350,7 @@ async function getUpstoxDailyHistory(symbol, { forceRefresh = false } = {}) {
   const pending = upstoxDailyHistoryInFlight.get(key);
   if (pending) return pending;
   const request = (async () => {
-    const candidate = await findVerifiedRadarCandidate(key);
+    const candidate = await findVerifiedUpstoxCandidate(key);
     const [candles, actions, corpus] = await Promise.all([
       getUpstoxDailyCandlesByIsin(candidate.isin, 600),
       getUpstoxCorporateActionsByIsin(candidate.isin),
@@ -778,7 +778,7 @@ const server = http.createServer(async (req, res) => {
 
       const resolution = await Promise.all(requested.map(async (item) => {
         try {
-          const instrument = await findVerifiedRadarCandidate(item.symbol);
+          const instrument = await findVerifiedUpstoxCandidate(item.symbol);
           if (String(instrument.series || "").toUpperCase() !== item.series ||
               !["Small Cap", "Mid Cap"].includes(String(instrument.marketCapClass || ""))) {
             throw new Error("Symbol/series is not in the current verified Small/Mid-cap Radar universe.");
@@ -942,7 +942,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const items = await listWatchlistItems();
       const candidates = await Promise.all(items.map(async item => {
-        try { return { ...await findVerifiedRadarCandidate(item.symbol), name: item.name || item.symbol }; }
+        try { return { ...await findVerifiedUpstoxCandidate(item.symbol), name: item.name || item.symbol }; }
         catch { return null; }
       }));
       const valid = candidates.filter(Boolean);
@@ -998,7 +998,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const items = await listWatchlistItems();
       const candidates = await Promise.all(items.map(async item => {
-        try { return { ...await findVerifiedRadarCandidate(item.symbol), name: item.name || item.symbol }; }
+        try { return { ...await findVerifiedUpstoxCandidate(item.symbol), name: item.name || item.symbol }; }
         catch { return null; }
       }));
       const valid = candidates.filter(Boolean);
