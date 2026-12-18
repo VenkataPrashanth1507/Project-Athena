@@ -25,5 +25,5 @@ test("Upstox daily chart quote badge has a defined updater", async () => {
   const script = await readFile(new URL("../dashboard/live_platform.js", import.meta.url), "utf8");
   assert.match(script, /function updateChartQuote\(data\)/);
   assert.match(script, /if \(!intraday\) updateChartQuote\(state\.lastResearchData\)/);
-  assert.match(script, /CM quote · unavailable/);
+  assert.match(script, /Upstox quote · unavailable/);
 });
