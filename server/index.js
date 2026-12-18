@@ -558,6 +558,10 @@ const server = http.createServer(async (req, res) => {
       }
       json(res, 404, { status: "not_found" });
     } catch (error) {
+      const safeDiagnostic = error instanceof TypeError
+        ? error.message
+        : (error && typeof error.code === "string" ? "database_code:" + error.code : (error?.name || "Error"));
+      console.error("[athena-upstox-private-ingestion]", String(safeDiagnostic).slice(0, 180));
       json(res, error instanceof TypeError ? 400 : 503, {
         status: "upstox_private_ingestion_failed",
         error: error instanceof Error ? error.message : "Private Upstox ingestion failed.",
