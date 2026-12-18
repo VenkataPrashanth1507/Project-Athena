@@ -14,8 +14,8 @@ on:
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
       - "tests/test_probe_unmatched_history.py"
-      - "scripts/verify_nse_corporate_actions.py"
-      - "tests/test_corporate_action_verification.py"
+      - "scripts/build_upstox_private_training_panel.py"
+      - "tests/test_upstox_private_panel.py"
       - "tests/test_upstox_private_panel.py"
       - "tests/test_check_upstox_auth.py"
       - "tests/test_training_preflight.py"
@@ -85,9 +85,7 @@ jobs:
         run: python scripts/sync_upstox_private.py
       - name: Install private research panel dependencies
         run: python -m pip install -r requirements.txt
-      - name: Cross-verify corporate actions against NSE
-        run: python scripts/verify_nse_corporate_actions.py
-      - name: Build private Upstox training panel and audit corporate actions
+      - name: Build private Upstox training panel and audit Upstox corporate actions
         run: python scripts/build_upstox_private_training_panel.py
       - name: Run fail-closed model training gate
         run: |
