@@ -57,7 +57,7 @@ class UpstoxDashboardContractTests(unittest.TestCase):
     def test_private_ranker_output_is_presented_as_research_only(self):
         self.assertIn("Latest five Upstox research candidates", self.performance)
         self.assertIn("not a probability or confidence estimate", self.performance)
-        self.assertIn("paper-entry outputs remain disabled", self.performance)
+        self.assertIn("paper-entry admissions remain disabled", self.performance)
         self.assertIn("UPSTOX PRIVATE RESEARCH", self.app)
         self.assertIn("Upstox Full Market Quotes V3", self.live)
 
