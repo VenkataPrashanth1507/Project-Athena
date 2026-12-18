@@ -16,6 +16,13 @@ from check_upstox_auth import (
     unresolved_isins_from_manifest,
     probe_unmatched_amfi_isins,
 )
+from sync_upstox_private import (
+    RateLimiter,
+    UpstoxApiError,
+    fetch_candles,
+    latest_upstox_session,
+    load_upstox_bse_instrument_master,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 APP_URL = os.environ.get(
@@ -146,6 +153,62 @@ def main() -> int:
                 "Some unresolved ISINs have no current NSE symbol to construct a provider key."
             )
 
+        # The NSE ISIN key can be unrecognised even when the same issuer has
+        # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
+        # before declaring the historical ISIN irretrievable.
+        bse_master, bse_master_asof = load_upstox_bse_instrument_master(session)
+        bse_candidates = [
+            (isin, bse_master[isin])
+            for isin in unresolved
+            if isin in bse_master
+        ]
+        bse_limiter = RateLimiter(1.05)
+        bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today) if bse_candidates else None
+        bse_fallbacks = []
+        for isin, instrument in bse_candidates:
+            try:
+                candles = fetch_candles(
+                    session, TOKEN, instrument["instrument_key"],
+                    "2024-11-12", bse_to_date, bse_limiter,
+                )
+                dates = sorted(
+                    str(row[0])[:10] for row in candles
+                    if isinstance(row, list) and row and row[0]
+                )
+                bse_fallbacks.append({
+                    "isin": isin,
+                    "instrument_key": instrument["instrument_key"],
+                    "trading_symbol": instrument["trading_symbol"],
+                    "status": "history_available" if dates else "empty_history",
+                    "first_session": dates[0] if dates else None,
+                    "latest_session": dates[-1] if dates else None,
+                    "candle_count": len(candles),
+                })
+            except UpstoxApiError as exc:
+                bse_fallbacks.append({
+                    "isin": isin,
+                    "instrument_key": instrument["instrument_key"],
+                    "status": "http_400" if exc.status_code == 400 else "provider_error",
+                    "provider_error_code": exc.api_error_code,
+                })
+            except Exception as exc:
+                bse_fallbacks.append({
+                    "isin": isin,
+                    "instrument_key": instrument["instrument_key"],
+                    "status": "probe_error",
+                    "error_type": type(exc).__name__,
+                })
+
+        bse_history_available = sum(
+            row["status"] == "history_available" for row in bse_fallbacks
+        )
+        bse_empty_history = sum(
+            row["status"] == "empty_history" for row in bse_fallbacks
+        )
+        bse_rejected = sum(
+            row["status"] in {"http_400", "provider_error", "probe_error"}
+            for row in bse_fallbacks
+        )
         document = {
             "status": "success",
             "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
@@ -154,6 +217,14 @@ def main() -> int:
             "probe": {
                 key: value for key, value in result.items() if key != "results"
             },
+            "bse_probe": {
+                "master_asof": bse_master_asof,
+                "bse_master_matches": len(bse_candidates),
+                "history_available": bse_history_available,
+                "empty_history": bse_empty_history,
+                "rejected_or_failed": bse_rejected,
+            },
+            "bse_fallbacks": bse_fallbacks,
             "results": result.get("results", []),
         }
         OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -176,6 +247,10 @@ def main() -> int:
             "unresolved_isins_without_probeable_symbol": result.get(
                 "unresolved_isins_without_probeable_symbol"
             ),
+            "bse_master_matches": len(bse_candidates),
+            "bse_history_available": bse_history_available,
+            "bse_empty_history": bse_empty_history,
+            "bse_rejected_or_failed": bse_rejected,
         }, indent=2))
         return 0
     except Exception as exc:
