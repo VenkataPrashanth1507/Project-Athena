@@ -26,7 +26,7 @@ BSE_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchan
 SUSPENDED_INSTRUMENTS_URL = "https://assets.upstox.com/market-quote/instruments/exchange/suspended-instrument.json.gz"
 DEFAULT_FROM_DATE = "2024-11-12"
 BATCH_SIZE = 8
-MIN_API_INTERVAL_SECONDS = 1.05
+MIN_API_INTERVAL_SECONDS = 0.25  # 240 requests/minute, below Upstox's 500/min Standard API limit
 MAX_RETRIES = 5
 
 # ISINs independently probed against Historical Candle V3 on 2026-12-17.
