@@ -1,123 +1,28 @@
 {
-  "schemaVersion": 3,
-  "status": "blocked_data_quality",
+  "schemaVersion": 1,
+  "status": "research_rank_only",
   "maturedForecastDateCount": 0,
   "pendingForecastDateCount": 0,
-  "updatedAt": "2026-12-18T13:29:04.970Z",
+  "updatedAt": null,
   "marketData": {
     "activeProvider": "UPSTOX",
     "providerMode": "private_only",
     "historySource": "Upstox Historical Candle V3",
-    "liveQuoteSource": "Upstox Full Market Quotes V3",
-    "corporateActionSource": "Upstox Fundamentals API",
-    "historicalWindow": {
-      "from": "2024-11-12",
-      "to": "2026-12-17"
-    },
-    "latest_session": "2026-12-17",
-    "corpusStatus": "partial",
-    "ingestionStatus": "PARTIAL",
-    "matchedInstruments": 2357,
-    "processedInstruments": 2164,
-    "missingInstruments": 193,
-    "unmatchedHistoricalIsins": 128,
-    "candleRows": 1101454,
-    "panelRows": 997960,
-    "sessions": 507,
-    "corporateActionRows": 1872,
-    "newCorporateActionEventsThisRun": 0,
-    "apiErrors": 0,
-    "corporateActionApiErrors": 0,
-    "storage": "Private Neon PostgreSQL",
-    "rawDataCommittedToGit": false,
-    "dataUseAuthorization": "CONFIRMED_PRIVATE_USE",
-    "publicDisplayOrRedistributionAllowed": false,
-    "corporate_action_coverage": "UNVERIFIED",
-    "priceBasis": "RAW_UNADJUSTED",
-    "pointInTimeUniverse": {
-      "status": "PARTIAL_COVERAGE",
-      "method": "Upstox instrument master ISIN joined to point-in-time AMFI snapshots",
-      "unmatchedHistoricalIsins": 128,
-      "missingMatchedInstruments": 193,
-      "eligibleTrainingRows": 0,
-      "legacyNseSymbolJoinUsed": false
-    },
-    "upstoxInstrumentErrorCode": "UDAPI100011",
-    "missingInstrumentReason": "Upstox Historical Candle V3 rejected all 193 unresolved instrument-key probes as unrecognized keys; the cached probe results were reused, so no repeated API calls were made."
+    "liveQuoteSource": "Upstox Full Market Quotes V3"
   },
   "latestForecast": null,
   "forecastDates": [],
   "forecastCount": 0,
   "scorecard": [],
   "modelChallenger": {
-    "status": "blocked_data_quality",
+    "status": "not_started",
     "trainingStarted": false,
     "releaseReady": false,
     "probabilitiesAllowed": false,
     "predictedReturnsAllowed": false,
-    "topCandidates": [],
-    "note": "The Upstox ingestion and panel build succeeded, but the training gate correctly held. There are 193 missing instruments, 128 unmatched historical ISINs, and no independently verified complete corporate-action ledger. Zero rows are currently eligible for training."
+    "topCandidates": []
   },
   "limitations": [
-    "Upstox is the sole active market-data provider. No NSE/BSE prices, quotes, archives or cached snapshots are used.",
-    "The private Upstox corpus contains 1,101,454 candle rows across 507 sessions from 2024-11-12 through 2026-12-17.",
-    "The point-in-time Small/Mid-cap universe is partial: 2,164 of 2,357 matched instruments were processed; 193 remain missing, including 128 unmatched historical ISINs.",
-    "All 193 unresolved historical instrument-key probes returned Upstox error UDAPI100011 (invalid instrument key); 128 of those ISINs also lack a usable historical identity mapping in the available AMFI snapshots.",
-    "Upstox Fundamentals returned 1,872 stored corporate-action events, but complete historical coverage and adjustment semantics are not independently verified.",
-    "A reference history probe returned only one event and did not contain a known 2024 bonus event; Upstox event availability therefore cannot be treated as complete history.",
-    "No independently verified corporate-action ledger was supplied. Zero rows are flagged as corporate-action-adjusted.",
-    "Prices remain raw and unadjusted. Multi-session adjusted-return labels are blocked until corporate-action treatment is independently audited.",
-    "The model training gate reported 0 eligible rows and did not start training.",
-    "No fitted-model predictions, calibrated probabilities, predicted returns or paper-trade admissions are available.",
-    "Raw Upstox market data was not written to the public Git repository."
-  ],
-  "forwardTestStatus": {
-    "provider": "UPSTOX",
-    "status": "DATA_BLOCKED",
-    "sessionDate": "2026-12-18",
-    "latestVerifiedMarketSession": "2026-12-17",
-    "maturedHorizons": {
-      "1": {
-        "validSamples": 0,
-        "status": "blocked"
-      },
-      "2": {
-        "validSamples": 0,
-        "status": "blocked"
-      },
-      "3": {
-        "validSamples": 0,
-        "status": "blocked"
-      },
-      "5": {
-        "validSamples": 0,
-        "status": "blocked"
-      }
-    },
-    "sourceIdentityCoverage": {
-      "status": "PARTIAL_COVERAGE",
-      "matchedInstruments": 2357,
-      "processedInstruments": 2164,
-      "missingInstruments": 193,
-      "unmatchedHistoricalIsins": 128
-    },
-    "universeParity": {
-      "status": "PENDING_UPSTOX_RECONCILIATION"
-    },
-    "corporateActionCoverage": "UNVERIFIED",
-    "dataUseAuthorization": "CONFIRMED_PRIVATE_USE",
-    "modelPredictions": 0,
-    "paperTradeAdmissions": 0,
-    "blocker": "Upstox-only ingestion and panel build succeeded, but 193 matched instruments remain missing, 128 historical ISINs are unresolved, and complete independently verified corporate-action coverage is unavailable. The training gate reported zero eligible rows and did not start."
-  },
-  "researchDiscovery": {
-    "targetSession": "2026-12-18",
-    "status": "blocked_upstox_training_gate",
-    "discoveries": 0,
-    "entryQualified": 0,
-    "riskBlocked": 0,
-    "rankingArchive": null,
-    "scoringVersion": null,
-    "note": "Legacy NSE-derived discovery cohorts are retained only as audit artifacts. No new candidates are published until the Upstox-only point-in-time universe and model validation gates pass."
-  }
+    "Static legacy scorecards and price archives are retired. Current five-name research ranks are loaded from private Neon and displayed only in the authenticated dashboard."
+  ]
 }
