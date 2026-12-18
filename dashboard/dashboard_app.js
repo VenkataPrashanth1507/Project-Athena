@@ -1,4 +1,39 @@
-var D=JSON.parse(document.getElementById("payload").textContent),S=D.summary;
+var D=JSON.parse(document.getElementById("payload").textContent);
+var LEGACY_NSE_ARCHIVE = D;
+D = Object.assign({}, D, {
+  summary: Object.assign({}, D.summary, {
+    latest: "Upstox rebuild pending", first: "—", sessions: 0,
+    buildUtc: "Upstox-only migration · legacy outputs withheld",
+    latestSymbols: 0, latestEquitySymbols: 0, adv: 0, dec: 0,
+    median: null, turnover: null, g5: 0, l5: 0,
+    seriesLatest: {}, seriesAll: {}, assetClassSymbolCounts: {},
+    unknownSeries: {}, smeEquityRows: 0, nonEquityLatestSymbols: 0,
+    separateSmeFiles: 0, target: 0, rows: 0, symbols: 0,
+    rawManifest: 0, partitions: 0, duplicates: 0, badClose: 0,
+    dateMismatch: 0, smRows: 0,
+    notes: ["Legacy NSE-derived market data is retained only in the repository for audit. It is not displayed or used for active research. The Upstox-only corpus and point-in-time universe must pass validation before this view is repopulated."]
+  }),
+  assistantSuggestions: {status:"data_unavailable",candidates:[],researchCandidates:[],note:"Waiting for a validated Upstox-only discovery cohort."},
+  suggestions: [],
+  marketCap: {status:"unavailable",asOf:"Awaiting Upstox-only point-in-time universe rebuild"},
+  analysis: {
+    asOf:"Upstox-only rebuild pending",
+    regime:"DATA UNAVAILABLE",
+    rationale:"Legacy NSE-derived analytics are withheld during the provider migration.",
+    breadth:{advancers:0,decliners:0,positive5dPct:null,positive20dPct:null,dailyIqrPct:null},
+    activity:{volumeExpanding:0,volumeConfirmedBreakouts:0},
+    risk:{thinLiquidityPct:null,thinLiquidityCount:0,rowsWithLiquidityHistory:0,activeEquities:0},
+    observations:[],momentumWatch:[],breakoutWatch:[]
+  },
+  daily: [], liquidity: {}, gainers: [], radar: [],
+  volume: [], turnoverLeaders: [], backtest: []
+});
+var S=D.summary;
+var providerBanner=document.createElement("div");
+providerBanner.className="notice";
+providerBanner.textContent="UPSTOX-ONLY MIGRATION: legacy NSE-derived Radar, suggestions, market breadth and backtest outputs are withheld. Active market data now comes only from the private Upstox corpus. Model predictions and paper-trade admissions remain disabled until the Upstox coverage, corporate-action and chronological validation gates pass.";
+var dashboardMain=document.querySelector("main");
+if(dashboardMain)dashboardMain.insertBefore(providerBanner,dashboardMain.firstChild);
 function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
 function money(v){return v===null?"—":"₹"+f(v)+" Cr"}
 function pc(v){return v===null?"—":(v>0?"+":"")+f(v)+"%"}
