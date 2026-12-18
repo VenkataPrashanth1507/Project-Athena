@@ -108,7 +108,7 @@ jobs:
           without_history = int(corpus.get("instrumentsWithoutHistory") or 0)
           ready = corpus.get("status") == "complete" and missing == 0 and without_history == 0
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              output.write("training_ready=" + ("true" if ready else "false") + "\\n")
+              output.write("training_ready=" + ("true" if ready else "false") + "\n")
           print(json.dumps({
               "historical_corpus_status": corpus.get("status"),
               "universe_instruments": corpus.get("universeInstruments"),
