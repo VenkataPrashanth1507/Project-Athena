@@ -143,7 +143,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 @media(max-width:520px){header{gap:10px;padding:11px}.header-actions{gap:6px;flex-wrap:wrap}.tag{font-size:9px;padding:5px 7px}#themeToggle{font-size:10px;padding:6px 8px;min-height:31px}.brand strong{font-size:12px}.brand .sub{font-size:8px}}
 .sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.sc-status{display:flex;flex-direction:column;gap:6px;min-height:100px}.sc-status strong{font-size:13px}.sc-status span{font-size:10px;color:var(--m);line-height:1.5}.sc-status.good{border-color:#326b59}.sc-status.good strong{color:var(--g)}.sc-status.warn{border-color:#685735}.sc-status.warn strong{color:var(--a)}.sc-status.bad{border-color:#75454a}.sc-status.bad strong{color:var(--r)}.sc-run{display:inline-block;padding:3px 7px;border-radius:12px;background:#263945;color:var(--m);font-size:9px}.sc-run.success{color:var(--g);background:#163a31}.sc-run.failure,.sc-run.cancelled{color:var(--r);background:#40262b}.sc-run.in_progress,.sc-run.queued{color:var(--a);background:#3d321e}#system-control button{background:#18333b;border:1px solid #35586a;color:var(--t);border-radius:8px;padding:8px 11px;cursor:pointer;font:inherit;font-size:10px}#system-control button:disabled{opacity:.6;cursor:wait}@media(max-width:700px){.sc-grid{grid-template-columns:1fr}#system-control .head{display:block}#system-control .head>div:last-child{margin-top:10px}}</style></head><body>
 <header><div class="brand"><div class="logo">A</div><div><strong>PROJECT ATHENA</strong><span class="sub">Historical market intelligence</span></div></div><div class="header-actions"><button id="themeToggle" type="button" aria-label="Switch to light mode" aria-pressed="false">☀ Light mode</button><span class="tag" id="datetag">Loading dataset…</span></div></header>
-<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button><button data-tab="performance"><b>07</b> Model Performance</button><button data-tab="watchlist"><b>08</b> Watchlist</button><button data-tab="system-control"><b>09</b> Command Center</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
+<div class="shell"><aside><div class="nav-label">RESEARCH WORKSPACE</div><nav class="nav"><button class="active" data-tab="overview"><b>01</b> Overview</button><button data-tab="live"><b>02</b> Live Monitor</button><button data-tab="stock-intelligence" aria-controls="stock-intelligence"><b>03</b> Stock Intelligence</button><button data-tab="activity"><b>04</b> Volume & Activity</button><button data-tab="backtest"><b>05</b> Historical Test</button><button data-tab="quality"><b>06</b> Data Quality</button><button data-tab="performance"><b>07</b> Model Performance</button><button data-tab="fundamental-momentum"><b>08</b> Fundamental Edge</button><button data-tab="watchlist"><b>09</b> Watchlist</button><button data-tab="system-control"><b>10</b> Command Center</button></nav><div class="side">Discovery-first system. Scores are heuristic rankings, not probabilities or trading instructions.</div></aside>
 <main>
 <section class="section active" id="overview"><div class="head"><div><div class="eyebrow">01 / MARKET PULSE</div><h2>Market overview</h2><p id="daterange"></p></div></div><div class="cards" id="kpis"></div>
 <div class="grid2"><div class="panel"><div class="panel-head"><div><h3>Market breadth · daily</h3><div class="desc">Advancers vs decliners · last 100 sessions</div></div></div><canvas id="breadth" class="chart"></canvas><div class="legend"><i class="dot" style="background:#61c99d"></i>Advancers <i class="dot" style="background:#ec8084"></i>Decliners</div></div><div class="panel"><div class="panel-head"><div><h3>Latest series mix</h3><div class="desc">Unique symbols by series</div></div></div><div id="seriesbars" class="barlist"></div></div></div>
@@ -243,9 +243,22 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
   <div class="panel" style="margin-top:13px"><h3>Methodology and limitations</h3><div id="performanceLimitations" class="fine">Scorecard metrics will be displayed with their data-quality limitations.</div></div>
 </section>
 
+<section class="section" id="fundamental-momentum">
+  <div class="head">
+    <div><div class="eyebrow">08 / FUNDAMENTAL EDGE</div><h2>Fundamental acceleration &amp; price confirmation</h2>
+      <p>Quarterly revenue and profit improvement, margin expansion and price-trend confirmation. Independent swing-research filter, separate from the intraday ranker.</p>
+    </div>
+    <span class="pill" id="fundamentalMomentumStatus">Loading private pilot…</span>
+  </div>
+  <div class="notice">Research-only pilot. Financial statements are standalone BSE filings; prices are private Upstox historical candles. Rank scores are not probabilities, expected returns or trade instructions.</div>
+  <div id="fundamental-momentum-content">
+    <div class="panel"><div class="fine">Loading the private fundamental event-study report from Neon…</div></div>
+  </div>
+</section>
+
 <section class="section" id="watchlist">
   <div class="head">
-    <div><div class="eyebrow">08 / PERSONAL MARKET TRACKER</div><h2>Watchlist</h2>
+    <div><div class="eyebrow">09 / PERSONAL MARKET TRACKER</div><h2>Watchlist</h2>
       <p>Save Athena discoveries or add a Small/Mid-cap Upstox equity instrument. Select a saved stock to open its chart.</p>
     </div>
     <span class="pill"><strong id="watchlist-count">0</strong>&nbsp; saved stocks</span>
@@ -300,7 +313,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 </section>
 <section class="section" id="system-control">
   <div class="head">
-    <div><div class="eyebrow">09 / SYSTEM OPERATIONS</div><h2>Command Center</h2>
+    <div><div class="eyebrow">10 / SYSTEM OPERATIONS</div><h2>Command Center</h2>
       <p>One place to inspect the hosted app, Upstox connectivity, research endpoints, watchlist storage and recent GitHub Actions runs.</p>
     </div>
     <div><span class="pill" id="sc-run-count">Loading workflow history</span> <button type="button" id="sc-refresh">Refresh system status</button></div>
@@ -321,4 +334,4 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 </section>
 <footer>Project Athena · Built <span id="built"></span> · Private Upstox research monitor · Historical rank-only research · Market data and candidate lists are private to the account holder.</footer>
 </main></div>
-<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use raw Upstox candle closes; multi-session comparisons can be affected by corporate actions.</p></dialog><script id="payload" type="application/json">{"summary":{}}</script><script src="dashboard_app.js" defer></script><script src="trade_filter.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script><script src="model_performance.js" defer></script><script src="watchlist.js" defer></script><script src="system_control.js" defer></script></body></html>
+<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use raw Upstox candle closes; multi-session comparisons can be affected by corporate actions.</p></dialog><script id="payload" type="application/json">{"summary":{}}</script><script src="dashboard_app.js" defer></script><script src="trade_filter.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script><script src="model_performance.js" defer></script><script src="fundamental_momentum.js" defer></script><script src="watchlist.js" defer></script><script src="system_control.js" defer></script></body></html>
