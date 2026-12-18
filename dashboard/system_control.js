@@ -28,8 +28,8 @@
     const checks = await Promise.allSettled([
       json("/health"),
       json("/health/market-data"),
-      json("/api/live/free-research?limit=1"),
-      json("/api/trade-filter/snapshot"),
+      json("/api/live/free-research?limit=1", true),
+      json("/api/trade-filter/snapshot", true),
       json("/api/watchlist/status"),
       json(API)
     ]);
@@ -39,14 +39,22 @@
     set("sc-app", app && app.ok ? "Web application healthy" : "Application health unavailable", app && app.service ? app.service : error(0), app && app.ok ? "good" : "bad");
     const market = value(1);
     const providers = market && market.providers ? market.providers : {};
-    const cm = providers.cmMarket && providers.cmMarket.transport === "connected";
-    const bh = providers.bhavcopy && providers.bhavcopy.transport === "connected";
-    set("sc-market", market ? (market.overallStatus || "Provider status returned") : "Provider check failed",
-      "CM Market: " + (cm ? "connected" : "unavailable") + " · Bhavcopy: " + (bh ? "connected" : "unavailable") + (market && market.checkedAt ? " · " + date(market.checkedAt) : " · " + error(1)),
-      cm && bh ? "good" : "warn");
+    const up = providers.upstox || {};
+    const tokenReady = up.transport === "credential_configured";
+    const complete = up.corpusStatus === "complete";
+    const corpusDetail = "Token: " + (tokenReady ? "configured" : "missing") +
+      " · Corpus: " + (up.corpusStatus || "not started") +
+      " · Instruments: " + (up.processedInstruments == null ? "—" : up.processedInstruments) +
+      " / " + (up.matchedInstruments == null ? "—" : up.matchedInstruments) +
+      " · Missing: " + (up.missingInstruments == null ? "—" : up.missingInstruments) +
+      " · Candles: " + (up.candleRows == null ? "—" : Number(up.candleRows).toLocaleString("en-IN")) +
+      " · Latest: " + (up.latestSession || "—");
+    set("sc-market", tokenReady ? (complete ? "Upstox connected · corpus complete" : "Upstox connected · corpus partial") : "Upstox credentials unavailable",
+      corpusDetail + (market && market.checkedAt ? " · " + date(market.checkedAt) : " · " + error(1)),
+      complete ? "good" : tokenReady ? "warn" : "bad");
     const research = value(2);
-    set("sc-research", research ? (research.status || "Research response received") : "Research endpoint unavailable",
-      research ? ("Candidates: " + (research.candidateCount == null ? "not reported" : research.candidateCount) + " · Data cutoff: " + (research.discoveryAsOf || "not reported") + " · Target: " + (research.targetSession || "not reported")) : error(2),
+    set("sc-research", research ? (research.status === "data_unavailable" ? "Upstox discovery cohort pending validation" : research.status) : "Research endpoint unavailable",
+      research ? (research.error || ("Candidates: " + (research.candidateCount == null ? "not reported" : research.candidateCount) + " · Data cutoff: " + (research.discoveryAsOf || "not reported") + " · Target: " + (research.targetSession || "not reported"))) : error(2),
       research && ["connected","available","no_candidates"].includes(research.status) ? "good" : "warn");
     const trade = value(3);
     set("sc-trade", trade ? (trade.mode || trade.status || "Assessment returned") : "Trade Filter unavailable",
