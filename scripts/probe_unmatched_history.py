@@ -22,6 +22,9 @@ from sync_upstox_private import (
     fetch_candles,
     latest_upstox_session,
     load_upstox_bse_instrument_master,
+    parse_bse_instrument_master_rows,
+    upstox_get,
+    API_BASE,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -157,12 +160,36 @@ def main() -> int:
         # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
         # before declaring the historical ISIN irretrievable.
         bse_master, bse_master_asof = load_upstox_bse_instrument_master(session)
-        bse_candidates = [
-            (isin, bse_master[isin])
-            for isin in unresolved
-            if isin in bse_master
-        ]
+        bse_instruments = dict(bse_master)
         bse_limiter = RateLimiter(1.05)
+        bse_search_matches = 0
+        bse_search_errors = 0
+        # Search by ISIN as a second independent Upstox lookup. The search
+        # endpoint returns all exchange listings for the same security and can
+        # surface a BSE series that is absent from the downloadable BOD file.
+        for isin in unresolved:
+            if isin in bse_instruments:
+                continue
+            try:
+                search_url = (
+                    API_BASE + "/v2/instruments/search?query=" + isin
+                    + "&exchanges=BSE&segments=EQ&page_number=1&records=30"
+                )
+                search_payload = upstox_get(session, search_url, TOKEN, bse_limiter)
+                search_rows = search_payload.get("data") or []
+                if search_rows:
+                    parsed = parse_bse_instrument_master_rows(search_rows, bse_master_asof)
+                    if isin in parsed:
+                        parsed[isin]["instrument_master_status"] = "bse_instrument_search_fallback"
+                        bse_instruments[isin] = parsed[isin]
+                        bse_search_matches += 1
+            except UpstoxApiError:
+                bse_search_errors += 1
+        bse_candidates = [
+            (isin, bse_instruments[isin])
+            for isin in unresolved
+            if isin in bse_instruments
+        ]
         bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today) if bse_candidates else None
         bse_fallbacks = []
         for isin, instrument in bse_candidates:
@@ -179,6 +206,12 @@ def main() -> int:
                     "isin": isin,
                     "instrument_key": instrument["instrument_key"],
                     "trading_symbol": instrument["trading_symbol"],
+                    "instrument_name": instrument.get("instrument_name") or instrument["trading_symbol"],
+                    "instrument_type": instrument.get("instrument_type") or "A",
+                    "segment": "BSE_EQ",
+                    "exchange": "BSE",
+                    "source_master_asof": instrument.get("source_master_asof") or bse_master_asof,
+                    "instrument_master_status": instrument.get("instrument_master_status") or "bse_bod_fallback",
                     "status": "history_available" if dates else "empty_history",
                     "first_session": dates[0] if dates else None,
                     "latest_session": dates[-1] if dates else None,
@@ -219,7 +252,9 @@ def main() -> int:
             },
             "bse_probe": {
                 "master_asof": bse_master_asof,
-                "bse_master_matches": len(bse_candidates),
+                "bse_master_matches": len(bse_master),
+                "bse_instrument_search_matches": bse_search_matches,
+                "bse_instrument_search_errors": bse_search_errors,
                 "history_available": bse_history_available,
                 "empty_history": bse_empty_history,
                 "rejected_or_failed": bse_rejected,
@@ -247,7 +282,9 @@ def main() -> int:
             "unresolved_isins_without_probeable_symbol": result.get(
                 "unresolved_isins_without_probeable_symbol"
             ),
-            "bse_master_matches": len(bse_candidates),
+            "bse_master_matches": len(bse_master),
+            "bse_instrument_search_matches": bse_search_matches,
+            "bse_instrument_search_errors": bse_search_errors,
             "bse_history_available": bse_history_available,
             "bse_empty_history": bse_empty_history,
             "bse_rejected_or_failed": bse_rejected,
