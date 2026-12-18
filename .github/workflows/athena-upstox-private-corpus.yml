@@ -57,6 +57,10 @@ jobs:
           python-version: "3.12"
       - name: Install HTTP client
         run: python -m pip install "requests>=2.32,<3"
+      - name: Install private research panel dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Test split-invariant Upstox intraday research model
+        run: python -m unittest discover -s tests -p "test_upstox_intraday_research_model.py"
       - name: Validate required credentials without exposing them
         shell: bash
         run: |
@@ -83,10 +87,6 @@ jobs:
           key: athena-historical-isins-v1-${{ github.run_id }}
       - name: Ingest private Upstox history and corporate actions
         run: python scripts/sync_upstox_private.py
-      - name: Install private research panel dependencies
-        run: python -m pip install -r requirements.txt
-      - name: Test split-invariant Upstox intraday research model
-        run: python -m unittest discover -s tests -p "test_upstox_intraday_research_model.py"
       - name: Build private Upstox training panel and audit Upstox corporate actions
         run: python scripts/build_upstox_private_training_panel.py
       - name: Train and privately publish Upstox intraday research ranking

@@ -699,7 +699,7 @@ export async function saveUpstoxResearchReport(payload) {
   if (!payload || payload.schemaVersion !== 1
       || payload.status !== "research_rank_only"
       || payload.provider !== "UPSTOX_HISTORICAL_CANDLE_V3"
-      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.forecastDate || ""))
+      || !/^\d{4}-\d{2}-\d{2}$/.test(String(payload.forecastDate || ""))
       || payload.trainingStarted !== true
       || payload.probabilitiesAllowed !== false
       || payload.predictedReturnsAllowed !== false

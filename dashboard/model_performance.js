@@ -84,6 +84,7 @@
   }
   function render(data) {
     var latest = data.latestForecast || null;
+    var challenger = data.modelChallenger || {};
     document.getElementById("performanceAsOf").textContent =
       "Upstox data through " + (data.marketData && data.marketData.latest_session || "—");
     document.getElementById("performanceStatus").textContent =
@@ -113,7 +114,6 @@
     document.getElementById("performanceCases").innerHTML = renderCases(latest && latest.caseStudies);
     var market = data.marketData || {};
     var pit = market.pointInTimeUniverse || market.pit || {};
-    var challenger = data.modelChallenger || {};
     document.getElementById("performanceLimitations").innerHTML =
       '<div class="stat"><span>Upstox historical corpus</span><strong>' +
       esc(market.ingestionStatus || "Not reported") + " · " +
