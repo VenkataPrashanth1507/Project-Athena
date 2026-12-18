@@ -48,6 +48,7 @@
       " / " + (up.matchedInstruments == null ? "—" : up.matchedInstruments) +
       " · Missing: " + (up.missingInstruments == null ? "—" : up.missingInstruments) +
       " · Candles: " + (up.candleRows == null ? "—" : Number(up.candleRows).toLocaleString("en-IN")) +
+      " · Actions: " + (up.corporateActionRows == null ? "—" : Number(up.corporateActionRows).toLocaleString("en-IN")) +
       " · Latest: " + (up.latestSession || "—");
     set("sc-market", tokenReady ? (complete ? "Upstox token configured · corpus complete" : "Upstox token configured · corpus partial") : "Upstox credentials unavailable",
       corpusDetail + (market && market.checkedAt ? " · " + date(market.checkedAt) : " · " + error(1)),
