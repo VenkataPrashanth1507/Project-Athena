@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   verify:
-    if: false # Disabled while Athena operates on NSE-only data.
+    if: false # Disabled until the Upstox-only corpus, point-in-time universe and model release gates pass.
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
