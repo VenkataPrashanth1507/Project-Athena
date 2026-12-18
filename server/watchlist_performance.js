@@ -168,8 +168,8 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     ? volume / averageVolume20
     : finite(technical?.indicators?.volumeRatio20);
   const volumeRatioBasis = liveQuoteUsable
-    ? "Current NSE session-to-date volume / prior 20-session full-day average; provisional until close"
-    : "Latest completed NSE daily volume / prior 20-session average";
+    ? "Current Upstox session-to-date volume / prior 20-session full-day average; provisional until close"
+    : "Latest completed Upstox daily volume / prior 20-session average";
   const quoteStatus = liveQuoteUsable ? "fresh" : quote ? (quote.marketDataStatus || "stale_or_incomplete") : "not_returned";
 
   const levels = technical?.levels || { support: null, resistance: null };
