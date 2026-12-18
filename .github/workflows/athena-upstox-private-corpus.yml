@@ -78,6 +78,7 @@ jobs:
           key: athena-historical-isins-v2-${{ github.run_id }}
           restore-keys: |
             athena-historical-isins-v2-
+            athena-historical-isins-v1-50361464991
             athena-historical-isins-v1-50360117837
             athena-historical-isins-v1-
       - name: Probe every unresolved historical ISIN before ingestion
