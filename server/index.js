@@ -352,6 +352,8 @@ async function getUpstoxProviderHealth() {
         storedInstruments: corpus.storedInstruments ?? null,
         instrumentsWithHistory: corpus.instrumentsWithHistory ?? null,
         instrumentsWithoutHistory: corpus.instrumentsWithoutHistory ?? null,
+        supersededNoHistoryInstrumentRows: corpus.supersededInstrumentRowsWithoutHistory ?? 0,
+        verifiedSuccessorIsinMappings: corpus.successorIsinMappings ?? 0,
         unsupportedHistoricalInstruments: {
           total: unsupportedLegacyIsinKeys + unsupportedSuspendedMasterKeys,
           legacyIsinKeys: unsupportedLegacyIsinKeys,
