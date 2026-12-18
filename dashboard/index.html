@@ -213,32 +213,32 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 </section>
 </div>
 </section>
-<section class="section" id="activity"><div class="head"><div><div class="eyebrow">04 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Equity securities compared with their own preceding 20 NSE market sessions.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing 20-session median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing 20-session median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
+<section class="section" id="activity"><div class="head"><div><div class="eyebrow">04 / ABNORMAL ACTIVITY</div><h2>Volume & turnover scanner</h2><p>Equity securities compared with their own preceding 20 completed Upstox sessions.</p></div></div><div class="grid2"><div class="panel"><h3>Relative volume leaders</h3><div class="desc">Today's quantity / trailing 20-session median quantity</div><div id="voltable" style="margin-top:12px"></div></div><div class="panel"><h3>Turnover acceleration</h3><div class="desc">Today's turnover / trailing 20-session median turnover</div><div id="turntable" style="margin-top:12px"></div></div></div><div class="notice">A ratio above 1× means activity exceeded its own baseline. At least 10 prior observations are required. Corporate actions, float changes and listing lifecycle can still affect comparability.</div></section>
 <section class="section" id="backtest"><div class="head"><div><div class="eyebrow">05 / OUTCOME VALIDATION</div><h2>Historical Radar diagnostics</h2><p>Historical top-5% Radar selections vs the full eligible universe.</p></div></div><div class="notice">Initial diagnostic only. No fees, slippage, spreads, market impact, circuit locks or execution constraints are modelled. This is not a validated deployable strategy.</div><div class="btgrid" id="btcards"></div><div class="panel" style="margin-top:13px"><h3>Comparison table</h3><div id="bttable" style="margin-top:10px"></div><div class="fine">For each historical session, take the top 5% of Radar scores and measure subsequent compounded 1-, 5- and 10-session returns. The final incomplete forward horizons are naturally excluded.</div></div></section>
-<section class="section" id="quality"><div class="head"><div><div class="eyebrow">06 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the underlying official NSE Full Bhavcopy collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div class="desc">Unique symbols per reported NSE series</div><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div class="desc">Equity universe · trailing median turnover</div><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="grid2"><div class="panel"><h3>Instrument classification</h3><div class="desc">Historical symbol membership by classified instrument type</div><div id="assetbars" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Unclassified NSE series</h3><div class="desc">These remain stored but are excluded from the stock Radar</div><div id="unknownbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
+<section class="section" id="quality"><div class="head"><div><div class="eyebrow">06 / PROVENANCE & LIMITATIONS</div><h2>Data quality</h2><p>Coverage and validation details for the private Upstox Historical Candle V3 collection.</p></div></div><div class="cards" id="qkpis"></div><div class="grid2"><div class="panel"><h3>Historical series distribution</h3><div class="desc">Unique instruments by trading series</div><div id="allseries" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Latest liquidity distribution</h3><div class="desc">Equity universe · trailing median turnover</div><div id="liqbars" class="barlist" style="margin-top:13px"></div></div></div><div class="grid2"><div class="panel"><h3>Instrument classification</h3><div class="desc">Historical symbol membership by classified instrument type</div><div id="assetbars" class="barlist" style="margin-top:13px"></div></div><div class="panel"><h3>Unclassified instrument series</h3><div class="desc">Legacy classifications are excluded from the active Upstox research ranker</div><div id="unknownbars" class="barlist" style="margin-top:13px"></div></div></div><div class="panel"><h3>Integrity checks</h3><div id="integrity"></div></div><div class="panel" style="margin-top:13px"><h3>Known gaps & methodology</h3><div id="notes"></div></div></section>
 
 <section class="section" id="performance">
   <div class="head">
     <div><div class="eyebrow">07 / MODEL VALIDATION</div><h2>Daily model performance</h2>
-      <p>Frozen end-of-day rankings matched against later verified NSE exchange-session closes.</p>
+      <p>Chronological Upstox intraday ranking measured against later same-session open-to-close outcomes.</p>
     </div>
     <span class="pill" id="performanceAsOf">Awaiting scorecard</span>
   </div>
-  <div class="notice">This scorecard measures what each frozen ranker actually selected and what happened afterwards. Returns are currently raw and unadjusted; they are not trading P&amp;L, corporate-action-adjusted returns, or calibrated probability scores.</div>
+  <div class="notice">The current private Upstox ensemble is evaluated through chronological walk-forward validation. Results are gross research statistics, not trading P&amp;L or calibrated probabilities.</div>
   <div class="cards" id="performanceKpis">
-    <div class="card"><div class="label">Forecast dates</div><div class="value">—</div><div class="hint">Frozen daily snapshots</div></div>
-    <div class="card"><div class="label">Latest market session</div><div class="value">—</div><div class="hint">Verified NSE close</div></div>
-    <div class="card"><div class="label">Matured scorecard rows</div><div class="value">—</div><div class="hint">Model × Top-K × horizon</div></div>
-    <div class="card"><div class="label">Return basis</div><div class="value" style="font-size:15px">Raw</div><div class="hint">Corporate actions not adjusted</div></div>
+    <div class="card"><div class="label">Training rows</div><div class="value">—</div><div class="hint">Private Upstox training panel</div></div>
+    <div class="card"><div class="label">Latest market session</div><div class="value">—</div><div class="hint">Latest completed Upstox session</div></div>
+    <div class="card"><div class="label">Walk-forward test sessions</div><div class="value">—</div><div class="hint">Chronological out-of-sample days</div></div>
+    <div class="card"><div class="label">Feature basis</div><div class="value" style="font-size:15px">Same-session</div><div class="hint">Ratios and ranges are share-unit invariant</div></div>
     <div class="card"><div class="label">Prediction status</div><div class="value" style="font-size:15px">Rank-only</div><div class="hint">No calibrated return forecasts</div></div>
   </div>
   <div class="panel" style="margin-bottom:13px">
-    <div class="panel-head"><div><h3>Aggregated model scorecard</h3><div class="desc">Top 5 / 10 / 15 / 20; one, five, ten and twenty subsequent NSE sessions.</div></div><span class="pill" id="performanceStatus">Loading</span></div>
+    <div class="panel-head"><div><h3>Upstox chronological walk-forward validation</h3><div class="desc">The current ensemble, baseline comparison and five rank-only research candidates are shown below.</div></div><span class="pill" id="performanceStatus">Loading</span></div>
     <div id="performanceTable" class="fine">Loading model outcomes…</div>
   </div>
   <div class="grid2">
-    <div class="panel"><h3>Latest forecast · outcome maturity</h3><div id="performanceLatest" class="fine">Waiting for daily report.</div></div>
-    <div class="panel"><h3>Case studies · ranker inclusion</h3><div id="performanceCases" class="fine">Waiting for daily report.</div></div>
+    <div class="panel"><h3>Latest Upstox research ranking</h3><div id="performanceLatest" class="fine">Waiting for daily report.</div></div>
+    <div class="panel"><h3>Research validation</h3><div id="performanceCases" class="fine">Waiting for daily report.</div></div>
   </div>
   <div class="panel" style="margin-top:13px"><h3>Methodology and limitations</h3><div id="performanceLimitations" class="fine">Scorecard metrics will be displayed with their data-quality limitations.</div></div>
 </section>
@@ -246,20 +246,20 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
 <section class="section" id="watchlist">
   <div class="head">
     <div><div class="eyebrow">08 / PERSONAL MARKET TRACKER</div><h2>Watchlist</h2>
-      <p>Save Athena discoveries or add any verified Small/Mid-cap NSE EQ/BZ Radar instrument. Select a saved stock to open its chart.</p>
+      <p>Save Athena discoveries or add a Small/Mid-cap Upstox equity instrument. Select a saved stock to open its chart.</p>
     </div>
     <span class="pill"><strong id="watchlist-count">0</strong>&nbsp; saved stocks</span>
   </div>
   <div id="watchlist-alert" class="watchlist-alert" role="alert" aria-live="assertive" hidden></div>
     <div class="panel" style="margin-bottom:13px">
-    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">NSE daily session changes, volume and distance to verified daily support/resistance.</div></div>
+    <div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Upstox daily session changes, volume and calculated support/resistance levels.</div></div>
       <div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div>
     </div>
         <div class="cards" id="watchlist-performance-kpis">
-      <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved NSE instruments</div></div>
+      <div class="card"><div class="label">Stocks tracked</div><div class="value">—</div><div class="hint">Saved Upstox instruments</div></div>
       <div class="card"><div class="label">Best session move</div><div class="value">—</div><div class="hint">Latest completed session</div></div>
       <div class="card"><div class="label">Strong movers</div><div class="value">—</div><div class="hint">Daily gain ≥ 2%</div></div>
-      <div class="card"><div class="label">NSE EOD history coverage</div><div class="value">—</div><div class="hint">Verified daily Bhavcopy histories</div></div>
+      <div class="card"><div class="label">Upstox daily history coverage</div><div class="value">—</div><div class="hint">Verified daily Bhavcopy histories</div></div>
     </div>
     <div class="tablewrap" style="margin-top:10px">
       <table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>
@@ -269,13 +269,13 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
     <div id="watchlist-performance-detail" class="watchlist-performance-detail fine" aria-live="polite">Select Analyse on a stock to inspect its technical evidence, levels, indicators and available news context.</div>
   </div>
   <div class="panel" id="watchlist-eod-review" style="margin-bottom:13px">
-    <div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed NSE session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>
+    <div class="panel-head"><div><h3>End-of-day review</h3><div class="desc">Why did a saved stock move during the latest completed Upstox session?</div></div><span class="pill" id="watchlist-eod-session">Waiting for session close</span></div>
         <div id="watchlist-eod-content" class="fine">The retrospective review appears after the cash session closes, or when you next open this workspace.</div>
   </div>
   <div class="panel" style="margin-bottom:13px">
     <form id="watchlist-search-form" class="watchlist-search-form">
-      <div><label for="watchlist-search-input">Add an NSE stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. DOMS" required></div>
-      <button type="submit">Search NSE stocks</button>
+      <div><label for="watchlist-search-input">Add an Upstox stock</label><input id="watchlist-search-input" type="search" minlength="2" maxlength="40" autocomplete="off" placeholder="Search symbol or company name, e.g. DOMS" required></div>
+      <button type="submit">Search Upstox stocks</button>
     </form>
     <div id="watchlist-search-results" class="watchlist-search-results"></div>
   </div>
@@ -285,7 +285,7 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
       <div id="watchlist-items" class="watchlist-items"><div class="watchlist-empty">Loading saved stocks…</div></div>
     </div>
     <div class="panel watchlist-chart-panel">
-      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">NSE Bhavcopy daily candles only</div></div>
+      <div class="panel-head"><div><h3 id="watchlist-chart-title">Select a stock</h3><div class="desc">Upstox Historical Candle V3 daily candles</div></div>
         <div class="watchlist-chart-controls">
           <select id="watchlist-timeframe" aria-label="Watchlist chart timeframe">
             <option value="1D">1D · Upstox Daily</option>
@@ -294,21 +294,21 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
         </div>
       </div>
       <div id="watchlist-chart" class="watchlist-chart"><div class="watchlist-empty">Choose a saved stock to display its candlestick chart.</div></div>
-      <div id="watchlist-chart-note" class="fine">NSE Bhavcopy daily OHLCV only. Intraday broker candles are disabled in NSE-only mode; daily prices are not automatically adjusted for corporate actions.</div>
+      <div id="watchlist-chart-note" class="fine">Upstox Historical Candle V3 daily OHLCV. Raw multi-session prices may be affected by splits and bonuses; corporate-action events are recorded separately.</div>
     </div>
   </div>
 </section>
 <section class="section" id="system-control">
   <div class="head">
     <div><div class="eyebrow">09 / SYSTEM OPERATIONS</div><h2>Command Center</h2>
-      <p>One place to inspect the hosted app, NSE provider connectivity, research endpoints, watchlist storage and recent GitHub Actions runs.</p>
+      <p>One place to inspect the hosted app, Upstox connectivity, research endpoints, watchlist storage and recent GitHub Actions runs.</p>
     </div>
     <div><span class="pill" id="sc-run-count">Loading workflow history</span> <button type="button" id="sc-refresh">Refresh system status</button></div>
   </div>
   <div class="notice">Operational visibility only. This workspace does not start, stop or modify research pipelines. A healthy web app does not imply that a model is production-approved or that a trade is eligible.</div>
   <div class="sc-grid">
     <div class="panel sc-status unknown" id="sc-app"><strong>Checking web application</strong><span>Waiting for health response</span></div>
-    <div class="panel sc-status unknown" id="sc-market"><strong>Checking NSE providers</strong><span>Checking CM Market and Bhavcopy connectivity</span></div>
+    <div class="panel sc-status unknown" id="sc-market"><strong>Checking Upstox provider</strong><span>Checking Upstox quotes and historical candles</span></div>
     <div class="panel sc-status unknown" id="sc-research"><strong>Checking research feed</strong><span>Checking current discovery snapshot</span></div>
     <div class="panel sc-status unknown" id="sc-trade"><strong>Checking Trade Filter</strong><span>Checking fail-closed eligibility status</span></div>
     <div class="panel sc-status unknown" id="sc-watchlist"><strong>Checking Watchlist storage</strong><span>Checking database connection</span></div>
@@ -319,6 +319,6 @@ html[data-theme="light"] .score{background:#e1f2ec;color:#17694d}
     <div class="fine" id="sc-checked">System checks have not run yet.</div>
   </div>
 </section>
-<footer>Project Athena · Built <span id="built"></span> · Legacy NSE Full Bhavcopy research snapshot · Automated NSE collection paused pending written data-use permission · Private Upstox live quotes are served server-side · Historical research only, not financial advice.</footer>
+<footer>Project Athena · Built <span id="built"></span> · Private Upstox research monitor · Historical rank-only research · Market data and candidate lists are private to the account holder.</footer>
 </main></div>
-<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use unadjusted bhavcopy closes.</p></dialog><script id="payload" type="application/json">{"summary":{}}</script><script src="dashboard_app.js" defer></script><script src="trade_filter.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script><script src="model_performance.js" defer></script><script src="watchlist.js" defer></script><script src="system_control.js" defer></script></body></html>
+<dialog id="securityModal" class="detail-dialog" aria-labelledby="securityTitle"><div class="dialog-head"><div><div class="eyebrow" id="securitySubtitle">RADAR DETAIL</div><h3 id="securityTitle">Security details</h3></div><button type="button" id="closeSecurityModal">Close ✕</button></div><div id="securityDetails" class="detail-grid"></div><p class="dialog-note">Research snapshot only. Radar score is a heuristic; liquidity bands are historical turnover estimates and do not establish executable liquidity. Price returns use raw Upstox candle closes; multi-session comparisons can be affected by corporate actions.</p></dialog><script id="payload" type="application/json">{"summary":{}}</script><script src="dashboard_app.js" defer></script><script src="trade_filter.js" defer></script><script src="theme.js" defer></script><script src="consensus_rankings.js" defer></script><script src="model_performance.js" defer></script><script src="watchlist.js" defer></script><script src="system_control.js" defer></script></body></html>

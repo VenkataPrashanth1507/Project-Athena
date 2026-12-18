@@ -1,5 +1,4 @@
 var D=JSON.parse(document.getElementById("payload").textContent);
-var LEGACY_NSE_ARCHIVE = D;
 D = Object.assign({}, D, {
   summary: Object.assign({}, D.summary, {
     latest: "Upstox rebuild pending", first: "—", sessions: 0,
@@ -31,7 +30,7 @@ D = Object.assign({}, D, {
 var S=D.summary;
 var providerBanner=document.createElement("div");
 providerBanner.className="notice";
-providerBanner.textContent="UPSTOX-ONLY MIGRATION: legacy NSE-derived Radar, suggestions, market breadth and backtest outputs are withheld. Active market data now comes only from the private Upstox corpus. The private Upstox five-name rank-only research list appears in Model Performance and the Upstox Market Monitor. Probabilities, predicted returns and paper-trade admissions stay disabled.";
+providerBanner.textContent="UPSTOX PRIVATE RESEARCH: legacy NSE-derived Radar, suggestions, market breadth and backtest outputs are withheld. Active market data now comes only from the private Upstox corpus. The private Upstox five-name rank-only research list appears in Model Performance and the Upstox Market Monitor. Probabilities, predicted returns and paper-trade admissions stay disabled.";
 var dashboardMain=document.querySelector("main");
 if(dashboardMain)dashboardMain.insertBefore(providerBanner,dashboardMain.firstChild);
 function f(v,d){if(v===null||v===undefined||!isFinite(v))return "—";return Number(v).toLocaleString("en-IN",{maximumFractionDigits:d===undefined?2:d})}
@@ -85,7 +84,7 @@ function renderLive(payload){
   card("Upstox quotes received",f(quoteCount,0),f(payload.candidateCount?100*quoteCount/payload.candidateCount:0,1)+"% quote coverage"),
   card("Fresh quote gate",f(payload.freshQuotesReceived||0,0)+" / "+f(quoteCount,0),"Feed + last trade ≤120s and two-sided depth"),
   card("Research data cutoff",discoveryAsOf,"Latest validated focus session"),
-  card("Target session",targetSession,"Official NSE calendar")
+  card("Target session",targetSession,"Indian cash-equity calendar")
  ].join("");
  if(!rows.length){
   document.getElementById("liveTable").innerHTML='<div class="fine">'+h(noCandidates?"No research discoveries passed the current Athena focus gates.":payload.error||"No current Upstox quote rows were returned. No fallback quotes are used.")+'</div>';
@@ -170,7 +169,7 @@ function renderAssistantSuggestions(){
      '<span class="suggestion-chip">Evidence families '+h(r.evidenceFamilyCount||"—")+'</span>'+
      '<span class="suggestion-chip">'+h(r.candidateTier||"Research priority")+'</span>';
    }
-   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">'+scoreLabel+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"NSE")+'</span></h3></div><span class="score">'+(score!==null&&score!==undefined?f(score,1):"—")+'</span></div>'+
+   return '<article class="suggestion-card"><div class="suggestion-top"><div><div class="eyebrow">'+scoreLabel+(r.rank||i+1)+' · '+h(r.marketCapClass)+'</div><h3>'+h(r.symbol)+' <span class="series">'+h(r.series||"EQ")+'</span></h3></div><span class="score">'+(score!==null&&score!==undefined?f(score,1):"—")+'</span></div>'+
     '<div class="suggestion-meta">'+badges+'</div>'+
     '<p>'+reasons+'</p>'+(r.catalyst?'<p><strong>Catalyst:</strong> '+h(r.catalyst)+'</p>':'')+
     '<div class="stat"><span>Tradeability</span><strong>'+h(r.tradeabilityStatus||r.tradeability||(mode==="research"?"Research only · not execution-approved":"Review required"))+'</strong></div>'+
@@ -389,7 +388,7 @@ document.getElementById("turntable").innerHTML=table(D.turnoverLeaders,"activity
 document.getElementById("btcards").innerHTML=D.backtest.map(function(b){return '<div class="bt"><h4>Forward '+b.horizon+'-session return</h4><div class="hint">Top 5% Radar selections</div><div class="big '+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</div><div class="stat"><span>Median</span><strong>'+pc(b.radar.median)+'</strong></div><div class="stat"><span>Win rate</span><strong>'+pc(b.radar.win)+'</strong></div><div class="stat"><span>Top 1% outcome rate</span><strong>'+pc(b.radar.top1)+'</strong></div><div class="stat"><span>Universe mean</span><strong>'+pc(b.universe.mean)+'</strong></div><div class="stat"><span>Down ≤ −5%</span><strong class="neg">'+pc(b.radar.down5)+'</strong></div><div class="stat"><span>Sessions tested</span><strong>'+f(b.sessions,0)+'</strong></div></div>'}).join("");
 document.getElementById("bttable").innerHTML="<div class='tablewrap'><table><thead><tr><th>Horizon</th><th>Radar mean</th><th>Universe mean</th><th>Radar median</th><th>Win rate</th><th>Top 1% rate</th><th>Down ≤ −5%</th></tr></thead><tbody>"+D.backtest.map(function(b){return '<tr><td>'+b.horizon+' sessions</td><td class="'+cls(b.radar.mean)+'">'+pc(b.radar.mean)+'</td><td>'+pc(b.universe.mean)+'</td><td>'+pc(b.radar.median)+'</td><td>'+pc(b.radar.win)+'</td><td>'+pc(b.radar.top1)+'</td><td class="neg">'+pc(b.radar.down5)+'</td></tr>'}).join("")+"</tbody></table></div>";
 document.getElementById("qkpis").innerHTML=[card("Verified sessions",f(S.sessions,0)+" / "+f(S.target,0),"Complete archive","pos"),card("Normalized rows",f(S.rows,0),"Security × series × session"),card("Unique symbols",f(S.symbols,0),"Full history"),card("Raw manifest files",f(S.rawManifest,0),"Exchange-date verified"),card("Parquet partitions",f(S.partitions,0),"Monthly datasets")].join("");
-document.getElementById("integrity").innerHTML=[["Duplicate security-date keys",S.duplicates],["Invalid/missing close rows",S.badClose],["Exchange-date mismatches",S.dateMismatch],["Separate SME archive files",S.separateSmeFiles],["SM-series rows in Full Bhavcopy",S.smRows]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
+document.getElementById("integrity").innerHTML=[["Duplicate security-date keys",S.duplicates],["Invalid/missing close rows",S.badClose],["Exchange-date mismatches",S.dateMismatch],["Separate SME archive files",S.separateSmeFiles],["SM-series rows in historical instrument archives",S.smRows]].map(function(x){return '<div class="stat"><span>'+x[0]+'</span><strong>'+f(x[1],0)+'</strong></div>'}).join("");
 document.getElementById("notes").innerHTML=S.notes.map(function(n,i){return '<div class="stat"><span>'+f(i+1,0)+". "+h(n)+'</span></div>'}).join("");
 var STOCK_INTELLIGENCE_PANES = ["suggestions", "analysis", "radar", "trade-filter", "consensus"];
 function selectStockIntelligencePane(id) {
@@ -454,7 +453,7 @@ async function loadResearchPredictions(){
   statusEl.textContent=data.status==="research_predictions_available"?"EXPERIMENTAL · "+rows.length+" candidates":String(data.status||"not available").replaceAll("_"," ").toUpperCase();
   summaryEl.textContent=
    "Model "+String(data.modelVersion||"unknown")+
-   " · NSE data as of "+String(data.asOf||"unknown")+
+   " · Upstox data as of "+String(data.asOf||"unknown")+
    " · target "+target+
    " · generated "+String(data.generatedAt||"timestamp unavailable")+
    ". "+String(data.message||"No additional model status supplied.")+
@@ -463,7 +462,7 @@ async function loadResearchPredictions(){
   var liftLabel=lift===null||lift===undefined?"Not established":pc(lift);
   var liftHint=lift===null||lift===undefined?"Chronological holdout vs momentum baseline": "Top-5 mean return advantage vs momentum baseline";
   kpisEl.innerHTML=[
-   card("Training observations",f(training.rows||0,0),f(training.sessions||0,0)+" matured NSE sessions"),
+   card("Training observations",f(training.rows||0,0),f(training.sessions||0,0)+" chronological Upstox sessions"),
    card("Current liquid candidates",f(universe.liquidCandidates||0,0),f(universe.currentCandidatesScored||0,0)+" scored Small/Mid EQ names"),
    card("Walk-forward top-5 lift",liftLabel,liftHint,lift!==null&&lift>0?"pos":lift!==null&&lift<0?"neg":""),
    card("Validation sessions",f(validation.validationSessions||0,0),validation.status==="evaluated"?"Final chronological holdout":"Validation incomplete"),

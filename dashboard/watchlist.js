@@ -684,7 +684,7 @@
     wrapper.innerHTML = '<div class="panel" style="margin-bottom:13px">' +
       '<div class="panel-head"><div><h3>Watchlist performance</h3><div class="desc">Upstox daily session changes, volume and distance to verified daily support/resistance.</div></div>' +
       '<div class="watchlist-chart-controls"><span class="pill" id="watchlist-performance-asof">Not refreshed</span><button type="button" id="watchlist-performance-refresh">Refresh performance ↻</button></div></div>' +
-      '<div class="notice">Upstox-only mode: daily change, open-to-close return and volume are calculated from completed Upstox candles. Corporate-action coverage is not certified, so raw multi-session returns may be distorted. No NSE fallback is used.</div>' +
+      '<div class="notice">Upstox-only mode: daily change, open-to-close return and volume are calculated from completed Upstox candles. Raw multi-session price moves can be affected by splits and bonuses; corporate-action events are recorded separately.</div>' +
       '<div class="cards" id="watchlist-performance-kpis"></div>' +
       '<div class="tablewrap" style="margin-top:10px"><table class="lp-table"><thead><tr><th>Stock</th><th>Daily change</th><th>From open</th><th>Volume</th><th>Vol / 20D avg</th><th>To support</th><th>To resistance</th><th>Bias</th><th>Analysis</th></tr></thead>' +
       '<tbody id="watchlist-performance-rows"><tr><td colspan="9" class="watchlist-empty">Save a stock to begin monitoring its performance.</td></tr></tbody></table></div>' +
