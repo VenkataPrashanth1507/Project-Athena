@@ -582,6 +582,31 @@ def main() -> int:
         for row in probe_payload.get("bse_fallbacks", [])
         if isinstance(row, dict) and row.get("status") == "history_available"
     } if probe_payload.get("status") == "success" else set()
+    nse_search_fallback_matches = 0
+    for row in probe_payload.get("nse_fallbacks", []) if probe_payload.get("status") == "success" else []:
+        if not isinstance(row, dict) or row.get("status") != "history_available":
+            continue
+        isin = str(row.get("isin") or "").strip().upper()
+        key = str(row.get("instrument_key") or "").strip()
+        symbol = str(row.get("trading_symbol") or "").strip().upper()
+        if (
+            row.get("segment") == "NSE_EQ" and row.get("exchange") == "NSE"
+            and row.get("instrument_type") == "EQ"
+            and key.startswith("NSE_EQ|") and key.split("|", 1)[1]
+            and symbol and isin not in instruments
+        ):
+            instruments[isin] = {
+                "isin": isin,
+                "instrument_key": key,
+                "trading_symbol": symbol,
+                "instrument_name": str(row.get("instrument_name") or symbol),
+                "segment": "NSE_EQ",
+                "instrument_type": "EQ",
+                "exchange": "NSE",
+                "source_master_asof": row.get("source_master_asof"),
+                "instrument_master_status": "nse_instrument_search_fallback",
+            }
+            nse_search_fallback_matches += 1
     bse_bod_matches = len(bse_instruments)
     bse_search_fallback_matches = 0
     for row in probe_payload.get("bse_fallbacks", []) if probe_payload.get("status") == "success" else []:
@@ -894,6 +919,8 @@ def main() -> int:
         "source_master": "Upstox NSE BOD JSON and suspended NSE_EQ/EQ master, plus AMFI historical NSE-symbol ISIN keys",
         "source_master_asof": master_asof,
         "bse_master_asof": bse_master_asof,
+        "nse_instrument_search_fallback_matches": nse_search_fallback_matches,
+        "nse_instrument_search_fallback_selected": sum(1 for item in candidates if item.get("instrument_master_status") == "nse_instrument_search_fallback"),
         "bse_bod_fallback_matches": bse_bod_matches,
         "bse_instrument_search_fallback_matches": bse_search_fallback_matches,
         "bse_suspended_fallback_matches": sum(1 for row in probe_payload.get("bse_fallbacks", []) if isinstance(row, dict) and row.get("instrument_master_status") == "bse_suspended_fallback"),
