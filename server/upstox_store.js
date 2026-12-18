@@ -464,6 +464,53 @@ export async function getUpstoxInstrumentKeysByIsins(isins) {
 }
 
 
+export async function findUpstoxInstrumentBySymbol(symbolValue) {
+  await ensureUpstoxSchema();
+  const symbol = String(symbolValue || "").trim().toUpperCase();
+  if (!/^[A-Z0-9&.\\-]{1,40}$/.test(symbol)) throw new TypeError("A valid Upstox trading symbol is required.");
+  const result = await getPool().query(`
+    SELECT isin, instrument_key, trading_symbol, instrument_name,
+           pit_membership, source_master_asof::text AS source_master_asof
+      FROM athena_upstox_instruments
+     WHERE trading_symbol = $1 AND segment = 'NSE_EQ' AND instrument_type = 'EQ'
+     ORDER BY source_master_asof DESC NULLS LAST, last_seen_at DESC
+     LIMIT 2
+  `, [symbol]);
+  if (result.rowCount !== 1) {
+    throw new Error(result.rowCount ? "Upstox instrument symbol is ambiguous." : "Symbol is not present in the synced Upstox small/mid-cap universe.");
+  }
+  const row = result.rows[0];
+  return {
+    isin: row.isin, instrumentKey: row.instrument_key, symbol: row.trading_symbol,
+    name: row.instrument_name || row.trading_symbol,
+    memberships: Array.isArray(row.pit_membership) ? row.pit_membership : [],
+    masterAsOf: row.source_master_asof || null,
+  };
+}
+
+export async function searchUpstoxInstruments(queryValue, limit = 20) {
+  await ensureUpstoxSchema();
+  const query = String(queryValue || "").trim().toUpperCase();
+  const count = Number(limit);
+  if (query.length < 1 || query.length > 40) throw new TypeError("Provide a short stock symbol or company-name search.");
+  if (!Number.isSafeInteger(count) || count < 1 || count > 30) throw new TypeError("Instrument search limit must be between 1 and 30.");
+  const result = await getPool().query(`
+    SELECT isin, trading_symbol, instrument_name, pit_membership,
+           source_master_asof::text AS source_master_asof
+      FROM athena_upstox_instruments
+     WHERE segment = 'NSE_EQ' AND instrument_type = 'EQ'
+       AND (trading_symbol ILIKE $1 OR instrument_name ILIKE $1)
+     ORDER BY trading_symbol
+     LIMIT $2
+  `, ["%" + query + "%", count]);
+  return result.rows.map(row => ({
+    symbol: row.trading_symbol, series: "EQ", name: row.instrument_name || row.trading_symbol,
+    isin: row.isin, marketCapClass: null,
+    pitMembership: Array.isArray(row.pit_membership) ? row.pit_membership : [],
+    masterAsOf: row.source_master_asof || null,
+  }));
+}
+
 export async function getUpstoxDailyCandlesByIsin(isin, limit = 600) {
   await ensureUpstoxSchema();
   const clean = String(isin || "").trim().toUpperCase();
