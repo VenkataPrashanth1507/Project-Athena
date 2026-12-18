@@ -281,15 +281,6 @@ export async function ingestUpstoxBatch(payload) {
       const clean = cleanCandles(item.candles || [], meta.isin, meta.instrumentKey);
       const corporate = cleanActions(item.corporate_actions || [], meta.isin);
       await client.query(`
-          DELETE FROM athena_upstox_instruments i
-           WHERE i.isin = $1 AND i.segment = 'NSE_EQ'
-             AND NOT EXISTS (
-               SELECT 1 FROM athena_upstox_daily_candles c
-                WHERE c.instrument_key = i.instrument_key
-             )
-        `, [meta.isin]);
-      }
-      await client.query(`
         INSERT INTO athena_upstox_instruments
           (instrument_key, isin, trading_symbol, instrument_name, segment, instrument_type, exchange,
            pit_membership, source_master_asof, corporate_actions_checked_at,
