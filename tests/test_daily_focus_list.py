@@ -135,6 +135,35 @@ class DailyFocusListTests(unittest.TestCase):
         self.assertEqual(missed["featureCoverageSources"]["RET1"], "Full-universe snapshot")
         self.assertEqual(missed["entryStatus"], "awaiting_intraday_confirmation")
 
+    def test_full_universe_denominator_includes_low_coverage_unranked_identities(self):
+        data = snapshot()
+        low_coverage = {
+            "SYMBOL": "LOWCOVERAGE", "SERIES": "EQ", "ISIN": "INE999L01011",
+            "MARKET_CAP_CLASS": "Small Cap",
+            "V3_RANK": None, "PRECISION_RANK": None, "LAF_RANK": None,
+            "V3_FEATURE_COVERAGE": 0.375, "PRECISION_FEATURE_COVERAGE": 0.375,
+            "LAF_FEATURE_COVERAGE": 0.4,
+            "V3_MISSING_FEATURES": ["RET20", "REL_VOL20", "REL_TURN20"],
+        }
+        ranked = {
+            "SYMBOL": "RANKEDONLY", "SERIES": "EQ", "ISIN": "INE999R01011",
+            "MARKET_CAP_CLASS": "Small Cap",
+            "V3_RANK": 75, "PRECISION_RANK": 82,
+            "PRECISION_EVIDENCE_FAMILIES": 3,
+            "V3_FEATURE_COVERAGE": 1.0, "PRECISION_FEATURE_COVERAGE": 1.0,
+        }
+        # Duplicate rows must not inflate the point-in-time universe denominator.
+        data["featureUniverse"] = [ranked, low_coverage, dict(low_coverage)]
+
+        result = build_focus_list(data)
+
+        self.assertEqual(result["fullUniverseRowCount"], 2)
+        self.assertEqual(result["fullUniverseRankedRowCount"], 1)
+        self.assertEqual(result["fullUniverseUnrankedRowCount"], 1)
+        self.assertNotIn("LOWCOVERAGE", {x["symbol"] for x in result["candidates"]})
+        self.assertNotIn("LOWCOVERAGE", {x["symbol"] for x in result["technicalOnlyDiscoveries"]})
+        self.assertIn("RANKEDONLY", {x["symbol"] for x in result["technicalOnlyDiscoveries"]})
+
     def test_full_universe_identity_conflict_is_excluded(self):
         data = snapshot()
         data["featureUniverse"] = [{
@@ -148,6 +177,7 @@ class DailyFocusListTests(unittest.TestCase):
         result = build_focus_list(data)
         self.assertNotIn("AAA", {x["symbol"] for x in result["candidates"]})
         self.assertGreaterEqual(result["identityConflictsExcluded"], 1)
+        self.assertEqual(result["fullUniverseRowCount"], 0)
 
     def test_cli_loads_matching_feature_sidecar_for_immutable_shadow(self):
         payload = snapshot()
