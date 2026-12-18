@@ -428,7 +428,7 @@ def main() -> int:
             "unresolved_isins_without_probeable_symbol": result.get(
                 "unresolved_isins_without_probeable_symbol"
             ),
-            "bse_master_matches": len(bse_master),
+            "bse_master_matches": bse_master_matches,
             "bse_suspended_master_matches": bse_suspended_matches,
             "bse_instrument_search_matches": bse_search_matches,
             "bse_instrument_search_errors": bse_search_errors,
