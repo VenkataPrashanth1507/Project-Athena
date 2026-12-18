@@ -1,34 +1,15 @@
-# Athena Trade Filter observation contract
+# Athena Trade Filter — Upstox-only data contract
 
-The Trade Filter is a downstream execution-safety layer. It never changes Radar scores or removes a discovery. Production mode is NSE-only and fail-closed.
+## Operating mode
 
-## Current operating mode
+The active system uses Upstox private data only. Historical OHLCV comes from Upstox Historical Candle V3 and request-time quote snapshots come from Upstox Full Market Quotes V3. AMFI is classification metadata; it is not a market-data source.
 
-The live Node service returns a not_certified assessment in NSE-only mode. It does not call a broker API, infer executable prices from delayed exchange snapshots, or grant paper-trading eligibility. The available NSE CM Market snapshot is informational and does not supply a complete execution-grade order book and all required trading controls.
+## Required execution evidence
 
-The dashboard static Trade Filter reads dashboard/dashboard_data.json and the optional observation file below. Missing execution observations remain unverified; they are never converted into passes.
+A rank-only research candidate is not paper-trade eligible. The Trade Filter must require fresh timestamped and authorised execution observations, a declared reference order size, verified two-sided spread and depth, a market-impact estimate, instrument/halt/restriction status, official price-band headroom, opening-gap controls, circuit/surveillance status, event-risk checks and a feasible volatility-aware stop.
 
-## Optional observation file
+A quote snapshot alone does not certify all these fields. Missing observations remain unverified and cannot become passes. Until the full contract is satisfied, paper-trade eligibility remains false.
 
-Path: data/tradeability/observations.json
+## Data handling
 
-Only ingest observations from a source whose licence expressly permits the intended research and simulation use. Each observation must include a named source, a timezone-aware timestamp, a permission/licence reference, and the fields needed for the same declared reference-order size.
-
-Required evidence includes exact symbol/series/ISIN match against the current verified NSE security master and AMFI classification; halt/restriction state; official circuit/surveillance clearance; bid/ask spread; multi-level depth; market-impact estimate; price-band headroom; opening gap; corporate-action/event-risk clearance; and volatility-aware stop feasibility.
-
-A static JSON field is not proof of a licence. The ingestion process must independently validate source permission. Missing, stale, future-dated or ambiguous fields are unverified, never a pass.
-
-## Initial heuristic thresholds
-
-- Main-board common-equity EQ series only, with verified AMFI Small Cap or Mid Cap classification.
-- Tier 1: score at least 70, four evidence families, and 20-session median turnover of at least Rs 5 crore.
-- Tier 2: score at least 45, two evidence families, and 20-session median turnover of at least Rs 0.25 crore.
-- Spread no more than 0.50%; depth coverage at least 5x the declared reference order; estimated market impact no more than 0.25%.
-- Price-band headroom at least 2%; opening gap within +/-3%; circuit unlocked and surveillance clear.
-- Stop distance at least 1.5x the 20-session volatility measure and below available price-band headroom.
-
-These are transparent engineering heuristics, not empirically validated cutoffs. They do not allocate paper capital or send orders. A candidate can be paper-eligible only after every required observation and permission check passes.
-
-## Dashboard output
-
-scripts/build_trade_filter.py builds the static NSE research assessment and attaches it to dashboard/dashboard_data.json. In the current live server mode, the dynamic execution assessment remains unavailable and fail-closed until a rights-verified execution-grade NSE feed and all controls are implemented.
+Upstox data and the resulting five-name candidate list are private account-holder data. Keep them in Neon and authenticated dashboard responses. Do not commit raw data, quotes, reports or credentials to the public repository or redistribute them.

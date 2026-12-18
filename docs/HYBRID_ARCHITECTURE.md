@@ -1,30 +1,33 @@
-# Project Athena architecture: NSE-only operating mode
-
-Current mode: NSE cash-equity research and rank-only discovery. Broker-derived feeds and broker-based training pipelines are retired from the active product.
+# Project Athena architecture — Upstox-only private mode
 
 ## Active runtime
 
-The Render Node service uses NSE CM Market MCP for delayed informational snapshots and NSE Bhavcopy MCP for historical daily OHLCV. The verified historical archive and manifest provide session provenance. AMFI market-cap snapshots and NSE security-master data support conservative Small/Mid-cap universe classification.
+The active market-data provider is Upstox. The Render dashboard and GitHub Actions jobs use:
 
-Athena 2.0 and 3.0 shadow rankers, consensus ranking and the research focus list produce rank-only discovery outputs. The live service does not query a broker endpoint. The dynamic Trade Filter returns not_certified and remains fail-closed because informational NSE snapshots do not provide complete execution-grade order-book depth, permission evidence and market controls.
+- Upstox Historical Candle V3 for daily OHLCV.
+- Upstox Full Market Quotes V3 for private quote snapshots.
+- Upstox Fundamentals API for corporate-action events.
+- The Upstox instrument master for instrument identity.
+- AMFI point-in-time snapshots only for historical Small/Mid-cap classification, not as a price or quote provider.
 
-## Data and model boundaries
+The active data flow is:
 
-1. Historical archives retain source hashes, session dates and an auditable manifest.
-2. A public download or successful API response does not prove permission for model training or simulation.
-3. Corporate-action history must be complete and authorised across the exact adjustment window.
-4. Historical symbol/ISIN and market-cap classification must be point-in-time verified. Current security masters cannot silently stand in for historical identity.
-5. Current engines publish rank-only research. They do not publish predicted returns or calibrated probabilities.
-6. Paper-trade eligibility stays false until execution-grade data, rights and all instrument controls are verified.
+`Upstox → private Neon PostgreSQL → ISIN/PIT validation → research panel → Upstox intraday ranker → authenticated Athena dashboard`
 
-## Model admission
+No NSE Bhavcopy, NSE market-data MCP, cached NSE market snapshot or alternative-provider fallback may enter the active price, quote, feature, label or model path.
 
-The NSE-only training preflight is deliberately fail-closed. It requires written data-use rights, complete corporate-action-adjusted labels, certified point-in-time identity and sufficient chronological sessions. Regression tests can validate implementation, but cannot manufacture this evidence.
+## Private data boundary
 
-## Deployment and daily operation
+Upstox market data and derived candidate lists are account-holder private research data. Raw data and candidate records remain in Neon and authenticated dashboard responses. They must not be committed to the public repository or redistributed to other users.
 
-The production dashboard is hosted on Render and deploys from main. The daily NSE-only GitHub Actions workflow validates the latest expected exchange session and rebuilds research outputs from already verified archives. It does not scrape NSE websites or invent a missing session. If an authorised historical feed is unavailable, the run fails closed and preserves the last verified archive without presenting stale results as current.
+## Model path
 
-## Research-only contract
+The active model uses same-session price ratios, ranges and turnover features with a next-session open-to-close target. The ensemble ranks five Small/Mid-cap candidates. It reports historical walk-forward performance as gross research statistics only. Rank scores are percentiles, not probabilities or return forecasts.
 
-All discovery rankings, consensus lists and five-stock focus lists are research outputs, not trade recommendations. Missing forecast outcomes, calibrated probabilities or execution observations must be shown as unavailable. No process may turn missing data into a pass or infer live order flow from daily OHLCV.
+## Execution boundary
+
+The dashboard does not place orders. Quote snapshots are not guaranteed fills or complete execution evidence. The downstream Trade Filter remains fail-closed, and paper-trade admissions are zero until a separately authorised, execution-grade evidence path is implemented and passes its own tests.
+
+## Legacy material
+
+Retained NSE files, scripts, frozen results and documentation are archival records only. They are not refreshed or used as data sources in the active system.
