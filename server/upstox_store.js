@@ -146,9 +146,9 @@ export async function ensureUpstoxSchema() {
         ALTER TABLE athena_upstox_instruments
           ADD CONSTRAINT athena_upstox_instruments_exchange_key_check
           CHECK (
-            (segment = 'NSE_EQ' AND exchange = 'NSE' AND instrument_key = 'NSE_EQ|' || isin)
+            (segment = 'NSE_EQ' AND exchange = 'NSE' AND instrument_key LIKE 'NSE_EQ|%')
             OR
-            (segment = 'BSE_EQ' AND exchange = 'BSE' AND instrument_key = 'BSE_EQ|' || isin)
+            (segment = 'BSE_EQ' AND exchange = 'BSE' AND instrument_key LIKE 'BSE_EQ|%')
           )
       `);
       return true;
@@ -168,7 +168,11 @@ function cleanInstrument(value) {
   const exchange = String(value?.exchange || "");
   if (!/^INE[A-Z0-9]{9}$/.test(isin)) throw new TypeError("Invalid ISIN in Upstox instrument.");
   const validListing = ((segment === "NSE_EQ" && exchange === "NSE") || (segment === "BSE_EQ" && exchange === "BSE"));
-  if (!validListing || instrumentKey !== segment + "|" + isin) throw new TypeError("Upstox instrument key does not match a supported EQ listing and its ISIN.");
+  const keySuffix = instrumentKey.startsWith(segment + "|")
+    ? instrumentKey.slice(segment.length + 1) : "";
+  if (!validListing || !/^[A-Z0-9._-]{1,64}$/.test(keySuffix)) {
+    throw new TypeError("Upstox instrument key does not match a supported EQ listing.");
+  }
   if (!/^[A-Z0-9&.\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
   const instrumentType = String(value?.instrument_type || "").trim().toUpperCase();
   const validType = segment === "NSE_EQ"
@@ -243,11 +247,11 @@ export async function getUpstoxSyncState() {
            COALESCE(MIN(c.session_date)::text, '') AS first_session,
            COALESCE(MAX(c.session_date)::text, '') AS latest_session,
            COUNT(c.session_date)::int AS candle_count,
-           i.history_coverage_from::text AS history_coverage_from,
-           i.corporate_actions_checked_at
+           MIN(i.history_coverage_from)::text AS history_coverage_from,
+           MAX(i.corporate_actions_checked_at) AS corporate_actions_checked_at
       FROM athena_upstox_instruments i
       LEFT JOIN athena_upstox_daily_candles c ON c.instrument_key = i.instrument_key
-     GROUP BY i.isin, i.history_coverage_from, i.corporate_actions_checked_at
+     GROUP BY i.isin
   `);
   return Object.fromEntries(result.rows.map((row) => [row.isin, {
     first_session: row.first_session || null,
