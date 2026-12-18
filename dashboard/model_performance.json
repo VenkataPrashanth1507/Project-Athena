@@ -41,7 +41,9 @@
       "missingMatchedInstruments": 193,
       "eligibleTrainingRows": 0,
       "legacyNseSymbolJoinUsed": false
-    }
+    },
+    "upstoxInstrumentErrorCode": "UDAPI100011",
+    "missingInstrumentReason": "Upstox Historical Candle V3 rejected all 193 unresolved instrument-key probes as unrecognized keys; the cached probe results were reused, so no repeated API calls were made."
   },
   "latestForecast": null,
   "forecastDates": [],
@@ -60,6 +62,7 @@
     "Upstox is the sole active market-data provider. No NSE/BSE prices, quotes, archives or cached snapshots are used.",
     "The private Upstox corpus contains 1,101,454 candle rows across 507 sessions from 2024-11-12 through 2026-12-17.",
     "The point-in-time Small/Mid-cap universe is partial: 2,164 of 2,357 matched instruments were processed; 193 remain missing, including 128 unmatched historical ISINs.",
+    "All 193 unresolved historical instrument-key probes returned Upstox error UDAPI100011 (invalid instrument key); 128 of those ISINs also lack a usable historical identity mapping in the available AMFI snapshots.",
     "Upstox Fundamentals returned 1,872 stored corporate-action events, but complete historical coverage and adjustment semantics are not independently verified.",
     "A reference history probe returned only one event and did not contain a known 2024 bonus event; Upstox event availability therefore cannot be treated as complete history.",
     "No independently verified corporate-action ledger was supplied. Zero rows are flagged as corporate-action-adjusted.",
