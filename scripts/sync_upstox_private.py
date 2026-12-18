@@ -281,7 +281,8 @@ def parse_bse_instrument_master_rows(rows: list[Any], as_of: str) -> dict[str, d
     for row in rows:
         if not isinstance(row, dict):
             continue
-        if row.get("segment") != "BSE_EQ" or row.get("exchange") != "BSE" or row.get("instrument_type") != "EQ":
+        series = str(row.get("instrument_type") or "").strip().upper()
+        if row.get("segment") != "BSE_EQ" or row.get("exchange") != "BSE" or not (1 <= len(series) <= 3 and series.isalpha()):
             continue
         isin = str(row.get("isin") or "").strip().upper()
         key = str(row.get("instrument_key") or "").strip()
@@ -294,7 +295,7 @@ def parse_bse_instrument_master_rows(rows: list[Any], as_of: str) -> dict[str, d
             "trading_symbol": symbol,
             "instrument_name": str(row.get("name") or symbol),
             "segment": "BSE_EQ",
-            "instrument_type": "EQ",
+            "instrument_type": series,
             "exchange": "BSE",
             "source_master_asof": as_of,
             "instrument_master_status": "bse_bod_fallback",
