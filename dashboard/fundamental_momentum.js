@@ -77,6 +77,7 @@
         "<td class='" + tone(x.patGrowthYoyPct) + "'>" + pct(x.patGrowthYoyPct) + "</td>" +
         "<td class='" + tone(x.ebitdaMarginChangePp) + "'>" + n(x.ebitdaMarginChangePp, 2) + " pp</td>" +
         "<td class='" + tone(x.momentum60dPct) + "'>" + pct(x.momentum60dPct) + "</td>" +
+        "<td class='" + tone(x.eventReturn20dPct) + "'>" + pct(x.eventReturn20dPct) + "</td>" +
         "<td>" + (x.currentEligible ? '<span class="pos">PASS</span>' : '<span class="neg">FAIL</span>') + "</td>" +
         "<td>" + n(x.currentRankScore, 3) + "</td></tr>";
     });
@@ -91,7 +92,7 @@
       '<div class="fine">Filter strategy: point-in-time fundamentals + price confirmation. Baseline: top five by pre-announcement 20-session price momentum alone. ' +
       esc(study.methodNote || "") + '</div></div>' +
       '<div class="panel" style="margin-top:13px"><h3>Fundamental filter and current universe</h3><div class="desc">Standalone BSE financial statements compared year-over-year; EBITDA margin is a derived proxy, not a reported EBITDA figure.</div>' +
-      table(["Company", "Class", "Revenue YoY", "Pre-exceptional PBT YoY", "PAT YoY", "EBITDA margin change", "60-session trend", "Gate", "Rank score"], companyRows) +
+      table(["Company", "Class", "Revenue YoY", "Pre-exceptional PBT YoY", "PAT YoY", "EBITDA margin change", "60-session trend", "Post-filing +20d", "Gate", "Rank score"], companyRows) +
       '<div class="fine">Latest financial filing dates and full calculation details are retained in the private Neon report. Rank scores are relative ranks, not probabilities or predicted returns.</div></div>' +
       '<div class="panel" style="margin-top:13px"><h3>Research safeguards</h3><div class="fine">' +
       (report.limitations || []).map(esc).join("<br>") +
