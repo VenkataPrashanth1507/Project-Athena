@@ -3,7 +3,6 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash, timingSafeEqual } from "node:crypto";
-import { selectForecastResearchCandidates, buildFreeResearchSnapshot, buildNativeFocusForecast } from "./live_predictions.js";
 import { buildWatchlistPerformance, isAfterCashClose } from "./watchlist_performance.js";
 import { fetchCompanyNewsForSession } from "./watchlist_news.js";
 import { analyzeCandlesticks, candlesThroughDate } from "./technical_analysis.js";
@@ -36,22 +35,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DASHBOARD_DIR = path.join(ROOT, "dashboard");
 const PORT = Number(process.env.PORT || 3000);
-const CACHE_TTL_MS = 60_000;
-const CM_MARKET_CACHE_TTL_MS = 120_000;
-const MAX_QUOTE_ROWS = 100;
 
-let snapshotCache = null;
-let snapshotCacheAt = 0;
-let inFlight = null;
-let universePromise = null;
-let cmMarketCache = null;
-let cmMarketCacheAt = 0;
-let cmMarketInFlight = null;
-let freeResearchCache = null;
-let freeResearchCacheAt = 0;
-let freeResearchCacheKey = null;
-const freeResearchInFlight = new Map();
-const FREE_RESEARCH_CACHE_TTL_MS = 45_000;
 const UPSTOX_DAILY_HISTORY_CACHE_TTL_MS = 6 * 60 * 60_000;
 
 const upstoxDailyHistoryCache = new Map();
@@ -152,111 +136,6 @@ async function readJsonBody(req, maxBytes = 4096) {
   }
 }
 
-async function loadUniverse() {
-  if (!universePromise) {
-    universePromise = fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8")
-      .then((raw) => {
-        const parsed = JSON.parse(raw);
-        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-          throw new Error("AMFI universe map has an invalid shape");
-        }
-        return parsed;
-      })
-      .catch((error) => {
-        universePromise = null;
-        throw error;
-      });
-  }
-  return universePromise;
-}
-
-async function fetchLiveSnapshot() {
-  const raw = await fs.readFile(path.join(DASHBOARD_DIR, "dashboard_data.json"), "utf8");
-  const dashboard = JSON.parse(raw);
-  const seen = new Set();
-  const candidates = (Array.isArray(dashboard.radar) ? dashboard.radar : [])
-    .filter((row) =>
-      String(row?.series || "").toUpperCase() === "EQ" &&
-      row?.assetClass === "Equity" &&
-      ["Small Cap", "Mid Cap"].includes(String(row?.marketCapClass || "")) &&
-      /^INE[A-Z0-9]{9}$/.test(String(row?.isin || ""))
-    )
-    .filter((row) => {
-      const isin = String(row.isin).toUpperCase();
-      if (seen.has(isin)) return false;
-      seen.add(isin);
-      return true;
-    })
-    .map((row) => ({
-      symbol: String(row.symbol || "").toUpperCase(),
-      isin: String(row.isin || "").toUpperCase(),
-      series: "EQ",
-      name: row.name || row.companyName || row.symbol,
-      marketCapClass: row.marketCapClass,
-    }));
-  if (!candidates.length) {
-    throw new Error("The AMFI Small/Mid EQ Radar contains no valid ISIN-mapped instruments.");
-  }
-  const market = await fetchUpstoxWatchlistQuotes(candidates);
-  const capByIsin = new Map(candidates.map((row) => [row.isin, row.marketCapClass]));
-  const quotes = (market.stocks || []).map((row) => ({
-    ...row,
-    marketCapClass: capByIsin.get(row.isin) || null,
-    assetClass: "Equity",
-  })).sort((a, b) => Number(b.changePct || 0) - Number(a.changePct || 0));
-  const gainers = quotes.filter((row) => Number(row.changePct) > 0).slice(0, 20);
-  const losers = quotes.filter((row) => Number(row.changePct) < 0)
-    .sort((a, b) => Number(a.changePct) - Number(b.changePct)).slice(0, 20);
-  return {
-    status: market.status,
-    connected: market.status === "connected",
-    source: "Upstox Full Market Quotes V3",
-    feedMode: "private_request_time_snapshot",
-    delayNote: "Request-time Upstox quote snapshot. Feed age and last-trade age are checked separately; a quote is not a guaranteed fill.",
-    asOf: market.receivedAt,
-    receivedAt: market.receivedAt,
-    upstreamTimestampAvailable: quotes.some((row) => Boolean(row.sourceTimestamp)),
-    universe: "AMFI Small Cap + Mid Cap EQ; only instruments present in the private Upstox corpus",
-    cacheTtlSeconds: CACHE_TTL_MS / 1000,
-    expectedUniverseCount: candidates.length,
-    retrievedUniqueCount: quotes.length,
-    missingInstrumentCount: market.missingSymbols?.length || 0,
-    feedFreshness: market.feedFreshness,
-    quotes: quotes.slice(0, MAX_QUOTE_ROWS),
-    stocks: quotes,
-    movers: { gainers, losers },
-    indices: [],
-    missingSymbols: market.missingSymbols || [],
-    quoteFailures: market.quoteFailures || [],
-    limitations: [
-      "Upstox market data is restricted to the account holder's private use; do not redistribute or show it to other users.",
-      "Only instruments present in the authenticated Upstox private corpus can be quoted.",
-      "Stale or missing quote values remain stale/null and are never substituted with Upstox data.",
-      "A quote snapshot is not a guaranteed fill. Paper-trade admission remains a separate fail-closed gate.",
-    ],
-  };
-}
-
-async function getSnapshot() {
-  const now = Date.now();
-  if (snapshotCache && now - snapshotCacheAt < CACHE_TTL_MS) {
-    return { ...snapshotCache, cached: true };
-  }
-  if (inFlight) return inFlight;
-
-  inFlight = fetchLiveSnapshot()
-    .then((data) => {
-      snapshotCache = data;
-      snapshotCacheAt = Date.now();
-      return { ...data, cached: false };
-    })
-    .finally(() => {
-      inFlight = null;
-    });
-  return inFlight;
-}
-
-
 async function getTradeFilterLiveSnapshot() {
   // Upstox private research mode: delayed CM Market snapshots are display-only and
   // do not provide execution-grade order-book depth or verified private-use rights.
@@ -285,11 +164,6 @@ async function getTradeFilterLiveSnapshot() {
     ],
   };
 }
-
-async function getCmMarketSnapshot() {
-  return getSnapshot();
-}
-
 
 async function fetchUpstoxWatchlistQuotes(candidates) {
   const token = String(process.env.UPSTOX_ANALYTICS_TOKEN || "").trim();
@@ -433,79 +307,6 @@ async function fetchUpstoxWatchlistQuotes(candidates) {
         row.lastTradeAgeSeconds === null ? max : Math.max(max, row.lastTradeAgeSeconds), 0),
     },
   };
-}
-
-async function getFreeResearchSnapshot(candidates, forecast) {
-  const now = Date.now();
-  const cacheKey = [
-    forecast.batchId || "",
-    forecast.targetSession || "",
-    forecast.publishedAt || "",
-    ...candidates.map((row) => row.symbol + "|" + row.isin + "|" + String(row.consensusScore ?? "")),
-  ].join(",");
-  if (freeResearchCache && freeResearchCacheKey === cacheKey &&
-      now - freeResearchCacheAt < FREE_RESEARCH_CACHE_TTL_MS) {
-    return {
-      ...freeResearchCache,
-      cached: true,
-      cacheAgeSeconds: Math.max(0, Math.floor((now - freeResearchCacheAt) / 1000)),
-      cacheTtlSeconds: Math.floor(FREE_RESEARCH_CACHE_TTL_MS / 1000),
-    };
-  }
-  const pending = freeResearchInFlight.get(cacheKey);
-  if (pending) return pending;
-
-  const request = (async () => {
-    const market = await fetchUpstoxWatchlistQuotes(candidates);
-    const snapshot = buildFreeResearchSnapshot({
-      candidates,
-      stocks: Array.isArray(market.stocks) ? market.stocks : [],
-      forecast,
-      receivedAt: market.receivedAt || new Date().toISOString(),
-      feedFreshness: market.feedFreshness || null,
-    });
-    snapshot.source = market.source || "Upstox Full Market Quotes V3";
-    snapshot.status = market.status;
-    snapshot.sourceStatus = market.status;
-    snapshot.providerStatus = market.status;
-    snapshot.dataMode = "private_upstox_live_snapshot";
-    snapshot.expectedDelay = "Request-time Upstox V3 quote snapshot; quote-feed age and last-trade age are checked separately.";
-    snapshot.error = market.error || null;
-    snapshot.feedFreshness = market.feedFreshness || snapshot.feedFreshness;
-    snapshot.missingSymbols = market.missingSymbols || undefined;
-    snapshot.quoteFailures = market.quoteFailures || undefined;
-    snapshot.freshQuotesReceived = market.feedFreshness?.freshQuoteCount || 0;
-    snapshot.signalPolicy = "Upstox quotes are private, display-only snapshots. They do not feed back into discovery ranking, model training or paper-trade admission. Quote freshness and order-book checks remain separate fail-closed gates.";
-    snapshot.limitations = [
-      "Upstox market data is restricted to this account holder's private use and must not be redistributed or shown to other users.",
-      "A quote snapshot is not a guaranteed fill. Top-five depth is informational and paper-trade admission remains a separate gate.",
-      "A quote is considered fresh only when both feed timestamp and last-trade timestamp are within 120 seconds and a two-sided top-of-book is present.",
-      "Stale or missing quote values remain visible as stale/null and are never substituted with NSE cache data.",
-      "The focus list is a research ranking, not a calibrated prediction or a paper-trade approval.",
-    ];
-    freeResearchCache = snapshot;
-    freeResearchCacheKey = cacheKey;
-    freeResearchCacheAt = Date.now();
-    return { ...snapshot, cached: false, cacheAgeSeconds: 0, cacheTtlSeconds: Math.floor(FREE_RESEARCH_CACHE_TTL_MS / 1000) };
-  })();
-
-  freeResearchInFlight.set(cacheKey, request);
-  try {
-    return await request;
-  } finally {
-    if (freeResearchInFlight.get(cacheKey) === request) freeResearchInFlight.delete(cacheKey);
-  }
-}
-
-function indiaCalendarDate(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Kolkata",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-  return values.year + "-" + values.month + "-" + values.day;
 }
 
 async function findVerifiedRadarCandidate(symbol) {
@@ -924,103 +725,6 @@ const server = http.createServer(async (req, res) => {
       error: "NSE-derived discovery snapshots are disabled. The Upstox-only discovery cohort will be published after the private corpus and chronological validation gates pass.",
       limitations: ["No NSE prices, quotes, archives or cached snapshots are used.", "No fitted-model predictions or paper-trade admissions are published until the Upstox-only training gate passes."]
     });
-    return;
-  }
-
-  if (req.method === "GET" && url.pathname === "/api/live/free-research-legacy-disabled") {
-    const requestedLimit = Number.parseInt(url.searchParams.get("limit") || "10", 10);
-    const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(15, requestedLimit)) : 10;
-    try {
-      // The Upstox Monitor follows Athena's native, risk-adjusted daily focus list.
-      // The pointer is accepted only when it matches the same-day shadow snapshot.
-      // The assistant forecast supplies the next cash-equity target session and model status,
-      // never the candidate names. No historical Radar or stale assistant fallback.
-      const [focusRaw, shadowRaw, symbolMapRaw, isinMapRaw, calendarRaw] = await Promise.all([
-        fs.readFile(path.join(ROOT, "data", "focus", "current.json"), "utf8"),
-        fs.readFile(path.join(ROOT, "data", "shadow", "current.json"), "utf8"),
-        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_universe.json"), "utf8"),
-        fs.readFile(path.join(DASHBOARD_DIR, "market_cap_isin_universe.json"), "utf8"),
-        fs.readFile(path.join(ROOT, "data", "calendar", "nse_cash_equity_calendar.json"), "utf8"),
-      ]);
-      const focus = JSON.parse(focusRaw);
-      const shadow = JSON.parse(shadowRaw);
-      const calendar = JSON.parse(calendarRaw);
-      const forecast = buildNativeFocusForecast({
-        focus,
-        shadow,
-        calendar,
-        today: indiaCalendarDate(),
-      });
-      if (forecast.status !== "available") {
-        const blocked = buildFreeResearchSnapshot({
-          candidates: [],
-          stocks: [],
-          forecast: {
-            ...forecast,
-            forecastDate: indiaCalendarDate(),
-            targetSession: assistantForecast?.targetSession || null,
-            noResearchDiscoveries: null,
-            discoveryStatus: "data_blocked",
-          },
-          receivedAt: new Date().toISOString(),
-        });
-        blocked.status = forecast.status === "stale_forecast" ? "stale_forecast" : "data_unavailable";
-        blocked.providerStatus = "not_queried_invalid_or_stale_native_focus";
-        blocked.error = null;
-        blocked.unavailableReason = forecast.reason;
-        blocked.limitations = [...blocked.limitations, forecast.reason];
-        json(res, forecast.status === "stale_forecast" ? 200 : 503, blocked);
-        return;
-      }
-
-      const candidates = selectForecastResearchCandidates(
-        forecast.researchCandidates,
-        JSON.parse(symbolMapRaw),
-        JSON.parse(isinMapRaw),
-        limit,
-      );
-      if (!candidates.length) {
-        const noDiscoveries = forecast.noResearchDiscoveries === true;
-        const empty = buildFreeResearchSnapshot({
-          candidates: [],
-          stocks: [],
-          forecast,
-          receivedAt: new Date().toISOString(),
-        });
-        empty.providerStatus = noDiscoveries
-          ? "not_queried_no_research_discoveries"
-          : "not_queried_no_valid_native_focus_candidates";
-        empty.sourceStatus = "not_queried";
-        empty.identityValidationStatus = noDiscoveries ? "not_applicable_no_discoveries" : "no_candidates_passed";
-        empty.error = noDiscoveries
-          ? null
-          : "The native focus list contains candidates, but none passed current AMFI symbol/ISIN identity checks. No historical Radar fallback was used.";
-        json(res, noDiscoveries ? 200 : 503, empty);
-        return;
-      }
-
-      const snapshot = await getFreeResearchSnapshot(candidates, forecast);
-      json(res, snapshot.status === "connected" ? 200 : 503, snapshot);
-    } catch (error) {
-      json(res, 503, {
-        engine: "athena_native_focus_market_monitor_v4",
-        status: "data_unavailable",
-        source: "Upstox Full Market Quotes V3",
-        candidateSource: "Athena native daily focus list · risk-adjusted research priority",
-        candidateListType: "native_daily_research_focus",
-        dataMode: "delayed_informational_snapshot",
-        capturedAt: new Date().toISOString(),
-        forecastDate: null,
-        targetSession: null,
-        discoveryAsOf: null,
-        forecastBatchId: null,
-        candidateCount: 0,
-        quotesReceived: 0,
-        rows: [],
-        signalPolicy: "The Upstox Monitor uses only the current validated native focus list; it does not fall back to historical Radar or a stale assistant list.",
-        error: error instanceof Error ? error.message : "Current native focus market snapshot unavailable",
-      });
-    }
     return;
   }
 
