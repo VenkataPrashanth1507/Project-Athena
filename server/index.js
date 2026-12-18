@@ -31,6 +31,7 @@ import {
   exportUpstoxDataset,
   saveUpstoxResearchReport,
   getUpstoxResearchReport,
+  getFundamentalResearchReport,
 } from "./upstox_store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -688,6 +689,22 @@ const server = http.createServer(async (req, res) => {
       json(res, 503, {
         status: "research_report_unavailable",
         error: error instanceof Error ? error.message : "Private Upstox research report could not be loaded.",
+      });
+    }
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/api/fundamental/research-report") {
+    try {
+      const report = await getFundamentalResearchReport();
+      json(res, 200, {
+        status: report ? "pilot_shadow_only" : "not_started",
+        report,
+      });
+    } catch (error) {
+      json(res, 503, {
+        status: "fundamental_report_unavailable",
+        error: error instanceof Error ? error.message : "Private fundamental research report could not be loaded.",
       });
     }
     return;
