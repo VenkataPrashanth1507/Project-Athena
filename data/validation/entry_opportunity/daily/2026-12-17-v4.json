@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_daily_forward_test_correction",
+  "correctionVersion": 4,
+  "sessionDate": "2026-12-17",
+  "correctedAt": "2026-12-18T18:28:00+05:30",
+  "corrects": "data/validation/entry_opportunity/daily/2026-12-17-v3.json",
+  "reason": "Source-level audit found that the focus-list denominator counted only feature-universe rows carrying at least one engine rank. The 25 valid Small/Mid EQ identities with insufficient feature coverage were therefore omitted from the denominator. The focus-list builder now counts all unique valid identities independently of whether they receive a rank, while preserving the feature-coverage gate that excludes unranked identities from candidate ranking.",
+  "universeParity": {
+    "focusEligibleUniverseRows": 1967,
+    "shadowFeatureUniverseRows": 1967,
+    "differenceRows": 0,
+    "focusRankedUniverseRows": 1942,
+    "focusUnrankedUniverseRows": 25,
+    "rankedDiscoveryRows": 48,
+    "rankedDiscoveryRowsWithExactISINFeatureMatch": 48,
+    "duplicateIdentityRowsExcluded": 0,
+    "conflictingSymbolSeriesIdentitiesExcluded": 0,
+    "status": "RECONCILED",
+    "consequence": "The focus and shadow full-universe denominators now reconcile exactly. The 25 rows with insufficient feature coverage remain included in the eligible-universe denominator but excluded from ranked candidates. This correction does not create additional predictions or validated outcomes."
+  },
+  "versionParity": {
+    "productionEntryScoringVersion": 3,
+    "shadowRankingAlgorithmVersion": "athena-v3.2",
+    "validationAggregateLegacyVersion": 2,
+    "requestedEntryOpportunityV2Comparison": "NOT AVAILABLE FROM THIS PRODUCTION ARCHIVE",
+    "consequence": "Do not label the V3 production archive as V2 or compare it to a V2 baseline as if versions match."
+  },
+  "dataPolicy": {
+    "activeHistoricalResearchSource": "NSE cash-equity Bhavcopy archive",
+    "legacyUpstoxCorpus": "OUT_OF_SCOPE_NOT_USED_FOR_NSE_ONLY_FORWARD_TEST",
+    "nseVerifiedSessions": 517,
+    "latestNseVerifiedSession": "2026-12-16",
+    "normalizedEqRows": 1190285,
+    "nseSourceProvenance": "ALL_VERIFIED"
+  },
+  "outcomes": {
+    "oneSessionHorizon": {
+      "calendarMatured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "horizons2to5": {
+      "status": "PENDING"
+    },
+    "reason": "Outcome labels remain blocked because an independently verified complete corporate-action ledger and applicable written data-use authorization have not been supplied. No matching immutable post-close suggestions forecast archive or verified 2026-12-17 post-close outcome set is present in the audited output. Do not infer adjusted returns or train on unverified labels.",
+    "corporateActionCoverage": "UNVERIFIED",
+    "dataUseAuthorization": "NOT_CONFIRMED",
+    "latestVerifiedMarketSession": "2026-12-16",
+    "modelPredictions": 0,
+    "paperTradeAdmissions": 0
+  },
+  "repositoryVisibility": "public",
+  "dataHandling": "Only aggregate parity diagnostics and repository paths are recorded. No private broker payloads, credentials, signed agreements or raw restricted exports are committed.",
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "established": 0,
+    "status": "not_met"
+  }
+}
