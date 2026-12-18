@@ -22,6 +22,7 @@ from sync_upstox_private import (
     fetch_candles,
     latest_upstox_session,
     load_upstox_bse_instrument_master,
+    load_suspended_bse_instrument_master,
     parse_bse_instrument_master_rows,
     upstox_get,
     API_BASE,
@@ -160,7 +161,13 @@ def main() -> int:
         # a valid BSE EQ listing in Upstox. Probe that exact BSE instrument key
         # before declaring the historical ISIN irretrievable.
         bse_master, bse_master_asof = load_upstox_bse_instrument_master(session)
+        bse_suspended, bse_suspended_asof = load_suspended_bse_instrument_master(session)
         bse_instruments = dict(bse_master)
+        bse_suspended_matches = 0
+        for isin, instrument in bse_suspended.items():
+            if isin not in bse_instruments:
+                bse_instruments[isin] = instrument
+                bse_suspended_matches += 1
         bse_limiter = RateLimiter(1.05)
         bse_search_matches = 0
         bse_search_errors = 0
@@ -253,6 +260,8 @@ def main() -> int:
             "bse_probe": {
                 "master_asof": bse_master_asof,
                 "bse_master_matches": len(bse_master),
+                "bse_suspended_master_matches": bse_suspended_matches,
+                "bse_suspended_master_asof": bse_suspended_asof,
                 "bse_instrument_search_matches": bse_search_matches,
                 "bse_instrument_search_errors": bse_search_errors,
                 "history_available": bse_history_available,
@@ -283,6 +292,7 @@ def main() -> int:
                 "unresolved_isins_without_probeable_symbol"
             ),
             "bse_master_matches": len(bse_master),
+            "bse_suspended_master_matches": bse_suspended_matches,
             "bse_instrument_search_matches": bse_search_matches,
             "bse_instrument_search_errors": bse_search_errors,
             "bse_history_available": bse_history_available,
