@@ -135,20 +135,24 @@ export async function ensureUpstoxSchema() {
       await getPool().query(
         "ALTER TABLE athena_upstox_instruments ADD COLUMN IF NOT EXISTS history_coverage_from DATE"
       );
-      // Idempotently replace the legacy NSE-only key constraint with a
-      // strict exchange/segment/ISIN mapping for NSE and verified BSE fallback.
+      // Enforce an NSE-only corpus. Remove legacy BSE rows (and their
+      // dependent candles via ON DELETE CASCADE) before tightening the key.
       await getPool().query(`
         ALTER TABLE athena_upstox_instruments
           DROP CONSTRAINT IF EXISTS athena_upstox_instruments_check,
           DROP CONSTRAINT IF EXISTS athena_upstox_instruments_exchange_key_check
       `);
       await getPool().query(`
+        DELETE FROM athena_upstox_instruments
+         WHERE segment <> 'NSE_EQ' OR exchange <> 'NSE' OR instrument_type <> 'EQ'
+      `);
+      await getPool().query(`
         ALTER TABLE athena_upstox_instruments
           ADD CONSTRAINT athena_upstox_instruments_exchange_key_check
           CHECK (
-            (segment = 'NSE_EQ' AND exchange = 'NSE' AND instrument_key LIKE 'NSE_EQ|%')
-            OR
-            (segment = 'BSE_EQ' AND exchange = 'BSE' AND instrument_key LIKE 'BSE_EQ|%')
+            segment = 'NSE_EQ' AND exchange = 'NSE'
+            AND instrument_type = 'EQ'
+            AND instrument_key = 'NSE_EQ|' || isin
           )
       `);
       return true;
@@ -167,18 +171,14 @@ function cleanInstrument(value) {
   const segment = String(value?.segment || "");
   const exchange = String(value?.exchange || "");
   if (!/^INE[A-Z0-9]{9}$/.test(isin)) throw new TypeError("Invalid ISIN in Upstox instrument.");
-  const validListing = ((segment === "NSE_EQ" && exchange === "NSE") || (segment === "BSE_EQ" && exchange === "BSE"));
-  const keySuffix = instrumentKey.startsWith(segment + "|")
-    ? instrumentKey.slice(segment.length + 1) : "";
-  if (!validListing || !/^[A-Z0-9._-]{1,64}$/.test(keySuffix)) {
-    throw new TypeError("Upstox instrument key does not match a supported EQ listing.");
-  }
-  if (!/^[A-Z0-9&.\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
   const instrumentType = String(value?.instrument_type || "").trim().toUpperCase();
-  const validType = segment === "NSE_EQ"
-    ? instrumentType === "EQ"
-    : /^[A-Z]{1,3}$/.test(instrumentType);
-  if (!validType) throw new TypeError("Only NSE EQ or BSE cash-equity series are admitted.");
+  if (
+    segment !== "NSE_EQ" || exchange !== "NSE" || instrumentType !== "EQ"
+    || instrumentKey !== "NSE_EQ|" + isin
+  ) {
+    throw new TypeError("Only exact Upstox NSE_EQ cash-equity ISIN keys are admitted.");
+  }
+  if (!/^[A-Z0-9&.\\-]{1,40}$/.test(symbol)) throw new TypeError("Invalid Upstox trading symbol.");
   const memberships = Array.isArray(value.pit_membership) ? value.pit_membership.slice(0, 10) : [];
   const historyCoverageFrom = value.history_coverage_from ? String(value.history_coverage_from).trim() : null;
   if (historyCoverageFrom && !/^\d{4}-\d{2}-\d{2}$/.test(historyCoverageFrom)) throw new TypeError("Invalid historical coverage marker.");
@@ -280,9 +280,7 @@ export async function ingestUpstoxBatch(payload) {
       const meta = cleanInstrument(item);
       const clean = cleanCandles(item.candles || [], meta.isin, meta.instrumentKey);
       const corporate = cleanActions(item.corporate_actions || [], meta.isin);
-      if (meta.segment === "BSE_EQ") {
-        // Remove only an empty NSE placeholder; retain every verified NSE candle.
-        await client.query(`
+      await client.query(`
           DELETE FROM athena_upstox_instruments i
            WHERE i.isin = $1 AND i.segment = 'NSE_EQ'
              AND NOT EXISTS (
