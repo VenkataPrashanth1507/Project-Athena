@@ -322,21 +322,39 @@ async function findVerifiedUpstoxCandidate(symbol) {
 
 async function getUpstoxProviderHealth() {
   const corpus = await getUpstoxCorpusStatus();
-  const tokenConfigured = Boolean(String(process.env.UPSTOX_ANALYTICS_TOKEN || "").trim());
-  const connected = tokenConfigured && ["complete", "partial"].includes(String(corpus.status || ""));
+  const hasStoredHistory = Number(corpus.candleRows || 0) > 0;
+  const usableCorpusState = ["complete", "partial"].includes(String(corpus.status || ""));
+  const overallStatus = usableCorpusState && hasStoredHistory
+    ? (corpus.status === "complete" ? "connected" : "degraded")
+    : "unavailable";
   return {
     checkedAt: new Date().toISOString(),
-    overallStatus: connected ? (corpus.status === "complete" ? "connected" : "degraded") : "unavailable",
+    overallStatus,
     providers: {
       upstox: {
-        transport: tokenConfigured ? "credential_configured" : "credential_missing",
+        // Render is the private data store and ingestion bridge. The bearer
+        // token is sent by the ingestion runner and validated per request;
+        // this service intentionally does not need a second copy of it.
+        transport: "request_scoped_bearer_auth",
+        credentialState: "validated_on_ingestion_requests",
+        credentialStoredOnDashboard: false,
         corpusStatus: corpus.status || "not_started",
-        latestSession: corpus.toDate || null,
+        firstSession: corpus.fromDate || null,
+        latestSession: corpus.latestSession || corpus.toDate || null,
         matchedInstruments: corpus.matchedInstruments ?? null,
         processedInstruments: corpus.processedInstruments ?? null,
         missingInstruments: corpus.missingInstruments ?? null,
-        candleRows: corpus.candleRows ?? null,
-        corporateActionRows: corpus.corporateActionRows ?? null,
+        universeInstruments: corpus.universeInstruments ?? null,
+        historyCoveragePct: corpus.historyCoveragePct ?? null,
+        storedInstruments: corpus.storedInstruments ?? null,
+        instrumentsWithHistory: corpus.instrumentsWithHistory ?? null,
+        instrumentsWithoutHistory: corpus.instrumentsWithoutHistory ?? null,
+        candleRows: corpus.candleRows ?? 0,
+        corporateActionRows: corpus.corporateActionRows ?? 0,
+        corporateActionInstrumentCount: corpus.corporateActionInstrumentCount ?? 0,
+        firstCorporateActionDate: corpus.firstCorporateActionDate ?? null,
+        latestCorporateActionDate: corpus.latestCorporateActionDate ?? null,
+        latestRun: corpus.latestRun ?? null,
         privateOnly: true,
       },
     },
