@@ -126,6 +126,11 @@ export async function ensureUpstoxSchema() {
           report JSONB NOT NULL,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+        CREATE TABLE IF NOT EXISTS athena_fundamental_research_report (
+          report_key TEXT PRIMARY KEY DEFAULT 'latest',
+          report JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
       `);
       // CREATE TABLE IF NOT EXISTS does not evolve existing Neon installations.
       await getPool().query(
@@ -754,6 +759,15 @@ export async function saveUpstoxResearchReport(payload) {
     [JSON.stringify(report)],
   );
   return { status: "stored", forecastDate: report.forecastDate, candidateCount: candidates.length };
+}
+
+export async function getFundamentalResearchReport() {
+  await ensureUpstoxSchema();
+  const result = await getPool().query(
+    "SELECT report, updated_at::text AS updated_at FROM athena_fundamental_research_report WHERE report_key = 'latest'"
+  );
+  if (!result.rowCount) return null;
+  return { ...result.rows[0].report, storedAt: result.rows[0].updated_at };
 }
 
 export async function getUpstoxResearchReport() {
