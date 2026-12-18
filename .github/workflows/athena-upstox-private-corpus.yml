@@ -99,7 +99,7 @@ jobs:
           report = json.loads(Path("build/athena-audit/model_training_report.json").read_text())
           if report.get("status") != "research_rank_only":
               raise SystemExit("The Upstox research ranker did not complete.")
-          if report.get("training_started") is not True or len(report.get("topCandidates", [])) != 5:
+          if report.get("trainingStarted") is not True or len(report.get("topCandidates", [])) != 5:
               raise SystemExit("The research ranker did not produce five current candidates.")
           if any(report.get(key) is not False for key in (
               "probabilitiesAllowed", "predictedReturnsAllowed", "expectedReturnsAllowed"
