@@ -152,7 +152,7 @@
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the Upstox market feed.</td></tr></tbody></table></div>' +
         '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The live candidate list is withheld until a validated Upstox-only discovery cohort and chronological model checks are available. Upstox quotes are private-use snapshots.</div>' +
       '</div>' +
-      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Upstox daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request private Upstox daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">UPSTOX · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Upstox quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
+      '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Upstox daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request private Upstox daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">UPSTOX · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Upstox quote snapshot, shown separately from the daily candles">Upstox snapshot · waiting</span></div></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · Upstox Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
         '<div class="lp-chart-wrap"><div id="lp-chart-container" class="lp-chart-widget"></div></div>' +
         '<div class="lp-muted" id="lp-chart-note" style="margin-top:8px">Upstox mode shows stored completed daily candles. Corporate-action completeness is unverified; raw history remains unadjusted.</div>' +
@@ -307,7 +307,7 @@
       document.getElementById("lp-chart-title").textContent = "No forecast candidate selected";
       document.getElementById("lp-chart-subtitle").textContent = "The chart follows the current forecast research list.";
       document.getElementById("lp-chart-container").innerHTML = '<div class="lp-chart-empty lp-muted">No current forecast candidate is available to chart.</div>';
-      document.getElementById("lp-chart-quote").textContent = "CM quote · unavailable";
+      document.getElementById("lp-chart-quote").textContent = "Upstox quote · unavailable";
     }
   }
 
@@ -365,12 +365,12 @@
     var rows = Array.isArray(data && data.rows) ? data.rows : [];
     var row = rows.find(function (item) { return item.symbol === state.selected; });
     if (row && row.quoteAvailable) {
-      badge.textContent = "CM quote · " + formatSourceTime(row.sourceTimestamp);
+      badge.textContent = "Upstox quote · " + formatSourceTime(row.sourceTimestamp);
       badge.title = "Delayed Upstox Full Market Quotes quote for " + row.symbol +
         ". Source timestamp: " + (row.sourceTimestamp || "not supplied") +
         ". Received: " + (row.receivedAt || data.capturedAt || "not supplied");
     } else {
-      badge.textContent = "CM quote · unavailable";
+      badge.textContent = "Upstox quote · unavailable";
       badge.title = state.selected
         ? "No verified Upstox Full Market Quotes quote is available for " + state.selected + "."
         : "Select a Radar candidate to inspect its separate delayed Upstox Full Market Quotes quote.";
