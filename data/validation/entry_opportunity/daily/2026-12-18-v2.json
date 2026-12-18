@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "recordType": "immutable_correction_addendum",
+  "corrects": "data/validation/entry_opportunity/daily/2026-12-18.json",
+  "reason": "Correct horizon maturity semantics: a 2026-12-18 pre-open signal's first subsequent cash session is 2026-12-18; the second, third and fifth subsequent sessions have not yet occurred as of 2026-12-18 after close. No outcome data is admitted because the corpus and corporate-action gates fail.",
+  "sessionDate": "2026-12-18",
+  "horizons": {
+    "1": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "2": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    },
+    "3": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    },
+    "5": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    }
+  },
+  "metricsRemain": "DATA_BLOCKED",
+  "noCohortFrozen": true,
+  "noReturnsOrRankingMetricsPublished": true
+}
