@@ -20,13 +20,13 @@ function indiaParts(value) {
   }).formatToParts(value instanceof Date ? value : new Date(value));
   return Object.fromEntries(parts.map((part) => [part.type, part.value]));
 }
-export function isNseCashSessionOpen(now = new Date()) {
+export function isCashSessionOpen(now = new Date()) {
   const p = indiaParts(now);
   if (p.weekday === "Sat" || p.weekday === "Sun") return false;
   const minutes = Number(p.hour) * 60 + Number(p.minute);
   return minutes >= 555 && minutes <= 930;
 }
-export function isAfterNseClose(now = new Date()) {
+export function isAfterCashClose(now = new Date()) {
   const p = indiaParts(now);
   if (p.weekday === "Sat" || p.weekday === "Sun") return true;
   return Number(p.hour) * 60 + Number(p.minute) >= 945;
@@ -113,19 +113,19 @@ function technicalDrivers(report, latest, previous, dailyChangePct, openingGapPc
 }
 
 /**
- * Compare a Watchlist instrument's latest completed NSE Bhavcopy session with
- * optional NSE CM Market quote data, and attach an explainable daily technical read.
+ * Compare a Watchlist instrument's latest completed Upstox Historical Candle V3 session with
+ * optional Upstox Full Market Quotes V3 quote data, and attach an explainable daily technical read.
  * Technical evidence is descriptive; it is not a causal attribution or signal.
  */
 export function buildWatchlistPerformance({ instrument, quote = null, candles, now = new Date() } = {}) {
   const symbol = String(instrument?.symbol || quote?.symbol || "").trim().toUpperCase();
   const series = String(instrument?.series || "EQ").trim().toUpperCase();
-  if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) throw new TypeError("A valid NSE symbol is required.");
+  if (!/^[A-Z0-9&.-]{1,30}$/.test(symbol)) throw new TypeError("A valid Upstox symbol is required.");
   if (!Array.isArray(candles)) throw new TypeError("Verified daily candles are required.");
 
   const p = indiaParts(now);
   const today = p.year + "-" + p.month + "-" + p.day;
-  const marketOpen = isNseCashSessionOpen(now);
+  const marketOpen = isCashSessionOpen(now);
   const completed = candles
     .filter((candle) => /^\d{4}-\d{2}-\d{2}$/.test(candleDate(candle)))
     .filter((candle) => marketOpen ? candleDate(candle) < today : candleDate(candle) <= today)
@@ -133,7 +133,7 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     .sort((a, b) => candleDate(a).localeCompare(candleDate(b)));
 
   if (completed.length < 2) {
-    throw new RangeError("At least two completed NSE daily candles are required to calculate performance.");
+    throw new RangeError("At least two completed Upstox daily candles are required to calculate performance.");
   }
   const latest = completed[completed.length - 1];
   const previous = completed[completed.length - 2];
@@ -161,8 +161,8 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
   const volume = liveQuoteUsable && finite(quote.volume) !== null
     ? finite(quote.volume) : finite(latest.volume);
   const volumeSource = liveQuoteUsable && finite(quote.volume) !== null
-    ? "NSE CM Market live quote · session-to-date"
-    : "NSE Bhavcopy completed daily candle";
+    ? "Upstox Full Market Quotes V3 live quote · session-to-date"
+    : "Upstox Historical Candle V3 completed daily candle";
   const averageVolume20 = finite(technical?.indicators?.averageVolume20);
   const volumeRatio20 = liveQuoteUsable && volume !== null && averageVolume20 > 0
     ? volume / averageVolume20
@@ -191,7 +191,7 @@ export function buildWatchlistPerformance({ instrument, quote = null, candles, n
     marketSessionOpen: marketOpen,
     price: referencePrice,
     livePrice,
-    priceSource: liveQuoteUsable ? "NSE CM Market live quote snapshot" : "NSE Bhavcopy daily OHLCV",
+    priceSource: liveQuoteUsable ? "Upstox Full Market Quotes V3 live quote snapshot" : "Upstox Historical Candle V3 daily OHLCV",
     quoteStatus,
     quoteSourceTimestamp: liveQuoteUsable ? quote.timestamp : null,
     quoteLastTradeTimestamp: liveQuoteUsable ? quote.lastTradeTimestamp : null,
