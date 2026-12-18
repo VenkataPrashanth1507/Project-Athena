@@ -168,7 +168,7 @@ def main() -> int:
             if isin not in bse_instruments:
                 bse_instruments[isin] = instrument
                 bse_suspended_matches += 1
-        bse_limiter = RateLimiter(1.05)
+        bse_limiter = RateLimiter(0.15)
         bse_search_matches = 0
         bse_search_errors = 0
         # Search by ISIN as a second independent Upstox lookup. The search
@@ -197,7 +197,7 @@ def main() -> int:
             for isin in unresolved
             if isin in bse_instruments
         ]
-        bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today) if bse_candidates else None
+        bse_to_date = latest_upstox_session(session, TOKEN, bse_limiter, today)
         bse_fallbacks = []
         for isin, instrument in bse_candidates:
             try:
@@ -249,6 +249,92 @@ def main() -> int:
             row["status"] in {"http_400", "provider_error", "probe_error"}
             for row in bse_fallbacks
         )
+
+        # The NSE BOD and suspended files can lag the instrument-search index.
+        # Search by ISIN and accept only an exact same-ISIN NSE EQ result.
+        nse_known_unsupported = {
+            str(row.get("isin") or "").strip().upper()
+            for row in result.get("results", [])
+            if isinstance(row, dict)
+            and row.get("status") == "http_400"
+            and row.get("provider_error_code") == "UDAPI100011"
+        }
+        nse_search_matches = 0
+        nse_search_errors = 0
+        nse_fallbacks = []
+        for isin in unresolved:
+            try:
+                search_url = (
+                    API_BASE + "/v2/instruments/search?query=" + isin
+                    + "&exchanges=NSE&segments=EQ&page_number=1&records=30"
+                )
+                search_payload = upstox_get(session, search_url, TOKEN, bse_limiter)
+                for row in search_payload.get("data") or []:
+                    if (
+                        not isinstance(row, dict)
+                        or row.get("segment") != "NSE_EQ"
+                        or row.get("exchange") != "NSE"
+                        or row.get("instrument_type") != "EQ"
+                        or str(row.get("isin") or "").strip().upper() != isin
+                    ):
+                        continue
+                    key = str(row.get("instrument_key") or "").strip()
+                    symbol = str(row.get("trading_symbol") or "").strip().upper()
+                    if not key.startswith("NSE_EQ|") or not key.split("|", 1)[1] or not symbol:
+                        continue
+                    nse_search_matches += 1
+                    if key == "NSE_EQ|" + isin and isin in nse_known_unsupported:
+                        nse_fallbacks.append({
+                            "isin": isin, "instrument_key": key, "trading_symbol": symbol,
+                            "instrument_name": str(row.get("name") or symbol),
+                            "instrument_type": "EQ", "segment": "NSE_EQ", "exchange": "NSE",
+                            "source_master_asof": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+                            "instrument_master_status": "nse_instrument_search_fallback",
+                            "status": "known_unsupported_key",
+                        })
+                        continue
+                    try:
+                        candles = fetch_candles(
+                            session, TOKEN, key, "2024-11-12", bse_to_date, bse_limiter,
+                        )
+                        dates = sorted(
+                            str(candle[0])[:10] for candle in candles
+                            if isinstance(candle, list) and candle and candle[0]
+                        )
+                        status = "history_available" if dates else "empty_history"
+                        nse_fallbacks.append({
+                            "isin": isin, "instrument_key": key, "trading_symbol": symbol,
+                            "instrument_name": str(row.get("name") or symbol),
+                            "instrument_type": "EQ", "segment": "NSE_EQ", "exchange": "NSE",
+                            "source_master_asof": datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
+                            "instrument_master_status": "nse_instrument_search_fallback",
+                            "status": status,
+                            "first_session": dates[0] if dates else None,
+                            "latest_session": dates[-1] if dates else None,
+                            "candle_count": len(candles),
+                        })
+                    except UpstoxApiError as exc:
+                        nse_fallbacks.append({
+                            "isin": isin, "instrument_key": key,
+                            "status": "http_400" if exc.status_code == 400 else "provider_error",
+                            "provider_error_code": exc.api_error_code,
+                        })
+                    except Exception as exc:
+                        nse_fallbacks.append({
+                            "isin": isin, "instrument_key": key,
+                            "status": "probe_error", "error_type": type(exc).__name__,
+                        })
+            except UpstoxApiError:
+                nse_search_errors += 1
+            except Exception:
+                nse_search_errors += 1
+
+        nse_history_available = sum(row.get("status") == "history_available" for row in nse_fallbacks)
+        nse_empty_history = sum(row.get("status") == "empty_history" for row in nse_fallbacks)
+        nse_rejected_or_failed = sum(
+            row.get("status") in {"http_400", "provider_error", "probe_error"}
+            for row in nse_fallbacks
+        )
         document = {
             "status": "success",
             "generated_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat(),
@@ -269,6 +355,14 @@ def main() -> int:
                 "rejected_or_failed": bse_rejected,
             },
             "bse_fallbacks": bse_fallbacks,
+            "nse_probe": {
+                "instrument_search_matches": nse_search_matches,
+                "search_errors": nse_search_errors,
+                "history_available": nse_history_available,
+                "empty_history": nse_empty_history,
+                "rejected_or_failed": nse_rejected_or_failed,
+            },
+            "nse_fallbacks": nse_fallbacks,
             "results": result.get("results", []),
         }
         OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -298,6 +392,11 @@ def main() -> int:
             "bse_history_available": bse_history_available,
             "bse_empty_history": bse_empty_history,
             "bse_rejected_or_failed": bse_rejected,
+            "nse_instrument_search_matches": nse_search_matches,
+            "nse_instrument_search_errors": nse_search_errors,
+            "nse_history_available": nse_history_available,
+            "nse_empty_history": nse_empty_history,
+            "nse_rejected_or_failed": nse_rejected_or_failed,
         }, indent=2))
         return 0
     except Exception as exc:
