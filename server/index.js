@@ -29,6 +29,8 @@ import {
   getUpstoxDailyCandlesByIsin,
   getUpstoxCorporateActionsByIsin,
   exportUpstoxDataset,
+  saveUpstoxResearchReport,
+  getUpstoxResearchReport,
 } from "./upstox_store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -502,6 +504,12 @@ const server = http.createServer(async (req, res) => {
         json(res, 200, result);
         return;
       }
+      if (req.method === "POST" && url.pathname === "/api/internal/upstox/research-report") {
+        const body = await readJsonBody(req, 1_000_000);
+        const result = await saveUpstoxResearchReport(body);
+        json(res, 200, result);
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/internal/upstox/export") {
         const kind = String(url.searchParams.get("kind") || "");
         const offset = Number(url.searchParams.get("offset") || 0);
@@ -634,6 +642,50 @@ const server = http.createServer(async (req, res) => {
 
 
 
+
+  if (req.method === "GET" && url.pathname === "/api/upstox/research-report") {
+    try {
+      const [report, corpus] = await Promise.all([
+        getUpstoxResearchReport(),
+        getUpstoxCorpusStatus(),
+      ]);
+      let base = {};
+      try {
+        base = JSON.parse(await fs.readFile(path.join(DASHBOARD_DIR, "model_performance.json"), "utf8"));
+      } catch {}
+      base.marketData = {
+        ...(base.marketData || {}),
+        activeProvider: "UPSTOX",
+        providerMode: "private_only",
+        historySource: "Upstox Historical Candle V3",
+        liveQuoteSource: "Upstox Full Market Quotes V3",
+        latest_session: corpus.toDate || base.marketData?.latest_session || null,
+        ingestionStatus: String(corpus.status || "unknown").toUpperCase(),
+        matchedInstruments: Number(corpus.matchedInstruments || 0),
+        processedInstruments: Number(corpus.processedInstruments || 0),
+        missingInstruments: Number(corpus.missingInstruments || 0),
+        candleRows: Number(corpus.candleRows || 0),
+        corporateActionRows: Number(corpus.corporateActionRows || 0),
+        storage: "Private Neon PostgreSQL",
+      };
+      base.modelChallenger = report || {
+        status: "not_started",
+        trainingStarted: false,
+        releaseReady: false,
+        probabilitiesAllowed: false,
+        predictedReturnsAllowed: false,
+        topCandidates: [],
+      };
+      base.status = report ? "available" : "research_rank_not_started";
+      json(res, 200, base);
+    } catch (error) {
+      json(res, 503, {
+        status: "research_report_unavailable",
+        error: error instanceof Error ? error.message : "Private Upstox research report could not be loaded.",
+      });
+    }
+    return;
+  }
 
   if (req.method === "GET" && url.pathname === "/api/watchlist") {
     try {

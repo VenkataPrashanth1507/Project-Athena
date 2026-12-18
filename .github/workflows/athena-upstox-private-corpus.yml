@@ -9,6 +9,9 @@ on:
       - "scripts/build_upstox_private_training_panel.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/indian_prediction_model.py"
+      - "scripts/upstox_intraday_research_model.py"
+      - "scripts/run_upstox_intraday_research_model.py"
+      - "tests/test_upstox_intraday_research_model.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
       - "tests/test_probe_unmatched_history.py"
@@ -82,28 +85,37 @@ jobs:
         run: python scripts/sync_upstox_private.py
       - name: Install private research panel dependencies
         run: python -m pip install -r requirements.txt
+      - name: Test split-invariant Upstox intraday research model
+        run: python -m unittest discover -s tests -p "test_upstox_intraday_research_model.py"
       - name: Build private Upstox training panel and audit Upstox corporate actions
         run: python scripts/build_upstox_private_training_panel.py
-      - name: Run fail-closed model training gate
+      - name: Train and privately publish Upstox intraday research ranking
+        run: python scripts/run_upstox_intraday_research_model.py
+      - name: Enforce rank-only output and zero paper admissions
         run: |
-          python scripts/run_indian_model_challenger.py
           python - <<'PY'
           import json
           from pathlib import Path
           report = json.loads(Path("build/athena-audit/model_training_report.json").read_text())
-          if any(report.get(key) is True for key in (
-              "training_started", "probabilities_allowed",
-              "predicted_returns_allowed", "expected_returns_allowed"
-          )):
-              raise SystemExit("Model gate unexpectedly released predictions or returns.")
+          if report.get("status") != "research_rank_only":
+              raise SystemExit("The Upstox research ranker did not complete.")
+          if report.get("training_started") is not True or len(report.get("topCandidates", [])) != 5:
+              raise SystemExit("The research ranker did not produce five current candidates.")
+          if any(report.get(key) is not False for key in (
+              "probabilitiesAllowed", "predictedReturnsAllowed", "expectedReturnsAllowed"
+          )) or report.get("paperTradeAdmissions") != 0 or report.get("releaseReady") is not False:
+              raise SystemExit("The Upstox research safety contract was violated.")
           print(json.dumps({
               "status": report.get("status"),
-              "training_started": report.get("training_started"),
-              "probabilities_allowed": report.get("probabilities_allowed"),
-              "predicted_returns_allowed": report.get("predicted_returns_allowed"),
-              "expected_returns_allowed": report.get("expected_returns_allowed"),
-              "eligible_rows": report.get("eligible_rows"),
-              "release_gate": report.get("release_gate"),
+              "training_started": report.get("trainingStarted"),
+              "training_rows": report.get("trainingRows"),
+              "training_sessions": report.get("trainingSessions"),
+              "walk_forward_test_sessions": report.get("walkForward", {}).get("test_sessions"),
+              "candidate_count": len(report.get("topCandidates", [])),
+              "private_neon_report_stored": True,
+              "probabilities_allowed": False,
+              "predicted_returns_allowed": False,
+              "paper_trade_admissions": 0,
           }, indent=2))
           PY
       - name: Confirm no private market data was staged in Git

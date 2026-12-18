@@ -48,7 +48,7 @@
     return html + "</tbody></table></div>";
   }
   function renderLatest(latest) {
-    if (!latest) return '<div class="fine">No frozen forecast archive has been evaluated yet.</div>';
+    if (!latest) return '<div class="fine">No frozen forecast archive is attached. See the current Upstox research ranking below.</div>';
     var html = '<div class="stat"><span>Forecast session</span><strong>' + esc(latest.forecastDate) + '</strong></div>' +
       '<div class="stat"><span>Evaluation data through</span><strong>' + esc(latest.dataAsOf) + '</strong></div>';
     var models = (latest.models || []).filter(function (row) { return row.topK === 5; });
@@ -93,11 +93,23 @@
       stat("Latest market session", data.marketData && data.marketData.latest_session || "—", "Latest Upstox historical session"),
       stat("Forecast maturity", num(data.maturedForecastDateCount, 0) + " / " + num(data.forecastCount, 0),
         num(data.pendingForecastDateCount, 0) + " pending · not yet scored"),
-      stat("Return basis", "Raw", "Corporate actions not adjusted"),
-      stat("Forecast type", "Rank-only", "No calibrated probability"),
+      stat("Research target", "Intraday", "Next-session open to close"),
+      stat("Forecast type", "Rank-only", "No probability or return estimate"),
     ].join("");
     document.getElementById("performanceTable").innerHTML = renderScorecard(data.scorecard || []);
-    document.getElementById("performanceLatest").innerHTML = renderLatest(latest);
+    var candidates = Array.isArray(challenger.topCandidates) ? challenger.topCandidates : [];
+    var candidateHtml = '<div class="panel" style="margin-top:12px"><div class="panel-head"><div><h3>Latest five Upstox research candidates</h3><div class="desc">Ensemble rank score is a percentile blend, not a probability or confidence estimate.</div></div></div>';
+    if (candidates.length) {
+      candidateHtml += '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Symbol</th><th>AMFI bucket</th><th>Rank score</th></tr></thead><tbody>' +
+        candidates.map(function (item) {
+          return '<tr><td>' + esc(item.rank) + '</td><td><strong>' + esc(item.symbol) + '</strong></td><td>' +
+            esc(item.marketCapClass) + '</td><td>' + esc(num(item.rankScore, 2)) + '</td></tr>';
+        }).join("") + '</tbody></table></div>';
+    } else {
+      candidateHtml += '<div class="fine">No private Upstox research ranking has been stored yet.</div>';
+    }
+    candidateHtml += '<div class="fine">Target: next-session open-to-close return. Historical walk-forward results are gross; probability, expected-return and paper-entry outputs remain disabled.</div></div>';
+    document.getElementById("performanceLatest").innerHTML = renderLatest(latest) + candidateHtml;
     document.getElementById("performanceCases").innerHTML = renderCases(latest && latest.caseStudies);
     var market = data.marketData || {};
     var pit = market.pointInTimeUniverse || market.pit || {};
@@ -122,7 +134,7 @@
   async function load() {
     document.getElementById("performanceStatus").textContent = "Refreshing";
     try {
-      var response = await fetch("/model_performance.json?_" + Date.now(), {
+      var response = await fetch("/api/upstox/research-report?_" + Date.now(), {
         cache: "no-store",
         credentials: "same-origin",
         headers: { Accept: "application/json", "Cache-Control": "no-cache" },

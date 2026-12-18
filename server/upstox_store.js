@@ -121,6 +121,11 @@ export async function ensureUpstoxSchema() {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
           manifest JSONB NOT NULL DEFAULT '{}'::jsonb
         );
+        CREATE TABLE IF NOT EXISTS athena_upstox_research_report (
+          report_key TEXT PRIMARY KEY DEFAULT 'latest',
+          report JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
       `);
       // CREATE TABLE IF NOT EXISTS does not evolve existing Neon installations.
       await getPool().query(
@@ -686,4 +691,77 @@ export async function exportUpstoxDataset({
     rows,
     nextCursor,
   };
+}
+
+
+export async function saveUpstoxResearchReport(payload) {
+  await ensureUpstoxSchema();
+  if (!payload || payload.schemaVersion !== 1
+      || payload.status !== "research_rank_only"
+      || payload.provider !== "UPSTOX_HISTORICAL_CANDLE_V3"
+      || !/^\\d{4}-\\d{2}-\\d{2}$/.test(String(payload.forecastDate || ""))
+      || payload.trainingStarted !== true
+      || payload.probabilitiesAllowed !== false
+      || payload.predictedReturnsAllowed !== false
+      || payload.expectedReturnsAllowed !== false
+      || payload.paperTradeAdmissions !== 0
+      || !Array.isArray(payload.topCandidates)
+      || payload.topCandidates.length !== 5) {
+    throw new TypeError("The private Upstox research report failed its schema or safety contract.");
+  }
+  const candidates = payload.topCandidates.map((item, index) => {
+    const rank = Number(item?.rank);
+    const symbol = String(item?.symbol || "").trim().toUpperCase();
+    const marketCapClass = String(item?.marketCapClass || "");
+    const rankScore = Number(item?.rankScore);
+    if (rank !== index + 1 || !/^[A-Z0-9&.-]{1,30}$/.test(symbol)
+        || !["Small Cap", "Mid Cap"].includes(marketCapClass)
+        || !Number.isFinite(rankScore) || rankScore < 0 || rankScore > 100) {
+      throw new TypeError("A private Upstox research candidate failed validation.");
+    }
+    return { rank, symbol, marketCapClass, rankScore };
+  });
+  const report = {
+    schemaVersion: 1,
+    status: "research_rank_only",
+    model: String(payload.model || "Athena Upstox Intraday Ensemble v1"),
+    provider: "UPSTOX_HISTORICAL_CANDLE_V3",
+    updatedAt: String(payload.updatedAt || new Date().toISOString()),
+    forecastDate: String(payload.forecastDate),
+    trainingStarted: true,
+    trainingRows: Number(payload.trainingRows) || 0,
+    trainingSessions: Number(payload.trainingSessions) || 0,
+    walkForward: payload.walkForward && typeof payload.walkForward === "object" ? payload.walkForward : {},
+    topCandidates: candidates,
+    universeCoverage: payload.universeCoverage && typeof payload.universeCoverage === "object" ? payload.universeCoverage : {},
+    target: String(payload.target || ""),
+    featureBasis: String(payload.featureBasis || ""),
+    corporateActionAdjustmentRequired: false,
+    corporateActionRationale: String(payload.corporateActionRationale || ""),
+    grossPerformanceOnly: true,
+    probabilitiesAllowed: false,
+    predictedReturnsAllowed: false,
+    expectedReturnsAllowed: false,
+    paperTradeAdmissions: 0,
+    releaseReady: false,
+    notes: Array.isArray(payload.notes) ? payload.notes.slice(0, 10).map(x => String(x).slice(0, 300)) : [],
+  };
+  await getPool().query(
+    `INSERT INTO athena_upstox_research_report (report_key, report, updated_at)
+     VALUES ('latest', $1::jsonb, NOW())
+     ON CONFLICT (report_key) DO UPDATE
+       SET report = EXCLUDED.report, updated_at = NOW()`,
+    [JSON.stringify(report)],
+  );
+  return { status: "stored", forecastDate: report.forecastDate, candidateCount: candidates.length };
+}
+
+export async function getUpstoxResearchReport() {
+  await ensureUpstoxSchema();
+  const result = await getPool().query(
+    "SELECT report, updated_at::text AS updated_at FROM athena_upstox_research_report WHERE report_key = 'latest'"
+  );
+  if (!result.rowCount) return null;
+  const report = result.rows[0].report;
+  return { ...report, storedAt: result.rows[0].updated_at };
 }

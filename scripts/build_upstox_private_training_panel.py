@@ -508,22 +508,61 @@ def apply_verified_action_ledger(frame: pd.DataFrame, events: list[dict], covera
 
 
 def add_forward_target(frame):
-    """Create distinct next-session discovery and executable-entry labels.
+    """Create one-next-session labels and reject long calendar gaps.
 
-    FWD1_CLOSE_TO_CLOSE measures the official next-session gainer return from
-    the prior close. FWD1_OPEN_TO_CLOSE measures the return available after a
-    next-session open entry. FWD1_OPEN_GAP isolates the overnight gap.
-    Construct all labels before PIT filtering so every label is exactly one
-    exchange session ahead.
+    The intraday model uses only next-session open-to-close return. The
+    close-to-close and opening-gap fields remain audit-only and are never
+    supplied to the intraday ranker.
     """
     out=frame.copy()
-    next_open=out.groupby("ISIN",sort=False)["OPEN"].shift(-1)
-    next_close=out.groupby("ISIN",sort=False)["CLOSE"].shift(-1)
+    grouped = out.groupby("ISIN", sort=False)
+    next_open=grouped["OPEN"].shift(-1)
+    next_close=grouped["CLOSE"].shift(-1)
+    next_date=grouped["DATE"].shift(-1)
     current_close=pd.to_numeric(out["CLOSE"],errors="coerce")
+    gap_days=(pd.to_datetime(next_date,errors="coerce")-pd.to_datetime(out["DATE"],errors="coerce")).dt.days
+    out["FWD1_SESSION_GAP_DAYS"]=gap_days
     out["FWD1_CLOSE_TO_CLOSE"]=next_close/current_close-1
     out["FWD1_OPEN_TO_CLOSE"]=next_close/next_open-1
     out["FWD1_OPEN_GAP"]=next_open/current_close-1
+    invalid_gap=gap_days.isna() | gap_days.le(0) | gap_days.gt(7)
+    out.loc[invalid_gap,"FWD1_OPEN_TO_CLOSE"]=np.nan
+    out.loc[invalid_gap,"FWD1_CLOSE_TO_CLOSE"]=np.nan
+    out.loc[invalid_gap,"FWD1_OPEN_GAP"]=np.nan
     return out
+
+
+def add_intraday_features(frame):
+    """Build split-invariant features from same-session OHLCV and turnover.
+
+    No feature compares raw prices across sessions. This makes the target and
+    inputs suitable for same-session open-to-close research even where the
+    upstream historical series has not been fully corporate-action adjusted.
+    """
+    pieces=[]
+    for isin, g in frame.groupby("ISIN", sort=False):
+        g=g.sort_values("DATE").copy()
+        op=pd.to_numeric(g["OPEN"],errors="coerce")
+        high=pd.to_numeric(g["HIGH"],errors="coerce")
+        low=pd.to_numeric(g["LOW"],errors="coerce")
+        close=pd.to_numeric(g["CLOSE"],errors="coerce")
+        volume=pd.to_numeric(g["VOLUME"],errors="coerce")
+        intraday=close/op-1.0
+        turnover=close*volume
+        log_turnover=np.log(turnover.where(turnover>0))
+        g["INTRADAY_RET1"]=intraday
+        g["INTRADAY_RET3"]=intraday.rolling(3,min_periods=3).mean()
+        g["INTRADAY_RET5"]=intraday.rolling(5,min_periods=5).mean()
+        g["INTRADAY_VOL20"]=intraday.rolling(20,min_periods=15).std(ddof=0)
+        g["RANGE_PCT"]=(high-low)/op
+        g["RANGE_MEAN20"]=g["RANGE_PCT"].rolling(20,min_periods=15).mean()
+        g["CLOSE_LOCATION"]=((close-low)-(high-close))/(high-low).replace(0,np.nan)
+        prior_turnover=turnover.shift(1).rolling(20,min_periods=15).median()
+        g["REL_TURN20"]=turnover/prior_turnover.replace(0,np.nan)
+        g["TURNOVER_MOM5"]=log_turnover-log_turnover.shift(5)
+        g["TURNOVER_VOL20"]=log_turnover.diff().rolling(20,min_periods=15).std(ddof=0)
+        pieces.append(g)
+    return pd.concat(pieces,ignore_index=True) if pieces else pd.DataFrame()
 
 def add_features(frame):
     pieces=[]
@@ -631,6 +670,7 @@ def main():
     action_audit["verified_ledger"] = ledger_audit
     action_audit["adjustment_engine"] = adjustment_audit
     df=add_features(df)
+    df=add_intraday_features(df)
     df=df.sort_values(["DATE","ISIN"]).reset_index(drop=True)
     df=add_forward_target(df)
     # Only now admit rows with verified, session-specific Small/Mid identity.
@@ -649,7 +689,8 @@ def main():
     # The verified ledger integration sets these flags before features and labels.
     # Never override a failed or incomplete coverage audit here.
     feature_cols=["RET1","RET3","RET5","RET10","RET20","RET60","REL_VOL20","REL_TURN20","BREAK20","CLOSE_LOCATION","RSI14","MACD_HIST","ATR_PCT","BB_ZSCORE","STOCH_K","OBV_TREND20","BROAD_MARKET_RET5","CAP_BUCKET_RET5","MARKET_VOL20"]
-    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","CORPORATE_ACTION_COVERAGE_VERIFIED","FWD1_CLOSE_TO_CLOSE","FWD1_OPEN_TO_CLOSE","FWD1_OPEN_GAP","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols
+    intraday_feature_cols=["INTRADAY_RET1","INTRADAY_RET3","INTRADAY_RET5","INTRADAY_VOL20","RANGE_PCT","RANGE_MEAN20","REL_TURN20","TURNOVER_MOM5","TURNOVER_VOL20"]
+    keep=["DATE","SYMBOL","SERIES","ISIN","PIT_ELIGIBLE","PIT_MAPPING_STATUS","MARKET_CAP_CLASS","ASSET_CLASS","CORPORATE_ACTION_ADJUSTED","CORPORATE_ACTION_COVERAGE_VERIFIED","FWD1_CLOSE_TO_CLOSE","FWD1_OPEN_TO_CLOSE","FWD1_OPEN_GAP","FWD1_SESSION_GAP_DAYS","DATA_PROVIDER","DATA_RIGHTS_VERIFIED","DATA_RIGHTS_EVIDENCE","DATA_RIGHTS_SCOPE","UNIVERSE_COVERAGE_VERIFIED"]+feature_cols+intraday_feature_cols
     panel=df[keep].replace([np.inf,-np.inf],np.nan)
     OUT.mkdir(parents=True,exist_ok=True)
     target=OUT/"price_panel_audit.parquet"
@@ -679,7 +720,10 @@ def main():
       "adjustment_engine_audit":adjustment_audit,
       "training_use_verified":data_rights_confirmed,
       "user_private_use_confirmation_received":data_rights_confirmed,
-      "model_training_allowed":False,
+      "model_training_allowed":bool(data_rights_confirmed and len(panel)>0),
+      "model_training_mode":"split_invariant_intraday_open_to_close_rank_only",
+      "corporate_action_adjustment_required_for_intraday_target":False,
+      "corporate_action_adjustment_rationale":"Training inputs are same-session ratios and turnover; the target is next-session close divided by that same session open minus one. No cross-session raw price return is used by this ranker.",
       "public_display_or_redistribution_allowed":False,"raw_data_written_to_repo":False,
       "panel_path":str(target.relative_to(ROOT))
     }
