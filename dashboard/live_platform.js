@@ -150,7 +150,7 @@
     '<div class="lp-layout">' +
       '<div class="lp-panel"><div class="panel-head"><div><h3>Forecast research discoveries · observed Upstox quotes</h3><div class="desc">The latest frozen Daily Equity Setups research list, with live quotes shown separately.</div></div><div class="lp-toolbar"><span class="pill" id="lp-updated">Not refreshed</span><button id="lp-refresh" type="button">Refresh ↻</button></div></div>' +
         '<div class="tablewrap" style="max-height:560px"><table class="lp-table"><thead><tr><th>Symbol</th><th>Last price</th><th>Change</th><th>Day high / low</th><th>Volume</th><th>Quote as of</th><th>Consensus score</th></tr></thead><tbody id="lp-market-rows"><tr><td colspan="7" class="lp-muted">Waiting for the Upstox market feed.</td></tr></tbody></table></div>' +
-        '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The table will show the latest forecast research discoveries, not the historical Radar universe. Consensus scores are uncalibrated and are not probabilities or expected returns. Upstox quotes are private-use snapshots.</div>' +
+        '<div class="lp-muted" id="lp-candidate-footnote" style="margin-top:9px">The live candidate list is withheld until a validated Upstox-only discovery cohort and chronological model checks are available. Upstox quotes are private-use snapshots.</div>' +
       '</div>' +
       '<div class="lp-panel lp-chart-panel" id="lp-chart-panel"><div class="panel-head"><div><h3 id="lp-chart-title">Upstox daily candlestick chart</h3><div class="desc" id="lp-chart-subtitle">Select a verified candidate to request private Upstox daily OHLCV history.</div></div><div class="lp-toolbar"><span class="lp-badge" id="lp-chart-source-badge">UPSTOX · DAILY</span><span class="lp-badge" id="lp-chart-quote" title="Upstox quote snapshot, shown separately from the daily candles">CM snapshot · waiting</span></div></div>' +
         '<div class="lp-toolbar" style="margin-bottom:8px"><select id="lp-symbol-select" aria-label="Select instrument"><option value="">Select instrument</option></select><select id="lp-timeframe-select" aria-label="Candlestick timeframe" title="NSE daily OHLCV only"><option value="1D" selected>1D · Upstox Daily</option></select><button id="lp-chart-refresh" type="button" aria-label="Refresh candlestick history" title="Refresh candlestick history">↻</button></div>' +
@@ -327,7 +327,7 @@
       ["Source data mode", data.dataMode],
       ["Provider status", data.providerStatus || data.sourceStatus || data.status],
       ["Provider response time", freshness.responseTimestamp || data.capturedAt],
-      ...(allStocks.available === undefined ? [] : [[ "NSE upstream cache available", String(allStocks.available) ], [ "NSE upstream last crawled", allStocks.lastCrawled || "Timestamp not supplied" ]]),
+      ...(allStocks.available === undefined ? [] : [[ "Upstox provider cache available", String(allStocks.available) ], [ "Upstox provider last refreshed", allStocks.lastCrawled || "Timestamp not supplied" ]]),
       ["Quotes with source timestamps", (freshness.quoteSourceTimestampCount ?? 0) + " / " + (freshness.quoteCount ?? 0)],
       ["Quote receipt", data.capturedAt]
     ];
@@ -342,7 +342,7 @@
     if (!notice) return;
     var message = "";
     if (data && data.status === "stale_forecast") {
-      message = data.staleReason || "The latest forecast does not target the current or a future NSE session.";
+      message = data.staleReason || "The latest forecast does not target the current or a future cash-equity session.";
     } else if (data && data.status !== "connected" && data.status !== "no_candidates") {
       message = data.error || data.unavailableReason ||
         (data.providerStatus === "upstream_cache_unavailable"
@@ -399,7 +399,7 @@
       });
       var data = await response.json().catch(function () { return null; });
       if (!data || typeof data !== "object") {
-        throw new Error("NSE market endpoint returned an invalid JSON response (HTTP " + response.status + ").");
+        throw new Error("Upstox market endpoint returned an invalid JSON response (HTTP " + response.status + ").");
       }
 
       // A 503 can still contain a useful, structured status payload and EOD
@@ -676,7 +676,7 @@
       canvas.style.height = "100%";
       var ctx = canvas.getContext("2d");
       if (!ctx) {
-        stage.textContent = "This browser could not create the NSE candle chart.";
+        stage.textContent = "This browser could not create the Upstox candle chart.";
         return;
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -1367,7 +1367,7 @@
       }) : [];
       if (response.ok && candles.length) {
         drawCandles(symbol, candles, interval);
-        subtitle.textContent = (data.source || (intraday ? "Upstox Historical Candle V3" : "NSE Bhavcopy")) +
+        subtitle.textContent = (data.source || (intraday ? "Upstox Historical Candle V3" : "Upstox Historical Candle V3")) +
           " · " + interval + " · " + candles.length + " candles · source time " + formatSourceTime(data.sourceTimestamp);
         if (!intraday) updateChartQuote(state.lastResearchData);
         var last = candles[candles.length - 1];
