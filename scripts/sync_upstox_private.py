@@ -597,6 +597,7 @@ def main() -> int:
             and 1 <= len(series) <= 3 and series.isalpha() and symbol
         ):
             if isin not in bse_instruments:
+                fallback_status = row.get("instrument_master_status") or "bse_instrument_search_fallback"
                 bse_instruments[isin] = {
                     "isin": isin,
                     "instrument_key": key,
@@ -606,9 +607,10 @@ def main() -> int:
                     "instrument_type": series,
                     "exchange": "BSE",
                     "source_master_asof": row.get("source_master_asof") or bse_master_asof,
-                    "instrument_master_status": row.get("instrument_master_status") or "bse_instrument_search_fallback",
+                    "instrument_master_status": fallback_status,
                 }
-                bse_search_fallback_matches += 1
+                if fallback_status == "bse_instrument_search_fallback":
+                    bse_search_fallback_matches += 1
     candidates: list[dict[str, Any]] = []
     legacy_nse_isins: list[str] = []
     suspended_master_nse_isins: list[str] = []
