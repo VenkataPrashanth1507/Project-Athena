@@ -70,6 +70,11 @@ jobs:
           python -m py_compile scripts/build_upstox_private_training_panel.py
           python -m py_compile scripts/run_indian_model_challenger.py
           python -m py_compile scripts/fundamental_momentum_filter.py
+      - name: Validate live Upstox credential and private Render bridge
+        env:
+          UPSTOX_ANALYTICS_TOKEN: ${{ secrets.UPSTOX_ANALYTICS_TOKEN }}
+          ATHENA_APP_URL: https://project-athena-dashboard.onrender.com
+        run: python scripts/check_upstox_auth.py
       - name: Run Upstox panel and fail-closed training-gate tests
         run: |
           python -m unittest discover -s tests -p 'test_upstox_private_panel.py'
