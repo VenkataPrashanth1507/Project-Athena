@@ -14,6 +14,39 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from probe_unmatched_history import load_recent_conclusive_rejections
 from check_upstox_auth import probe_unmatched_amfi_isins
+from sync_upstox_private import parse_bse_instrument_master_rows
+
+
+class BseInstrumentFallbackTests(unittest.TestCase):
+    def test_only_verified_bse_eq_instrument_keys_are_admitted(self):
+        rows = [
+            {
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "EQ",
+                "isin": "INE123A01010", "instrument_key": "BSE_EQ|INE123A01010",
+                "trading_symbol": "ALPHA", "name": "Alpha Limited",
+            },
+            {
+                "segment": "NSE_EQ", "exchange": "NSE", "instrument_type": "EQ",
+                "isin": "INE123A01011", "instrument_key": "NSE_EQ|INE123A01011",
+                "trading_symbol": "BETA", "name": "Beta Limited",
+            },
+            {
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "FUT",
+                "isin": "INE123A01012", "instrument_key": "BSE_EQ|INE123A01012",
+                "trading_symbol": "GAMMA", "name": "Gamma Future",
+            },
+            {
+                "segment": "BSE_EQ", "exchange": "BSE", "instrument_type": "EQ",
+                "isin": "INE123A01013", "instrument_key": "BSE_EQ|WRONGKEY",
+                "trading_symbol": "DELTA", "name": "Delta Limited",
+            },
+        ]
+        parsed = parse_bse_instrument_master_rows(rows, "2026-12-18")
+        self.assertEqual(list(parsed), ["INE123A01010"])
+        self.assertEqual(parsed["INE123A01010"]["instrument_key"], "BSE_EQ|INE123A01010")
+        self.assertEqual(parsed["INE123A01010"]["segment"], "BSE_EQ")
+        self.assertEqual(parsed["INE123A01010"]["exchange"], "BSE")
+        self.assertEqual(parsed["INE123A01010"]["instrument_master_status"], "bse_bod_fallback")
 
 
 class ProbeCacheTests(unittest.TestCase):
