@@ -467,7 +467,7 @@ export async function getUpstoxInstrumentKeysByIsins(isins) {
 export async function findUpstoxInstrumentBySymbol(symbolValue) {
   await ensureUpstoxSchema();
   const symbol = String(symbolValue || "").trim().toUpperCase();
-  if (!/^[A-Z0-9&.\\-]{1,40}$/.test(symbol)) throw new TypeError("A valid Upstox trading symbol is required.");
+  if (!/^[A-Z0-9&.-]{1,40}$/.test(symbol)) throw new TypeError("A valid Upstox trading symbol is required.");
   const result = await getPool().query(`
     SELECT isin, instrument_key, trading_symbol, instrument_name,
            pit_membership, source_master_asof::text AS source_master_asof
