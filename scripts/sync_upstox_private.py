@@ -705,6 +705,7 @@ def main() -> int:
             "instrument_name": symbol,
             "segment": "NSE_EQ",
             "instrument_type": "EQ",
+            "exchange": "NSE",
             "source_master_asof": None,
             "instrument_master_status": "legacy_amfi_nse_key_probe",
             "pit_membership": memberships,
