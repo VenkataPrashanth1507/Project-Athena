@@ -3,7 +3,7 @@
   "status": "blocked_data_quality",
   "maturedForecastDateCount": 9,
   "pendingForecastDateCount": 1,
-  "updatedAt": "2026-12-17T21:06:00+05:30",
+  "updatedAt": "2026-12-18T18:28:00+05:30",
   "marketData": {
     "verified_sessions": 517,
     "first_session": "2024-11-12",
@@ -39,7 +39,9 @@
       "latest_snapshot_as_of": "2026-06-30"
     },
     "price_basis": "NSE EQ CLOSE_PRICE; raw and not corporate-action adjusted",
-    "forwardTestBlocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable. Focus/shadow universe counts also differ by 25 rows (1942 vs 1967); full-universe recall/lift and ranking comparisons remain unavailable."
+    "forwardTestBlocker": "NSE-only outcome labels remain blocked: applicable written NSE data-use authorization is not confirmed, independently verified complete corporate-action history is unavailable, and no matching immutable post-close 2026-12-17 outcome panel has been verified. The 2026-12-16 Bhavcopy session is provenance-verified; no fitted-model predictions or paper-trade admissions are available.",
+    "data_use_authorization": "NOT_CONFIRMED",
+    "corporate_action_coverage": "UNVERIFIED"
   },
   "latestForecast": {
     "schemaVersion": 3,
@@ -16625,14 +16627,14 @@
     "RRF Top-5, mean-rank consensus and versioned Entry Opportunity rankings are evaluated only from matching immutable daily output archives; missing historical rankings are not retroactively regenerated with current code.",
     "Raw RRF Discovery and Entry Opportunity V2 use the same frozen candidate cohort; their paired comparison isolates the effect of the entry-risk penalties.",
     "The scorecard status is blocked_data_quality when the verified point-in-time Small/Mid EQ universe has no eligible rows.",
-    "2026-12-17 forward-test row unavailable: no matching immutable suggestions archive; Upstox corpus partial with 193 missing instruments; independent corporate-action coverage not verified. Prior historical results are preserved."
+    "2026-12-17 forward-test row remains unavailable: no matching immutable post-close outcome panel; NSE data-use authorization and independent corporate-action coverage are not verified."
   ],
   "forwardTestStatus": {
     "sessionDate": "2026-12-17",
     "status": "DATA_BLOCKED",
     "scoringVersion": 3,
     "forecastDate": "2026-12-17",
-    "latestVerifiedMarketSession": "2026-12-14",
+    "latestVerifiedMarketSession": "2026-12-16",
     "maturedHorizons": {
       "1": {
         "matured": true,
@@ -16670,12 +16672,15 @@
     "missedWinners": "unavailable",
     "rankingMetrics": "unavailable",
     "sourceIdentityCoverage": {
-      "upstoxMatched": 2357,
-      "upstoxProcessed": 2164,
-      "upstoxMissing": 193,
-      "corpusStatus": "partial"
+      "source": "NSE_BHAVCOPY_ARCHIVE + AMFI_POINT_IN_TIME_SNAPSHOTS",
+      "rowsWithIsin": 962108,
+      "eligibleSmallMidEqRows": 911890,
+      "symbolNotInSnapshot": 199726,
+      "notSmallMidCap": 50218,
+      "noValidSnapshot": 28451,
+      "status": "PARTIAL_POINT_IN_TIME_IDENTITY_COVERAGE"
     },
-    "blocker": "Outcome labels blocked: Upstox corpus partial (193 missing instruments), latest ingested session 2026-12-16, and no independently verified corporate-action ledger. No matching suggestions forecast archive; model predictions remain unavailable. Focus/shadow universe counts also differ by 25 rows (1942 vs 1967); full-universe recall/lift and ranking comparisons remain unavailable.",
+    "blocker": "NSE-only outcome labels remain blocked: applicable written NSE data-use authorization is not confirmed, independently verified complete corporate-action history is unavailable, and no matching immutable post-close 2026-12-17 outcome panel has been verified. The 2026-12-16 Bhavcopy session is provenance-verified; no fitted-model predictions or paper-trade admissions are available.",
     "discoveryCohortRef": "data/focus/rankings/daily/2026-12-16-v3.2.json",
     "discoveryScoringVersion": 3,
     "modelPredictionCohortFrozen": false,
@@ -16687,11 +16692,14 @@
     "baselineComparison": "UNAVAILABLE",
     "corporateActionCoverage": "UNVERIFIED",
     "universeParity": {
-      "focusEligibleUniverseRows": 1942,
+      "focusEligibleUniverseRows": 1967,
       "shadowFeatureUniverseRows": 1967,
-      "differenceRows": 25,
-      "status": "UNRECONCILED"
-    }
+      "differenceRows": 0,
+      "focusRankedUniverseRows": 1942,
+      "focusUnrankedLowCoverageRows": 25,
+      "status": "RECONCILED"
+    },
+    "dataUseAuthorization": "NOT_CONFIRMED"
   },
   "researchDiscovery": {
     "targetSession": "2026-12-17",
