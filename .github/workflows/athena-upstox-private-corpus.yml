@@ -150,6 +150,16 @@ jobs:
               "candle_api_errors": candle_api_errors,
               "corporate_action_api_errors": corporate_action_api_errors,
               "candle_failure_code_counts": failure_code_counts,
+              "unresolved_instrument_isins": sorted(
+                  str(isin).strip().upper()
+                  for isin in (manifest.get("candle_failure_codes") or {})
+                  if str(isin).strip()
+              ),
+              "legacy_unmatched_isins": sorted(
+                  str(isin).strip().upper()
+                  for isin in (manifest.get("unmatched_historical_isins") or [])
+                  if str(isin).strip()
+              ),
               "training_mode": "private_rank_only_research",
               "training_released": ready,
           }, indent=2))
