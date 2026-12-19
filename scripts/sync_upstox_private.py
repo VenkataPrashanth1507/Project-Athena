@@ -520,6 +520,58 @@ def post_private(
     return data
 
 
+def restore_successor_candidates(
+    historical_map: dict[str, str],
+    sync_state: dict[str, dict[str, Any]],
+    instruments: dict[str, dict[str, Any]],
+    suspended_instruments: dict[str, dict[str, Any]],
+    pit_membership: dict[str, list[dict[str, str]]],
+    from_date: str,
+    to_date: str,
+) -> list[dict[str, Any]]:
+    """Rehydrate previously verified NSE successor mappings from private history."""
+    if not isinstance(historical_map, dict):
+        return []
+    restored: list[dict[str, Any]] = []
+    for raw_old_isin, raw_new_isin in sorted(historical_map.items()):
+        old_isin = str(raw_old_isin or "").strip().upper()
+        new_isin = str(raw_new_isin or "").strip().upper()
+        if (
+            not old_isin.startswith("INE") or len(old_isin) != 12
+            or not new_isin.startswith("INE") or len(new_isin) != 12
+            or old_isin == new_isin or old_isin not in pit_membership
+        ):
+            continue
+        persisted = sync_state.get(new_isin) or {}
+        current = instruments.get(new_isin) or suspended_instruments.get(new_isin) or {}
+        metadata = {**persisted, **current}
+        instrument_key = str(metadata.get("instrument_key") or "").strip()
+        symbol = str(metadata.get("trading_symbol") or "").strip().upper()
+        segment = str(metadata.get("segment") or "").strip().upper()
+        exchange = str(metadata.get("exchange") or "").strip().upper()
+        instrument_type = str(metadata.get("instrument_type") or "").strip().upper()
+        first_session = str(persisted.get("first_session") or metadata.get("first_session") or "")[:10]
+        candle_count = int(persisted.get("candle_count") or metadata.get("candle_count") or 0)
+        if (
+            instrument_key != "NSE_EQ|" + new_isin
+            or segment != "NSE_EQ" or exchange != "NSE"
+            or instrument_type != "EQ" or not symbol or candle_count < 1
+            or not successor_history_covers_pit_membership(
+                first_session, pit_membership[old_isin], from_date, to_date
+            )
+        ):
+            continue
+        restored.append({
+            "old_isin": old_isin, "isin": new_isin,
+            "instrument_key": instrument_key, "trading_symbol": symbol,
+            "instrument_name": str(metadata.get("instrument_name") or symbol),
+            "segment": "NSE_EQ", "exchange": "NSE", "instrument_type": "EQ",
+            "first_session": first_session, "status": "history_available",
+            "source": "persisted_verified_successor_crosswalk",
+        })
+    return restored
+
+
 def main() -> int:
     token = os.environ.get("UPSTOX_ANALYTICS_TOKEN", "").strip()
     app_url = os.environ.get(
@@ -556,6 +608,15 @@ def main() -> int:
         probe_payload = read_json(probe_path) if probe_path.is_file() else {}
     except (OSError, ValueError, TypeError):
         probe_payload = {}
+    sync_state_response = get_private(
+        http, app_url, token, "/api/internal/upstox/sync-state"
+    )
+    if sync_state_response.get("status") != "connected":
+        raise RuntimeError("Athena private corpus status endpoint is not ready.")
+    sync_state = sync_state_response.get("syncState") or {}
+    corpus_state = sync_state_response.get("corpus") or {}
+    previous_manifest = corpus_state.get("manifest") or {}
+    historical_successor_map = corpus_state.get("historicalSuccessorIsinMap") or {}
     successor_groups: dict[str, dict[str, dict[str, Any]]] = {}
     for row in probe_payload.get("successor_fallbacks", []) if probe_payload.get("status") == "success" else []:
         if not isinstance(row, dict) or row.get("status") != "history_available":
@@ -581,6 +642,15 @@ def main() -> int:
         ):
             continue
         successor_groups.setdefault(old_isin, {})[new_isin] = row
+
+    restored_successors = restore_successor_candidates(
+        historical_successor_map, sync_state, instruments, suspended_instruments,
+        pit_membership, from_date, to_date,
+    )
+    for restored_row in restored_successors:
+        old_isin = str(restored_row["old_isin"])
+        new_isin = str(restored_row["isin"])
+        successor_groups.setdefault(old_isin, {})[new_isin] = restored_row
 
     successor_mapping: dict[str, str] = {}
     for old_isin, group in successor_groups.items():
@@ -691,13 +761,6 @@ def main() -> int:
             "pit_membership": memberships,
         })
         legacy_nse_isins.append(isin)
-    sync_state_response = get_private(
-        http, app_url, token, "/api/internal/upstox/sync-state"
-    )
-    if sync_state_response.get("status") != "connected":
-        raise RuntimeError("Athena private corpus status endpoint is not ready.")
-    sync_state = sync_state_response.get("syncState") or {}
-    previous_manifest = (sync_state_response.get("corpus") or {}).get("manifest") or {}
     previous_failure_codes = previous_manifest.get("candle_failure_codes") or {}
     # HTTP 400/404 for a legacy ISIN that is still absent from today's BOD
     # master is a deterministic unsupported-key result, not a transient feed
