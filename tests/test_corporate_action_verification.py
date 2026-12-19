@@ -12,6 +12,7 @@ ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from verify_nse_corporate_actions import (
+    audit_and_build_ledger,
     classify_action,
     deduplicate_exact_nse_rows,
     fetch_nse_actions,
@@ -124,6 +125,14 @@ class CorporateActionVerificationTests(unittest.TestCase):
                  patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
                 with self.assertRaisesRegex(RuntimeError, "outside the declared date window"):
                     fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+
+    def test_independent_audit_blocks_without_written_data_rights(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with patch("verify_nse_corporate_actions.ROOT", root), \
+                 patch("verify_nse_corporate_actions.OUT", root / "build" / "audit"):
+                with self.assertRaisesRegex(RuntimeError, "Written data-use rights are not verified"):
+                    audit_and_build_ledger(date(2024, 11, 12), date(2026, 12, 18))
 
     def test_nse_verifier_has_no_website_scrape_endpoint(self):
         source = (ROOT / "scripts" / "verify_nse_corporate_actions.py").read_text(encoding="utf-8")
