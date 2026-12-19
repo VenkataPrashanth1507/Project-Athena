@@ -12,6 +12,12 @@ on:
       - "scripts/upstox_intraday_research_model.py"
       - "scripts/run_upstox_intraday_research_model.py"
       - "tests/test_upstox_intraday_research_model.py"
+      - "scripts/verify_nse_corporate_actions.py"
+      - "scripts/prepare_authorized_corporate_actions.py"
+      - "scripts/nse_data_rights.py"
+      - "scripts/nse_corporate_actions.py"
+      - "tests/test_corporate_action_verification.py"
+      - "tests/test_prepare_authorized_corporate_actions.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
       - "tests/test_probe_unmatched_history.py"
@@ -49,6 +55,8 @@ jobs:
       ATHENA_APP_URL: https://project-athena-dashboard.onrender.com
       ATHENA_FROM_DATE: ${{ inputs.from_date || '2024-11-12' }}
       ATHENA_VERIFIED_CORPORATE_ACTIONS_PATH: build/athena-audit/verified_corporate_actions.json
+      ATHENA_DATA_USE_AUTHORIZATIONS_JSON: ${{ secrets.ATHENA_DATA_USE_AUTHORIZATIONS_JSON }}
+      ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64: ${{ secrets.ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64 }}
     steps:
       - name: Check out Athena code and AMFI point-in-time snapshots
         uses: actions/checkout@v4
@@ -62,6 +70,10 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Test split-invariant Upstox intraday research model
         run: python -m unittest discover -s tests -p "test_upstox_intraday_research_model.py"
+      - name: Test authorised corporate-action evidence pipeline
+        run: |
+          python -m unittest discover -s tests -p "test_corporate_action_verification.py"
+          python -m unittest discover -s tests -p "test_prepare_authorized_corporate_actions.py"
       - name: Validate required credentials without exposing them
         shell: bash
         run: |
@@ -185,6 +197,9 @@ jobs:
               "training_released": ready,
           }, indent=2))
           PY
+      - name: Load authorised NSE export and independently verify corporate actions
+        if: steps.corpus_gate.outputs.training_ready == 'true'
+        run: python scripts/prepare_authorized_corporate_actions.py
       - name: Build private Upstox training panel and audit Upstox corporate actions
         if: steps.corpus_gate.outputs.training_ready == 'true'
         run: python scripts/build_upstox_private_training_panel.py
