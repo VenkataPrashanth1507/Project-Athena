@@ -71,6 +71,8 @@ def private_corpus_window() -> tuple[date, date]:
 
 
 def decode_export(encoded: str) -> bytes:
+    if len(encoded.encode("utf-8")) > MAX_SECRET_BYTES:
+        raise RuntimeError("export_secret_exceeds_github_secret_size_limit")
     raw = base64.b64decode(encoded, validate=True)
     if len(raw) > MAX_SECRET_BYTES:
         raise RuntimeError("export_secret_exceeds_github_secret_size_limit")
