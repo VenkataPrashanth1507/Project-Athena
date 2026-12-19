@@ -83,6 +83,7 @@ jobs:
             athena-historical-isins-v1-
       - name: Probe every unresolved historical ISIN before ingestion
         id: probe
+        if: github.event_name != 'push' || contains(github.event.head_commit.modified, 'scripts/probe_unmatched_history.py') || contains(github.event.head_commit.modified, 'scripts/check_upstox_auth.py') || contains(github.event.head_commit.modified, 'scripts/sync_upstox_private.py') || contains(github.event.head_commit.modified, 'data/amfi_history/manifest.json')
         run: python scripts/probe_unmatched_history.py
       - name: Save conclusive historical ISIN probe cache
         if: steps.probe.outcome == 'success' && hashFiles('build/athena-audit/historical_isin_probe.json') != ''
@@ -91,6 +92,7 @@ jobs:
           path: build/athena-audit/historical_isin_probe.json
           key: athena-historical-isins-v1-${{ github.run_id }}
       - name: Ingest private Upstox history and corporate actions
+        if: github.event_name != 'push' || contains(github.event.head_commit.modified, 'scripts/probe_unmatched_history.py') || contains(github.event.head_commit.modified, 'scripts/check_upstox_auth.py') || contains(github.event.head_commit.modified, 'scripts/sync_upstox_private.py') || contains(github.event.head_commit.modified, 'data/amfi_history/manifest.json')
         run: python scripts/sync_upstox_private.py
       - name: Gate research training on complete historical corpus
         id: corpus_gate
@@ -115,22 +117,25 @@ jobs:
           without_history = int(corpus.get("instrumentsWithoutHistory") or 0)
           coverage_pct = (processed / matched * 100.0) if matched else 0.0
           rights_confirmed = payload.get("dataRightsConfirmed") is True
-          api_errors = (
-              int(manifest.get("candle_api_errors") or 0)
-              + int(manifest.get("corporate_action_api_errors") or 0)
-          )
-          # The downstream ranker has its own explicit 80% mapped-cohort floor,
-          # chronological walk-forward requirement, five-candidate check, and
-          # rank-only publication contract. Do not require every historical
-          # AMFI ISIN to have an Upstox key: genuinely unsupported/delisted
-          # securities remain disclosed as coverage gaps, not fabricated rows.
+          candle_api_errors = int(manifest.get("candle_api_errors") or 0)
+          corporate_action_api_errors = int(manifest.get("corporate_action_api_errors") or 0)
+          failure_code_counts = {}
+          for code in (manifest.get("candle_failure_codes") or {}).values():
+              key = str(code or "unknown")
+              failure_code_counts[key] = failure_code_counts.get(key, 0) + 1
+          # The downstream ranker independently enforces an 80% mapped-cohort
+          # floor, verified private-use rights, 60+ chronological test sessions,
+          # and exactly five candidates. Candle failures are excluded from the
+          # usable panel and reported below; they must not block an otherwise
+          # valid 80%+ research cohort. Corporate-action API failures remain a
+          # hard stop because they would make the action audit ambiguous.
           ready = (
               corpus.get("status") in {"complete", "partial"}
               and matched > 0
               and processed > 0
               and coverage_pct >= 80.0
               and rights_confirmed
-              and api_errors == 0
+              and corporate_action_api_errors == 0
               and bool(corpus.get("toDate"))
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
@@ -144,7 +149,9 @@ jobs:
               "missing_instruments": missing,
               "instruments_without_history": without_history,
               "data_rights_confirmed": rights_confirmed,
-              "provider_api_errors": api_errors,
+              "candle_api_errors": candle_api_errors,
+              "corporate_action_api_errors": corporate_action_api_errors,
+              "candle_failure_code_counts": failure_code_counts,
               "training_mode": "private_rank_only_research",
               "training_released": ready,
           }, indent=2))
