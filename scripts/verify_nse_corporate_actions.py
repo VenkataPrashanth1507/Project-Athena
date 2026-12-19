@@ -34,6 +34,24 @@ TIMEOUT = (15, 90)
 PAGE_SIZE = 5000
 
 
+def deduplicate_exact_nse_rows(rows: list[dict]) -> tuple[list[dict], int]:
+    """Remove byte-for-byte-equivalent rows from a supplied authorised export."""
+    seen = set()
+    clean = []
+    duplicates = 0
+    for row in rows:
+        fingerprint = json.dumps(
+            row, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
+            default=str,
+        )
+        if fingerprint in seen:
+            duplicates += 1
+            continue
+        seen.add(fingerprint)
+        clean.append(row)
+    return clean, duplicates
+
+
 def parse_date(value: object) -> date | None:
     raw = str(value or "").strip()
     if not raw:
