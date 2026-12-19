@@ -108,17 +108,44 @@ jobs:
           response.raise_for_status()
           payload = response.json()
           corpus = payload.get("corpus") or {}
+          manifest = corpus.get("manifest") or {}
+          matched = int(corpus.get("matchedInstruments") or 0)
+          processed = int(corpus.get("processedInstruments") or 0)
           missing = int(corpus.get("missingInstruments") or 0)
           without_history = int(corpus.get("instrumentsWithoutHistory") or 0)
-          ready = corpus.get("status") == "complete" and missing == 0 and without_history == 0
+          coverage_pct = (processed / matched * 100.0) if matched else 0.0
+          rights_confirmed = payload.get("dataRightsConfirmed") is True
+          api_errors = (
+              int(manifest.get("candle_api_errors") or 0)
+              + int(manifest.get("corporate_action_api_errors") or 0)
+          )
+          # The downstream ranker has its own explicit 80% mapped-cohort floor,
+          # chronological walk-forward requirement, five-candidate check, and
+          # rank-only publication contract. Do not require every historical
+          # AMFI ISIN to have an Upstox key: genuinely unsupported/delisted
+          # securities remain disclosed as coverage gaps, not fabricated rows.
+          ready = (
+              corpus.get("status") in {"complete", "partial"}
+              and matched > 0
+              and processed > 0
+              and coverage_pct >= 80.0
+              and rights_confirmed
+              and api_errors == 0
+              and bool(corpus.get("toDate"))
+          )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("training_ready=" + ("true" if ready else "false") + "\n")
           print(json.dumps({
               "historical_corpus_status": corpus.get("status"),
               "universe_instruments": corpus.get("universeInstruments"),
-              "processed_instruments": corpus.get("processedInstruments"),
+              "matched_instruments": matched,
+              "processed_instruments": processed,
+              "coverage_pct": round(coverage_pct, 2),
               "missing_instruments": missing,
               "instruments_without_history": without_history,
+              "data_rights_confirmed": rights_confirmed,
+              "provider_api_errors": api_errors,
+              "training_mode": "private_rank_only_research",
               "training_released": ready,
           }, indent=2))
           PY
@@ -158,7 +185,7 @@ jobs:
           PY
       - name: Keep model training closed while historical coverage is partial
         if: steps.corpus_gate.outputs.training_ready != 'true'
-        run: echo "Research training remains closed until the complete historical corpus is verified."
+        run: echo "Research ranking remains closed until private-use rights, provider health, and the 80% mapped-cohort floor are verified."
       - name: Confirm no private market data was staged in Git
         shell: bash
         run: |
