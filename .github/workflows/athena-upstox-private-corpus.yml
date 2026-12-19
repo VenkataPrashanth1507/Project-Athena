@@ -83,7 +83,6 @@ jobs:
             athena-historical-isins-v1-
       - name: Probe every unresolved historical ISIN before ingestion
         id: probe
-        if: github.event_name != 'push' || contains(github.event.head_commit.modified, 'scripts/probe_unmatched_history.py') || contains(github.event.head_commit.modified, 'scripts/check_upstox_auth.py') || contains(github.event.head_commit.modified, 'scripts/sync_upstox_private.py') || contains(github.event.head_commit.modified, 'data/amfi_history/manifest.json') || contains(github.event.head_commit.modified, '.github/workflows/athena-upstox-private-corpus.yml')
         run: python scripts/probe_unmatched_history.py
       - name: Save conclusive historical ISIN probe cache
         if: steps.probe.outcome == 'success' && hashFiles('build/athena-audit/historical_isin_probe.json') != ''
@@ -92,7 +91,6 @@ jobs:
           path: build/athena-audit/historical_isin_probe.json
           key: athena-historical-isins-v1-${{ github.run_id }}
       - name: Ingest private Upstox history and corporate actions
-        if: github.event_name != 'push' || contains(github.event.head_commit.modified, 'scripts/probe_unmatched_history.py') || contains(github.event.head_commit.modified, 'scripts/check_upstox_auth.py') || contains(github.event.head_commit.modified, 'scripts/sync_upstox_private.py') || contains(github.event.head_commit.modified, 'data/amfi_history/manifest.json') || contains(github.event.head_commit.modified, '.github/workflows/athena-upstox-private-corpus.yml')
         run: python scripts/sync_upstox_private.py
       - name: Gate research training on complete historical corpus
         id: corpus_gate
