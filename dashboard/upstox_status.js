@@ -176,6 +176,18 @@
       pane.insertAdjacentHTML("beforeend",
         '<div class="panel"><h3>Legacy NSE engine not active</h3><div class="fine">This independent screen has not yet been rebuilt against the supported private Upstox corpus. Its retired NSE-era empty results are not market findings. Use the current Upstox rank-only shortlist for research; keep execution checks separate.</div></div>');
     });
+    var fundamental = document.getElementById("fundamental-momentum");
+    if (fundamental) {
+      var fundamentalHead = fundamental.querySelector(":scope > .head");
+      Array.from(fundamental.children).forEach(function (node) {
+        if (node !== fundamentalHead) node.remove();
+      });
+      var fundamentalStatus = document.getElementById("fundamentalMomentumStatus");
+      if (fundamentalStatus) fundamentalStatus.textContent = "PAUSED · BSE SOURCE RETIRED";
+      fundamental.insertAdjacentHTML("beforeend",
+        '<div class="panel"><h3>Fundamental module paused for the Upstox-only scope</h3>' +
+        '<div class="fine">The previous pilot used standalone BSE financial-statement filings. BSE is outside the active NSE / Upstox data scope, so those records and its pilot performance are not displayed or used by Athena. This module remains paused until an authorised, point-in-time fundamental source compatible with the active scope is integrated and validated. No BSE-based fundamental signal is passed to the Upstox ranker.</div></div>');
+    }
   }
   async function load() {
     try {
