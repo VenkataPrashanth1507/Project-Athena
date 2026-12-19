@@ -40,19 +40,26 @@
     const market = value(1);
     const providers = market && market.providers ? market.providers : {};
     const up = providers.upstox || {};
-    const tokenReady = up.transport === "credential_configured";
-    const complete = up.corpusStatus === "complete";
-    const corpusDetail = "Token: " + (tokenReady ? "configured" : "missing") +
-      " · Corpus: " + (up.corpusStatus || "not started") +
-      " · Instruments: " + (up.processedInstruments == null ? "—" : up.processedInstruments) +
+    const tokenReady = up.credentialState === "validated_on_ingestion_requests" ||
+      up.transport === "request_scoped_bearer_auth" ||
+      up.transport === "credential_configured";
+    const coveragePct = Number(up.historyCoveragePct || 0);
+    const supportedReady = tokenReady && Number(up.processedInstruments || 0) > 0 &&
+      Number(up.candleRows || 0) > 0 && coveragePct >= 95;
+    const corpusDetail = "Token: " + (tokenReady ? "validated per ingestion request" : "validation unavailable") +
+      " · Supported PIT cohort: " + (up.processedInstruments == null ? "—" : up.processedInstruments) +
       " / " + (up.matchedInstruments == null ? "—" : up.matchedInstruments) +
-      " · Missing: " + (up.missingInstruments == null ? "—" : up.missingInstruments) +
+      " · Coverage: " + (up.historyCoveragePct == null ? "—" : coveragePct.toFixed(2) + "%") +
+      " · Excluded: " + (up.missingInstruments == null ? "—" : up.missingInstruments) +
       " · Candles: " + (up.candleRows == null ? "—" : Number(up.candleRows).toLocaleString("en-IN")) +
-      " · Actions: " + (up.corporateActionRows == null ? "—" : Number(up.corporateActionRows).toLocaleString("en-IN")) +
+      " · Corporate actions: " + (up.corporateActionRows == null ? "—" : Number(up.corporateActionRows).toLocaleString("en-IN")) +
+      " · Corpus record: " + (up.corpusStatus || "not started") +
       " · Latest: " + (up.latestSession || "—");
-    set("sc-market", tokenReady ? (complete ? "Upstox token configured · corpus complete" : "Upstox token configured · corpus partial") : "Upstox credentials unavailable",
+    set("sc-market",
+      !tokenReady ? "Upstox credential validation unavailable" :
+        supportedReady ? "Upstox research corpus ready · scoped cohort" : "Upstox corpus needs review",
       corpusDetail + (market && market.checkedAt ? " · " + date(market.checkedAt) : " · " + error(1)),
-      complete ? "good" : tokenReady ? "warn" : "bad");
+      supportedReady ? "good" : tokenReady ? "warn" : "bad");
     const research = value(2);
     set("sc-research", research ? (research.status === "data_unavailable" ? "Upstox discovery cohort pending validation" : research.status) : "Research endpoint unavailable",
       research ? (research.error || ("Candidates: " + (research.candidateCount == null ? "not reported" : research.candidateCount) + " · Data cutoff: " + (research.discoveryAsOf || "not reported") + " · Target: " + (research.targetSession || "not reported"))) : error(2),

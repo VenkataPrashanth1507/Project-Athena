@@ -48,25 +48,38 @@
   function render(data) {
     var rows = Array.isArray(data.stocks) ? data.stocks : [];
     var fresh = rows.filter(function (x) { return x.quoteFresh; }).length;
-    var stale = rows.filter(function (x) { return x.ltp !== null && !x.quoteFresh; }).length;
-    var received = Number(data.quotesReceived ?? rows.length);
-    var expected = Number(data.candidateCount ?? rows.length);
-    document.getElementById("upstox-quotes-status").textContent = data.status === "connected" ? "Connected" : "Partial / unavailable";
+    var received = Number(data.quotesReceived ?? rows.filter(function (x) { return x.ltp !== null; }).length);
+    var expected = Number(data.savedInstrumentCount ?? data.candidateCount ?? rows.length);
+    var eligible = Number(data.eligibleCandidateCount ?? expected);
+    var marketOpen = Boolean(data.marketSession && data.marketSession.isOpen);
+    document.getElementById("upstox-quotes-status").textContent =
+      data.marketSession && data.marketSession.status === "market_closed" ? "Market closed" :
+      data.status === "connected" ? "Connected" : "Partial / unavailable";
     document.getElementById("upstox-quotes-kpis").innerHTML = [
-      ["Saved instruments", expected + " requested"],
+      ["Saved instruments", expected + " saved"],
       ["Quotes received", received + " / " + expected],
       ["Fresh quotes", fresh],
-      ["Stale / incomplete", stale]
+      ["Not quote-eligible", Math.max(0, expected - eligible)]
     ].map(function (item) {
-      return '<div class="card"><div class="label">' + safe(item[0]) + '</div><div class="value">' + safe(item[1]) + '</div><div class="hint">Upstox Full Market Quotes V3</div></div>';
+      return '<div class="card"><div class="label">' + safe(item[0]) + '</div><div class="value">' + safe(item[1]) + '</div><div class="hint">' +
+        safe(item[0] === "Saved instruments" ? "Saved in the Neon Watchlist" :
+          item[0] === "Not quote-eligible" ? "Outside current Upstox EQ / Small-Mid cohort" : "Upstox Full Market Quotes V3") + '</div></div>';
     }).join("");
-    document.getElementById("upstox-quotes-asof").textContent = "Received " + safe(data.receivedAt || data.capturedAt) + " · Source " + safe(data.source || "Upstox Full Market Quotes V3");
+    document.getElementById("upstox-quotes-asof").textContent = "Checked " + safe(data.receivedAt || data.capturedAt) +
+      " · " + (marketOpen ? "cash session open" : "market closed; live quotes paused") +
+      " · Source " + safe(data.source || "Upstox Full Market Quotes V3");
     var ordered = rows.slice().sort(function (a,b) { return (Number(b.changePct) || 0) - (Number(a.changePct) || 0); });
     document.getElementById("upstox-quotes-table").innerHTML = '<table><thead><tr><th>Symbol</th><th>LTP</th><th>Change</th><th>Volume</th><th>Quote age</th><th>Last trade age</th><th>Bid / ask</th><th>Spread</th><th>Status</th></tr></thead><tbody>' +
       ordered.map(function (x) {
-        return '<tr><td>' + safe(x.symbol) + '</td><td>' + safe(x.ltp) + '</td><td>' + safe(pct(x.changePct)) + '</td><td>' + safe(x.volume) + '</td><td>' + safe(age(x.quoteAgeSeconds)) + '</td><td>' + safe(age(x.lastTradeAgeSeconds)) + '</td><td>' + safe(x.bestBid) + ' / ' + safe(x.bestAsk) + '</td><td>' + safe(pct(x.spreadPct)) + '</td><td>' + (x.quoteFresh ? "Fresh" : x.ltp === null ? "Missing" : "Stale / incomplete") + '</td></tr>';
+        var state = x.quoteEligible === false ? "Not in supported EQ cohort" :
+          !marketOpen ? "Market closed" : x.quoteFresh ? "Fresh" :
+          x.ltp === null ? "No quote returned" : "Stale / incomplete";
+        var reason = x.quoteEligible === false && x.eligibilityReason ? ' title="' + safe(x.eligibilityReason) + '"' : "";
+        return '<tr><td>' + safe(x.symbol) + '</td><td>' + safe(x.ltp) + '</td><td>' + safe(pct(x.changePct)) + '</td><td>' + safe(x.volume) + '</td><td>' + safe(age(x.quoteAgeSeconds)) + '</td><td>' + safe(age(x.lastTradeAgeSeconds)) + '</td><td>' + safe(x.bestBid) + ' / ' + safe(x.bestAsk) + '</td><td>' + safe(pct(x.spreadPct)) + '</td><td' + reason + '>' + state + '</td></tr>';
       }).join("") + '</tbody></table>';
-    document.getElementById("upstox-quotes-limits").textContent = (data.limitations || []).join(" ");
+    document.getElementById("upstox-quotes-limits").textContent =
+      (data.resolutionFailures || []).map(function (x) { return x.symbol + ": " + x.reason; }).join(" · ") +
+      ((data.resolutionFailures || []).length ? " " : "") + (data.limitations || []).join(" ");
   }
 
   async function refresh() {

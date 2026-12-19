@@ -206,7 +206,7 @@
     parts.forEach(function (part) { values[part.type] = part.value; });
     var sessionDate = values.year + "-" + values.month + "-" + values.day;
     if (values.weekday === "Sat" || values.weekday === "Sun" ||
-        NSE_CASH_HOLIDAYS.has(sessionDate)) return false;
+        INDIA_CASH_EQUITY_HOLIDAYS.has(sessionDate)) return false;
     var minutes = Number(values.hour) * 60 + Number(values.minute);
     return minutes >= 555 && minutes < 930;
   }
@@ -222,9 +222,10 @@
 
   function renderKpis(data) {
     var targetSession = data.targetSession || "—";
+    var eligibleCount = data.eligibleCandidateCount == null ? Number(data.candidateCount || 0) : Number(data.eligibleCandidateCount);
     var rows = [
-      ["Forecast discoveries", String(data.candidateCount || 0), data.discoveryStatus === "available" ? "Validated research-candidate list" : "Current forecast status: " + (data.discoveryStatus || "unavailable")],
-      ["Quotes received", String(data.quotesReceived || 0) + " / " + String(data.candidateCount || 0), "Upstox quote matches"],
+      ["Forecast discoveries", String(data.candidateCount || 0), eligibleCount + " currently eligible in the supported EQ cohort"],
+      ["Quotes received", String(data.quotesReceived || 0) + " / " + String(eligibleCount), "Upstox quote matches during the cash session"],
       ["Quote source", data.source || "Upstox Full Market Quotes MCP", "Delayed informational snapshot"],
       ["Target cash-equity session", targetSession, "Latest forecast target"],
       ["Last refresh", data.capturedAt ? new Date(data.capturedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata" }) : "—", "Browser request time"]
@@ -236,9 +237,12 @@
     var isConnected = data.status === "connected";
     var noCandidates = data.status === "no_candidates";
     var stale = data.status === "stale_forecast";
-    status.classList.toggle("ok", isConnected || noCandidates);
-    status.classList.toggle("down", !isConnected && !noCandidates && !stale);
-    document.getElementById("lp-status-text").textContent = isConnected ? "UPSTOX QUOTES AVAILABLE" :
+    var marketClosed = data.status === "market_closed" ||
+      (data.marketSession && data.marketSession.isOpen === false);
+    status.classList.toggle("ok", isConnected || noCandidates || marketClosed);
+    status.classList.toggle("down", !isConnected && !noCandidates && !stale && !marketClosed);
+    document.getElementById("lp-status-text").textContent = marketClosed ? "MARKET CLOSED · LIVE QUOTES PAUSED" :
+      isConnected ? "UPSTOX QUOTES AVAILABLE" :
       noCandidates ? "NO RESEARCH DISCOVERIES" :
       stale ? "FORECAST OUT OF DATE" :
       data.providerStatus === "upstream_cache_unavailable" ? "UPSTOX QUOTE SERVICE UNAVAILABLE" : "UPSTOX DATA UNAVAILABLE";
@@ -278,6 +282,14 @@
           '<td><span class="lp-badge" title="' + esc(scoreTitle) + '">' + esc(number(row.consensusScore, 2)) + '</span><br><span class="lp-muted">Entry-opportunity score (heuristic): ' + esc(adjustedScore) + '</span></td></tr>';
       }).join("");
     }
+    if (Array.isArray(data.excludedCandidates) && data.excludedCandidates.length) {
+      body.innerHTML += data.excludedCandidates.map(function (item) {
+        return '<tr><td><strong>' + esc(item.rank) + '. ' + esc(item.symbol) +
+          '</strong><br><span class="lp-muted">Ranked candidate · not in supported quote cohort</span></td>' +
+          '<td>—</td><td>—</td><td>—</td><td>—</td><td>—</td>' +
+          '<td title="' + esc(item.reason) + '">Not eligible</td></tr>';
+      }).join("");
+    }
 
     var footnote = document.getElementById("lp-candidate-footnote");
     if (footnote) {
@@ -288,7 +300,9 @@
       footnote.textContent = "Forecast " + (data.forecastDate || "date unavailable") +
         " · target session " + target + " · discovery evidence through " + asOf +
         " · published " + published + ". RRF and risk-adjusted priority are heuristic research rankings, not predictions. Entry gate is a separate daily-context screen; intraday confirmation, spread/depth and stop feasibility remain mandatory. " +
-        paperCount + " paper-trade candidate(s) admitted; research discoveries are not trade approvals.";
+        paperCount + " paper-trade candidate(s) admitted; research discoveries are not trade approvals." +
+        (data.marketSession && data.marketSession.isOpen === false ? " The cash market is closed, so no live quote is expected now." : "") +
+        (Array.isArray(data.excludedCandidates) && data.excludedCandidates.length ? " " + data.excludedCandidates.length + " ranked name(s) failed current cohort resolution and remain disclosed below." : "");
     }
 
     var select = document.getElementById("lp-symbol-select");
@@ -341,7 +355,10 @@
     var notice = document.getElementById("lp-notice");
     if (!notice) return;
     var message = "";
-    if (data && data.status === "stale_forecast") {
+    if (data && (data.status === "market_closed" || (data.marketSession && data.marketSession.isOpen === false))) {
+      message = "The NSE cash market is closed (" + String(data.marketSession && data.marketSession.localDate || "outside the regular session") +
+        "). Live Upstox quotes are intentionally not requested while the market is closed. Historical daily candles and the rank-only research list remain available separately.";
+    } else if (data && data.status === "stale_forecast") {
       message = data.staleReason || "The latest forecast does not target the current or a future cash-equity session.";
     } else if (data && data.status !== "connected" && data.status !== "no_candidates") {
       message = data.error || data.unavailableReason ||

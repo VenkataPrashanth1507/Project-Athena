@@ -33,6 +33,7 @@ import {
   getUpstoxResearchReport,
   getFundamentalResearchReport,
 } from "./upstox_store.js";
+import { getNseCashMarketState } from "./nse_market_session.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
@@ -463,6 +464,9 @@ async function serveStatic(res, pathname) {
       if (!html.includes('src="live_platform.js"')) {
         html = html.replace("</body>", '<script src="live_platform.js" defer></script></body>');
       }
+      if (!html.includes('src="upstox_status.js"')) {
+        html = html.replace("</body>", '<script src="upstox_status.js" defer></script></body>');
+      }
       body = Buffer.from(html);
     }
     const ext = path.extname(filePath).toLowerCase();
@@ -487,7 +491,7 @@ const server = http.createServer(async (req, res) => {
   // health only; it never returns stock data, credentials or dashboard content.
   if (url.pathname === "/health/market-data") {
     try {
-      json(res, 200, await getUpstoxProviderHealth());
+      json(res, 200, { ...await getUpstoxProviderHealth(), marketSession: getNseCashMarketState() });
     } catch (error) {
       json(res, 200, {
         checkedAt: new Date().toISOString(),
@@ -835,18 +839,25 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       const ranked = report.topCandidates.slice(0, 5);
-      const resolved = await Promise.all(ranked.map(async (candidate) => {
+      const resolutions = await Promise.all(ranked.map(async (candidate) => {
         try {
           const instrument = await findVerifiedUpstoxCandidate(candidate.symbol);
-          return { ...instrument, rank: candidate.rank, rankScore: candidate.rankScore,
-            marketCapClass: candidate.marketCapClass };
-        } catch { return null; }
+          return { candidate, instrument: { ...instrument, rank: candidate.rank,
+            rankScore: candidate.rankScore, marketCapClass: candidate.marketCapClass }, error: null };
+        } catch (error) {
+          return { candidate, instrument: null,
+            error: error instanceof Error ? error.message : "Candidate failed current Upstox cohort validation." };
+        }
       }));
-      const instruments = resolved.filter(Boolean);
-      let quoteSnapshot = { status: "data_unavailable", source: "Upstox Full Market Quotes V3",
+      const instruments = resolutions.filter((item) => item.instrument).map((item) => item.instrument);
+      const marketSession = getNseCashMarketState();
+      let quoteSnapshot = {
+        status: marketSession.isOpen ? "data_unavailable" : marketSession.status,
+        source: "Upstox Full Market Quotes V3",
         receivedAt: new Date().toISOString(), stocks: [],
-        feedFreshness: { quoteCount: 0, freshQuoteCount: 0, staleQuoteCount: 0 } };
-      if (instruments.length) {
+        feedFreshness: { quoteCount: 0, freshQuoteCount: 0, staleQuoteCount: 0 },
+      };
+      if (instruments.length && marketSession.isOpen) {
         try { quoteSnapshot = await fetchUpstoxWatchlistQuotes(instruments); }
         catch (error) { quoteSnapshot.error = error instanceof Error ? error.message : "Upstox quote snapshot unavailable."; }
       }
@@ -871,12 +882,20 @@ const server = http.createServer(async (req, res) => {
       const quoteCount = rows.filter((row) => row.quoteAvailable).length;
       json(res, 200, {
         engine: "athena_upstox_research_monitor",
-        status: quoteSnapshot.status === "connected" ? "connected" : "stale",
-        source: "Upstox Full Market Quotes V3", providerStatus: quoteSnapshot.status,
+        status: !marketSession.isOpen ? "market_closed" :
+          quoteSnapshot.status === "connected" ? "connected" : "stale",
+        source: "Upstox Full Market Quotes V3",
+        providerStatus: !marketSession.isOpen ? marketSession.status : quoteSnapshot.status,
         providerError: quoteSnapshot.error || null,
-        expectedDelay: "Request-time private Upstox quote snapshot",
+        marketSession,
+        expectedDelay: "Request-time private Upstox quote snapshot during the NSE cash session",
         candidateSource: "Private Upstox intraday ensemble",
-        candidateCount: rows.length, quotesReceived: quoteCount, rows,
+        candidateCount: ranked.length,
+        eligibleCandidateCount: instruments.length,
+        excludedCandidates: resolutions.filter((item) => !item.instrument).map((item) => ({
+          rank: item.candidate.rank, symbol: item.candidate.symbol, reason: item.error,
+        })),
+        quotesReceived: quoteCount, rows,
         forecastDate: report.forecastDate, discoveryAsOf: report.forecastDate,
         targetSession: null, forecastPublishedAt: report.updatedAt,
         modelStatus: report.status, tradeFilterStatus: "fail_closed",
@@ -1115,23 +1134,66 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && url.pathname === "/api/upstox/watchlist-snapshot") {
     try {
       const items = await listWatchlistItems();
-      const candidates = await Promise.all(items.map(async item => {
-        try { return { ...await findVerifiedUpstoxCandidate(item.symbol), name: item.name || item.symbol }; }
-        catch { return null; }
+      const resolutions = await Promise.all(items.map(async item => {
+        if (String(item.series || "EQ").toUpperCase() !== "EQ") {
+          return { item, instrument: null, error: "Only current NSE cash-equity EQ instruments are quote-eligible." };
+        }
+        try {
+          const instrument = await findVerifiedUpstoxCandidate(item.symbol);
+          return { item, instrument: { ...instrument, name: item.name || item.symbol }, error: null };
+        } catch (error) {
+          return { item, instrument: null,
+            error: error instanceof Error ? error.message : "Saved instrument failed current Upstox cohort validation." };
+        }
       }));
-      const valid = candidates.filter(Boolean);
-      const snapshot = await fetchUpstoxWatchlistQuotes(valid);
-      const stocks = snapshot.stocks || [];
+      const valid = resolutions.filter(item => item.instrument).map(item => item.instrument);
+      const marketSession = getNseCashMarketState();
+      let snapshot = {
+        status: marketSession.isOpen ? (valid.length ? "data_unavailable" : "cohort_unavailable") : marketSession.status,
+        source: "Upstox Full Market Quotes V3",
+        receivedAt: new Date().toISOString(), stocks: [],
+        feedFreshness: { quoteCount: 0, freshQuoteCount: 0, staleQuoteCount: 0 },
+      };
+      if (marketSession.isOpen && valid.length) {
+        try { snapshot = await fetchUpstoxWatchlistQuotes(valid); }
+        catch (error) {
+          snapshot.error = error instanceof Error ? error.message : "Upstox quote snapshot unavailable.";
+        }
+      }
+      const quoteBySymbol = new Map((snapshot.stocks || []).map(row => [row.symbol, row]));
+      const stocks = resolutions.map(({ item, instrument, error }) => {
+        const quote = quoteBySymbol.get(item.symbol) || {};
+        return {
+          ...quote,
+          symbol: item.symbol,
+          name: item.name || item.symbol,
+          series: item.series || "EQ",
+          quoteEligible: Boolean(instrument),
+          eligibilityReason: error,
+          ltp: quote.ltp ?? null,
+          quoteFresh: quote.quoteFresh === true,
+          status: !instrument ? "not_in_supported_cohort" :
+            !marketSession.isOpen ? "market_closed" :
+            quote.ltp == null ? "quote_unavailable" :
+            quote.quoteFresh ? "fresh" : "stale_or_incomplete",
+        };
+      });
+      const quotesReceived = stocks.filter(row => Number.isFinite(Number(row.ltp)) && Number(row.ltp) > 0).length;
       const gainers = stocks.filter(row => Number(row.changePct) > 0).sort((a,b) => Number(b.changePct) - Number(a.changePct));
       const losers = stocks.filter(row => Number(row.changePct) < 0).sort((a,b) => Number(a.changePct) - Number(b.changePct));
-      json(res, snapshot.status === "connected" ? 200 : 503, {
-        ...snapshot, quotes: stocks, quotesReceived: stocks.length,
-        candidateCount: valid.length, capturedAt: snapshot.receivedAt,
+      json(res, 200, {
+        ...snapshot, stocks, quotes: stocks, quotesReceived,
+        candidateCount: items.length, savedInstrumentCount: items.length,
+        eligibleCandidateCount: valid.length, capturedAt: snapshot.receivedAt,
+        marketSession,
         source: "Upstox Full Market Quotes V3", feedMode: "private_account_snapshot",
-        universe: { coverage: valid.length && stocks.length === valid.length ? "watchlist_complete" : "watchlist_partial",
-          retrievedUniqueCount: stocks.length, expectedCount: valid.length,
-          coveragePct: valid.length ? Number((stocks.length / valid.length * 100).toFixed(1)) : 0 },
+        universe: { coverage: valid.length && quotesReceived === valid.length ? "watchlist_complete" : "watchlist_partial",
+          retrievedUniqueCount: quotesReceived, expectedCount: items.length, eligibleCount: valid.length,
+          coveragePct: items.length ? Number((quotesReceived / items.length * 100).toFixed(1)) : 0 },
         indices: [], movers: { gainers, losers },
+        resolutionFailures: resolutions.filter(item => !item.instrument).map(item => ({
+          symbol: item.item.symbol, series: item.item.series, reason: item.error,
+        })),
         limitations: [
           "This is a private snapshot of saved Watchlist instruments only, not the full exchange universe.",
           "Upstox quote freshness and last-trade freshness are checked independently.",
