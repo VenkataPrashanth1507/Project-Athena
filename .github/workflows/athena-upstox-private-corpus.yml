@@ -138,8 +138,28 @@ jobs:
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("training_ready=" + ("true" if ready else "false") + "\n")
+          probe_path = Path("build/athena-audit/historical_isin_probe.json")
+          probe_payload = json.loads(probe_path.read_text(encoding="utf-8")) if probe_path.is_file() else {}
+          selected_successors = manifest.get("nse_successor_isin_map") or {}
+          probe_successors = probe_payload.get("successor_fallbacks") or []
+          unselected_successors = []
+          for item in probe_successors:
+              if not isinstance(item, dict):
+                  continue
+              old_isin = str(item.get("old_isin") or "").strip().upper()
+              new_isin = str(item.get("isin") or "").strip().upper()
+              if old_isin and new_isin and selected_successors.get(old_isin) != new_isin:
+                  unselected_successors.append({
+                      "old_isin": old_isin,
+                      "candidate_isin": new_isin,
+                      "symbol": item.get("trading_symbol"),
+                      "first_session": item.get("first_session"),
+                  })
           print(json.dumps({
               "historical_corpus_status": corpus.get("status"),
+              "selected_successor_mapping_count": len(selected_successors),
+              "probe_successor_history_count": len(probe_successors),
+              "unselected_successor_candidates": unselected_successors,
               "universe_instruments": corpus.get("universeInstruments"),
               "matched_instruments": matched,
               "processed_instruments": processed,
