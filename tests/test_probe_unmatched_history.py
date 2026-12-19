@@ -16,8 +16,9 @@ from probe_unmatched_history import load_recent_conclusive_rejections
 from check_upstox_auth import probe_unmatched_amfi_isins
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows,
+    restore_successor_candidates,
     successor_history_covers_pit_membership,
-  )
+)
 
 
 class SuccessorHistoryCoverageTests(unittest.TestCase):
@@ -58,6 +59,74 @@ class SuccessorHistoryCoverageTests(unittest.TestCase):
             "2026-01-01", [{"valid_from": "2024-01-01", "valid_to": "2024-10-31"}],
             "2024-11-12", "2026-12-18"
         ))
+
+
+class PersistedSuccessorRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.old_isin = "INE123A01010"
+        self.new_isin = "INE123A01028"
+        self.pit = {
+            self.old_isin: [
+                {"valid_from": "2024-07-06", "valid_to": "2024-12-31", "nse_symbol": "ALPHA"},
+                {"valid_from": "2025-01-06", "valid_to": "2025-06-30", "nse_symbol": "ALPHA"},
+            ]
+        }
+        self.sync_state = {
+            self.new_isin: {
+                "first_session": "2024-11-12",
+                "candle_count": 250,
+                "instrument_key": "NSE_EQ|" + self.new_isin,
+                "trading_symbol": "ALPHA",
+                "instrument_name": "Alpha Limited",
+                "segment": "NSE_EQ",
+                "instrument_type": "EQ",
+                "exchange": "NSE",
+            }
+        }
+
+    def test_restores_prior_verified_map_from_persisted_corpus_metadata(self):
+        restored = restore_successor_candidates(
+            {self.old_isin: self.new_isin}, self.sync_state, {}, {},
+            self.pit, "2024-11-12", "2026-12-18"
+        )
+        self.assertEqual(len(restored), 1)
+        self.assertEqual(restored[0]["old_isin"], self.old_isin)
+        self.assertEqual(restored[0]["isin"], self.new_isin)
+        self.assertEqual(restored[0]["source"], "persisted_verified_successor_crosswalk")
+
+    def test_revalidates_pit_start_before_restoring_old_map(self):
+        self.sync_state[self.new_isin]["first_session"] = "2025-03-01"
+        restored = restore_successor_candidates(
+            {self.old_isin: self.new_isin}, self.sync_state, {}, {},
+            self.pit, "2024-11-12", "2026-12-18"
+        )
+        self.assertEqual(restored, [])
+
+    def test_rejects_non_nse_or_non_eq_persisted_instrument(self):
+        self.sync_state[self.new_isin]["exchange"] = "BSE"
+        restored = restore_successor_candidates(
+            {self.old_isin: self.new_isin}, self.sync_state, {}, {},
+            self.pit, "2024-11-12", "2026-12-18"
+        )
+        self.assertEqual(restored, [])
+
+    def test_current_master_metadata_can_refresh_persisted_instrument(self):
+        self.sync_state[self.new_isin].pop("trading_symbol")
+        current = {
+            self.new_isin: {
+                "instrument_key": "NSE_EQ|" + self.new_isin,
+                "trading_symbol": "ALPHA",
+                "instrument_name": "Alpha Limited",
+                "segment": "NSE_EQ",
+                "instrument_type": "EQ",
+                "exchange": "NSE",
+            }
+        }
+        restored = restore_successor_candidates(
+            {self.old_isin: self.new_isin}, self.sync_state, current, {},
+            self.pit, "2024-11-12", "2026-12-18"
+        )
+        self.assertEqual(len(restored), 1)
 
 
 class NseSuspendedInstrumentTests(unittest.TestCase):
