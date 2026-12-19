@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import sys
 import unittest
-from unittest.mock import Mock, patch
+import json
 from datetime import date
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 ROOT = __import__("pathlib").Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -11,11 +14,13 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from verify_nse_corporate_actions import (
     classify_action,
     deduplicate_exact_nse_rows,
-    date_windows,
+    fetch_nse_actions,
     map_symbol_to_isin,
     parse_nse_terms,
-    ratio_correlates, upstox_rights_terms_correlate, safe_error_detail,
-    NSE_HOME, NSE_PORTAL, NSE_API, make_nse_session, resolve_corpus_end_date,
+    ratio_correlates,
+    upstox_rights_terms_correlate,
+    safe_error_detail,
+    resolve_corpus_end_date,
 )
 
 
@@ -44,6 +49,86 @@ class CorporateActionVerificationTests(unittest.TestCase):
         rows, removed = deduplicate_exact_nse_rows([first, second])
         self.assertEqual(rows, [first, second])
         self.assertEqual(removed, 0)
+
+    def _write_authorised_export(self, folder: Path, from_date="2024-11-12", to_date="2024-11-14",
+                                  complete=True, rights="NSE:agreement-001", source="NSE_AUTHORISED_EXPORT"):
+        actions_path = folder / "nse_equity_actions.json"
+        coverage_path = folder / "coverage.json"
+        actions = [{
+            "symbol": "ABC", "series": "EQ", "exDate": "12-Nov-2024",
+            "subject": "Interim Dividend Rs. 2/-", "faceVal": "10",
+        }]
+        actions_path.write_text(json.dumps({
+            "schema_version": 1, "source": source,
+            "from_date": from_date, "to_date": to_date, "actions": actions,
+        }), encoding="utf-8")
+        coverage_path.write_text(json.dumps({
+            "schema_version": 1, "source": source,
+            "from_date": from_date, "to_date": to_date,
+            "complete": complete, "rows_returned": len(actions),
+            "rights_evidence": rights,
+        }), encoding="utf-8")
+        return actions_path, coverage_path
+
+    def test_authorised_local_export_is_loaded_for_exact_full_window(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            actions_path, coverage_path = self._write_authorised_export(folder)
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                rows, coverage = fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(coverage["provider"], "NSE_AUTHORISED_EXPORT")
+            self.assertEqual(coverage["windows_completed"], 1)
+            self.assertEqual(coverage["windows_requested"], 1)
+            self.assertTrue(coverage["source_ids"][0].startswith("nse:authorised-export:"))
+
+    def test_authorised_export_rejects_incomplete_coverage(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            actions_path, coverage_path = self._write_authorised_export(folder, complete=False)
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                with self.assertRaisesRegex(RuntimeError, "does not attest complete"):
+                    fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+
+    def test_authorised_export_rejects_partial_window_and_missing_rights(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            actions_path, coverage_path = self._write_authorised_export(
+                folder, to_date="2024-11-13"
+            )
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                with self.assertRaisesRegex(RuntimeError, "exact requested panel window"):
+                    fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+            actions_path, coverage_path = self._write_authorised_export(folder, rights="")
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                with self.assertRaisesRegex(RuntimeError, "no written-rights"):
+                    fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+
+    def test_authorised_export_rejects_unknown_source_or_out_of_window_event(self):
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            actions_path, coverage_path = self._write_authorised_export(folder, source="PUBLIC_WEB_SCRAPE")
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                with self.assertRaisesRegex(RuntimeError, "not tagged as an authorised"):
+                    fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+            actions_path, coverage_path = self._write_authorised_export(folder)
+            payload = json.loads(actions_path.read_text(encoding="utf-8"))
+            payload["actions"][0]["exDate"] = "15-Nov-2024"
+            actions_path.write_text(json.dumps(payload), encoding="utf-8")
+            with patch("verify_nse_corporate_actions.NSE_ACTIONS_PATH", actions_path), \
+                 patch("verify_nse_corporate_actions.NSE_COVERAGE_PATH", coverage_path):
+                with self.assertRaisesRegex(RuntimeError, "outside the declared date window"):
+                    fetch_nse_actions(date(2024, 11, 12), date(2024, 11, 14))
+
+    def test_nse_verifier_has_no_website_scrape_endpoint(self):
+        source = (ROOT / "scripts" / "verify_nse_corporate_actions.py").read_text(encoding="utf-8")
+        self.assertNotIn("www.nseindia.in/api/corporates-corporateActions", source)
+        self.assertNotIn("make_nse_session", source)
 
     def test_corpus_end_date_prefers_canonical_status_field(self):
         end, source = resolve_corpus_end_date({
@@ -94,37 +179,6 @@ class CorporateActionVerificationTests(unittest.TestCase):
         self.assertNotIn("secret-token-value", detail)
         self.assertNotIn("\n", detail)
         self.assertLessEqual(len(detail), 360)
-
-    @patch("verify_nse_corporate_actions.requests.Session")
-    def test_nse_session_uses_same_origin_ajax_headers(self, session_factory):
-        session = Mock()
-        session_factory.return_value = session
-        response = Mock()
-        response.raise_for_status.return_value = None
-        session.get.return_value = response
-
-        result = make_nse_session()
-
-        self.assertIs(result, session)
-        headers = session.headers.update.call_args.args[0]
-        self.assertEqual(headers["Host"], "www.nseindia.in")
-        self.assertEqual(headers["X-Requested-With"], "XMLHttpRequest")
-        self.assertEqual(headers["Referer"], NSE_PORTAL)
-        self.assertEqual(headers["Origin"], NSE_HOME)
-        self.assertEqual(len(session.get.call_args_list), 2)
-        self.assertEqual(session.get.call_args_list[0].args[0], NSE_HOME)
-        self.assertEqual(session.get.call_args_list[1].args[0], NSE_PORTAL)
-
-    def test_nse_audit_uses_official_corporate_actions_portal(self):
-        self.assertEqual(NSE_HOME, "https://www.nseindia.in")
-        self.assertEqual(
-            NSE_PORTAL,
-            "https://www.nseindia.in/companies-listing/corporate-filings-actions",
-        )
-        self.assertEqual(
-            NSE_API,
-            "https://www.nseindia.in/api/corporates-corporateActions",
-        )
 
     def test_bonus_ratio_normalizes_bonus_shares_per_existing_shares(self):
         terms = parse_nse_terms({
@@ -217,13 +271,6 @@ class CorporateActionVerificationTests(unittest.TestCase):
         }
         self.assertEqual(map_symbol_to_isin("ABC", date(2025, 1, 1), history), "INE123A01010")
         self.assertIsNone(map_symbol_to_isin("ABC", date(2027, 1, 1), history))
-
-    def test_date_windows_are_contiguous_and_non_overlapping(self):
-        windows = list(date_windows(date(2024, 11, 12), date(2025, 2, 10), days=30))
-        self.assertEqual(windows[0][0], date(2024, 11, 12))
-        self.assertEqual(windows[-1][1], date(2025, 2, 10))
-        for left, right in zip(windows, windows[1:]):
-            self.assertEqual(right[0], left[1] + __import__("datetime").timedelta(days=1))
 
 
 if __name__ == "__main__":
