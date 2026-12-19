@@ -424,8 +424,8 @@ function tab(id){
 document.querySelectorAll(".nav button[data-tab]").forEach(function(x){x.addEventListener("click",function(){tab(x.getAttribute("data-tab"))})});
 document.querySelectorAll("#stock-intelligence-tabs [data-si-tab]").forEach(function(x){x.addEventListener("click",function(){selectStockIntelligencePane(x.getAttribute("data-si-tab"))})});
 window.addEventListener("resize",function(){chart("breadth",last,["adv","dec"],["#61c99d","#ec8084"],function(v){return f(v,0)});chart("turnover",last,["turnover"],["#62d8d0"],function(v){return f(v,0)})});
-// Experimental machine-learning forecast layer. Kept separate from the
-// heuristic Discovery Radar and the production paper-trade admission gates.
+// Private Upstox rank-only research report. Read the authenticated production
+// API, not the retired empty public JSON snapshot.
 async function loadResearchPredictions(){
  var statusEl=document.getElementById("researchPredictionStatus");
  var summaryEl=document.getElementById("researchPredictionSummary");
@@ -437,86 +437,45 @@ async function loadResearchPredictions(){
   statusEl.textContent=label;
   summaryEl.textContent=message;
   kpisEl.innerHTML="";
-  tableEl.innerHTML='<div class="fine">No current experimental prediction rows are published.</div>';
+  tableEl.innerHTML='<div class="fine">No private Upstox research candidates are currently available.</div>';
  }
  try{
-  var response=await fetch("./research_predictions.json?ts="+Date.now(),{cache:"no-store",headers:{"Accept":"application/json"}});
-  if(!response.ok)throw new Error("Research prediction feed returned HTTP "+response.status);
+  var response=await fetch("/api/upstox/research-report?_="+Date.now(),{
+   cache:"no-store",credentials:"same-origin",
+   headers:{"Accept":"application/json","Cache-Control":"no-cache"}
+  });
+  if(!response.ok)throw new Error("Private Upstox research API returned HTTP "+response.status);
   var data=await response.json();
-  if(!data||data.schemaVersion!==1||!data.predictionStatus)throw new Error("Research prediction schema is invalid");
-  var validation=data.validation||{};
-  var training=data.training||{};
-  var universe=data.universe||{};
-  var rows=Array.isArray(data.candidates)?data.candidates:[];
-  var target=data.targetSession||"No target session";
-  var assessment=validation.researchAssessment||validation.status||"not evaluated";
-  statusEl.textContent=data.status==="research_predictions_available"?"EXPERIMENTAL · "+rows.length+" candidates":String(data.status||"not available").replaceAll("_"," ").toUpperCase();
+  var report=data&&data.modelChallenger;
+  if(!report||report.status!=="research_rank_only"||report.trainingStarted!==true)
+   throw new Error("The private research report is not in a published rank-only state");
+  var rows=Array.isArray(report.topCandidates)?report.topCandidates:[];
+  var walk=report.walkForward||{};
+  var coverage=report.universeCoverage||{};
+  if(rows.length!==5)throw new Error("The published research report does not contain exactly five candidates");
+  statusEl.textContent="PUBLISHED · "+rows.length+" RANKED CANDIDATES";
   summaryEl.textContent=
-   "Model "+String(data.modelVersion||"unknown")+
-   " · Upstox data as of "+String(data.asOf||"unknown")+
-   " · target "+target+
-   " · generated "+String(data.generatedAt||"timestamp unavailable")+
-   ". "+String(data.message||"No additional model status supplied.")+
-   " Validation: "+assessment+". Production release is disabled.";
-  var lift=validation.top5LiftPercentagePoints;
-  var liftLabel=lift===null||lift===undefined?"Not established":pc(lift);
-  var liftHint=lift===null||lift===undefined?"Chronological holdout vs momentum baseline": "Top-5 mean return advantage vs momentum baseline";
+   "Athena Upstox Intraday Ensemble · forecast session "+String(report.forecastDate||"not specified")+
+   " · report stored "+String(report.storedAt||report.updatedAt||"timestamp unavailable")+
+   ". Private Neon research output. Rankings are ordinal research priorities, not probabilities, predicted returns or trading instructions.";
   kpisEl.innerHTML=[
-   card("Training observations",f(training.rows||0,0),f(training.sessions||0,0)+" chronological Upstox sessions"),
-   card("Current liquid candidates",f(universe.liquidCandidates||0,0),f(universe.currentCandidatesScored||0,0)+" scored Small/Mid EQ names"),
-   card("Walk-forward top-5 lift",liftLabel,liftHint,lift!==null&&lift>0?"pos":lift!==null&&lift<0?"neg":""),
-   card("Validation sessions",f(validation.validationSessions||0,0),validation.status==="evaluated"?"Final chronological holdout":"Validation incomplete"),
-   card("MAE",validation.maePct===null||validation.maePct===undefined?"Not measured":pc(validation.maePct), "Absolute error in next-session intraday return")
+   card("Training observations",f(report.trainingRows||0,0),f(report.trainingSessions||0,0)+" historical sessions"),
+   card("Walk-forward test sessions",f(walk.test_sessions||0,0),"Chronological out-of-sample evaluation"),
+   card("Mapped cohort coverage",f(coverage.coveragePct||0,2)+"%",f(coverage.processedInstruments||0,0)+" / "+f(coverage.matchedInstruments||0,0)+" instruments"),
+   card("Unresolved instruments",f(coverage.unresolvedInstruments||0,0),"Excluded from training, not fabricated"),
+   card("Paper-trade admissions","0","Research-only. No orders submitted")
   ].join("");
-  if(!rows.length){
-   var tournament=validation.challengerTournament||{};
-   var challengerRows=Array.isArray(tournament.models)?tournament.models:[];
-   var emptyHtml='<div class="fine">'+h(data.message||"No candidates were published for this target session.")+'</div>';
-   if(challengerRows.length){
-    emptyHtml+='<div class="eyebrow" style="margin-top:14px">CHALLENGER TOURNAMENT · LOCKED BASELINE: '+h(tournament.selectionBaseline||"Not available")+'</div>';
-    emptyHtml+='<div class="fine">Selection metrics use earlier folds. The final chronological holdout is used only to accept or reject the preselected model.</div>';
-    emptyHtml+='<table><thead><tr><th>Challenger</th><th>Selection lift</th><th>Selection rank IC</th><th>Holdout lift</th><th>Holdout rank IC</th><th>Decision</th></tr></thead><tbody>';
-    challengerRows.forEach(function(row){
-     var decision=row.holdoutPass&&row.selectionPass?"PASS":row.selectionPass?"FAILED HOLDOUT":"NOT SELECTED";
-     var selectionLift=row.selectionTop5LiftVsLockedBaselinePp;
-     var holdoutLift=row.holdoutTop5LiftVsLockedBaselinePp;
-     emptyHtml+='<tr><td><strong>'+h(row.model)+'</strong></td>'+
-      '<td>'+((selectionLift===null||selectionLift===undefined)?"—":pc(selectionLift))+'</td>'+
-      '<td>'+((row.selectionRankIcSpearman===null||row.selectionRankIcSpearman===undefined)?"—":f(row.selectionRankIcSpearman,3))+'</td>'+
-      '<td>'+((holdoutLift===null||holdoutLift===undefined)?"—":pc(holdoutLift))+'</td>'+
-      '<td>'+((row.holdoutRankIcSpearman===null||row.holdoutRankIcSpearman===undefined)?"—":f(row.holdoutRankIcSpearman,3))+'</td>'+
-      '<td>'+h(decision)+'</td></tr>';
-    });
-    emptyHtml+='</tbody></table>';
-   }
-   tableEl.innerHTML=emptyHtml;
-  }else{
-   var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Predicted next-session open→close</th><th>Top-20% return chance</th><th>Discovery rank</th><th>Median turnover</th><th>Holdout P75 absolute error</th><th>Historical range context</th></tr></thead><tbody>";
-   rows.forEach(function(row){
-    var holdoutError=row.historicalP75AbsoluteErrorPct===null||row.historicalP75AbsoluteErrorPct===undefined?
-      "Not measured":pc(row.historicalP75AbsoluteErrorPct);
-    var prob=row.probTop20Pct===null||row.probTop20Pct===undefined?"Withheld":pc(row.probTop20Pct);
-    var risk=row.riskDistancePct===null||row.riskDistancePct===undefined?"Not available":pc(row.riskDistancePct);
-    var turnover=row.medianTurnoverCr===null||row.medianTurnoverCr===undefined?"—":"₹"+f(row.medianTurnoverCr,2)+" Cr";
-    html+="<tr><td>"+f(row.rank,0)+"</td>"+
-      "<td><strong>"+h(row.symbol)+"</strong></td>"+
-      "<td>"+h(row.marketCapClass||"Unverified")+"</td>"+
-      "<td class='"+(Number(row.predictedIntradayReturnPct)>=0?"pos":"neg")+"'>"+pc(row.predictedIntradayReturnPct)+"</td>"+
-      "<td>"+h(prob)+"</td>"+
-      "<td>"+h(row.discoveryRank===null||row.discoveryRank===undefined?"—":row.discoveryRank)+"</td>"+
-      "<td>"+h(turnover)+"</td>"+
-      "<td>"+h(holdoutError)+"</td>"+
-      "<td>"+h(risk)+"</td></tr>";
-   });
-   html+="</tbody></table>";
-   tableEl.innerHTML=html;
-  }
+  var html="<table><thead><tr><th>Rank</th><th>Symbol</th><th>Market cap</th><th>Ensemble rank score</th></tr></thead><tbody>";
+  rows.forEach(function(row){
+   html+="<tr><td>"+f(row.rank,0)+"</td><td><strong>"+h(row.symbol)+"</strong></td>"+
+    "<td>"+h(row.marketCapClass||"Unverified")+"</td><td>"+f(row.rankScore,2)+"</td></tr>";
+  });
+  tableEl.innerHTML=html+"</tbody></table>";
   if(noteEl){
-   noteEl.textContent=
-    "RESEARCH ONLY. Target is next-session open-to-close return, not a guaranteed gain or a pre-open execution price. The next session's opening price is unknown before the market opens. The risk-distance figure is a historical intraday-range context, not a stop-loss. Paper-trade eligibility is false. The Top-20% figure is the estimated chance of ranking in the next-session top quintile of the liquid EQ training universe, and is shown only if chronological validation clears its research thresholds. Holdout P75 error is empirical absolute error, not a confidence interval. The experimental model is trained on broad liquid main-board EQ history; current Small/Mid-cap labels filter today's candidates only and are not reconstructed retrospectively. Model training permissions and production release remain unverified/disabled.";
+   noteEl.textContent="RESEARCH ONLY. The ensemble rank score is a percentile rank blend, not a probability, confidence estimate, predicted return or price target. The report uses private Upstox Historical Candle V3 data and point-in-time AMFI Small/Mid-cap membership. Unresolved instrument keys are disclosed and excluded. No paper or live trade is authorised.";
   }
  }catch(error){
-  empty("FEED UNAVAILABLE","The experimental research prediction feed could not be verified: "+String(error&&error.message||error)+". Discovery Radar remains available independently.");
+  empty("RESEARCH FEED UNAVAILABLE","The authenticated private Upstox research report could not be loaded: "+String(error&&error.message||error)+". Open the dashboard after signing in and refresh.");
  }
 }
 loadResearchPredictions();
