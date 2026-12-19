@@ -76,6 +76,47 @@ class RateLimiter:
         self.last_request = time.monotonic()
 
 
+def successor_history_covers_pit_membership(
+    first_session: str,
+    memberships: list[dict[str, str]],
+    from_date: str,
+    to_date: str,
+) -> bool:
+    """Require successor candles from the first PIT membership date in the corpus.
+
+    Securities can enter the AMFI Small/Mid-cap research universe after the
+    corpus start date. Requiring every successor to have candles from the
+    global start incorrectly rejects a successor whose history fully predates
+    that security's first in-universe session. This function still fails
+    closed when a successor starts after any required membership begins.
+    """
+    try:
+        observed_first = date.fromisoformat(str(first_session)[:10])
+        corpus_start = date.fromisoformat(str(from_date))
+        corpus_end = date.fromisoformat(str(to_date))
+    except (TypeError, ValueError):
+        return False
+    required_starts: list[date] = []
+    if not isinstance(memberships, list) or not memberships:
+        return False
+    for membership in memberships:
+        if not isinstance(membership, dict):
+            return False
+        try:
+            valid_from = date.fromisoformat(str(membership.get("valid_from") or "")[:10])
+            valid_to = date.fromisoformat(str(membership.get("valid_to") or "")[:10])
+        except ValueError:
+            return False
+        if valid_to < valid_from:
+            return False
+        # Only membership intervals that intersect the requested candle window
+        # create a history requirement.
+        if valid_to < corpus_start or valid_from > corpus_end:
+            continue
+        required_starts.append(max(valid_from, corpus_start))
+    return bool(required_starts) and observed_first <= min(required_starts)
+
+
 def history_coverage_is_complete(previous: dict[str, Any], from_date: str) -> bool:
     """Return true only when a full request from the desired start is evidenced.
 
@@ -531,7 +572,12 @@ def main() -> int:
             or key != "NSE_EQ|" + new_isin
             or row.get("segment") != "NSE_EQ" or row.get("exchange") != "NSE"
             or row.get("instrument_type") != "EQ" or not symbol
-            or not first_session or first_session > from_date
+            or not successor_history_covers_pit_membership(
+                first_session,
+                pit_membership.get(old_isin, []),
+                from_date,
+                to_date,
+            )
         ):
             continue
         successor_groups.setdefault(old_isin, {})[new_isin] = row
