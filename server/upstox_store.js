@@ -256,7 +256,14 @@ export async function getUpstoxSyncState() {
            COALESCE(MAX(c.session_date)::text, '') AS latest_session,
            COUNT(c.session_date)::int AS candle_count,
            MIN(i.history_coverage_from)::text AS history_coverage_from,
-           MAX(i.corporate_actions_checked_at) AS corporate_actions_checked_at
+           MAX(i.corporate_actions_checked_at) AS corporate_actions_checked_at,
+           MIN(i.instrument_key) AS instrument_key,
+           MIN(i.trading_symbol) AS trading_symbol,
+           MIN(i.instrument_name) AS instrument_name,
+           MIN(i.segment) AS segment,
+           MIN(i.instrument_type) AS instrument_type,
+           MIN(i.exchange) AS exchange,
+           MAX(i.source_master_asof)::text AS source_master_asof
       FROM athena_upstox_instruments i
       LEFT JOIN athena_upstox_daily_candles c ON c.instrument_key = i.instrument_key
      GROUP BY i.isin
@@ -266,6 +273,13 @@ export async function getUpstoxSyncState() {
     latest_session: row.latest_session || null,
     candle_count: Number(row.candle_count || 0),
     history_coverage_from: row.history_coverage_from || null,
+    instrument_key: row.instrument_key || null,
+    trading_symbol: row.trading_symbol || null,
+    instrument_name: row.instrument_name || null,
+    segment: row.segment || null,
+    instrument_type: row.instrument_type || null,
+    exchange: row.exchange || null,
+    source_master_asof: row.source_master_asof || null,
     corporate_actions_checked_at: row.corporate_actions_checked_at
       ? new Date(row.corporate_actions_checked_at).toISOString() : null,
   }]));
@@ -446,7 +460,7 @@ export async function completeUpstoxIngestion(payload) {
 
 export async function getUpstoxCorpusStatus() {
   await ensureUpstoxSchema();
-  const [result, totalsResult] = await Promise.all([
+  const [result, totalsResult, successorMapResult] = await Promise.all([
     getPool().query(`
       SELECT corpus_key, latest_run_id, status, from_date, to_date,
              matched_instruments, processed_instruments, missing_instruments,
@@ -472,9 +486,30 @@ export async function getUpstoxCorpusStatus() {
         (SELECT COUNT(DISTINCT isin)::bigint FROM athena_upstox_corporate_actions) AS instruments_with_corporate_actions,
         (SELECT MIN(effective_date)::text FROM athena_upstox_corporate_actions) AS first_corporate_action_date,
         (SELECT MAX(effective_date)::text FROM athena_upstox_corporate_actions) AS latest_corporate_action_date
+    `),
+    // A single ingestion's probe artefact is ephemeral. Keep a bounded,
+    // newest-first union of previously verified identity transitions so one
+    // incomplete probe can never erase an earlier verified crosswalk.
+    getPool().query(`
+      SELECT manifest->'nse_successor_isin_map' AS successor_map
+        FROM athena_upstox_ingestion_runs
+       WHERE status IN ('complete', 'partial')
+         AND jsonb_typeof(manifest->'nse_successor_isin_map') = 'object'
+       ORDER BY completed_at DESC NULLS LAST, started_at DESC
+       LIMIT 100
     `)
   ]);
   if (!result.rowCount) return { status: "not_started" };
+  const historicalSuccessorIsinMap = {};
+  for (const item of successorMapResult.rows) {
+    const mapping = item.successor_map && typeof item.successor_map === "object"
+      ? item.successor_map : {};
+    for (const [oldIsin, newIsin] of Object.entries(mapping)) {
+      if (!(oldIsin in historicalSuccessorIsinMap)) {
+        historicalSuccessorIsinMap[oldIsin] = newIsin;
+      }
+    }
+  }
   const row = result.rows[0];
   const totals = totalsResult.rows[0] || {};
   const manifest = row.manifest && typeof row.manifest === "object" ? row.manifest : {};
@@ -512,6 +547,7 @@ export async function getUpstoxCorpusStatus() {
     instrumentsWithoutHistory,
     supersededInstrumentRowsWithoutHistory,
     successorIsinMappings,
+    historicalSuccessorIsinMap,
     // Backward-compatible names now correctly mean cumulative stored totals.
     candleRows: Number(totals.stored_candle_rows || 0),
     corporateActionRows: Number(totals.stored_corporate_action_rows || 0),
