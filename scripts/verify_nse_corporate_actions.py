@@ -19,18 +19,19 @@ from urllib.parse import urlencode
 
 import requests
 
+from nse_data_rights import audit_data_rights
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
 UPSTOX_BASE = "https://api.upstox.com"
-NSE_HOME = "https://www.nseindia.in"
-NSE_API = NSE_HOME + "/api/corporates-corporateActions"
-NSE_PORTAL = NSE_HOME + "/companies-listing/corporate-filings-actions"
+AUTHORISED_NSE_SOURCE = "NSE_AUTHORISED_EXPORT"
+NSE_ACTIONS_PATH = ROOT / "data" / "corporate_actions" / "nse_equity_actions.json"
+NSE_COVERAGE_PATH = ROOT / "data" / "corporate_actions" / "coverage.json"
 START = date.fromisoformat(os.getenv("ATHENA_FROM_DATE", "2024-11-12"))
 APP_URL = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
 TOKEN = os.getenv("UPSTOX_ANALYTICS_TOKEN", "").strip()
 TIMEOUT = (15, 90)
 PAGE_SIZE = 5000
-NSE_CHUNK_DAYS = 90
 
 
 def parse_date(value: object) -> date | None:
@@ -58,119 +59,63 @@ def classify_action(value: object) -> str:
     return "other"
 
 
-def nse_date(value: date) -> str:
-    return value.strftime("%d-%m-%Y")
-
-
-def date_windows(start: date, end: date, days: int = NSE_CHUNK_DAYS):
-    cursor = start
-    while cursor <= end:
-        upper = min(end, cursor + timedelta(days=days - 1))
-        yield cursor, upper
-        cursor = upper + timedelta(days=1)
-
-
-def make_nse_session() -> requests.Session:
-    session = requests.Session()
-    session.headers.update({
-        "Host": "www.nseindia.in",
-        "User-Agent": (
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
-            "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
-        ),
-        "Accept": "application/json, text/plain, */*",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Referer": NSE_PORTAL,
-        "Origin": NSE_HOME,
-        "X-Requested-With": "XMLHttpRequest",
-        "Cache-Control": "no-cache",
-        "Pragma": "no-cache",
-        "Sec-Fetch-Dest": "empty",
-        "Sec-Fetch-Mode": "cors",
-        "Sec-Fetch-Site": "same-origin",
-        "Connection": "keep-alive",
-    })
-    warm = session.get(NSE_HOME, timeout=TIMEOUT)
-    warm.raise_for_status()
-    portal = session.get(NSE_PORTAL, timeout=TIMEOUT)
-    portal.raise_for_status()
-    return session
-
-
-def deduplicate_exact_nse_rows(rows: list[dict]) -> tuple[list[dict], int]:
-    """Remove only byte-for-byte-equivalent NSE rows.
-
-    NSE can repeat the same event row in its equity actions response. Rows
-    sharing symbol/series/ex-date/purpose but differing in any source field are
-    retained for the downstream ISIN/event ambiguity gate.
-    """
-    seen = set()
-    clean = []
-    duplicates = 0
-    for row in rows:
-        fingerprint = json.dumps(
-            row, sort_keys=True, ensure_ascii=False, separators=(",", ":"),
-            default=str,
-        )
-        if fingerprint in seen:
-            duplicates += 1
-            continue
-        seen.add(fingerprint)
-        clean.append(row)
-    return clean, duplicates
-
-
 def fetch_nse_actions(start: date, end: date) -> tuple[list[dict], dict]:
-    session = make_nse_session()
-    collected: list[dict] = []
-    windows = 0
-    for lower, upper in date_windows(start, end):
-        params = {
-            "index": "equities",
-            "from_date": nse_date(lower),
-            "to_date": nse_date(upper),
-        }
-        url = NSE_API + "?" + urlencode(params)
-        last_error = "no response"
-        for attempt in range(5):
-            try:
-                response = session.get(url, timeout=TIMEOUT)
-                if response.status_code in (401, 403, 429, 500, 502, 503, 504):
-                    last_error = "HTTP_" + str(response.status_code)
-                    if response.status_code in (401, 403):
-                        session = make_nse_session()
-                    time.sleep(min(2 ** attempt * 2, 30))
-                    continue
-                response.raise_for_status()
-                payload = response.json()
-                rows = payload if isinstance(payload, list) else (
-                    payload.get("data") if isinstance(payload, dict) else None
-                )
-                if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
-                    raise RuntimeError("NSE corporate-actions response schema is not a row list.")
-                collected.extend(rows)
-                windows += 1
-                break
-            except (requests.RequestException, ValueError, RuntimeError) as exc:
-                last_error = type(exc).__name__
-                if attempt == 4:
-                    raise RuntimeError(
-                        f"NSE corporate-actions request failed for {lower} to {upper}: {last_error}"
-                    ) from exc
-                time.sleep(min(2 ** attempt * 2, 30))
-        else:
-            raise RuntimeError(f"NSE corporate-actions request exhausted retries: {last_error}")
-    collected, exact_duplicates_removed = deduplicate_exact_nse_rows(collected)
-    return collected, {
-        "exact_duplicate_rows_removed": exact_duplicates_removed,
+    """Load only a complete, rights-backed NSE export supplied by the operator.
+
+    This deliberately performs no requests to NSE's website. The export is
+    private, gitignored, and must cover the exact panel window.
+    """
+    if start > end:
+        raise RuntimeError("Requested corporate-action window is invalid.")
+    try:
+        payload = json.loads(NSE_ACTIONS_PATH.read_text(encoding="utf-8"))
+        coverage = json.loads(NSE_COVERAGE_PATH.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise RuntimeError("A private authorised NSE corporate-action export is missing.") from exc
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError("The private authorised NSE corporate-action export is invalid.") from exc
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1:
+        raise RuntimeError("The authorised NSE action export schema is invalid.")
+    if payload.get("source") != AUTHORISED_NSE_SOURCE:
+        raise RuntimeError("The NSE action export is not tagged as an authorised export.")
+    if not isinstance(coverage, dict) or coverage.get("source") != AUTHORISED_NSE_SOURCE:
+        raise RuntimeError("The NSE coverage record is not tagged as an authorised export.")
+    expected_from, expected_to = start.isoformat(), end.isoformat()
+    if (
+        payload.get("from_date") != expected_from
+        or payload.get("to_date") != expected_to
+        or coverage.get("from_date") != expected_from
+        or coverage.get("to_date") != expected_to
+    ):
+        raise RuntimeError("The authorised NSE export does not cover the exact requested panel window.")
+    if coverage.get("complete") is not True:
+        raise RuntimeError("The authorised NSE export does not attest complete date-window coverage.")
+    if not str(coverage.get("rights_evidence") or "").strip():
+        raise RuntimeError("The authorised NSE export has no written-rights reference.")
+    rows = payload.get("actions")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise RuntimeError("The authorised NSE action export rows are invalid.")
+    if coverage.get("rows_returned") != len(rows):
+        raise RuntimeError("The authorised NSE row count does not match its coverage record.")
+    for index, row in enumerate(rows):
+        event_date = parse_date(row.get("exDate") or row.get("ex_date") or row.get("exdate"))
+        if not str(row.get("symbol") or row.get("Symbol") or "").strip() or event_date is None:
+            raise RuntimeError(f"Authorised NSE action row {index} has no valid symbol or ex-date.")
+        if not (start <= event_date <= end):
+            raise RuntimeError(f"Authorised NSE action row {index} is outside the declared date window.")
+    clean, duplicates = deduplicate_exact_nse_rows(rows)
+    digest = hashlib.sha256(NSE_ACTIONS_PATH.read_bytes()).hexdigest()
+    return clean, {
+        "exact_duplicate_rows_removed": duplicates,
         "status": "complete",
-        "windows_requested": len(list(date_windows(start, end))),
-        "windows_completed": windows,
-        "records_returned": len(collected),
-        "from_date": start.isoformat(),
-        "to_date": end.isoformat(),
-        "provider": "NSE",
-        "endpoint": "/api/corporates-corporateActions",
+        "windows_requested": 1,
+        "windows_completed": 1,
+        "records_returned": len(clean),
+        "from_date": expected_from,
+        "to_date": expected_to,
+        "provider": AUTHORISED_NSE_SOURCE,
+        "source_ids": [f"nse:authorised-export:{digest}"],
+        "rights_evidence": str(coverage.get("rights_evidence")),
     }
 
 
@@ -469,15 +414,28 @@ def resolve_corpus_end_date(payload: dict) -> tuple[date | None, str | None]:
 
 def audit_and_build_ledger(start: date, end: date) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
+    rights = audit_data_rights(ROOT, start.isoformat(), end.isoformat())
+    if rights.get("training_use_verified") is not True:
+        raise RuntimeError(
+            "Written data-use rights are not verified for the full corporate-action audit window."
+        )
+    allowed_references = set(
+        (rights.get("product_agreement_references") or {}).get("NSE_CM_CORPORATE_ACTIONS") or []
+    )
+    if not allowed_references:
+        raise RuntimeError("No date-complete NSE corporate-action agreement reference was verified.")
     print(json.dumps({"stage": "fetch_nse_actions", "status": "started"}), flush=True)
     try:
         nse_rows, nse_coverage = fetch_nse_actions(start, end)
     except Exception as exc:
         raise RuntimeError("stage=fetch_nse_actions; " + safe_error_detail(exc, TOKEN)) from exc
+    if nse_coverage.get("rights_evidence") not in allowed_references:
+        raise RuntimeError("The authorised NSE export is not backed by the reviewed corporate-action agreement.")
     print(json.dumps({
         "stage": "fetch_nse_actions", "status": "completed",
         "rows": len(nse_rows), "windows_completed": nse_coverage["windows_completed"],
         "windows_requested": nse_coverage["windows_requested"],
+        "rights_check": "passed",
     }), flush=True)
 
     print(json.dumps({"stage": "export_upstox_instruments", "status": "started"}), flush=True)
@@ -637,6 +595,8 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
         "status": "verified" if coverage_ok else "incomplete",
         "from_date": start.isoformat(), "to_date": end.isoformat(),
         "nse_coverage": nse_coverage,
+        "data_rights_status": rights.get("status"),
+        "data_rights_products_verified": rights.get("covered_data_products", []),
         "universe_instruments": len(required_isins),
         "instrument_action_checks_unverified": len(unchecked),
         "instrument_action_checks_stale": len(stale_checks),
@@ -671,7 +631,10 @@ def audit_and_build_ledger(start: date, end: date) -> dict:
                 "status": "independently_verified",
                 "from_date": start.isoformat(), "to_date": end.isoformat(),
                 "covered_isins": sorted(required_isins),
-                "source_ids": ["nse:equity-corporate-actions-range", "upstox:per-isin-corporate-actions"],
+                "source_ids": [
+                    *(nse_coverage.get("source_ids") or []),
+                    "upstox:per-isin-corporate-actions",
+                ],
             },
             "events": matched,
         }
