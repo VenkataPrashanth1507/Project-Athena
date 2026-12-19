@@ -100,6 +100,7 @@ jobs:
         run: |
           python - <<'PY'
           import json, os, requests
+          from pathlib import Path
           url = os.environ["ATHENA_APP_URL"].rstrip("/") + "/api/internal/upstox/sync-state"
           response = requests.get(url, headers={
               "Authorization": "Bearer " + os.environ["UPSTOX_ANALYTICS_TOKEN"],
