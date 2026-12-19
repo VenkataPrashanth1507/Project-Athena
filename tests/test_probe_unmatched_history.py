@@ -14,7 +14,50 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from probe_unmatched_history import load_recent_conclusive_rejections
 from check_upstox_auth import probe_unmatched_amfi_isins
-from sync_upstox_private import parse_suspended_instrument_master_rows
+from sync_upstox_private import (
+    parse_suspended_instrument_master_rows,
+    successor_history_covers_pit_membership,
+  )
+
+
+class SuccessorHistoryCoverageTests(unittest.TestCase):
+    def test_later_universe_entry_accepts_successor_history_before_first_membership(self):
+        memberships = [
+            {"valid_from": "2026-01-06", "valid_to": "2026-06-30"},
+            {"valid_from": "2026-07-06", "valid_to": "2026-12-31"},
+        ]
+        self.assertTrue(successor_history_covers_pit_membership(
+            "2025-09-03", memberships, "2024-11-12", "2026-12-18"
+        ))
+
+    def test_successor_starting_after_required_membership_remains_unresolved(self):
+        memberships = [
+            {"valid_from": "2024-07-06", "valid_to": "2024-12-31"},
+            {"valid_from": "2025-01-06", "valid_to": "2025-06-30"},
+            {"valid_from": "2025-07-06", "valid_to": "2025-12-31"},
+        ]
+        self.assertFalse(successor_history_covers_pit_membership(
+            "2025-09-04", memberships, "2024-11-12", "2026-12-18"
+        ))
+
+    def test_memberships_ending_before_corpus_window_do_not_set_required_start(self):
+        memberships = [
+            {"valid_from": "2024-01-01", "valid_to": "2024-10-31"},
+            {"valid_from": "2026-07-06", "valid_to": "2026-12-31"},
+        ]
+        self.assertTrue(successor_history_covers_pit_membership(
+            "2025-01-09", memberships, "2024-11-12", "2026-12-18"
+        ))
+
+    def test_invalid_or_non_intersecting_memberships_fail_closed(self):
+        self.assertFalse(successor_history_covers_pit_membership(
+            "2026-01-01", [{"valid_from": "bad", "valid_to": "2026-12-31"}],
+            "2024-11-12", "2026-12-18"
+        ))
+        self.assertFalse(successor_history_covers_pit_membership(
+            "2026-01-01", [{"valid_from": "2024-01-01", "valid_to": "2024-10-31"}],
+            "2024-11-12", "2026-12-18"
+        ))
 
 
 class NseSuspendedInstrumentTests(unittest.TestCase):
