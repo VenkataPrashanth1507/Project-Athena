@@ -12,12 +12,6 @@ on:
       - "scripts/upstox_intraday_research_model.py"
       - "scripts/run_upstox_intraday_research_model.py"
       - "tests/test_upstox_intraday_research_model.py"
-      - "scripts/verify_nse_corporate_actions.py"
-      - "scripts/prepare_authorized_corporate_actions.py"
-      - "scripts/nse_data_rights.py"
-      - "scripts/nse_corporate_actions.py"
-      - "tests/test_corporate_action_verification.py"
-      - "tests/test_prepare_authorized_corporate_actions.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
       - "tests/test_probe_unmatched_history.py"
@@ -56,7 +50,6 @@ jobs:
       ATHENA_FROM_DATE: ${{ inputs.from_date || '2024-11-12' }}
       ATHENA_VERIFIED_CORPORATE_ACTIONS_PATH: build/athena-audit/verified_corporate_actions.json
       ATHENA_DATA_USE_AUTHORIZATIONS_JSON: ${{ secrets.ATHENA_DATA_USE_AUTHORIZATIONS_JSON }}
-      ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64: ${{ secrets.ATHENA_CORPORATE_ACTIONS_EXPORT_GZIP_B64 }}
     steps:
       - name: Check out Athena code and AMFI point-in-time snapshots
         uses: actions/checkout@v4
@@ -70,10 +63,6 @@ jobs:
         run: python -m pip install -r requirements.txt
       - name: Test split-invariant Upstox intraday research model
         run: python -m unittest discover -s tests -p "test_upstox_intraday_research_model.py"
-      - name: Test authorised corporate-action evidence pipeline
-        run: |
-          python -m unittest discover -s tests -p "test_corporate_action_verification.py"
-          python -m unittest discover -s tests -p "test_prepare_authorized_corporate_actions.py"
       - name: Validate required credentials without exposing them
         shell: bash
         run: |
@@ -134,17 +123,13 @@ jobs:
           for code in (manifest.get("candle_failure_codes") or {}).values():
               key = str(code or "unknown")
               failure_code_counts[key] = failure_code_counts.get(key, 0) + 1
-          # The downstream ranker independently enforces an 80% mapped-cohort
-          # floor, verified private-use rights, 60+ chronological test sessions,
-          # and exactly five candidates. Candle failures are excluded from the
-          # usable panel and reported below; they must not block an otherwise
-          # valid 80%+ research cohort. Corporate-action API failures remain a
-          # hard stop because they would make the action audit ambiguous.
+          # Strict Upstox-only corpus gate: no partial cohort may enter
+          # corporate-action adjustment, training, or ranking.
           ready = (
-              corpus.get("status") in {"complete", "partial"}
+              corpus.get("status") == "complete"
               and matched > 0
-              and processed > 0
-              and coverage_pct >= 80.0
+              and processed == matched
+              and missing == 0
               and rights_confirmed
               and corporate_action_api_errors == 0
               and bool(corpus.get("toDate"))
@@ -153,26 +138,8 @@ jobs:
               output.write("training_ready=" + ("true" if ready else "false") + "\n")
           probe_path = Path("build/athena-audit/historical_isin_probe.json")
           probe_payload = json.loads(probe_path.read_text(encoding="utf-8")) if probe_path.is_file() else {}
-          selected_successors = manifest.get("nse_successor_isin_map") or {}
-          probe_successors = probe_payload.get("successor_fallbacks") or []
-          unselected_successors = []
-          for item in probe_successors:
-              if not isinstance(item, dict):
-                  continue
-              old_isin = str(item.get("old_isin") or "").strip().upper()
-              new_isin = str(item.get("isin") or "").strip().upper()
-              if old_isin and new_isin and selected_successors.get(old_isin) != new_isin:
-                  unselected_successors.append({
-                      "old_isin": old_isin,
-                      "candidate_isin": new_isin,
-                      "symbol": item.get("trading_symbol"),
-                      "first_session": item.get("first_session"),
-                  })
           print(json.dumps({
               "historical_corpus_status": corpus.get("status"),
-              "selected_successor_mapping_count": len(selected_successors),
-              "probe_successor_history_count": len(probe_successors),
-              "unselected_successor_candidates": unselected_successors,
               "universe_instruments": corpus.get("universeInstruments"),
               "matched_instruments": matched,
               "processed_instruments": processed,
@@ -197,9 +164,6 @@ jobs:
               "training_released": ready,
           }, indent=2))
           PY
-      - name: Load authorised NSE export and independently verify corporate actions
-        if: steps.corpus_gate.outputs.training_ready == 'true'
-        run: python scripts/prepare_authorized_corporate_actions.py
       - name: Build private Upstox training panel and audit Upstox corporate actions
         if: steps.corpus_gate.outputs.training_ready == 'true'
         run: python scripts/build_upstox_private_training_panel.py
