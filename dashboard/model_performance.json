@@ -39,5 +39,38 @@
     "2026-12-21: no exact-date focus/shadow/feature/ranking cohort; current focus and shadow remain dated 2026-12-16 and Suggestions remains dated 2026-12-15. No performance row is published.",
     "Private Athena Neon project could not be resolved through the connected Neon account; candidate project access returned quota HTTP 402. Prior corpus counts are last-known only, not reverified in this run.",
     "Legacy NSE corporate-action export path detected in historical workflow run 50538161700. PR #124 removes that path and requires a complete zero-missing Upstox corpus before panel build or training. CI is not yet complete."
-  ]
+  ],
+  "auditSessionDate": "2026-12-21",
+  "latestArchivedDiscoverySession": "2026-12-17",
+  "horizonMaturity": {
+    "1": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "2": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "3": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    },
+    "5": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    },
+    "referenceSignalSession": "2026-12-17"
+  },
+  "currentSessionCohort": {
+    "status": "unavailable",
+    "forecastDate": null,
+    "discoveries": null,
+    "entryQualified": null,
+    "riskBlocked": null,
+    "reason": "No exact-date 2026-12-21 production snapshot or immutable ranking archive."
+  }
 }
