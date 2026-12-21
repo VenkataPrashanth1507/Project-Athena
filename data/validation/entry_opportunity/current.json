@@ -2,29 +2,29 @@
   "schemaVersion": 1,
   "updatedForSession": "2026-12-21",
   "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-21.json",
-  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-18-v2.json",
+  "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-21-v2.json",
   "scoringVersion": 3,
   "latestVerifiedMarketSession": "2026-12-17",
   "forecastDate": null,
   "status": "DATA_BLOCKED_NO_VALID_2026-12-21_COHORT",
   "maturedHorizons": {
     "1": {
-      "calendarMatured": true,
+      "matured": true,
       "validSamples": 0,
       "status": "DATA_BLOCKED"
     },
     "2": {
-      "calendarMatured": true,
+      "matured": true,
       "validSamples": 0,
       "status": "DATA_BLOCKED"
     },
     "3": {
-      "calendarMatured": true,
+      "matured": false,
       "validSamples": 0,
-      "status": "DATA_BLOCKED"
+      "status": "PENDING"
     },
     "5": {
-      "calendarMatured": false,
+      "matured": false,
       "validSamples": 0,
       "status": "PENDING"
     }
@@ -66,7 +66,8 @@
     "paperTradeAdmissions": 0,
     "reason": "No current-date production snapshot; private Neon data access unavailable; no substitute provider used.",
     "dailyRecord": "data/validation/entry_opportunity/daily/2026-12-21.json",
-    "codeRemediationPr": "https://github.com/VenkataPrashanth1507/Project-Athena/pull/124"
+    "codeRemediationPr": "https://github.com/VenkataPrashanth1507/Project-Athena/pull/124",
+    "horizonCorrection": "data/validation/entry_opportunity/daily/2026-12-21-v2.json"
   },
   "latestProductionScoringObserved": {
     "provider": "UPSTOX",
