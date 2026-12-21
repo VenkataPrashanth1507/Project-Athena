@@ -1,20 +1,24 @@
 {
   "schemaVersion": 1,
-  "status": "data_blocked_no_valid_cohort",
+  "status": "data_blocked_no_valid_2026_12_21_cohort",
   "maturedForecastDateCount": 0,
   "pendingForecastDateCount": 0,
-  "updatedAt": "2026-12-18T21:06:05+05:30",
+  "updatedAt": "2026-12-21T21:06:17+05:30",
   "marketData": {
     "activeProvider": "UPSTOX",
     "providerMode": "private_only",
     "historySource": "Upstox Historical Candle V3",
     "liveQuoteSource": "Upstox Full Market Quotes V3",
     "latestVerifiedSession": "2026-12-17",
-    "corpusStatus": "partial",
+    "corpusStatus": "not_reverified_this_run",
     "processedInstruments": 2164,
     "matchedInstruments": 2357,
     "missingInstruments": 193,
-    "corporateActionAudit": "blocked"
+    "corporateActionAudit": "blocked",
+    "lastKnownCorpusStatus": "partial",
+    "lastKnownProcessedInstruments": 2164,
+    "lastKnownMatchedInstruments": 2357,
+    "lastKnownMissingInstruments": 193
   },
   "latestForecast": null,
   "forecastDates": [],
@@ -31,6 +35,9 @@
   "limitations": [
     "Static legacy scorecards and price archives are retired. Current five-name research ranks are loaded from private Neon and displayed only in the authenticated dashboard.",
     "2026-12-18: No matching point-in-time Upstox-only focus/shadow/feature snapshot or frozen forecast exists; no performance row is published.",
-    "Latest private Upstox corpus status is partial (2164/2357 processed; 193 missing). Corporate-action history coverage and adjustment audit are not independently verified. Returns and ranking metrics remain DATA_BLOCKED."
+    "Latest private Upstox corpus status is partial (2164/2357 processed; 193 missing). Corporate-action history coverage and adjustment audit are not independently verified. Returns and ranking metrics remain DATA_BLOCKED.",
+    "2026-12-21: no exact-date focus/shadow/feature/ranking cohort; current focus and shadow remain dated 2026-12-16 and Suggestions remains dated 2026-12-15. No performance row is published.",
+    "Private Athena Neon project could not be resolved through the connected Neon account; candidate project access returned quota HTTP 402. Prior corpus counts are last-known only, not reverified in this run.",
+    "Legacy NSE corporate-action export path detected in historical workflow run 50538161700. PR #124 removes that path and requires a complete zero-missing Upstox corpus before panel build or training. CI is not yet complete."
   ]
 }
