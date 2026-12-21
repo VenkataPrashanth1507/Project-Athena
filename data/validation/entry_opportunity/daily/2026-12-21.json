@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "sessionDate": "2026-12-21",
+  "calendar": {
+    "source": "NSE official 2026 cash-equity holiday calendar",
+    "scheduledSession": true,
+    "holiday": false,
+    "sourceUrl": "https://www.nseindia.in/resources/exchange-communication-holidays"
+  },
+  "providerPolicy": {
+    "primary": "UPSTOX",
+    "otherMarketDataProvidersUsed": false,
+    "rawMarketDataCommitted": false
+  },
+  "productionSnapshot": {
+    "status": "STALE_NO_VALID_2026-12-21_COHORT",
+    "focus": {
+      "asOf": "2026-12-16",
+      "generatedAt": "2026-12-16T23:58:23.174142+00:00",
+      "blobSha": "b4ccab2b66563890011646cfb3f93623d7a94ad9"
+    },
+    "shadow": {
+      "asOf": "2026-12-16",
+      "rankingAlgorithmVersion": "athena-v3.2",
+      "blobSha": "6f5b90d7f83e4f8150119ff67b7ec0c923fc61c4"
+    },
+    "featureSidecar": "data/shadow/features/daily/2026-12-16-v3.2.json",
+    "rankingArchive": "data/focus/rankings/daily/2026-12-16-v3.2.json",
+    "rankingArchiveSha": "6972dd4454ae557f487fd084904f02a18a91a90c",
+    "entryScoringVersion": 3,
+    "discoveriesForTargetSession": 48,
+    "entryQualifiedForTargetSession": 5,
+    "riskBlockedForTargetSession": 43,
+    "cohortTargetSession": "2026-12-17",
+    "forecast": {
+      "latestArchiveDate": "2026-12-15",
+      "matchingForecastFor2026_12_21": false
+    },
+    "eligibleUniverseRows": 1967
+  },
+  "currentSessionCohort": {
+    "frozen": false,
+    "discoveries": null,
+    "entryQualified": null,
+    "riskBlocked": null,
+    "reason": "No exact-date 2026-12-21 focus/shadow/feature sidecar and ranking archive. Do not reuse 2026-12-16 snapshots."
+  },
+  "outcomeValidation": {
+    "status": "DATA_BLOCKED",
+    "lastRepositoryReportedVerifiedSession": "2026-12-17",
+    "latestMarketSessionIndependentlyVerifiedThisRun": false,
+    "reason": "Authenticated Athena Neon project could not be resolved in the connected Neon account. The only candidate project connection returned quota HTTP 402; no Upstox market data was queried through any alternative provider.",
+    "horizons": {
+      "1": {
+        "calendarMatured": true,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "2": {
+        "calendarMatured": true,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "3": {
+        "calendarMatured": true,
+        "validSamples": 0,
+        "status": "DATA_BLOCKED"
+      },
+      "5": {
+        "calendarMatured": false,
+        "validSamples": 0,
+        "status": "PENDING"
+      }
+    },
+    "precisionRecall": "unavailable",
+    "rankingMetrics": "unavailable",
+    "grossReturns": "DATA_BLOCKED",
+    "netReturns": "DATA_BLOCKED"
+  },
+  "dataQualityBlockers": [
+    "No exact-date 2026-12-21 production cohort.",
+    "Suggestions archive is stale (2026-12-15) and does not match the current session.",
+    "Athena private Neon project is not present in the connected Neon project listing; candidate project query encountered quota HTTP 402.",
+    "Latest repository aggregate still records the corpus as partial (2164/2357, 193 missing) as of the prior audit; this was not independently revalidated in Neon during this run.",
+    "Corporate-action coverage and adjustment semantics remain unverified."
+  ],
+  "releaseGate": {
+    "requiredChronologicalOosSessions": 60,
+    "verifiedSessions": 0,
+    "status": "not_met"
+  },
+  "productionWeightsChanged": false,
+  "liveOrdersPlaced": false,
+  "codeChange": {
+    "issue": "Legacy workflow imported an authorised NSE corporate-action export and allowed partial corpus coverage >=80% to pass the training gate.",
+    "evidence": "GitHub Actions run 50538161700 completed the NSE-export step and subsequent private ranking steps.",
+    "remediation": "PR #124 removes the NSE export step and tightens the gate to status=complete, missing=0 and processed=matched.",
+    "prUrl": "https://github.com/VenkataPrashanth1507/Project-Athena/pull/124",
+    "ciStatus": "queued_or_in_progress",
+    "merged": false
+  },
+  "limitations": [
+    "No outcome or ranking-performance metric is published because the exact-date cohort and permitted complete adjusted outcome panel are unavailable.",
+    "Public repository contains only this aggregate audit metadata; no raw Upstox data, credentials or candidate-level private corpus content was added."
+  ]
+}
