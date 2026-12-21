@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "correctionOf": "data/validation/entry_opportunity/daily/2026-12-21.json",
+  "reason": "Correct horizon maturity reference: the only potentially valid archived discovery snapshot is asOf 2026-12-16, available pre-open on 2026-12-17. No 2026-12-21 cohort exists. Horizon maturity is therefore reported relative to the 2026-12-17 discovery session, not the audit date.",
+  "referenceSignalSession": "2026-12-17",
+  "maturityAsOf": "2026-12-21",
+  "horizons": {
+    "1": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "2": {
+      "matured": true,
+      "validSamples": 0,
+      "status": "DATA_BLOCKED"
+    },
+    "3": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    },
+    "5": {
+      "matured": false,
+      "validSamples": 0,
+      "status": "PENDING"
+    }
+  },
+  "note": "No returns, precision/recall or ranking metrics are calculated. Upstox corpus completeness and corporate-action audit have not been independently revalidated in this run."
+}
