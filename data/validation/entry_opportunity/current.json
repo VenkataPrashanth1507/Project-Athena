@@ -1,30 +1,30 @@
 {
   "schemaVersion": 1,
-  "updatedForSession": "2026-12-18",
-  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-18.json",
+  "updatedForSession": "2026-12-21",
+  "latestDailyRecord": "data/validation/entry_opportunity/daily/2026-12-21.json",
   "latestCorrection": "data/validation/entry_opportunity/daily/2026-12-18-v2.json",
   "scoringVersion": 3,
   "latestVerifiedMarketSession": "2026-12-17",
   "forecastDate": null,
-  "status": "DATA_BLOCKED_NO_VALID_COHORT",
+  "status": "DATA_BLOCKED_NO_VALID_2026-12-21_COHORT",
   "maturedHorizons": {
     "1": {
-      "matured": true,
+      "calendarMatured": true,
       "validSamples": 0,
       "status": "DATA_BLOCKED"
     },
     "2": {
-      "matured": false,
+      "calendarMatured": true,
       "validSamples": 0,
-      "status": "PENDING"
+      "status": "DATA_BLOCKED"
     },
     "3": {
-      "matured": false,
+      "calendarMatured": true,
       "validSamples": 0,
-      "status": "PENDING"
+      "status": "DATA_BLOCKED"
     },
     "5": {
-      "matured": false,
+      "calendarMatured": false,
       "validSamples": 0,
       "status": "PENDING"
     }
@@ -45,7 +45,7 @@
     "spearmanIC": "unavailable",
     "grossReturns": "DATA_BLOCKED",
     "netReturns": "DATA_BLOCKED",
-    "reason": "No valid frozen cohort; Upstox corpus incomplete and corporate-action coverage/adjustment audit not verified."
+    "reason": "No exact-date production cohort and no independently accessible complete Upstox adjusted outcome panel."
   },
   "grossReturns": "DATA_BLOCKED",
   "netReturns": "DATA_BLOCKED",
@@ -54,18 +54,19 @@
     "established": 0,
     "status": "not_met"
   },
-  "sourceBlocker": "No exact-date Upstox-only focus/shadow/feature cohort or matching forecast exists for 2026-12-18. Latest private Upstox corpus run is partial: 2164/2357 processed, 193 missing. Corporate-action coverage and adjustment audit remain unverified.",
+  "sourceBlocker": "2026-12-21: no exact-date focus/shadow/feature/ranking archive; Suggestions is stale at 2026-12-15; authenticated Athena Neon project could not be resolved through the connected Neon account and the candidate project query returned quota HTTP 402. Previous repository-reported corpus was partial (2164/2357, 193 missing), not independently revalidated this run.",
   "productionScoringChanged": false,
   "latestCommit": "4bee10591dc3c3444fa4249a947e9b3d08d08498",
   "latestAttempt": {
-    "sessionDate": "2026-12-18",
+    "sessionDate": "2026-12-21",
     "status": "DATA_BLOCKED_NO_VALID_COHORT",
     "provider": "UPSTOX",
     "cohortFrozen": false,
     "modelPredictions": 0,
     "paperTradeAdmissions": 0,
-    "reason": "No matching point-in-time production snapshot; Upstox corpus incomplete; corporate-action gate not passed.",
-    "horizonCorrection": "data/validation/entry_opportunity/daily/2026-12-18-v2.json"
+    "reason": "No current-date production snapshot; private Neon data access unavailable; no substitute provider used.",
+    "dailyRecord": "data/validation/entry_opportunity/daily/2026-12-21.json",
+    "codeRemediationPr": "https://github.com/VenkataPrashanth1507/Project-Athena/pull/124"
   },
   "latestProductionScoringObserved": {
     "provider": "UPSTOX",
