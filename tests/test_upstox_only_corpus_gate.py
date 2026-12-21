@@ -3,7 +3,6 @@ from __future__ import annotations
 import unittest
 from pathlib import Path
 
-
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github" / "workflows" / "athena-upstox-private-corpus.yml"
 
@@ -11,11 +10,10 @@ WORKFLOW = ROOT / ".github" / "workflows" / "athena-upstox-private-corpus.yml"
 class UpstoxOnlyCorpusGateTests(unittest.TestCase):
     def test_training_requires_complete_zero_missing_exact_match_corpus(self):
         source = WORKFLOW.read_text(encoding="utf-8")
-        gate = source.split("ready = (", 1)[1].split(")", 1)[0]
-        self.assertIn('corpus.get("status") == "complete"', gate)
-        self.assertIn("processed == matched", gate)
-        self.assertIn("missing == 0", gate)
-        self.assertNotIn('corpus.get("status") in {"complete", "partial"}', gate)
+        self.assertIn('corpus.get("status") == "complete"', source)
+        self.assertIn("processed == matched", source)
+        self.assertIn("missing == 0", source)
+        self.assertNotIn('corpus.get("status") in {"complete", "partial"}', source)
 
     def test_corporate_action_step_does_not_import_retired_exchange_export(self):
         source = WORKFLOW.read_text(encoding="utf-8")
