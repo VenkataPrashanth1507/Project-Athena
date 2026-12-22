@@ -479,10 +479,10 @@ private fun compactJson(value: JSONObject?): String {
     while (keys.hasNext() && parts.size < 12) {
         val key = keys.next()
         val item = value.opt(key)
-        if (item is JSONObject || item is JSONArray) {
-            parts.add("$key: ${if (item is JSONArray) "list(${item.length()})" else "object(${item.length()})"}")
-        } else {
-            parts.add("$key: $item")
+        when (item) {
+            is JSONArray -> parts.add("$key: list(${item.length()})")
+            is JSONObject -> parts.add("$key: object(${item.length()})")
+            else -> parts.add("$key: $item")
         }
     }
     return parts.joinToString("\n")
