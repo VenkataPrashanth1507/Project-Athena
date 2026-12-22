@@ -3,6 +3,8 @@ package com.athena.android
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -25,12 +27,19 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
 
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-  setContent{MaterialTheme(colorScheme=darkColorScheme(primary=Teal,secondary=Amber,background=Ink,surface=Panel,onBackground=Color.White,onSurface=Color.White)){Surface(Modifier.fillMaxSize(),color=Ink){AthenaLocalApp(applicationContext)}}}
+  setContent{MaterialTheme(colorScheme=darkColorScheme(primary=Teal,secondary=Amber,background=Ink,surface=Panel,onBackground=Color.White,onSurface=Color.White)){Surface(Modifier.fillMaxSize(),color=Ink){AthenaLocalApp(applicationContext, this@MainActivity)}}}
  }
 }
 
-@Composable private fun AthenaLocalApp(context:android.content.Context){
- val store=remember{AthenaLocalStore(context)};val secure=remember{SecureUpstoxToken(context)};val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
+@Composable private fun AthenaLocalApp(context:android.content.Context, activity:ComponentActivity){
+ val store=remember{AthenaLocalStore(context)};val secure=remember{SecureUpstoxToken(context)};
+ var transferStatus by remember{mutableStateOf("Back up the 0.3.1 database before moving to this separate app.")};
+ val backupLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")){uri->
+  if(uri!=null) try{LocalDatabaseTransfer.export(context,uri);transferStatus="Backup exported successfully. Keep this file safe."}catch(e:Exception){transferStatus=e.message?:"Backup export failed."}
+ }
+ val restoreLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null) try{store.close();LocalDatabaseTransfer.restore(context,uri);transferStatus="Database imported and integrity-checked. Restarting Athena.";activity.recreate()}catch(e:Exception){transferStatus=e.message?:"Database import failed."}
+ }val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
@@ -43,7 +52,7 @@ class MainActivity:ComponentActivity(){
   }
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.3.2",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.4.0",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
@@ -54,6 +63,16 @@ class MainActivity:ComponentActivity(){
     TextButton(onClick={secure.clear();tokenInput="";tokenValid=false;refresh();status="Stored token cleared."},enabled=hasToken&&!busy){Text("CLEAR",color=Red)}
    }
    Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("SAFE DATABASE TRANSFER",fontWeight=FontWeight.Bold,color=Teal)
+   Text("Import the backup exported from your existing Athena 0.3.1 installation. The import is checked before it replaces this app's local database.",fontSize=11.sp,color=Muted)
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    OutlinedButton(onClick={backupLauncher.launch("athena-local-backup.db")},enabled=!busy){Text("EXPORT BACKUP")}
+    Button(onClick={restoreLauncher.launch(arrayOf("*/*"))},enabled=!busy,colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("IMPORT OLD DATABASE")}
+   }
+   Text(transferStatus,fontSize=11.sp,color=Amber)
+   Text("Upstox tokens are protected by the old app's Android Keystore key and cannot be copied with the database. Save a fresh token in this installation after migration.",fontSize=10.sp,color=Muted)
   }}
   Text("LOCAL CORPUS",fontSize=12.sp,color=Muted,letterSpacing=1.6.sp,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MetricCard("NSE EQ instruments",counts.instruments.toString(),Modifier.weight(1f));MetricCard("Daily candles",counts.candles.toString(),Modifier.weight(1f))}
