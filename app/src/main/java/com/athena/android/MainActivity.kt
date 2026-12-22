@@ -39,7 +39,9 @@ class MainActivity:ComponentActivity(){
  }
  val restoreLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
   if(uri!=null) try{store.close();LocalDatabaseTransfer.restore(context,uri);transferStatus="Database imported and integrity-checked. Restarting Athena.";activity.recreate()}catch(e:Exception){transferStatus=e.message?:"Database import failed."}
- }val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
+ }
+  val client=remember{UpstoxDirectClient(store,secure)}
+  val scope= rememberCoroutineScope()
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
