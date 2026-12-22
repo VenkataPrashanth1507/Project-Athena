@@ -679,6 +679,18 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Lightweight authenticated session probe for the native Android client.
+  // It deliberately avoids Neon so credentials can be checked during DB outages.
+  if (req.method === "GET" && url.pathname === "/api/mobile/session") {
+    json(res, 200, {
+      status: "authenticated",
+      service: "project-athena-dashboard",
+      apiVersion: 1,
+      authenticatedAt: new Date().toISOString(),
+    });
+    return;
+  }
+
 
 
 
