@@ -1,0 +1,154 @@
+package com.athena.android
+
+private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean)
+package com.athena.android
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val Ink=Color(0xFF0B1020); private val Panel=Color(0xFF151E32); private val Muted=Color(0xFF9AA8BF)
+private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private val Red=Color(0xFFFF8585)
+
+@Composable fun AthenaLocalApp(context:android.content.Context, onBack: () -> Unit){
+ BackHandler(onBack = onBack)
+ val store=remember{AthenaLocalStore(context)};val transfer=remember{AthenaDatabaseTransfer(context,store)};val secure=remember{SecureUpstoxToken(context)};val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
+ var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
+ var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
+ var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
+ val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
+ var historyAudit by remember{mutableStateOf(store.historyAudit())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
+ suspend fun refreshNow(){
+  val snapshot=withContext(Dispatchers.IO){LocalUiSnapshot(store.counts(),store.progress(),store.historyAudit(),store.corporateActionAudit(),secure.read()!=null)}
+  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken
+ }
+ fun refresh(){scope.launch{refreshNow()}}
+
+ val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")){uri->
+  if(uri!=null){scope.launch{try{withContext(Dispatchers.IO){transfer.exportTo(uri)};status="Database export completed. The SQLite file is saved at your selected location."}catch(e:Exception){error=e.message?: "Database export failed."}}}
+ }
+ val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null){scope.launch{busy=true;error=null;status="Validating selected Athena database…";try{val result=withContext(Dispatchers.IO){transfer.importFrom(uri)};status=result;refresh()}catch(e:Exception){error=e.message?: "Database import failed.";status="Import cancelled. Existing database was not intentionally overwritten."}finally{busy=false}}}
+ }
+
+ fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
+  if(!busy){busy=true;error=null;taskProgress=label+" • starting request…";status=label+" started. Waiting for the first provider response."
+   scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refreshNow()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refreshNow()}finally{busy=false;taskProgress=""}}
+  }
+ }
+ Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+   TextButton(onClick=onBack){Text("‹ RESEARCH DASHBOARD",color=Teal,fontWeight=FontWeight.Bold)}
+   Text("LOCAL DATA",fontSize=10.sp,color=Muted,fontWeight=FontWeight.Bold)
+  }
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET RESEARCH ENGINE  •  0.3.4",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+    Text(if(busy)"TASK RUNNING" else "ENGINE STATUS",color=Teal,fontWeight=FontWeight.Bold,fontSize=12.sp)
+    if(busy)CircularProgressIndicator(color=Teal,strokeWidth=2.dp,modifier=Modifier.size(18.dp))
+   }
+   Text(if(busy)taskProgress else status,color=Color.White,fontSize=12.sp)
+   Text("History: "+historyAudit.completedResponses+" successful • "+historyAudit.failedResponses+" failed • "+historyAudit.pendingResponses+" pending",color=Muted,fontSize=11.sp)
+   if(error!=null)Text(error!!,color=Red,fontSize=12.sp)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("DATABASE BACKUP & RESTORE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Move an Athena SQLite database into or out of this tablet. Import checks SQLite integrity, Athena schema version and required tables, then preserves the current database as a local backup before replacement.",fontSize=11.sp,color=Muted)
+   Button(onClick={exportLauncher.launch("athena-local.db")},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("EXPORT DATABASE TO TABLET")}
+   OutlinedButton(onClick={importLauncher.launch(arrayOf("*/*"))},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("IMPORT DATABASE FROM TABLET")}
+   Text("Import accepts Athena schema version 2 databases only. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
+  }}
+
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+   Text("NSE OFFICIAL BHAVCOPY MCP",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Read-only exchange data connection • no API key • internet required",fontSize=11.sp,color=Muted)
+   Text("https://mcp.nseindia.in/bhavcopy/cm/mcp",fontSize=10.sp,color=Muted)
+   Button(onClick={if(!nseBusy){nseBusy=true;nseStatus="Connecting to NSE…";scope.launch{try{val snap=nseClient.connectAndRead();nseTools=snap.tools;nseBreadth=snap.breadth;nseStatus=snap.note}catch(e:Exception){nseStatus=e.message?:"NSE connection failed."}finally{nseBusy=false}}}},enabled=!nseBusy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text(if(nseBusy)"CONNECTING…" else "CONNECT / REFRESH NSE")}
+   Text(nseStatus,fontSize=11.sp,color=if(nseStatus.startsWith("Connected"))Teal else Amber)
+   if(nseTools.isNotEmpty())Text("Available tools: "+nseTools.joinToString(" • "),fontSize=10.sp,color=Muted)
+   if(nseBreadth!=null){Divider(color=Color.DarkGray);Text("LATEST MARKET BREADTH RESPONSE",fontWeight=FontWeight.Bold,color=Teal,fontSize=11.sp);Text(nseBreadth!!,fontSize=11.sp,color=Color.White)}
+   Text("NSE MCP data is for informational use only. It is not added to Athena's Upstox corpus, model training, forecasts or trade decisions. No orders are placed.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+   Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
+   OutlinedTextField(value=tokenInput,onValueChange={tokenInput=it},modifier=Modifier.fillMaxWidth(),label={Text("Upstox access token")},singleLine=true,visualTransformation=PasswordVisualTransformation())
+   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+    Button(onClick={try{secure.save(tokenInput.trim());tokenInput="";tokenValid=false;refresh();status="Token encrypted and saved locally."}catch(e:Exception){error=e.message}},enabled=tokenInput.isNotBlank()&&!busy,colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SAVE TOKEN")}
+    TextButton(onClick=taskAction("Upstox credential validation"){client.validateToken();tokenValid=true},enabled=hasToken&&!busy){Text("VALIDATE",color=Teal)}
+    TextButton(onClick={secure.clear();tokenInput="";tokenValid=false;refresh();status="Stored token cleared."},enabled=hasToken&&!busy){Text("CLEAR",color=Red)}
+   }
+   Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
+  }}
+  Text("LOCAL CORPUS",fontSize=12.sp,color=Muted,letterSpacing=1.6.sp,fontWeight=FontWeight.Bold)
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MetricCard("NSE EQ instruments",counts.instruments.toString(),Modifier.weight(1f));MetricCard("Daily candles",counts.candles.toString(),Modifier.weight(1f))}
+  Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MetricCard("Corporate actions",counts.actionEvents.toString(),Modifier.weight(1f));MetricCard("With history",counts.instrumentsWithHistory.toString(),Modifier.weight(1f))}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("HISTORICAL INGESTION",fontWeight=FontWeight.Bold,color=Teal)
+   val pct=if(progress.second>0)progress.first*100/progress.second else 0
+   Text("Successful history responses: "+progress.first+" / "+progress.second+" ("+pct+"%)",fontSize=13.sp)
+   Text("Daily candles: Upstox Historical Candle V3. Each instrument is saved as soon as its request succeeds, so interrupted downloads resume without losing completed records.",fontSize=11.sp,color=Muted)
+   Button(onClick=taskAction("Upstox NSE instrument master import"){client.syncMaster{n->taskProgress="Instrument master imported: "+n+" NSE EQ rows";refreshNow()}},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("1  IMPORT NSE INSTRUMENT MASTER")}
+   Button(onClick=taskAction("Historical candles batch"){client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  DOWNLOAD NEXT 40 HISTORY RECORDS")}
+   Button(onClick=taskAction("Full historical corpus sync"){client.syncAllHistory{done,total,symbol->taskProgress="Historical corpus "+done+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC FULL HISTORICAL CORPUS")}
+   Button(onClick=taskAction("Retry failed historical requests"){withContext(Dispatchers.IO){store.retryFailedHistory()};refreshNow()},enabled=!busy&&historyAudit.failedResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED HISTORY")}
+   Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
+   Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
+   Button(onClick=taskAction("Retry failed corporate-action requests"){withContext(Dispatchers.IO){store.retryFailedActions()};refreshNow()},enabled=!busy&&actionAudit.failedResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
+   Text("Throttle: one request per 1.1 seconds. The 730-calendar-day request window is a target, not proof that each instrument returned 500 sessions.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("HISTORICAL COVERAGE AUDIT",fontWeight=FontWeight.Bold,color=Teal)
+   Text("API responses: "+historyAudit.completedResponses+" successful • "+historyAudit.failedResponses+" failed • "+historyAudit.pendingResponses+" pending",fontSize=12.sp)
+   Text("Instruments with candles: "+historyAudit.instrumentsWithCandles+" • Successful empty responses: "+historyAudit.successfulEmptyResponses,fontSize=12.sp)
+   Text("Candle-count distribution (not a completeness verdict)",fontSize=11.sp,color=Muted)
+   Text("<250: "+historyAudit.below250Rows+"     250–399: "+historyAudit.rows250To399+"     400–499: "+historyAudit.rows400To499+"     500+: "+historyAudit.rows500Plus,fontSize=11.sp)
+   Text("Median candles per instrument: "+historyAudit.medianRowsPerInstrument,fontSize=12.sp)
+   Text("Available session span: "+(historyAudit.earliestSession?:"—")+" to "+(historyAudit.latestSession?:"—"),fontSize=11.sp,color=Muted)
+   Text("A 500+ count is not itself a validation pass. New listings, suspensions and provider history boundaries can shorten an instrument's series. Per-instrument session gaps and eligibility still need checking.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("CORPORATE-ACTION RESPONSE AUDIT",fontWeight=FontWeight.Bold,color=Teal)
+   Text("Successful responses: "+actionAudit.checkedResponses+" / "+counts.instruments,fontSize=12.sp)
+   Text("Failed: "+actionAudit.failedResponses+" • Pending: "+actionAudit.pendingResponses,fontSize=12.sp)
+   Text("Stored events: "+actionAudit.eventRows+" across "+actionAudit.instrumentsWithEvents+" instruments",fontSize=12.sp)
+   Text("A successful response containing no events is not proof that historical corporate-action coverage is complete. Raw event evidence must still be checked before adjusted labels or model training.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+   Text(if(busy)"SYNC IN PROGRESS" else "ENGINE STATUS",color=Teal,fontWeight=FontWeight.Bold)
+   if(busy)CircularProgressIndicator(color=Teal)
+   Text(if(busy)taskProgress else status,color=Color.White,fontSize=13.sp)
+   if(error!=null)Text(error!!,color=Red,fontSize=12.sp)
+   Text("Last local sync: "+(counts.lastSync?:"not yet run"),color=Muted,fontSize=10.sp)
+   Text("Data is private to this app. No cloud database, no external backend, no broker order placement.",color=Muted,fontSize=10.sp)
+   TextButton(onClick={refresh();status="Local counts refreshed."}){Text("REFRESH LOCAL COUNTS",color=Teal)}
+  }}
+  Text("NEXT: locally cached market quotes, feature calculations, walk-forward validation and paper research. Prediction release remains blocked until the local corpus passes the same completeness and validation gates.",fontSize=11.sp,color=Muted)
+ }
+}
+@Composable private fun MetricCard(label:String,value:String,modifier:Modifier=Modifier){
+ Card(modifier=modifier,colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(14.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){Text(value,fontSize=23.sp,fontWeight=FontWeight.Bold,color=Color.White);Text(label,fontSize=10.sp,color=Muted)}}
+}
