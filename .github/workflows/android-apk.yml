@@ -2,7 +2,7 @@ name: Build Athena Android APK
 
 on:
   push:
-    branches: [ "feature/android-tablet-app" ]
+    branches: [ "feature/android-tablet-app", "feature/tablet-local-upstox-engine" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
