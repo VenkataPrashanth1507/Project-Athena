@@ -34,14 +34,16 @@ class MainActivity:ComponentActivity(){
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
- fun refresh(){counts=store.counts();progress=store.progress();hasToken=secure.read()!=null}
+ var historyAudit by remember{mutableStateOf(store.historyAudit())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
+ fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
   if(!busy){busy=true;error=null;taskProgress=label
    scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refresh()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refresh()}finally{busy=false;taskProgress=""}}
   }
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.3.1",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.3.2",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
@@ -59,14 +61,14 @@ class MainActivity:ComponentActivity(){
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
    Text("HISTORICAL INGESTION",fontWeight=FontWeight.Bold,color=Teal)
    val pct=if(progress.second>0)progress.first*100/progress.second else 0
-   Text("Completed "+progress.first+" / "+progress.second+" instruments ("+pct+"%)",fontSize=13.sp)
+   Text("Successful history responses: "+progress.first+" / "+progress.second+" ("+pct+"%)",fontSize=13.sp)
    Text("Daily candles: Upstox Historical Candle V3. Each instrument is saved as soon as its request succeeds, so interrupted downloads resume without losing completed records.",fontSize=11.sp,color=Muted)
    Button(onClick=taskAction("Upstox NSE instrument master import"){client.syncMaster{n->taskProgress="Reading instrument master: "+n}},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("1  IMPORT NSE INSTRUMENT MASTER")}
-   Button(onClick=taskAction("Historical candles batch"){client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  DOWNLOAD NEXT 40 HISTORY RECORDS")}
-   Button(onClick=taskAction("Full historical corpus sync"){client.syncAllHistory{done,total,symbol->taskProgress="Historical corpus "+done+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC FULL HISTORICAL CORPUS")}
+   Button(onClick=taskAction("Historical candles batch"){client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  DOWNLOAD NEXT 40 HISTORY RECORDS")}
+   Button(onClick=taskAction("Full historical corpus sync"){client.syncAllHistory{done,total,symbol->taskProgress="Historical corpus "+done+"/"+total+" • "+symbol}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC FULL HISTORICAL CORPUS")}
    Button(onClick={store.retryFailedHistory();refresh();status="Failed history instruments returned to the retry queue."},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED HISTORY")}
-   Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
-   Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
+   Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
+   Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
    Button(onClick={store.retryFailedActions();refresh();status="Failed corporate-action requests returned to the retry queue."},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
    Text("Throttle: one request per 1.1 seconds. The 730-calendar-day request window is a target, not proof that each instrument returned 500 sessions.",fontSize=10.sp,color=Muted)
   }}
