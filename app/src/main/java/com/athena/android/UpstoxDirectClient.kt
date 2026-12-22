@@ -61,7 +61,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         } finally {conn.disconnect()}
     }
     suspend fun validateToken(){val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/INE002A01018/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success"){"Upstox token validation failed."}}
-    suspend fun syncMaster(onProgress:(Int)->Unit) {
+    suspend fun syncMaster(onProgress:suspend (Int)->Unit) {
         val bytes=get("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz",false)
         val rows=withContext(Dispatchers.IO) {
             val parsed=mutableListOf<LocalInstrument>()
@@ -84,8 +84,8 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         withContext(Dispatchers.IO){store.upsertInstruments(rows.distinctBy{it.isin},java.time.LocalDate.now().toString());store.setState("last_sync",java.time.Instant.now().toString())}
         onProgress(rows.size)
     }
-    suspend fun syncHistory(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
-        val batch=store.nextHistoryBatch(limit);var done=0
+    suspend fun syncHistory(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
+        val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(limit)};var done=0
         for(i in batch){
             try{
                 val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));val from=to.minusDays(730)
@@ -106,18 +106,18 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         }
         withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
-    suspend fun syncAllHistory(onProgress:(Long,Long,String)->Unit) {
+    suspend fun syncAllHistory(onProgress:suspend (Long,Long,String)->Unit) {
         val total=withContext(Dispatchers.IO){store.counts().instruments}
         while(true) {
             val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(40)}
             if(batch.isEmpty()) break
             syncHistory(batch.size) { _,_,symbol ->
-                onProgress(store.progress().first,total,symbol)
+                val completed=withContext(Dispatchers.IO){store.progress().first};onProgress(completed,total,symbol)
             }
         }
     }
-    suspend fun syncActions(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
-        val batch=store.nextActionsBatch(limit);var done=0
+    suspend fun syncActions(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
+        val batch=withContext(Dispatchers.IO){store.nextActionsBatch(limit)};var done=0
         for(i in batch){
             try{
                 val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray()
@@ -130,7 +130,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
             done++;onProgress(done,batch.size,i.symbol);delay(1100)
         };withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
-    suspend fun syncAllActions(onProgress:(Long,Long,String)->Unit) {
+    suspend fun syncAllActions(onProgress:suspend (Long,Long,String)->Unit) {
         val total=withContext(Dispatchers.IO){store.counts().instruments}
         var processed=0L
         while(true) {
