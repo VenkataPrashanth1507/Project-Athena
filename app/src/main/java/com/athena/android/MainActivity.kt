@@ -1,6 +1,7 @@
 package com.athena.android
 
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ private val RootAmber=Color(0xFFFFC66D)
 class MainActivity:ComponentActivity(){
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState)
+  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
   setContent{
    MaterialTheme(colorScheme=darkColorScheme(primary=RootTeal,secondary=RootAmber,background=RootInk,surface=Color(0xFF151E32),onBackground=Color.White,onSurface=Color.White)){
     Surface(Modifier.fillMaxSize(),color=RootInk){AthenaRootApp(applicationContext)}
