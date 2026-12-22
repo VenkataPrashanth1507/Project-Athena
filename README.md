@@ -13,7 +13,7 @@ A private, Upstox-powered market research and prediction system. Upstox is the s
 - Storage: private Neon PostgreSQL. The public Git repository must never contain raw Upstox candles, quote payloads, corporate-action payloads or credentials.
 - Automation: GitHub Actions workflow **Athena private Upstox historical corpus**. It ingests, audits the panel, executes the fail-closed training gate and checks that no private corpus data entered Git.
 
-NSE market-data APIs, MCP feeds, Bhavcopy archives and NSE-derived cached snapshots are not active providers and must not be used as fallbacks. NSE is still the listing venue represented by Upstox instrument keys (for example, `NSE_EQ|ISIN`); that identifier does not mean Athena is fetching data from NSE.
+No exchange price, quote, volume, historical-candle, corporate-action or security-master feed is used as a fallback. The official cash-equity calendar is retained strictly as session-schedule metadata. All instrument identity, OHLCV, quotes and corporate-action events used by Athena must come from Upstox. The `NSE_EQ|ISIN` string is an Upstox instrument key, not a second market-data provider.
 
 ## Model and release policy
 
@@ -39,6 +39,6 @@ Upstox market data is for the account holder's permitted private use. Do not red
 - If a symbol is not present in the synced corpus, Athena reports it unavailable; it never substitutes another provider's prices.
 - Corporate-action coverage and raw-price limitations are shown explicitly.
 
-## Legacy artifacts
+## Legacy data retirement
 
-Older NSE research archives, forecasts and workflows remain only as historical audit artifacts where retained. They are not active data sources, are not refreshed or republished, and are not eligible for training.
+This migration removes the old Bhavcopy raw archive, normalized Bhavcopy panels, exchange-specific ingestion collectors and retired CM Market/Bhavcopy runtime adapters from the current branch. The calendar file remains schedule metadata only. Frozen focus, shadow and validation records remain historical cohort evidence, not active price inputs or training fallbacks. Earlier Git commits may still contain removed files; this change does not rewrite repository history.

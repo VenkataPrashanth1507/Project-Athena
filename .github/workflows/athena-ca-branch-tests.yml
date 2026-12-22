@@ -1,29 +1,29 @@
-name: Athena authorised corporate-action branch tests
+name: Athena Upstox corporate-action and session-panel tests
 
 on:
-  push:
-    branches:
-      - fix/authorized-corporate-action-audit
+  pull_request:
+    paths:
+      - "scripts/corporate_action_engine.py"
+      - "scripts/build_upstox_private_training_panel.py"
+      - "tests/test_corporate_action_engine.py"
+      - "tests/test_upstox_private_panel.py"
+      - ".github/workflows/athena-ca-branch-tests.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  authorised-corporate-action-tests:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
+  upstox-corporate-action-panel:
+    runs-on: ubuntu-latest
     steps:
-      - name: Check out feature branch
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install project dependencies
+      - name: Install Upstox panel dependencies
         run: python -m pip install -r requirements.txt
-      - name: Test corporate-action verifier
-        run: python -m unittest discover -s tests -p "test_corporate_action_verification.py"
-      - name: Test authorised evidence loader
-        run: python -m unittest discover -s tests -p "test_prepare_authorized_corporate_actions.py"
-      - name: Test historical successor recovery
-        run: python -m unittest discover -s tests -p "test_probe_unmatched_history.py"
+      - name: Test corporate-action factor arithmetic
+        run: python -m unittest discover -s tests -p "test_corporate_action_engine.py" -v
+      - name: Test Upstox-only evidence and session-sequence labels
+        run: python -m unittest discover -s tests -p "test_upstox_private_panel.py" -v

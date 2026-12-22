@@ -1,55 +1,48 @@
-# Athena NSE-only training-data audit
+# Athena Upstox-only training-data audit
 
-## Active source policy
+## Active source contract
 
-The active historical research source is the official NSE cash-equity Bhavcopy archive. The collector verifies exchange dates, calendar coverage, raw source paths, gzip readability, SHA-256 hashes, and normalized-session consistency. The latest previously verified refresh contained 515 exchange sessions from 12 November 2024 through 14 December 2026 and 1,184,678 main-board EQ rows.
+Upstox is the only market-data provider. Historical OHLCV comes from Upstox Historical Candle V3, live quote snapshots from Upstox Full Market Quotes V3, corporate-action events from the Upstox Fundamentals API, and instrument identity from the Upstox instrument master. AMFI Small/Mid-cap snapshots are used only for point-in-time classification by ISIN. The cash-equity calendar is used only to identify scheduled sessions; it never supplies prices, volumes, quotes, corporate-action events or security-master mappings.
 
-A valid download and matching hash establish provenance and integrity only. They do **not** establish permission to use the data for ML training, fine-tuning, simulation, redistribution, or commercial use. The builder therefore keeps `DATA_RIGHTS_VERIFIED=false` and `DATA_RIGHTS_EVIDENCE=""`. Do not change either field without applicable written permission and a recorded evidence reference.
+Raw Upstox payloads and normalized market data remain in the authenticated private Neon corpus. They must never be committed to Git or exposed through public endpoints.
 
-NSE's website Terms of Use prohibit systematic or automated data collection from the site and state that website data/content may not be used for gaming, virtual trading or simulation. The active workflow therefore no longer schedules NSE website scraping. See [NSE Terms of Use](https://www.nse.in/static/nse-terms-of-use) and the [NSE Data Sharing & Usage Policy](https://www.nseindia.in/static/market-data/nse-data-policy). The historical Bhavcopy archive and any separately licensed data service must be treated according to their own applicable agreements.
+## Corporate-action ledger
 
-## Current NSE-only panel
+Upstox corporate-action responses provide event terms and relevant dates, but a successful response, an empty event array or an event count is not proof that the entire historical period is covered. The published endpoint documentation does not specify a complete historical coverage window.
 
-The audit builder now:
-- Accepts only a user-supplied, explicitly authorised corporate-action export with exact Bhavcopy window coverage and a written-rights evidence reference. The importer performs no NSE website requests.
-- Applies mechanically parsed bonus, split/consolidation and cash-dividend adjustment factors to pre-ex-date OHLCV history; it also adjusts the ex-date prior-close basis so the ex-date return is not distorted.
-- Keeps complex or unparsed actions fail-closed. Their affected rows remain ineligible for the next 120 exchange sessions, matching the longest feature lookback. If the export is missing, its date window mismatches, or coverage/rights evidence is incomplete, no rows are marked adjusted.
-- Creates a next-exchange-session `FWD1_OPEN_TO_CLOSE` label using the following session's open and close. It does not alias a raw close-to-close return to this target.
-- Calculates RSI14, MACD histogram, ATR percentage, Bollinger z-score, stochastic %K and normalized OBV trend, alongside session-aligned momentum, relative volume/turnover and breakout features.
-- Adds explicitly named context proxies: `BROAD_MARKET_RET5` is the median EQ five-session return, `CAP_BUCKET_RET5` is the median return for the point-in-time AMFI Small/Mid-cap bucket, and `MARKET_VOL20` is the rolling standard deviation of median EQ one-session returns. These are **not** official NIFTY returns or sector returns.
-- Requires `PIT_MAPPING_STATUS=verified_small_mid_eq` as well as the point-in-time flag. Unmatched, ambiguous, transition-window and non-Small/Mid-cap rows are excluded.
-- Keeps data rights explicitly unverified until written permission is supplied.
+The evidence ledger accepts only two Upstox evidence families:
+- `upstox_fundamentals_api`: event identity, type, effective date and normalized terms.
+- `upstox_historical_candle_v3`: the corresponding instrument/session candle sequence used to reconcile event timing and price/share-basis behavior.
 
-The current UDiFF-normalized archive does not provide a dependable delivery-percentage history for this model panel. Delivery premium is therefore not a required feature. The current feature set also does not pretend to contain true sector returns, NIFTY returns or India VIX changes. Those inputs can be added only after the relevant historical NSE time series and point-in-time mappings are independently ingested and audited.
+Coverage is accepted only when both evidence families are present, the ledger spans the complete panel window and every panel ISIN, every event has both source references, ratio semantics are normalized where applicable, and no event is duplicated or ambiguous. A missing file, incomplete date range, failed request, missing ISIN, unverified ratio or unresolved event keeps the ledger blocked. Raw OHLCV is preserved; adjustments are applied only when every coverage and event decision passes.
 
-## Audit artefacts
+## Complete per-ISIN sessions and forward labels
 
-- `price_panel_audit.parquet`: provenance-checked NSE EQ history, adjustment flags, model features, target, PIT mapping status and explicit unverified rights status.
-- `training_readiness.json`: source integrity, AMFI snapshot integrity, corporate-action coverage and panel-level blockers.
-- `model_training_report.json`: result of the actual row-level model admission preflight. It reports missing schema, zero-value features, identity/target/session counts, and rights evidence checks.
+The research panel is built on each instrument's complete Upstox candle sequence before point-in-time AMFI row filtering. A cash-equity calendar is used strictly to construct the expected session sequence, including explicitly scheduled special sessions. Unscheduled candle rows are audited and excluded. Duplicate ISIN/session keys or a missing expected session inside an instrument's observed history block panel admission.
 
-These are audit/research artefacts. A full historical ISIN security-master reconciliation is still not certified merely because a symbol has one unique AMFI mapping in a half-year snapshot.
+The three next-session labels remain separate and are calculated only when the next observed candle equals the immediately following scheduled session:
 
-## Non-negotiable admission requirements
+- `FWD1_CLOSE_TO_CLOSE`: next-session close / current-session close - 1. This is the next-session unusual-gainer target.
+- `FWD1_OPEN_TO_CLOSE`: next-session close / next-session open - 1. This is the next-open entry-return target.
+- `FWD1_OPEN_GAP`: next-session open / current-session close - 1. This is an overnight-gap diagnostic.
 
-1. **Identity:** valid ISIN and explicit `verified_small_mid_eq` point-in-time mapping status. Historical symbol/ISIN transitions and identifier reuse still require an independently certified security-master crosswalk before model promotion.
-2. **Point-in-time universe:** audited AMFI Small/Mid-cap membership effective on each historical session. Current membership must never be backfilled into the past.
-3. **Corporate actions:** complete NSE corporate-action coverage for the historical window. Only mechanically understood bonus, face-value split/consolidation and dividend factors are applied. Complex actions are excluded for the 120-session feature-contamination window until their adjustment methodology is independently verified.
-4. **Target integrity:** `FWD1_OPEN_TO_CLOSE` is calculated from the next exchange session's open and close. The open and close share the same ex-date share basis; unadjusted close-to-close returns remain diagnostics only.
-5. **Features:** every required feature must be calculated from data available at the forecast cutoff, with session-aligned lookbacks and no future leakage. Required features with zero usable values block admission.
-6. **Data rights:** every row must identify `NSE_BHAVCOPY_ARCHIVE`, carry `DATA_RIGHTS_VERIFIED=true`, and include a non-empty `DATA_RIGHTS_EVIDENCE` reference to applicable written permission.
-7. **Validation:** at least 120 training sessions, a five-session embargo, at least 20 test sessions per validation window, and at least 60 chronological out-of-sample sessions for promotion.
-8. **Promotion:** outperform the strongest simple baseline on a locked chronological holdout, then demonstrate positive net results under realistic Indian transaction costs and execution assumptions across multiple regimes. Probabilities require separate calibration and drift checks.
+They are calculated before point-in-time AMFI filtering and never substituted for one another.
 
-## Known blockers that code cannot manufacture
+## Strict admission gate
 
-- **Data-use rights:** permission to train on the downloaded NSE historical archive is still unverified. Public availability is not treated as permission. This remains a hard model-admission blocker until an applicable written licence/permission and evidence reference are supplied.
-- **Historical identity certification:** AMFI half-year snapshots provide conservative PIT category mapping, but do not by themselves establish every historical exchange symbol/ISIN transition. The full security-master crosswalk remains a release/promotion blocker.
-- **Corporate-action coverage and interpretation:** the workflow only imports an authorised action export and applies recognized actions; it does not scrape or poll NSE website endpoints. If a year-window fetch is blocked or an event is ambiguous, the report must show that failure and the affected rows remain excluded. Do not mark unsupported merger, demerger, rights or reorganisation factors as adjusted by assumption.
-- **Official index context:** the current model uses broad-market and cap-bucket proxies. Official NIFTY, sector and India VIX features remain absent until separately ingested and audited.
+Training remains closed unless all of the following pass:
+1. Corpus status is `complete`.
+2. Every universe ISIN has an exact Upstox instrument match: matched instruments equal universe instruments.
+3. Every matched instrument has a complete history: processed equals matched, missing equals zero and historyless instruments equal zero.
+4. Candle and corporate-action API errors are zero, with no unresolved instrument failure codes.
+5. Stored history starts no later than the requested backfill date and reaches a verified latest session.
+6. Private-use data rights are explicitly confirmed.
+7. The per-ISIN scheduled session sequence is complete with no missing or duplicate sessions.
+8. The Upstox-only corporate-action ledger covers the entire panel window and all panel ISINs, and every adjustment decision is verified.
+9. Chronological walk-forward and locked-holdout requirements pass before any predictive or release claim.
 
-## Fail-closed behaviour
+A passing code-check workflow is evidence of software correctness only. It is not proof that the private corpus is complete or that the model is predictive.
 
-The NSE-only preflight requires actual NSE panel rows, explicit PIT mapping status, enough eligible historical sessions, non-empty required features, corporate-action-adjusted labels, and row-level rights evidence. A passing unit-test run or dashboard refresh is not evidence that model rights are cleared or that the predictor is accurate.
+## Known external blockers
 
-No fitted-model predictions, calibrated probabilities, or paper-trade eligibility may be claimed while the rights or other mandatory model gates remain unsatisfied.
+The Upstox corporate-actions endpoint documentation does not publish a complete historical coverage window. Until the ledger can demonstrate complete per-ISIN and date coverage from Upstox evidence, adjusted-return validation and ML admission remain blocked. Neon quota and archived-branch failures also prevent production ingestion and database-backed validation; these must be resolved in the production Neon project before new data can be certified.

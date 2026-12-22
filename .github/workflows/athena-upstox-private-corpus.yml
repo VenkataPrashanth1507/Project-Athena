@@ -111,11 +111,15 @@ jobs:
           payload = response.json()
           corpus = payload.get("corpus") or {}
           manifest = corpus.get("manifest") or {}
+          universe = int(corpus.get("universeInstruments") or 0)
           matched = int(corpus.get("matchedInstruments") or 0)
           processed = int(corpus.get("processedInstruments") or 0)
           missing = int(corpus.get("missingInstruments") or 0)
           without_history = int(corpus.get("instrumentsWithoutHistory") or 0)
-          coverage_pct = (processed / matched * 100.0) if matched else 0.0
+          requested_from = os.environ.get("ATHENA_FROM_DATE", "2024-11-12")
+          corpus_from = str(corpus.get("fromDate") or "")[:10]
+          corpus_to = str(corpus.get("toDate") or "")[:10]
+          coverage_pct = (processed / universe * 100.0) if universe else 0.0
           rights_confirmed = payload.get("dataRightsConfirmed") is True
           candle_api_errors = int(manifest.get("candle_api_errors") or 0)
           corporate_action_api_errors = int(manifest.get("corporate_action_api_errors") or 0)
@@ -123,16 +127,22 @@ jobs:
           for code in (manifest.get("candle_failure_codes") or {}).values():
               key = str(code or "unknown")
               failure_code_counts[key] = failure_code_counts.get(key, 0) + 1
-          # Strict Upstox-only corpus gate: no partial cohort may enter
-          # corporate-action adjustment, training, or ranking.
+          # No partial universe, failed history, unresolved ISIN or provider error
+          # may enter the Upstox corporate-action or research panel.
           ready = (
               corpus.get("status") == "complete"
-              and matched > 0
+              and universe > 0
+              and matched == universe
               and processed == matched
               and missing == 0
-              and rights_confirmed
+              and without_history == 0
+              and candle_api_errors == 0
               and corporate_action_api_errors == 0
-              and bool(corpus.get("toDate"))
+              and not (manifest.get("candle_failure_codes") or {})
+              and rights_confirmed
+              and corpus_from != ""
+              and corpus_from <= requested_from
+              and corpus_to != ""
           )
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               output.write("training_ready=" + ("true" if ready else "false") + "\n")
@@ -141,9 +151,13 @@ jobs:
           print(json.dumps({
               "historical_corpus_status": corpus.get("status"),
               "universe_instruments": corpus.get("universeInstruments"),
+              "universe_instruments": universe,
               "matched_instruments": matched,
               "processed_instruments": processed,
               "coverage_pct": round(coverage_pct, 2),
+              "corpus_from_date": corpus_from,
+              "requested_from_date": requested_from,
+              "corpus_to_date": corpus_to,
               "missing_instruments": missing,
               "instruments_without_history": without_history,
               "data_rights_confirmed": rights_confirmed,
@@ -167,8 +181,34 @@ jobs:
       - name: Build private Upstox training panel and audit Upstox corporate actions
         if: steps.corpus_gate.outputs.training_ready == 'true'
         run: python scripts/build_upstox_private_training_panel.py
-      - name: Train and privately publish Upstox intraday research ranking
+      - name: Gate training on the verified Upstox panel and session audit
+        id: panel_gate
         if: steps.corpus_gate.outputs.training_ready == 'true'
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("build/athena-audit/upstox_panel_manifest.json")
+          report = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+          sequence = report.get("session_sequence_audit") or {}
+          panel_ready = (
+              report.get("model_training_allowed") is True
+              and report.get("corporate_action_coverage_verified") is True
+              and sequence.get("complete") is True
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write("panel_ready=" + ("true" if panel_ready else "false") + "\\n")
+          print(json.dumps({
+              "panel_ready": panel_ready,
+              "model_training_allowed": report.get("model_training_allowed"),
+              "corporate_action_coverage_verified": report.get("corporate_action_coverage_verified"),
+              "session_sequence_status": sequence.get("status"),
+              "session_sequence_missing_isins": sequence.get("missing_session_isins"),
+              "training_blockers": report.get("model_training_blockers", []),
+          }, indent=2))
+          PY
+      - name: Train and privately publish Upstox intraday research ranking
+        if: steps.panel_gate.outputs.panel_ready == 'true'
         run: python scripts/run_upstox_intraday_research_model.py
       - name: Enforce rank-only output and zero paper admissions
         if: steps.corpus_gate.outputs.training_ready == 'true'
@@ -198,9 +238,9 @@ jobs:
               "paper_trade_admissions": 0,
           }, indent=2))
           PY
-      - name: Keep model training closed while historical coverage is partial
-        if: steps.corpus_gate.outputs.training_ready != 'true'
-        run: echo "Research ranking remains closed until private-use rights, provider health, and the 80% mapped-cohort floor are verified."
+      - name: Keep model training closed when any strict evidence gate fails
+        if: always() && (steps.corpus_gate.outputs.training_ready != 'true' || steps.panel_gate.outputs.panel_ready != 'true')
+        run: echo "Research training remains closed until the full Upstox corpus, rights, corporate-action ledger and per-ISIN session sequence all pass."
       - name: Confirm no private market data was staged in Git
         shell: bash
         run: |
