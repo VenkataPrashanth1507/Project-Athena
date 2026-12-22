@@ -275,7 +275,6 @@ private fun LoginScreen(
                     else Text("CONNECT TO ATHENA", fontWeight = FontWeight.Bold)
                 }
                 Text("Secure HTTPS connection • Upstox-only data • No broker orders", color = Muted, fontSize = 11.sp)
-                TextButton(onClick = onOpenLocalEngine, modifier = Modifier.fillMaxWidth()) { Text("OPEN TABLET DATA ENGINE", color = Teal) }
             }
         }
     }
