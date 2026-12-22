@@ -18,7 +18,11 @@ class CorporateActionEngineTests(unittest.TestCase):
     def verified(self, kind, **extra):
         return {
             "isin": ISIN, "ex_date": "2026-01-06", "event_type": kind,
-            "source_status": "independently_verified", "source_ids": ["nse:filing:123"],
+            "source_status": "upstox_reconciled",
+            "source_ids": [
+                "upstox_fundamentals_api:event:123",
+                "upstox_historical_candle_v3:exdate:123",
+            ],
             "ratio_semantics": "normalized_old_to_new", **extra,
         }
 

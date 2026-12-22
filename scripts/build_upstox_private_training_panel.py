@@ -11,7 +11,7 @@ import os
 import re
 import sys
 import time
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -27,7 +27,6 @@ from corporate_action_engine import (
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "athena-audit"
-NSE_MOCK_SESSIONS = {date(2025, 4, 26)}
 START = os.getenv("ATHENA_FROM_DATE", "2024-11-12")
 END = os.getenv("ATHENA_TO_DATE", "")
 BASE = os.getenv("ATHENA_APP_URL", "https://project-athena-dashboard.onrender.com").rstrip("/")
@@ -36,6 +35,8 @@ PAGE_SIZE = 3000
 EXPORT_RETRIES = 6
 RIGHTS_EVIDENCE = "https://upstox.com/developer/api-documentation/api-usage-policy/"
 RIGHTS_SCOPE = "Private individual research only; includes analysis, backtesting and ML research; no public display, redistribution, or serving data to third parties."
+UPSTOX_EVIDENCE_FAMILIES = frozenset({"upstox_fundamentals_api", "upstox_historical_candle_v3"})
+SESSION_CALENDAR_PATH = ROOT / "data" / "calendar" / "nse_cash_equity_calendar.json"
 
 def private_corpus_status():
     response = requests.get(
@@ -193,14 +194,79 @@ def fetch_all(kind: str, **params):
         raise RuntimeError(f"Incomplete {kind} export: {len(rows)} of {expected}.")
     return rows
 
-def exclude_nse_mock_sessions(frame):
-    """Drop exchange mock-session candles before sequential features and labels."""
+def load_cash_equity_sessions(calendar_path: Path, from_date: str, to_date: str) -> list[str]:
+    """Build scheduled sessions from calendar metadata, never from price data."""
+    payload = json.loads(Path(calendar_path).read_text(encoding="utf-8"))
+    start = date.fromisoformat(from_date)
+    end = date.fromisoformat(to_date)
+    coverage_start = date.fromisoformat(str(payload.get("coverageStart") or ""))
+    coverage_end = date.fromisoformat(str(payload.get("coverageEnd") or ""))
+    if start < coverage_start or end > coverage_end or end < start:
+        raise ValueError("Cash-equity session calendar does not cover the requested Upstox window.")
+    holidays = {str(item.get("date")) for item in payload.get("holidays", []) if isinstance(item, dict) and item.get("date")}
+    special_sessions = {str(item.get("date")) for item in payload.get("specialSessions", []) if isinstance(item, dict) and item.get("date")}
+    sessions = []
+    current = start
+    while current <= end:
+        iso = current.isoformat()
+        if iso in special_sessions or (current.weekday() < 5 and iso not in holidays):
+            sessions.append(iso)
+        current += timedelta(days=1)
+    return sessions
+
+
+def filter_to_scheduled_sessions(frame: pd.DataFrame, expected_sessions: list[str]):
+    """Exclude rows outside the schedule and return an explicit audit."""
     out = frame.copy()
     if "DATE" not in out.columns:
-        raise ValueError("Session exclusion requires a DATE column.")
-    dates = pd.to_datetime(out["DATE"], errors="coerce").dt.date
-    return out.loc[~dates.isin(NSE_MOCK_SESSIONS)].copy()
+        raise ValueError("Session filtering requires a DATE column.")
+    dates = pd.to_datetime(out["DATE"], errors="coerce").dt.strftime("%Y-%m-%d")
+    allowed = set(expected_sessions)
+    keep = dates.isin(allowed)
+    excluded_dates = sorted(set(dates.loc[~keep].dropna().astype(str)))
+    return out.loc[keep].copy(), {
+        "excluded_rows": int((~keep).sum()),
+        "excluded_dates": excluded_dates,
+        "calendar_role": "session_schedule_only",
+    }
 
+
+def reconcile_isin_session_sequence(frame: pd.DataFrame, expected_sessions: list[str]) -> dict:
+    """Require every scheduled session within each ISIN observed date range."""
+    if not {"ISIN", "DATE"}.issubset(frame.columns):
+        raise ValueError("Per-ISIN reconciliation requires ISIN and DATE columns.")
+    out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    invalid_dates = int(out["DATE"].isna().sum())
+    if invalid_dates:
+        return {"status": "incomplete", "complete": False, "invalid_date_rows": invalid_dates}
+    duplicate_count = int(out.duplicated(["ISIN", "DATE"], keep=False).sum())
+    missing_by_isin = {}
+    unexpected_by_isin = {}
+    expected_set = set(expected_sessions)
+    for isin, group in out.groupby("ISIN", sort=False):
+        observed = sorted(set(group["DATE"].dt.strftime("%Y-%m-%d")))
+        if not observed:
+            continue
+        observed_set = set(observed)
+        expected = [session for session in expected_sessions if observed[0] <= session <= observed[-1]]
+        missing = [session for session in expected if session not in observed_set]
+        unexpected = [session for session in observed if session not in expected_set]
+        if missing:
+            missing_by_isin[str(isin)] = missing[:100]
+        if unexpected:
+            unexpected_by_isin[str(isin)] = unexpected[:100]
+    complete = duplicate_count == 0 and not missing_by_isin and not unexpected_by_isin
+    return {
+        "status": "complete" if complete else "incomplete",
+        "complete": bool(complete),
+        "instrument_count": int(out["ISIN"].nunique()),
+        "observed_rows": int(len(out)),
+        "duplicate_isin_session_rows": duplicate_count,
+        "missing_session_isins": len(missing_by_isin),
+        "missing_sessions_by_isin": missing_by_isin,
+        "unexpected_sessions_by_isin": unexpected_by_isin,
+    }
 
 def membership_for_day(records, session):
     matches = []
@@ -413,20 +479,20 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
     except (TypeError, ValueError):
         return [], {**empty, "status": "invalid", "reason": "Ledger or panel coverage dates are invalid."}
     coverage_sources = {str(x).strip() for x in coverage.get("source_ids", []) if str(x).strip()}
-    coverage_providers = {source.split(":", 1)[0].lower() for source in coverage_sources if ":" in source}
+    coverage_families = {source.split(":", 1)[0].lower() for source in coverage_sources if ":" in source}
     covered_isins = {str(x).strip().upper() for x in coverage.get("covered_isins", [])}
     required_isins = set(frame["ISIN"].astype(str).str.upper())
     coverage_ok = (
-        coverage.get("status") == "independently_verified"
-        and len(coverage_providers) >= 2
+        coverage.get("status") == "upstox_reconciled"
+        and coverage_families == UPSTOX_EVIDENCE_FAMILIES
         and covered_from <= panel_from and covered_to >= panel_to
         and required_isins.issubset(covered_isins)
     )
     reasons = []
-    if coverage.get("status") != "independently_verified":
-        reasons.append("Coverage status is not independently_verified.")
-    if len(coverage_providers) < 2:
-        reasons.append("Coverage evidence must identify at least two distinct source providers.")
+    if coverage.get("status") != "upstox_reconciled":
+        reasons.append("Coverage status must be upstox_reconciled.")
+    if coverage_families != UPSTOX_EVIDENCE_FAMILIES:
+        reasons.append("Coverage requires Upstox Fundamentals API and Upstox Historical Candle V3 evidence only.")
     if covered_from > panel_from or covered_to < panel_to:
         reasons.append("Ledger coverage does not span the complete candle window.")
     missing_isins = sorted(required_isins - covered_isins)
@@ -442,7 +508,7 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
         ex_date = str(event.get("ex_date", "")).strip()
         key = (isin, ex_date)
         source_ids = {str(x).strip() for x in event.get("source_ids", []) if str(x).strip()}
-        source_providers = {source.split(":", 1)[0].lower() for source in source_ids if ":" in source}
+        source_families = {source.split(":", 1)[0].lower() for source in source_ids if ":" in source}
         try:
             date.fromisoformat(ex_date)
         except ValueError:
@@ -452,8 +518,8 @@ def load_verified_action_ledger(path: Path, frame: pd.DataFrame):
             reasons.append(f"Event ISIN/date is outside the panel or duplicated: {isin} {ex_date}.")
             continue
         seen.add(key)
-        if event.get("source_status") != "independently_verified" or len(source_providers) < 2:
-            reasons.append(f"Event {isin} {ex_date} lacks evidence from two distinct source providers.")
+        if event.get("source_status") != "upstox_reconciled" or source_families != UPSTOX_EVIDENCE_FAMILIES:
+            reasons.append(f"Event {isin} {ex_date} lacks both required Upstox evidence channels.")
             continue
         event_type = str(event.get("event_type", "")).strip().lower()
         if event_type in {"bonus", "split", "rights"} and event.get("ratio_semantics") != "normalized_old_to_new":
@@ -507,28 +573,40 @@ def apply_verified_action_ledger(frame: pd.DataFrame, events: list[dict], covera
     return adjusted, audit
 
 
-def add_forward_target(frame):
-    """Create one-next-session labels and reject long calendar gaps.
-
-    The intraday model uses only next-session open-to-close return. The
-    close-to-close and opening-gap fields remain audit-only and are never
-    supplied to the intraday ranker.
-    """
-    out=frame.copy()
+def add_forward_target(frame, expected_sessions: list[str] | None = None):
+    """Create distinct gainer, entry-return and overnight-gap labels."""
+    out = frame.copy()
+    out["DATE"] = pd.to_datetime(out["DATE"], errors="coerce").dt.normalize()
+    out = out.sort_values(["ISIN", "DATE"]).reset_index(drop=True)
+    if expected_sessions is None:
+        expected_sessions = sorted(set(out["DATE"].dropna().dt.strftime("%Y-%m-%d")))
+    expected_next = {
+        current: expected_sessions[index + 1]
+        for index, current in enumerate(expected_sessions[:-1])
+    }
     grouped = out.groupby("ISIN", sort=False)
-    next_open=grouped["OPEN"].shift(-1)
-    next_close=grouped["CLOSE"].shift(-1)
-    next_date=grouped["DATE"].shift(-1)
-    current_close=pd.to_numeric(out["CLOSE"],errors="coerce")
-    gap_days=(pd.to_datetime(next_date,errors="coerce")-pd.to_datetime(out["DATE"],errors="coerce")).dt.days
-    out["FWD1_SESSION_GAP_DAYS"]=gap_days
-    out["FWD1_CLOSE_TO_CLOSE"]=next_close/current_close-1
-    out["FWD1_OPEN_TO_CLOSE"]=next_close/next_open-1
-    out["FWD1_OPEN_GAP"]=next_open/current_close-1
-    invalid_gap=gap_days.isna() | gap_days.le(0) | gap_days.gt(7)
-    out.loc[invalid_gap,"FWD1_OPEN_TO_CLOSE"]=np.nan
-    out.loc[invalid_gap,"FWD1_CLOSE_TO_CLOSE"]=np.nan
-    out.loc[invalid_gap,"FWD1_OPEN_GAP"]=np.nan
+    next_open = grouped["OPEN"].shift(-1)
+    next_close = grouped["CLOSE"].shift(-1)
+    next_date = grouped["DATE"].shift(-1)
+    current_close = pd.to_numeric(out["CLOSE"], errors="coerce")
+    current_date = out["DATE"].dt.strftime("%Y-%m-%d")
+    expected_next_date = current_date.map(expected_next)
+    observed_next_date = next_date.dt.strftime("%Y-%m-%d")
+    valid_next_session = observed_next_date.eq(expected_next_date) & expected_next_date.notna()
+    gap_days = (next_date - out["DATE"]).dt.days
+    out["FWD1_SESSION_GAP_DAYS"] = gap_days
+    out["FWD1_CLOSE_TO_CLOSE"] = next_close / current_close - 1
+    out["FWD1_OPEN_TO_CLOSE"] = next_close / next_open - 1
+    out["FWD1_OPEN_GAP"] = next_open / current_close - 1
+    invalid = (
+        ~valid_next_session
+        | gap_days.isna() | gap_days.le(0)
+        | current_close.isna() | current_close.le(0)
+        | next_open.isna() | next_open.le(0)
+        | next_close.isna() | next_close.le(0)
+    )
+    for column in ("FWD1_CLOSE_TO_CLOSE", "FWD1_OPEN_TO_CLOSE", "FWD1_OPEN_GAP"):
+        out.loc[invalid, column] = np.nan
     return out
 
 
@@ -633,10 +711,20 @@ def main():
     for c in ("open","high","low","close","volume"):
         df[c]=pd.to_numeric(df[c],errors="coerce")
     df=df.rename(columns={"open":"OPEN","high":"HIGH","low":"LOW","close":"CLOSE","volume":"VOLUME"})
-    # NSE's 2025-04-26 session was a mock session, not live cash-equity trading.
-    # Remove it before any lagged features or forward targets are calculated.
-    df=exclude_nse_mock_sessions(df)
-    if df.empty: raise RuntimeError("No rows remain after NSE mock-session exclusions.")
+    expected_sessions = load_cash_equity_sessions(SESSION_CALENDAR_PATH, START, verified_end)
+    df, session_calendar_audit = filter_to_scheduled_sessions(df, expected_sessions)
+    if df.empty:
+        raise RuntimeError("No Upstox rows remain after scheduled-session filtering.")
+    session_sequence_audit = reconcile_isin_session_sequence(df, expected_sessions)
+    if session_sequence_audit.get("complete") is not True:
+        raise RuntimeError(
+            "Upstox per-ISIN session sequence is incomplete: "
+            + json.dumps({
+                "missing_session_isins": session_sequence_audit.get("missing_session_isins"),
+                "duplicate_isin_session_rows": session_sequence_audit.get("duplicate_isin_session_rows"),
+                "missing_sessions_by_isin": session_sequence_audit.get("missing_sessions_by_isin"),
+            }, sort_keys=True)
+        )
     df["PREV_CLOSE"]=df.groupby("ISIN")["CLOSE"].shift(1)
     df["SYMBOL"]=df["ISIN"].astype(str).map(
         lambda isin: str(inst.get(str(isin), {}).get("trading_symbol") or "")
@@ -672,7 +760,7 @@ def main():
     df=add_features(df)
     df=add_intraday_features(df)
     df=df.sort_values(["DATE","ISIN"]).reset_index(drop=True)
-    df=add_forward_target(df)
+    df=add_forward_target(df, expected_sessions)
     # Only now admit rows with verified, session-specific Small/Mid identity.
     df=df[df["PIT_ELIGIBLE"]].copy()
     if df.empty: raise RuntimeError("No rows remain after point-in-time Small/Mid eligibility checks.")
@@ -695,6 +783,15 @@ def main():
     OUT.mkdir(parents=True,exist_ok=True)
     target=OUT/"price_panel_audit.parquet"
     panel.to_parquet(target,index=False)
+    corporate_action_coverage_verified = bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all())
+    session_sequence_complete = session_sequence_audit.get("complete") is True
+    training_blockers = []
+    if not data_rights_confirmed:
+        training_blockers.append("upstox_private_data_rights_not_confirmed")
+    if not corporate_action_coverage_verified:
+        training_blockers.append("upstox_corporate_action_coverage_not_verified")
+    if not session_sequence_complete:
+        training_blockers.append("per_isin_session_sequence_incomplete")
     report={
       "status":"built_private_upstox_panel","provider":"Upstox Historical Candle V3",
       "source_rights_policy":RIGHTS_EVIDENCE,"use_scope":"private individual research only",
@@ -708,7 +805,9 @@ def main():
       "last_session":str(panel["DATE"].max().date()),"unsupported_action_isins_excluded":len(unsupported),
       "corporate_action_audit":action_audit,
       "reference_action_history_probe":reference_action_probe,
-      "corporate_action_coverage_verified":bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()),
+      "corporate_action_coverage_verified":corporate_action_coverage_verified,
+      "session_sequence_audit":session_sequence_audit,
+      "session_calendar_audit":session_calendar_audit,
       "corporate_action_coverage_blocker":(
           None if bool(df["CORPORATE_ACTION_COVERAGE_VERIFIED"].all()) else
           (
@@ -720,7 +819,11 @@ def main():
       "adjustment_engine_audit":adjustment_audit,
       "training_use_verified":data_rights_confirmed,
       "user_private_use_confirmation_received":data_rights_confirmed,
-      "model_training_allowed":bool(data_rights_confirmed and len(panel)>0),
+      "model_training_allowed":bool(
+          data_rights_confirmed and len(panel)>0
+          and corporate_action_coverage_verified and session_sequence_complete
+      ),
+      "model_training_blockers":training_blockers,
       "model_training_mode":"split_invariant_intraday_open_to_close_rank_only",
       "corporate_action_adjustment_required_for_intraday_target":False,
       "corporate_action_adjustment_rationale":"Training inputs are same-session ratios and turnover; the target is next-session close divided by that same session open minus one. No cross-session raw price return is used by this ranker.",

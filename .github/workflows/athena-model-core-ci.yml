@@ -7,9 +7,6 @@ on:
       - ci/athena-model-core-validation-20261214
     paths:
       - "scripts/indian_prediction_model.py"
-      - "scripts/build_audited_training_panel.py"
-      - "scripts/nse_corporate_actions.py"
-      - "scripts/nse_data_rights.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
@@ -19,10 +16,7 @@ on:
       - "scripts/daily_focus_list.py"
       - "tests/test_indian_prediction_model.py"
       - "tests/test_training_preflight.py"
-      - "tests/test_nse_corporate_actions.py"
-      - "tests/test_nse_data_rights.py"
       - "tests/test_dashboard_metrics.py"
-      - "tests/test_audited_training_panel_features.py"
       - "tests/test_persist_model_challenger_report.py"
       - "tests/test_point_in_time_universe.py"
       - "tests/test_prediction_engine.py"
@@ -33,9 +27,6 @@ on:
     branches: [main]
     paths:
       - "scripts/indian_prediction_model.py"
-      - "scripts/build_audited_training_panel.py"
-      - "scripts/nse_corporate_actions.py"
-      - "scripts/nse_data_rights.py"
       - "scripts/dashboard_metrics.py"
       - "scripts/run_indian_model_challenger.py"
       - "scripts/persist_model_challenger_report.py"
@@ -45,10 +36,7 @@ on:
       - "scripts/daily_focus_list.py"
       - "tests/test_indian_prediction_model.py"
       - "tests/test_training_preflight.py"
-      - "tests/test_nse_corporate_actions.py"
-      - "tests/test_nse_data_rights.py"
       - "tests/test_dashboard_metrics.py"
-      - "tests/test_audited_training_panel_features.py"
       - "tests/test_persist_model_challenger_report.py"
       - "tests/test_point_in_time_universe.py"
       - "tests/test_prediction_engine.py"
@@ -96,16 +84,11 @@ jobs:
       - name: Validate fitted model, chronological evaluation and latest-session inference
         run: python -m unittest discover -s tests -p "test_indian_prediction_model.py" -v
 
-      - name: Validate NSE corporate-action and session-feature engineering
-        run: |
-          python -m unittest discover -s tests -p "test_nse_corporate_actions.py" -v
-          python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
-          python -m unittest discover -s tests -p "test_audited_training_panel_features.py" -v
+      - name: Validate generic feature and session-metric utilities
+        run: python -m unittest discover -s tests -p "test_dashboard_metrics.py" -v
 
-      - name: Validate written data-use authorisation gate
-        run: python -m unittest discover -s tests -p "test_nse_data_rights.py" -v
 
-      - name: Validate NSE-only training admission and corporate-action gates
+      - name: Validate training admission and corporate-action gates
         run: python -m unittest discover -s tests -p "test_training_preflight.py" -v
 
       - name: Validate point-in-time identity and report-persistence gates

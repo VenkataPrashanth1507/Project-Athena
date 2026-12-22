@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_upstox_private_training_panel import (
     add_forward_target, apply_point_in_time_membership, audit_actions, event_date,
-    exclude_nse_mock_sessions, load_verified_action_ledger, apply_verified_action_ledger,
+    load_cash_equity_sessions, filter_to_scheduled_sessions, reconcile_isin_session_sequence,
+    load_verified_action_ledger, apply_verified_action_ledger,
 )
 from sync_upstox_private import (
     parse_suspended_instrument_master_rows, extract_upstox_error_code,
@@ -149,16 +150,40 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertEqual(parsed["INE123A01010"]["segment"], "NSE_EQ")
         self.assertEqual(parsed["INE123A01010"]["instrument_master_status"], "suspended_upstox_master")
 
-    def test_nse_mock_session_is_removed_before_features_and_targets(self):
+    def test_calendar_is_used_only_to_build_scheduled_session_sequence(self):
+        calendar = ROOT / "data" / "calendar" / "nse_cash_equity_calendar.json"
+        expected = load_cash_equity_sessions(calendar, "2025-04-25", "2025-04-28")
+        self.assertEqual(expected, ["2025-04-25", "2025-04-28"])
         frame = pd.DataFrame({
             "DATE": pd.to_datetime(["2025-04-25", "2025-04-26", "2025-04-28"]),
             "ISIN": ["INE123A01010"] * 3,
         })
-        cleaned = exclude_nse_mock_sessions(frame)
+        scheduled, audit = filter_to_scheduled_sessions(frame, expected)
         self.assertEqual(
-            list(cleaned["DATE"].dt.strftime("%Y-%m-%d")),
+            list(scheduled["DATE"].dt.strftime("%Y-%m-%d")),
             ["2025-04-25", "2025-04-28"],
         )
+        self.assertEqual(audit["excluded_rows"], 1)
+        self.assertEqual(audit["calendar_role"], "session_schedule_only")
+
+    def test_per_isin_sequence_fails_when_a_scheduled_session_is_missing(self):
+        expected = ["2026-01-05", "2026-01-06", "2026-01-07"]
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010", "INE123A01010"],
+            "DATE": pd.to_datetime(["2026-01-05", "2026-01-07"]),
+        })
+        audit = reconcile_isin_session_sequence(frame, expected)
+        self.assertFalse(audit["complete"])
+        self.assertEqual(audit["missing_sessions_by_isin"]["INE123A01010"], ["2026-01-06"])
+
+    def test_per_isin_sequence_passes_when_all_scheduled_sessions_are_present(self):
+        expected = ["2026-01-05", "2026-01-06", "2026-01-07"]
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010"] * 3,
+            "DATE": pd.to_datetime(expected),
+        })
+        audit = reconcile_isin_session_sequence(frame, expected)
+        self.assertTrue(audit["complete"])
 
 
     def test_corporate_action_audit_preserves_raw_prices_until_semantics_verified(self):
@@ -205,16 +230,16 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         ledger = {
             "schema_version": 1,
             "coverage": {
-                "status": "independently_verified",
+                "status": "upstox_reconciled",
                 "from_date": "2026-01-05",
                 "to_date": "2026-01-07",
                 "covered_isins": ["INE123A01010"],
-                "source_ids": ["nse:coverage:2026", "issuer:coverage:2026"],
+                "source_ids": ["upstox_fundamentals_api:coverage:2026", "upstox_historical_candle_v3:coverage:2026"],
             },
             "events": [{
                 "isin": "INE123A01010", "ex_date": "2026-01-06",
-                "event_type": "split", "source_status": "independently_verified",
-                "source_ids": ["nse:filing:123", "issuer:filing:123"],
+                "event_type": "split", "source_status": "upstox_reconciled",
+                "source_ids": ["upstox_fundamentals_api:event:123", "upstox_historical_candle_v3:exdate:123"],
                 "ratio_semantics": "normalized_old_to_new",
                 "old_shares": 1, "new_shares": 5,
             }],
@@ -233,7 +258,7 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertAlmostEqual(adjusted.loc[1, "CLOSE"], 21.0)
         self.assertTrue(adjusted["CORPORATE_ACTION_ADJUSTED"].all())
 
-    def test_verified_action_ledger_fails_closed_without_two_independent_sources(self):
+    def test_verified_action_ledger_fails_closed_without_both_upstox_evidence_channels(self):
         frame = pd.DataFrame({
             "ISIN": ["INE123A01010", "INE123A01010"],
             "DATE": pd.to_datetime(["2026-01-05", "2026-01-06"]),
@@ -245,10 +270,10 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         ledger = {
             "schema_version": 1,
             "coverage": {
-                "status": "independently_verified",
+                "status": "upstox_reconciled",
                 "from_date": "2026-01-05", "to_date": "2026-01-06",
                 "covered_isins": ["INE123A01010"],
-                "source_ids": ["only-one-source"],
+                "source_ids": ["upstox_fundamentals_api:coverage:only"],
             },
             "events": [],
         }
@@ -289,6 +314,18 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
         self.assertFalse(bool(joined.loc[1, "PIT_ELIGIBLE"]))
         self.assertEqual(joined.loc[1, "MARKET_CAP_CLASS"], "Unverified")
 
+    def test_forward_labels_block_when_intermediate_scheduled_session_is_missing(self):
+        frame = pd.DataFrame({
+            "ISIN": ["INE123A01010"] * 2,
+            "DATE": pd.to_datetime(["2026-01-05", "2026-01-07"]),
+            "OPEN": [10.0, 12.0],
+            "CLOSE": [10.5, 13.0],
+        })
+        labelled = add_forward_target(frame, ["2026-01-05", "2026-01-06", "2026-01-07"])
+        self.assertTrue(pd.isna(labelled.loc[0, "FWD1_CLOSE_TO_CLOSE"]))
+        self.assertTrue(pd.isna(labelled.loc[0, "FWD1_OPEN_TO_CLOSE"]))
+        self.assertTrue(pd.isna(labelled.loc[0, "FWD1_OPEN_GAP"]))
+
     def test_forward_target_uses_immediately_next_exchange_session_before_pit_filter(self):
         frame = pd.DataFrame({
             "ISIN": ["INE123A01010"] * 3,
@@ -297,7 +334,7 @@ class UpstoxPrivatePanelTests(unittest.TestCase):
             "CLOSE": [10.5, 12.0, 13.0],
             "PIT_ELIGIBLE": [True, False, True],
         })
-        labelled = add_forward_target(frame)
+        labelled = add_forward_target(frame, ["2026-01-05", "2026-01-06", "2026-01-07"])
         expected_gainer = 12.0 / 10.5 - 1.0
         expected_entry = 12.0 / 11.0 - 1.0
         expected_gap = 11.0 / 10.5 - 1.0

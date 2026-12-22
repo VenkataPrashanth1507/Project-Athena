@@ -65,32 +65,27 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             panel["DATA_PROVIDER"].astype("string").str.strip().str.upper()
             if "DATA_PROVIDER" in panel else pd.Series("", index=panel.index, dtype="string")
         )
-        provider_ok = provider_values.isin({
-            "UPSTOX_HISTORICAL_CANDLE_V3", "NSE_BHAVCOPY_ARCHIVE"
-        })
         upstox_rows = provider_values.eq("UPSTOX_HISTORICAL_CANDLE_V3")
-        legacy_nse_rows = provider_values.eq("NSE_BHAVCOPY_ARCHIVE")
+        provider_ok = upstox_rows
         scope_values = (
             panel["DATA_RIGHTS_SCOPE"].astype("string").str.strip().str.lower()
             if "DATA_RIGHTS_SCOPE" in panel else pd.Series("", index=panel.index, dtype="string")
         )
         rights_scope_ok = (
-            (~upstox_rows | scope_values.str.contains(
-                "private individual research only", regex=False, na=False
-            ))
-            & (upstox_rows | legacy_nse_rows)
+            upstox_rows
+            & scope_values.str.contains("private individual research only", regex=False, na=False)
         )
         universe_coverage_ok = (
             panel["UNIVERSE_COVERAGE_VERIFIED"].astype("string").str.strip().str.lower().isin(
                 {"true", "1", "yes", "y"}
             )
-            if "UNIVERSE_COVERAGE_VERIFIED" in panel else ~upstox_rows
+            if "UNIVERSE_COVERAGE_VERIFIED" in panel else false_mask
         )
         corporate_action_coverage_ok = (
             panel["CORPORATE_ACTION_COVERAGE_VERIFIED"].astype("string").str.strip().str.lower().isin(
                 {"true", "1", "yes", "y"}
             )
-            if "CORPORATE_ACTION_COVERAGE_VERIFIED" in panel else ~upstox_rows
+            if "CORPORATE_ACTION_COVERAGE_VERIFIED" in panel else false_mask
         )
         rights_ok = (
             panel["DATA_RIGHTS_VERIFIED"].astype("string").str.strip().str.lower().isin({"true", "1", "yes", "y"})
@@ -103,10 +98,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         rights_evidence_ok = (
             evidence_values.notna()
             & evidence_values.ne("")
-            & (~upstox_rows | evidence_values.eq(
-                "https://upstox.com/developer/api-documentation/api-usage-policy/"
-            ))
-            & (upstox_rows | legacy_nse_rows)
+            & upstox_rows
+            & evidence_values.eq("https://upstox.com/developer/api-documentation/api-usage-policy/")
         )
         feature_non_null = {
             column: int(
@@ -125,8 +118,6 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             "non_null_close_to_close_gainer_target_rows": int(pd.to_numeric(panel["FWD1_CLOSE_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_CLOSE_TO_CLOSE" in panel else 0,
             "non_null_open_to_close_entry_rows": int(pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce").notna().sum()) if "FWD1_OPEN_TO_CLOSE" in panel else 0,
             "upstox_provider_rows": int(upstox_rows.sum()),
-            "legacy_nse_provider_rows": int(legacy_nse_rows.sum()),
-            "nse_bhavcopy_provider_rows": int(legacy_nse_rows.sum()),
             "data_rights_verified_rows": int(rights_ok.sum()),
             "data_rights_evidence_rows": int(rights_evidence_ok.sum()),
             "private_use_scope_rows": int(rights_scope_ok.sum()),
@@ -140,7 +131,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         if not small_mid_ok.any():
             reasons.append("No rows have verified Small Cap or Mid Cap classification.")
         if not provider_ok.all():
-            reasons.append("Every training row must originate from authenticated Upstox Historical Candle V3 or the official NSE historical Bhavcopy archive; other providers are disabled.")
+            reasons.append("Every training row must originate from authenticated Upstox Historical Candle V3; all other market-data providers are disabled.")
         if not rights_ok.all() or not rights_evidence_ok.all() or not rights_scope_ok.all():
             reasons.append("Every training row needs an explicit verified data-use flag and non-empty licence/permission evidence; Upstox rows must be restricted to private individual research only.")
         if not universe_coverage_ok.all():

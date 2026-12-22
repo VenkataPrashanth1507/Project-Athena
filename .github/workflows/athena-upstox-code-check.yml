@@ -19,7 +19,6 @@ on:
       - "tests/test_fundamental_momentum_filter.py"
       - "scripts/check_upstox_auth.py"
       - "scripts/probe_unmatched_history.py"
-      - "scripts/verify_nse_corporate_actions.py"
       - "tests/test_training_preflight.py"
       - "tests/test_upstox_private_panel.py"
       - "tests/test_check_upstox_auth.py"
@@ -85,8 +84,7 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_probe_unmatched_history.py'
       - name: Test fundamental acceleration and price-confirmation filter
         run: python -m unittest discover -s tests -p 'test_fundamental_momentum_filter.py' -v
-      - name: Test independent corporate-action evidence and normalization
-        run: python -m unittest discover -s tests -p 'test_corporate_action_verification.py'
+
       - name: Confirm the ingestion code does not write corpus files to Git
         shell: bash
         run: |
