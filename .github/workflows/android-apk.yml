@@ -30,6 +30,10 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ATHENA_KEYSTORE_BASE64: ${{ secrets.ATHENA_KEYSTORE_BASE64 }}
+      ATHENA_KEYSTORE_PASSWORD: ${{ secrets.ATHENA_KEYSTORE_PASSWORD }}
+      ATHENA_KEY_ALIAS: ${{ secrets.ATHENA_KEY_ALIAS }}
+      ATHENA_KEY_PASSWORD: ${{ secrets.ATHENA_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,12 +59,7 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Prepare persistent release signing
-        if: ${{ secrets.ATHENA_KEYSTORE_BASE64 != '' }}
-        env:
-          ATHENA_KEYSTORE_BASE64: ${{ secrets.ATHENA_KEYSTORE_BASE64 }}
-          ATHENA_KEYSTORE_PASSWORD: ${{ secrets.ATHENA_KEYSTORE_PASSWORD }}
-          ATHENA_KEY_ALIAS: ${{ secrets.ATHENA_KEY_ALIAS }}
-          ATHENA_KEY_PASSWORD: ${{ secrets.ATHENA_KEY_PASSWORD }}
+        if: ${{ env.ATHENA_KEYSTORE_BASE64 != '' }}
         run: |
           test -n "$ATHENA_KEYSTORE_PASSWORD"
           test -n "$ATHENA_KEY_ALIAS"
