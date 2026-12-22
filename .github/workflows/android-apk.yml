@@ -1,4 +1,4 @@
-name: Build Athena Android APK
+name: Build Athena Android APK # persistent signing and migration build
 
 on:
   push:
