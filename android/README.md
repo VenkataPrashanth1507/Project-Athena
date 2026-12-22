@@ -27,7 +27,7 @@ Athena Android 0.3.2 is a tablet-local data-ingestion and corpus-audit foundatio
 - A successful historical API response means Upstox returned a successful response; it does not certify 500 sessions or uninterrupted dates for that instrument.
 - Candle-count bands are descriptive, not automatic pass/fail criteria. New listings, suspensions and instrument history boundaries can produce legitimate shorter series.
 - A successful corporate-action response with an empty event array is not proof that the full corporate-action history is complete.
-- The one-time SQLite v1-to-v2 migration derives each instrument's first and last stored session from the existing on-device candle table. It does not delete or redownload existing candles.
+- The one-time SQLite v1-to-v2 migration adds date metadata columns without rewriting or deleting the existing candle corpus. Existing global session boundaries are read directly from the candle table; per-instrument boundaries are populated on subsequent syncs.
 - Model training and candidate publication must remain blocked until instrument eligibility, date gaps, corporate-action evidence, point-in-time universe membership, and chronological/locked-holdout validation have been independently checked.
 
 ## API constraints
