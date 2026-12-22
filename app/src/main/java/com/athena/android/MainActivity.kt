@@ -34,7 +34,7 @@ class MainActivity:ComponentActivity(){
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
- var historyAudit by remember{mutableStateOf(store.historyAudit())}
+ val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}\n var historyAudit by remember{mutableStateOf(store.historyAudit())}
  var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
  fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
@@ -44,6 +44,16 @@ class MainActivity:ComponentActivity(){
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.3.2",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
+   Text("NSE OFFICIAL BHAVCOPY MCP",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Read-only exchange data connection • no API key • internet required",fontSize=11.sp,color=Muted)
+   Text("https://mcp.nseindia.in/bhavcopy/cm/mcp",fontSize=10.sp,color=Muted)
+   Button(onClick={if(!nseBusy){nseBusy=true;nseStatus="Connecting to NSE…";scope.launch{try{val snap=nseClient.connectAndRead();nseTools=snap.tools;nseBreadth=snap.breadth;nseStatus=snap.note}catch(e:Exception){nseStatus=e.message?:"NSE connection failed."}finally{nseBusy=false}}}},enabled=!nseBusy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text(if(nseBusy)"CONNECTING…" else "CONNECT / REFRESH NSE")}
+   Text(nseStatus,fontSize=11.sp,color=if(nseStatus.startsWith("Connected"))Teal else Amber)
+   if(nseTools.isNotEmpty())Text("Available tools: "+nseTools.joinToString(" • "),fontSize=10.sp,color=Muted)
+   if(nseBreadth!=null){Divider(color=Color.DarkGray);Text("LATEST MARKET BREADTH RESPONSE",fontWeight=FontWeight.Bold,color=Teal,fontSize=11.sp);Text(nseBreadth!!,fontSize=11.sp,color=Color.White)}
+   Text("NSE MCP data is for informational use only. It is not added to Athena's Upstox corpus, model training, forecasts or trade decisions. No orders are placed.",fontSize=10.sp,color=Muted)
+  }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
