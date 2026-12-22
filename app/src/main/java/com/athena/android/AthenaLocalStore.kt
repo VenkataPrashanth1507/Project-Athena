@@ -22,10 +22,17 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
 
     fun upsertInstruments(rows: List<LocalInstrument>, asOf: String) {
         val db=writableDatabase; db.beginTransaction()
-        try { rows.forEach { r -> val v=ContentValues().apply {
-            put("instrument_key",r.key); put("isin",r.isin); put("symbol",r.symbol); put("name",r.name)
-            put("segment","NSE_EQ"); put("instrument_type","EQ"); put("master_asof",asOf)
-        }; db.insertWithOnConflict("instruments",null,v,SQLiteDatabase.CONFLICT_REPLACE) }; db.setTransactionSuccessful() }
+        try { rows.forEach { r ->
+            val v=ContentValues().apply { put("symbol",r.symbol); put("name",r.name); put("master_asof",asOf) }
+            val changed=db.update("instruments",v,"instrument_key=?",arrayOf(r.key))
+            if(changed==0) {
+                val insert=ContentValues().apply {
+                    put("instrument_key",r.key); put("isin",r.isin); put("symbol",r.symbol); put("name",r.name)
+                    put("segment","NSE_EQ"); put("instrument_type","EQ"); put("master_asof",asOf)
+                }
+                db.insertWithOnConflict("instruments",null,insert,SQLiteDatabase.CONFLICT_IGNORE)
+            }
+        }; db.setTransactionSuccessful() }
         finally { db.endTransaction() }
         setState("instrument_master_asof",asOf)
     }
