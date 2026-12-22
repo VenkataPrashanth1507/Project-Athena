@@ -68,7 +68,24 @@ class MainActivity:ComponentActivity(){
    Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
    Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
    Button(onClick={store.retryFailedActions();refresh();status="Failed corporate-action requests returned to the retry queue."},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
-   Text("Throttle: one API request per second. Errors remain recorded for retry. Historical request window: 730 calendar days (roughly 500 trading sessions), within Upstox's V3 daily-candle retrieval limit.",fontSize=10.sp,color=Muted)
+   Text("Throttle: one request per 1.1 seconds. The 730-calendar-day request window is a target, not proof that each instrument returned 500 sessions.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("HISTORICAL COVERAGE AUDIT",fontWeight=FontWeight.Bold,color=Teal)
+   Text("API responses: "+historyAudit.completedResponses+" successful • "+historyAudit.failedResponses+" failed • "+historyAudit.pendingResponses+" pending",fontSize=12.sp)
+   Text("Instruments with candles: "+historyAudit.instrumentsWithCandles+" • Successful empty responses: "+historyAudit.successfulEmptyResponses,fontSize=12.sp)
+   Text("Candle-count distribution (not a completeness verdict)",fontSize=11.sp,color=Muted)
+   Text("<250: "+historyAudit.below250Rows+"     250–399: "+historyAudit.rows250To399+"     400–499: "+historyAudit.rows400To499+"     500+: "+historyAudit.rows500Plus,fontSize=11.sp)
+   Text("Median candles per instrument: "+historyAudit.medianRowsPerInstrument,fontSize=12.sp)
+   Text("Available session span: "+(historyAudit.earliestSession?:"—")+" to "+(historyAudit.latestSession?:"—"),fontSize=11.sp,color=Muted)
+   Text("A 500+ count is not itself a validation pass. New listings, suspensions and provider history boundaries can shorten an instrument's series. Per-instrument session gaps and eligibility still need checking.",fontSize=10.sp,color=Muted)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
+   Text("CORPORATE-ACTION RESPONSE AUDIT",fontWeight=FontWeight.Bold,color=Teal)
+   Text("Successful responses: "+actionAudit.checkedResponses+" / "+counts.instruments,fontSize=12.sp)
+   Text("Failed: "+actionAudit.failedResponses+" • Pending: "+actionAudit.pendingResponses,fontSize=12.sp)
+   Text("Stored events: "+actionAudit.eventRows+" across "+actionAudit.instrumentsWithEvents+" instruments",fontSize=12.sp)
+   Text("A successful response containing no events is not proof that historical corporate-action coverage is complete. Raw event evidence must still be checked before adjusted labels or model training.",fontSize=10.sp,color=Muted)
   }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
    Text(if(busy)"SYNC IN PROGRESS" else "ENGINE STATUS",color=Teal,fontWeight=FontWeight.Bold)
