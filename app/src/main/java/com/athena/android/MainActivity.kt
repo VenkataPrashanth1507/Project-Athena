@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -89,8 +88,8 @@ private class AthenaApi {
     suspend fun get(path: String, password: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val connection = (URL(API_BASE + path).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
-            connectTimeout = 15_000
-            readTimeout = 30_000
+            connectTimeout = 60_000
+            readTimeout = 60_000
             setRequestProperty("Accept", "application/json")
             setRequestProperty("Cache-Control", "no-cache")
             if (password != null) {
@@ -329,7 +328,7 @@ private fun DashboardScreen(
             }
         }
         Text("MODULES", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        AthenaModule.entries.forEach { module -> ModuleRow(module.title, module.subtitle) { onOpen(module) } }
+        AthenaModule.values().forEach { module -> ModuleRow(module.title, module.subtitle) { onOpen(module) } }
         Spacer(Modifier.height(6.dp))
         Text("Data remains private to this account. Last successful screen refresh: ${data?.refreshedAt ?: "—"}", color = Muted, fontSize = 10.sp)
         Text("ATHENA ANDROID • VERSION 0.2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
