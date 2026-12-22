@@ -166,12 +166,12 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertEqual(result["value_checks"]["model_feature_coverage_rows"], 0)
         self.assertTrue(any("75%" in reason for reason in result["reasons"]))
 
-    def test_legacy_or_non_nse_provider_is_blocked(self):
+    def test_non_upstox_provider_is_blocked(self):
         row = valid_training_row()
         row["DATA_PROVIDER"] = "Yahoo Finance"
         result = preflight(set(row), 1, pd.DataFrame([row]))
         self.assertFalse(result["ready"])
-        self.assertTrue(any("official NSE historical Bhavcopy" in reason for reason in result["reasons"]))
+        self.assertTrue(any("authenticated Upstox Historical Candle V3" in reason for reason in result["reasons"]))
 
     def test_unverified_identity_and_adjustment_values_are_blocked(self):
         row = valid_training_row()

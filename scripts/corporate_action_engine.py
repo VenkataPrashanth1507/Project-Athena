@@ -16,6 +16,7 @@ import pandas as pd
 
 PRICE_COLUMNS = ("OPEN", "HIGH", "LOW", "CLOSE")
 SHARE_RATIO_TYPES = {"bonus", "split", "rights"}
+UPSTOX_EVIDENCE_FAMILIES = {"upstox_fundamentals_api", "upstox_historical_candle_v3"}
 
 
 @dataclass(frozen=True)
@@ -77,11 +78,11 @@ def build_adjustment_decisions(
     events: Iterable[dict[str, Any]],
     previous_closes: dict[tuple[str, str], float],
 ) -> list[AdjustmentDecision]:
-    """Calculate factors only for independently verified normalized events.
+    """Calculate factors only for Upstox-reconciled normalized events.
 
-    Required provenance: source_status='independently_verified', a non-empty
-    source_ids list, ratio_semantics='normalized_old_to_new' for share events,
-    and a prior close for the event's ISIN/ex-date.
+    Required provenance: source_status='upstox_reconciled', source IDs from
+    both Upstox Fundamentals and Historical Candle V3, normalized share-ratio
+    semantics where applicable, and a prior candle close for the ex-date.
     """
     decisions: list[AdjustmentDecision] = []
     for event in events:
@@ -92,14 +93,15 @@ def build_adjustment_decisions(
         except ValueError:
             ex_date = ""
         sources = tuple(sorted({str(x).strip() for x in event.get("source_ids", []) if str(x).strip()}))
+        evidence_families = {source.split(":", 1)[0].lower() for source in sources if ":" in source}
         if not isin or len(isin) != 12 or not ex_date:
             decisions.append(AdjustmentDecision(isin, ex_date, event_type, "rejected", None, None, "invalid ISIN or ex_date", sources))
             continue
-        if event.get("source_status") != "independently_verified" or not sources:
-            decisions.append(AdjustmentDecision(isin, ex_date, event_type, "unverified", None, None, "independent source verification and source_ids are required", sources))
+        if event.get("source_status") != "upstox_reconciled" or evidence_families != UPSTOX_EVIDENCE_FAMILIES:
+            decisions.append(AdjustmentDecision(isin, ex_date, event_type, "unverified", None, None, "both Upstox Fundamentals and Historical Candle V3 evidence channels are required", sources))
             continue
         if event_type in SHARE_RATIO_TYPES and event.get("ratio_semantics") != "normalized_old_to_new":
-            decisions.append(AdjustmentDecision(isin, ex_date, event_type, "unverified", None, None, "ratio direction has not been independently normalized", sources))
+            decisions.append(AdjustmentDecision(isin, ex_date, event_type, "unverified", None, None, "ratio direction has not been normalized against Upstox evidence", sources))
             continue
         previous_close = _positive_number(previous_closes.get((isin, ex_date)))
         if previous_close is None:
