@@ -33,12 +33,9 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE instruments ADD COLUMN history_first_date TEXT")
             db.execSQL("ALTER TABLE instruments ADD COLUMN history_last_date TEXT")
-            // One-time migration: reconstruct exact per-instrument session boundaries
-            // from the already downloaded local candles. No network request is made.
-            db.execSQL("""UPDATE instruments SET
-                history_first_date=(SELECT MIN(session_date) FROM candles WHERE candles.instrument_key=instruments.instrument_key),
-                history_last_date=(SELECT MAX(session_date) FROM candles WHERE candles.instrument_key=instruments.instrument_key)
-                WHERE history_rows>0""")
+            // The new date columns are populated by subsequent per-instrument syncs.
+            // Existing history rows are untouched; the global date range is read directly
+            // from the existing candles table by the audit query.
         }
     }
 
@@ -142,8 +139,8 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
             values.count{it<250}.toLong(),values.count{it in 250..399}.toLong(),
             values.count{it in 400..499}.toLong(),values.count{it>=500}.toLong(),
             median,
-            scalarString("SELECT MIN(history_first_date) FROM instruments WHERE history_first_date IS NOT NULL"),
-            scalarString("SELECT MAX(history_last_date) FROM instruments WHERE history_last_date IS NOT NULL")
+            scalarString("SELECT MIN(session_date) FROM candles"),
+            scalarString("SELECT MAX(session_date) FROM candles")
         )
     }
 
