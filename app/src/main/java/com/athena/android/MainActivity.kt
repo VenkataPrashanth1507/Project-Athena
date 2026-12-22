@@ -116,7 +116,7 @@ private class AthenaApi {
     }
 
     suspend fun authenticate(password: String) {
-        get("/api/watchlist/status", password)
+        get("/api/mobile/session", password)
     }
 
     private suspend fun safe(path: String, password: String? = null): ApiResult = try {
