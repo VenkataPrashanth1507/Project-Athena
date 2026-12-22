@@ -1,6 +1,7 @@
 package com.athena.android
 
 import android.os.Bundle
+import android.util.Base64
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -13,12 +14,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -27,101 +33,125 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.text.NumberFormat
+import java.util.Locale
 
 private val Ink = Color(0xFF0B1020)
 private val Panel = Color(0xFF151E32)
 private val Muted = Color(0xFF9AA8BF)
 private val Teal = Color(0xFF45D6B5)
 private val Amber = Color(0xFFFFC66D)
+private val Red = Color(0xFFFF8585)
+private const val API_BASE = "https://project-athena-dashboard.onrender.com"
 
-private data class AthenaModule(
-    val title: String,
-    val subtitle: String,
-    val status: String,
-    val summary: String,
-    val sections: List<Pair<String, String>>
+private data class ApiResult(val data: JSONObject?, val error: String? = null)
+private data class AthenaData(
+    val provider: ApiResult,
+    val research: ApiResult,
+    val fundamentals: ApiResult,
+    val watchlist: ApiResult,
+    val eodReview: ApiResult,
+    val discovery: ApiResult,
+    val watchlistSnapshot: ApiResult,
+    val tradeFilter: ApiResult,
+    val refreshedAt: String
 )
 
-private val modules = listOf(
-    AthenaModule(
-        title = "Market overview",
-        subtitle = "Waiting for verified market snapshot",
-        status = "AWAITING DATA",
-        summary = "This screen will show the latest verified NSE-listed market snapshot sourced through the configured Upstox connection. No prices are displayed until a snapshot has been received and checked.",
-        sections = listOf(
-            "Data required" to "A timestamped Upstox market snapshot, instrument identifiers, and source metadata.",
-            "Displayed after sync" to "Verified index and watch-universe context, market breadth where supported, and the snapshot timestamp.",
-            "Current limitation" to "The Android app does not yet connect to the Athena backend. No live or delayed prices are available in this build."
+private enum class AthenaModule(val title: String, val subtitle: String) {
+    MARKET("Market overview", "Verified Upstox snapshot and private research ranks"),
+    INSTRUMENTS("Instrument & ISIN audit", "Corpus coverage and reconciliation evidence"),
+    CORPORATE("Corporate-action ledger", "Upstox Fundamentals evidence and coverage"),
+    VALIDATION("Model validation", "Training gate, walk-forward and locked holdout"),
+    PAPER("Paper portfolio", "Research-only risk gate and simulated positions")
+}
+
+private class AthenaApi {
+    suspend fun get(path: String, password: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val connection = (URL(API_BASE + path).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 15_000
+            readTimeout = 30_000
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("Cache-Control", "no-cache")
+            if (password != null) {
+                val credentials = Base64.encodeToString("athena:$password".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                setRequestProperty("Authorization", "Basic $credentials")
+            }
+        }
+        try {
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            if (code == 401) throw IllegalStateException("Dashboard password was rejected (HTTP 401).")
+            if (code == 503 && body.contains("ATHENA_DASHBOARD_PASSWORD")) {
+                throw IllegalStateException("The Athena backend is missing its dashboard password configuration.")
+            }
+            if (code !in 200..299) {
+                val detail = try { JSONObject(body).optString("error").takeIf { it.isNotBlank() } } catch (_: Exception) { null }
+                throw IllegalStateException(detail ?: "Athena API returned HTTP $code for $path.")
+            }
+            JSONObject(body)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    suspend fun authenticate(password: String) {
+        get("/api/watchlist/status", password)
+    }
+
+    private suspend fun safe(path: String, password: String? = null): ApiResult = try {
+        ApiResult(get(path, password))
+    } catch (error: Exception) {
+        ApiResult(null, error.message ?: "Request failed.")
+    }
+
+    suspend fun load(password: String): AthenaData = coroutineScope {
+        val provider = async { safe("/health/market-data") }
+        val research = async { safe("/api/upstox/research-report", password) }
+        val fundamentals = async { safe("/api/fundamental/research-report", password) }
+        val watchlist = async { safe("/api/watchlist", password) }
+        val eod = async { safe("/api/watchlist/eod-review/latest", password) }
+        val discovery = async { safe("/api/live/free-research", password) }
+        val snapshot = async { safe("/api/upstox/watchlist-snapshot", password) }
+        val trade = async { safe("/api/trade-filter/snapshot", password) }
+        AthenaData(
+            provider.await(), research.await(), fundamentals.await(), watchlist.await(),
+            eod.await(), discovery.await(), snapshot.await(), trade.await(),
+            java.text.SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(java.util.Date())
         )
-    ),
-    AthenaModule(
-        title = "Instrument & ISIN audit",
-        subtitle = "Upstox instrument master required",
-        status = "NOT IMPORTED",
-        summary = "The audit will reconcile the Upstox instrument master against Athena's research universe before any symbol is eligible for analysis.",
-        sections = listOf(
-            "Data required" to "The authorized Upstox instrument master and its source date/version.",
-            "Audit checks" to "Instrument-token uniqueness, symbol and exchange mapping, ISIN coverage where supplied, duplicates, and unresolved records.",
-            "Current limitation" to "No instrument file has been imported into this app. Unresolved mappings must remain visible rather than being guessed."
-        )
-    ),
-    AthenaModule(
-        title = "Corporate-action ledger",
-        subtitle = "Upstox Fundamentals evidence required",
-        status = "AWAITING EVIDENCE",
-        summary = "Corporate actions must be supported by source evidence before historical prices or model features can be adjusted.",
-        sections = listOf(
-            "Data required" to "Authorized Upstox Fundamentals corporate-action records and their retrieval metadata.",
-            "Ledger fields" to "Instrument identity, action type, announcement and effective dates when available, source evidence, and processing state.",
-            "Current limitation" to "No corporate-action evidence is loaded in this APK. Missing evidence will not be treated as confirmation that no action occurred."
-        )
-    ),
-    AthenaModule(
-        title = "Model validation",
-        subtitle = "Chronological walk-forward + locked holdout",
-        status = "BLOCKED",
-        summary = "Model training and predictions remain disabled until the required historical data and validation gates pass.",
-        sections = listOf(
-            "Validation design" to "Chronological walk-forward evaluation plus a separate locked holdout that is not used for tuning.",
-            "Required reporting" to "Coverage, sample sizes, benchmark comparisons, calibration, and performance metrics calculated from the actual validation outputs.",
-            "Current limitation" to "No validated model results are available in this app. No accuracy, return, or confidence figures are being invented."
-        )
-    ),
-    AthenaModule(
-        title = "Paper portfolio",
-        subtitle = "No trades are sent by this app",
-        status = "EMPTY",
-        summary = "This module is reserved for simulated research positions. It cannot place orders with a broker.",
-        sections = listOf(
-            "Operating mode" to "Paper and research only. No live order placement is implemented.",
-            "Future records" to "A paper position should retain its research rationale, timestamp, entry reference, risk plan, exit, and realized or unrealized result.",
-            "Current limitation" to "No paper positions have been imported or created in this build."
-        )
-    )
-)
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(
-                primary = Teal,
-                secondary = Amber,
-                background = Ink,
-                surface = Panel,
-                onBackground = Color.White,
-                onSurface = Color.White
+                primary = Teal, secondary = Amber, background = Ink, surface = Panel,
+                onBackground = Color.White, onSurface = Color.White
             )) {
-                Surface(modifier = Modifier.fillMaxSize(), color = Ink) {
-                    AthenaApp()
-                }
+                Surface(Modifier.fillMaxSize(), color = Ink) { AthenaApp() }
             }
         }
     }
@@ -129,94 +159,267 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AthenaApp() {
-    var selectedModule by remember { mutableStateOf<AthenaModule?>(null) }
+    val api = remember { AthenaApi() }
+    val scope = rememberCoroutineScope()
+    var passwordInput by remember { mutableStateOf("") }
+    var activePassword by remember { mutableStateOf<String?>(null) }
+    var data by remember { mutableStateOf<AthenaData?>(null) }
+    var selected by remember { mutableStateOf<AthenaModule?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var loginError by remember { mutableStateOf<String?>(null) }
+    var refreshError by remember { mutableStateOf<String?>(null) }
 
-    BackHandler(enabled = selectedModule != null) {
-        selectedModule = null
+    fun connect() {
+        if (passwordInput.isBlank() || loading) return
+        loading = true
+        loginError = null
+        scope.launch {
+            try {
+                api.authenticate(passwordInput.trim())
+                activePassword = passwordInput.trim()
+                passwordInput = ""
+                data = api.load(activePassword!!)
+            } catch (error: Exception) {
+                loginError = error.message ?: "Unable to connect to Athena."
+                activePassword = null
+            } finally {
+                loading = false
+            }
+        }
     }
 
-    if (selectedModule == null) {
-        AthenaHome(onOpenModule = { selectedModule = it })
-    } else {
-        ModuleDetailScreen(
-            module = selectedModule!!,
-            onBack = { selectedModule = null }
+    fun refresh() {
+        val secret = activePassword ?: return
+        if (loading) return
+        loading = true
+        refreshError = null
+        scope.launch {
+            try { data = api.load(secret) }
+            catch (error: Exception) { refreshError = error.message ?: "Refresh failed." }
+            finally { loading = false }
+        }
+    }
+
+    BackHandler(enabled = selected != null) { selected = null }
+
+    when {
+        activePassword == null -> LoginScreen(
+            password = passwordInput,
+            onPasswordChange = { passwordInput = it; loginError = null },
+            loading = loading,
+            error = loginError,
+            onConnect = { connect() }
+        )
+        selected != null -> ModuleScreen(
+            module = selected!!,
+            data = data,
+            onBack = { selected = null },
+            onRefresh = { refresh() },
+            loading = loading
+        )
+        else -> DashboardScreen(
+            data = data,
+            loading = loading,
+            error = refreshError,
+            onOpen = { selected = it },
+            onRefresh = { refresh() },
+            onLogout = { activePassword = null; data = null; selected = null }
         )
     }
 }
 
 @Composable
-private fun AthenaHome(onOpenModule: (AthenaModule) -> Unit) {
+private fun LoginScreen(
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    loading: Boolean,
+    error: String?,
+    onConnect: () -> Unit
+) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Ink)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(28.dp),
+        verticalArrangement = Arrangement.Center
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Text("ATHENA", fontSize = 34.sp, fontWeight = FontWeight.Black, color = Color.White)
+        Text("ANDROID RESEARCH TERMINAL", color = Muted, fontSize = 11.sp, letterSpacing = 2.sp)
+        Spacer(Modifier.height(28.dp))
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(20.dp)) {
+            Column(Modifier.fillMaxWidth().padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Connect to your Athena backend", fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Use the same dashboard password configured privately on the Athena Render service. The password is held in memory only while this app is open and is not saved in the APK or local storage.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Athena dashboard password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password)
+                )
+                if (error != null) Text(error, color = Red, fontSize = 12.sp)
+                Button(
+                    onClick = onConnect,
+                    enabled = password.isNotBlank() && !loading,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Ink)
+                ) {
+                    if (loading) CircularProgressIndicator(color = Ink, strokeWidth = 2.dp, modifier = Modifier.height(18.dp))
+                    else Text("CONNECT TO ATHENA", fontWeight = FontWeight.Bold)
+                }
+                Text("Secure HTTPS connection • Upstox-only data • No broker orders", color = Muted, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DashboardScreen(
+    data: AthenaData?,
+    loading: Boolean,
+    error: String?,
+    onOpen: (AthenaModule) -> Unit,
+    onRefresh: () -> Unit,
+    onLogout: () -> Unit
+) {
+    val corpus = data?.research?.data?.optJSONObject("marketData")
+    val model = data?.research?.data?.optJSONObject("modelChallenger")
+    val upstox = data?.provider?.data?.optJSONObject("providers")?.optJSONObject("upstox")
+    val discoveryRows = data?.discovery?.data?.optJSONArray("rows")
+    Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text("ATHENA", fontSize = 27.sp, fontWeight = FontWeight.Black, color = Color.White)
-                Text("ANDROID RESEARCH TERMINAL", fontSize = 10.sp, letterSpacing = 2.sp, color = Muted)
+                Text("ATHENA", fontSize = 27.sp, fontWeight = FontWeight.Black)
+                Text("ANDROID RESEARCH TERMINAL", color = Muted, fontSize = 10.sp, letterSpacing = 2.sp)
             }
-            Text("LOCAL", color = Teal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Panel),
-            shape = RoundedCornerShape(20.dp)
-        ) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Research workspace", color = Muted, fontSize = 13.sp)
-                Text("Your market research, on this device.", fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Offline-first foundation installed. No market feed or prediction is claimed until verified data is connected.",
-                    color = Muted,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
-                )
+            Column(horizontalAlignment = Alignment.End) {
+                Text("BACKEND", color = Teal, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                TextButton(onClick = onLogout) { Text("LOG OUT", color = Muted, fontSize = 10.sp) }
             }
         }
-
-        Text("SYSTEM STATUS", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        StatusCard("Local workspace", "READY", "App launched successfully on Android.", Teal)
-        StatusCard("Upstox data feed", "NOT CONNECTED", "No credentials or live market data are stored in this APK.", Amber)
-        StatusCard("Historical corpus", "NOT IMPORTED", "Import and reconcile the private Upstox corpus before research.", Amber)
-        StatusCard("Prediction engine", "BLOCKED", "Training and predictions remain disabled until data and validation gates pass.", Amber)
-
-        Text("DAILY DISCOVERY", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("No verified candidates yet", fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                Text(
-                    "Athena will show up to five eligible small- and mid-cap research candidates only after a complete, validated Upstox data snapshot is available.",
-                    color = Muted,
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp
-                )
-                Text("PAPER / RESEARCH ONLY  •  NO LIVE ORDERS", color = Teal, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Private research workspace", color = Muted, fontSize = 12.sp)
+                Text("Connected to Project Athena", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Backend refresh: ${data?.refreshedAt ?: "not yet refreshed"}", color = Muted, fontSize = 11.sp)
+                if (loading) CircularProgressIndicator(color = Teal, strokeWidth = 2.dp, modifier = Modifier.height(20.dp))
+                Button(onClick = onRefresh, enabled = !loading, colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Ink)) {
+                    Text("REFRESH VERIFIED DATA", fontWeight = FontWeight.Bold)
+                }
+                if (error != null) Text(error, color = Red, fontSize = 12.sp)
             }
         }
-
-        Text("MODULES", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        modules.forEach { module ->
-            ModuleRow(module = module, onClick = { onOpenModule(module) })
+        Text("SYSTEM STATUS", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+        StatusCard("Backend API", if (data?.watchlist?.data != null) "CONNECTED" else "CHECK", data?.watchlist?.error ?: "Authenticated Athena API response received.", if (data?.watchlist?.data != null) Teal else Amber)
+        StatusCard("Upstox corpus", upstox?.optString("corpusStatus", "UNKNOWN")?.uppercase() ?: "UNKNOWN", "Stored candles: ${upstox?.optLong("candleRows", 0L) ?: 0L} • Corporate actions: ${upstox?.optLong("corporateActionRows", 0L) ?: 0L}", if (upstox?.optString("overallStatus") == "connected") Teal else Amber)
+        StatusCard("History coverage", corpus?.optString("ingestionStatus", "UNKNOWN") ?: "UNKNOWN", "Matched ${corpus?.optLong("matchedInstruments", 0L) ?: 0L} • Processed ${corpus?.optLong("processedInstruments", 0L) ?: 0L} • Missing ${corpus?.optLong("missingInstruments", 0L) ?: 0L}", Amber)
+        StatusCard("Prediction release gate", if (model?.optBoolean("releaseReady", false) == true) "RELEASE READY" else "BLOCKED / NOT RELEASED", "No probabilities or predicted returns are displayed unless the backend explicitly permits them.", if (model?.optBoolean("releaseReady", false) == true) Teal else Amber)
+        Text("DAILY DISCOVERY", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+        val count = discoveryRows?.length() ?: 0
+        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(if (count > 0) "$count research ranks received" else "No verified candidates returned", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Only backend-provided Upstox small/mid-cap research ranks are shown. A rank is not a probability, confidence score or trade instruction.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                if (count > 0) {
+                    for (i in 0 until minOf(count, 5)) {
+                        val row = discoveryRows!!.optJSONObject(i) ?: continue
+                        Text("${row.optInt("rank", i + 1)}. ${row.optString("symbol", "—")}  •  ${row.optString("marketCapClass", "class unavailable")}", color = Teal, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                Text("PAPER / RESEARCH ONLY • NO LIVE ORDERS", color = Teal, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
         }
+        Text("MODULES", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
+        AthenaModule.entries.forEach { module -> ModuleRow(module.title, module.subtitle) { onOpen(module) } }
+        Spacer(Modifier.height(6.dp))
+        Text("Data remains private to this account. Last successful screen refresh: ${data?.refreshedAt ?: "—"}", color = Muted, fontSize = 10.sp)
+        Text("ATHENA ANDROID • VERSION 0.2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+    }
+}
 
-        Spacer(Modifier.height(8.dp))
-        Text("ATHENA ANDROID  •  VERSION 0.1.1", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+@Composable
+private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> Unit, onRefresh: () -> Unit, loading: Boolean) {
+    val research = data?.research?.data
+    val marketData = research?.optJSONObject("marketData")
+    val challenger = research?.optJSONObject("modelChallenger")
+    val provider = data?.provider?.data
+    val upstox = provider?.optJSONObject("providers")?.optJSONObject("upstox")
+    val snapshot = data?.watchlistSnapshot?.data
+    val discovery = data?.discovery?.data
+    val trade = data?.tradeFilter?.data
+    val fundamentals = data?.fundamentals?.data
+    Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        TextButton(onClick = onBack) { Text("‹  ALL MODULES", color = Teal, fontWeight = FontWeight.Bold) }
+        Text("ATHENA  /  MODULE", color = Muted, fontSize = 10.sp, letterSpacing = 1.8.sp)
+        Text(module.title, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("LIVE BACKEND DATA • ${data?.refreshedAt ?: "NOT LOADED"}", color = Teal, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        Button(onClick = onRefresh, enabled = !loading, colors = ButtonDefaults.buttonColors(containerColor = Teal, contentColor = Ink)) {
+            Text(if (loading) "REFRESHING…" else "REFRESH MODULE DATA", fontWeight = FontWeight.Bold)
+        }
+        when (module) {
+            AthenaModule.MARKET -> {
+                val rows = discovery?.optJSONArray("rows")
+                val stocks = snapshot?.optJSONArray("stocks")
+                DataCard("Upstox quote snapshot", "Status: ${snapshot?.optString("status", "unavailable") ?: data?.watchlistSnapshot?.error ?: "unavailable"}")
+                DataCard("Source and timestamp", "${snapshot?.optString("source", "Upstox Full Market Quotes V3") ?: "Upstox Full Market Quotes V3"} • ${snapshot?.optString("receivedAt", snapshot?.optString("capturedAt", "—")) ?: "—"}")
+                DataCard("Coverage", "Saved instruments: ${snapshot?.optInt("candidateCount", 0) ?: 0} • Quotes received: ${snapshot?.optInt("quotesReceived", 0) ?: 0}")
+                Text("TOP PRIVATE RESEARCH RANKS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                if (rows == null || rows.length() == 0) DataCard("No research ranks", discovery?.optString("status", data?.discovery?.error ?: "No report available") ?: "No report available")
+                else for (i in 0 until minOf(rows.length(), 5)) {
+                    val row = rows.optJSONObject(i) ?: continue
+                    DataCard("${row.optInt("rank", i + 1)} • ${row.optString("symbol", "—")}", "Class: ${row.optString("marketCapClass", "—")} • Rank score: ${row.opt("consensusScore") ?: "not supplied"} • LTP: ${money(row.opt("ltp"))} • Change: ${percent(row.opt("changePct"))} • Quote fresh: ${row.optBoolean("quoteFresh", false)}")
+                }
+                if (stocks != null && stocks.length() > 0) {
+                    Text("WATCHLIST QUOTES", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    for (i in 0 until minOf(stocks.length(), 20)) {
+                        val row = stocks.optJSONObject(i) ?: continue
+                        DataCard(row.optString("symbol", "—"), "LTP: ${money(row.opt("ltp"))} • Change: ${percent(row.opt("changePct"))} • Status: ${row.optString("status", "—")}")
+                    }
+                }
+                DataCard("Data limitation", "Only the saved watchlist and the private Upstox research report are queried. Missing, stale or unavailable quotes remain blank; no market-wide coverage is implied.")
+            }
+            AthenaModule.INSTRUMENTS -> {
+                DataCard("Corpus status", upstox?.optString("corpusStatus", "unknown") ?: "No provider health returned")
+                DataCard("Universe coverage", "Universe: ${upstox?.optLong("universeInstruments", 0L) ?: 0L} • Matched: ${upstox?.optLong("matchedInstruments", 0L) ?: 0L} • Processed: ${upstox?.optLong("processedInstruments", 0L) ?: 0L} • Missing: ${upstox?.optLong("missingInstruments", 0L) ?: 0L}")
+                DataCard("Stored history", "Instruments with history: ${upstox?.optLong("instrumentsWithHistory", 0L) ?: 0L} • Without history: ${upstox?.optLong("instrumentsWithoutHistory", 0L) ?: 0L} • Candle rows: ${upstox?.optLong("candleRows", 0L) ?: 0L}")
+                DataCard("History dates", "First session: ${upstox?.optString("firstSession", "—") ?: "—"} • Latest session: ${upstox?.optString("latestSession", "—") ?: "—"}")
+                DataCard("Master metadata", "Instrument master source and ISIN mapping are provided by the backend. The app does not infer or repair unresolved identities.")
+                if (data?.provider?.error != null) DataCard("Provider health error", data.provider.error)
+            }
+            AthenaModule.CORPORATE -> {
+                DataCard("Stored corporate-action rows", "${upstox?.optLong("corporateActionRows", 0L) ?: 0L}")
+                DataCard("Instruments with events", "${upstox?.optLong("corporateActionInstrumentCount", 0L) ?: 0L}")
+                DataCard("Effective-date coverage", "First: ${upstox?.optString("firstCorporateActionDate", "—") ?: "—"} • Latest: ${upstox?.optString("latestCorporateActionDate", "—") ?: "—"}")
+                DataCard("Fundamental report", "Status: ${fundamentals?.optString("status", data?.fundamentals?.error ?: "unavailable") ?: "unavailable"} • Stored: ${fundamentals?.optJSONObject("report")?.optString("storedAt", "—") ?: "—"}")
+                DataCard("Evidence caveat", "Upstox Fundamentals event rows are not automatically proof of complete historical coverage or adjustment semantics. Raw candles remain unadjusted; do not infer that an empty result proves no corporate action.")
+                val report = fundamentals?.optJSONObject("report")
+                if (report != null) DataCard("Report fields", compactJson(report))
+            }
+            AthenaModule.VALIDATION -> {
+                DataCard("Model status", challenger?.optString("status", "not_started") ?: "No model report returned")
+                DataCard("Release gate", "Training started: ${challenger?.optBoolean("trainingStarted", false) ?: false} • Release ready: ${challenger?.optBoolean("releaseReady", false) ?: false} • Probabilities allowed: ${challenger?.optBoolean("probabilitiesAllowed", false) ?: false} • Predicted returns allowed: ${challenger?.optBoolean("predictedReturnsAllowed", false) ?: false}")
+                DataCard("Training rows", challenger?.opt("trainingRows")?.toString() ?: "Not supplied")
+                DataCard("Walk-forward", compactJson(challenger?.optJSONObject("walkForward")))
+                DataCard("Universe coverage", compactJson(challenger?.optJSONObject("universeCoverage")))
+                DataCard("Validation evidence", "Only backend-reported chronological walk-forward and locked-holdout results are displayed. No local metric is estimated or fabricated.")
+            }
+            AthenaModule.PAPER -> {
+                DataCard("Trade filter", "Status: ${trade?.optString("status", data?.tradeFilter?.error ?: "unavailable") ?: "unavailable"} • Mode: ${trade?.optString("mode", "—") ?: "—"}")
+                DataCard("Admission counts", "Conditional paper eligible: ${trade?.optInt("conditionalPaperEligible", 0) ?: 0} • Research only: ${trade?.optInt("researchOnly", 0) ?: 0} • Untradeable: ${trade?.optInt("untradeable", 0) ?: 0}")
+                DataCard("Open positions", "No paper-position endpoint is currently exposed by the backend. The app will not invent holdings or P&L.")
+                DataCard("Safety", "Research and paper mode only. This app has no broker order-placement capability. Trade admission remains fail-closed unless backend gates explicitly permit it.")
+                val limits = trade?.optJSONArray("dataLimitations")
+                if (limits != null) DataCard("Backend limitations", arrayText(limits))
+            }
+        }
+        TextButton(onClick = onBack) { Text("‹  BACK TO ATHENA", color = Teal, fontWeight = FontWeight.Bold) }
+        Text("ATHENA ANDROID • VERSION 0.2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
     }
 }
 
 @Composable
 private fun StatusCard(title: String, status: String, detail: String, accent: Color) {
-    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(title, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(status, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
@@ -227,21 +430,12 @@ private fun StatusCard(title: String, status: String, detail: String, accent: Co
 }
 
 @Composable
-private fun ModuleRow(module: AthenaModule, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Panel),
-        shape = RoundedCornerShape(13.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+private fun ModuleRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(13.dp)) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(module.title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Text(module.subtitle, fontSize = 11.sp, color = Muted)
+                Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, fontSize = 11.sp, color = Muted)
             }
             Text("›", color = Teal, fontSize = 24.sp)
         }
@@ -249,51 +443,40 @@ private fun ModuleRow(module: AthenaModule, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ModuleDetailScreen(module: AthenaModule, onBack: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Ink)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        TextButton(onClick = onBack) {
-            Text("‹  ALL MODULES", color = Teal, fontWeight = FontWeight.Bold)
+private fun DataCard(title: String, detail: String) {
+    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(title, color = Teal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(detail, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("ATHENA  /  MODULE", color = Muted, fontSize = 10.sp, letterSpacing = 1.8.sp)
-            Text(module.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            Text(module.status, color = Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        }
-
-        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-            Text(
-                module.summary,
-                modifier = Modifier.padding(18.dp),
-                color = Color.White,
-                fontSize = 14.sp,
-                lineHeight = 21.sp
-            )
-        }
-
-        Text("MODULE DETAILS", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        module.sections.forEach { (heading, body) ->
-            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(15.dp)) {
-                Column(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Text(heading, color = Teal, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(body, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-                }
-            }
-        }
-
-        TextButton(onClick = onBack) {
-            Text("‹  BACK TO ATHENA", color = Teal, fontWeight = FontWeight.Bold)
-        }
-        Text("ATHENA ANDROID  •  VERSION 0.1.1", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
     }
 }
+
+private fun money(value: Any?): String {
+    val number = (value as? Number)?.toDouble() ?: return "—"
+    return "₹" + String.format(Locale.US, "%,.2f", number)
+}
+
+private fun percent(value: Any?): String {
+    val number = (value as? Number)?.toDouble() ?: return "—"
+    return String.format(Locale.US, "%+.2f%%", number)
+}
+
+private fun compactJson(value: JSONObject?): String {
+    if (value == null || value.length() == 0) return "Not supplied by backend."
+    val parts = mutableListOf<String>()
+    val keys = value.keys()
+    while (keys.hasNext() && parts.size < 12) {
+        val key = keys.next()
+        val item = value.opt(key)
+        if (item is JSONObject || item is JSONArray) {
+            parts.add("$key: ${if (item is JSONArray) "list(${item.length()})" else "object(${item.length()})"}")
+        } else {
+            parts.add("$key: $item")
+        }
+    }
+    return parts.joinToString("\n")
+}
+
+private fun arrayText(value: JSONArray): String =
+    (0 until minOf(value.length(), 8)).joinToString("\n") { "• ${value.optString(it)}" }
