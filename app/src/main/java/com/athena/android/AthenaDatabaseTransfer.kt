@@ -24,6 +24,7 @@ class AthenaDatabaseTransfer(private val context: Context, private val store: At
         val staged = File(parent, "athena-import-staged.db")
         val backup = File(parent, "athena-local-" + System.currentTimeMillis() + ".backup.db")
         staged.delete()
+        var replaced = false
         context.contentResolver.openInputStream(uri)?.use { input ->
             FileOutputStream(staged).use { output -> input.copyTo(output) }
         } ?: error("Could not read the selected database file.")
@@ -39,10 +40,18 @@ class AthenaDatabaseTransfer(private val context: Context, private val store: At
                 if (backup.exists()) backup.copyTo(databaseFile, overwrite = true)
                 error("Database replacement failed. The previous database was restored from backup.")
             }
+            replaced = true
             store.readableDatabase
             return "Import successful. Previous database backup: " + backup.name
         } catch (e: Exception) {
             staged.delete()
+            if (replaced) {
+                store.close()
+                File(databaseFile.path + "-wal").delete()
+                File(databaseFile.path + "-shm").delete()
+                databaseFile.delete()
+                if (backup.exists()) backup.copyTo(databaseFile, overwrite = true)
+            }
             throw e
         }
     }
