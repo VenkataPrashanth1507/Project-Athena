@@ -40,6 +40,8 @@ class MainActivity:ComponentActivity(){
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
  var historyAudit by remember{mutableStateOf(store.historyAudit())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
+ fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
 
  val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")){uri->
   if(uri!=null){scope.launch{try{withContext(Dispatchers.IO){transfer.exportTo(uri)};status="Database export completed. The SQLite file is saved at your selected location."}catch(e:Exception){error=e.message?: "Database export failed."}}}
@@ -48,8 +50,6 @@ class MainActivity:ComponentActivity(){
   if(uri!=null){scope.launch{busy=true;error=null;status="Validating selected Athena database…";try{val result=withContext(Dispatchers.IO){transfer.importFrom(uri)};status=result;refresh()}catch(e:Exception){error=e.message?: "Database import failed.";status="Import cancelled. Existing database was not intentionally overwritten."}finally{busy=false}}}
  }
 
- var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
- fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
   if(!busy){busy=true;error=null;taskProgress=label
    scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refresh()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refresh()}finally{busy=false;taskProgress=""}}
