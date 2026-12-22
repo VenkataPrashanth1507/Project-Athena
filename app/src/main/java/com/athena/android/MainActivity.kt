@@ -176,8 +176,8 @@ private fun AthenaApp() {
         loginError = null
         scope.launch {
             try {
-                api.authenticate(passwordInput.trim())
-                activePassword = passwordInput.trim()
+                api.authenticate(passwordInput)
+                activePassword = passwordInput
                 passwordInput = ""
                 data = api.load(activePassword!!)
             } catch (error: Exception) {
@@ -396,7 +396,7 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
                 DataCard("Instruments with events", "${upstox?.optLong("corporateActionInstrumentCount", 0L) ?: 0L}")
                 DataCard("Effective-date coverage", "First: ${upstox?.optString("firstCorporateActionDate", "—") ?: "—"} • Latest: ${upstox?.optString("latestCorporateActionDate", "—") ?: "—"}")
                 DataCard("Fundamental report", "Status: ${fundamentals?.optString("status", data?.fundamentals?.error ?: "unavailable") ?: "unavailable"} • Stored: ${fundamentals?.optJSONObject("report")?.optString("storedAt", "—") ?: "—"}")
-                if (data?.provider?.data?.optString("error")?.isNotBlank() == true) DataCard("Database status", data.provider.data.optString("error"))
+                if (data?.provider?.data?.optString("error")?.isNotBlank() == true) DataCard("Database status", data?.provider?.data?.optString("error").orEmpty())
                 if (data?.fundamentals?.error != null) DataCard("Fundamental API error", data.fundamentals.error)
                 DataCard("Evidence caveat", "Upstox Fundamentals event rows are not automatically proof of complete historical coverage or adjustment semantics. Raw candles remain unadjusted; do not infer that an empty result proves no corporate action.")
                 val report = fundamentals?.optJSONObject("report")
@@ -408,14 +408,14 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
                 DataCard("Training rows", challenger?.opt("trainingRows")?.toString() ?: "Not supplied")
                 DataCard("Walk-forward", compactJson(challenger?.optJSONObject("walkForward")))
                 DataCard("Universe coverage", compactJson(challenger?.optJSONObject("universeCoverage")))
-                if (data?.research?.error != null) DataCard("Backend report unavailable", data.research.error)
+                if (data?.research?.error != null) DataCard("Backend report unavailable", data?.research?.error.orEmpty())
                 DataCard("Validation evidence", "Only backend-reported chronological walk-forward and locked-holdout results are displayed. No local metric is estimated or fabricated.")
             }
             AthenaModule.PAPER -> {
                 DataCard("Trade filter", "Status: ${trade?.optString("status", data?.tradeFilter?.error ?: "unavailable") ?: "unavailable"} • Mode: ${trade?.optString("mode", "—") ?: "—"}")
                 DataCard("Admission counts", "Conditional paper eligible: ${trade?.optInt("conditionalPaperEligible", 0) ?: 0} • Research only: ${trade?.optInt("researchOnly", 0) ?: 0} • Untradeable: ${trade?.optInt("untradeable", 0) ?: 0}")
                 DataCard("Open positions", "No paper-position endpoint is currently exposed by the backend. The app will not invent holdings or P&L.")
-                if (data?.tradeFilter?.error != null) DataCard("Trade-filter API error", data.tradeFilter.error)
+                if (data?.tradeFilter?.error != null) DataCard("Trade-filter API error", data?.tradeFilter?.error.orEmpty())
                 DataCard("Safety", "Research and paper mode only. This app has no broker order-placement capability. Trade admission remains fail-closed unless backend gates explicitly permit it.")
                 val limits = trade?.optJSONArray("dataLimitations")
                 if (limits != null) DataCard("Backend limitations", arrayText(limits))
