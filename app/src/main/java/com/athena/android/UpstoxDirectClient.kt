@@ -1,0 +1,109 @@
+package com.athena.android
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.JsonReader
+import android.util.JsonToken
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.BufferedReader
+import java.io.InputStreamReader
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+import java.util.zip.GZIPInputStream
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+class SecureUpstoxToken(context:Context) {
+    private val prefs=context.getSharedPreferences("athena_secure",Context.MODE_PRIVATE)
+    private val alias="athena_upstox_token_key"
+    private fun key():SecretKey {
+        val ks=java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(alias,null) as? SecretKey)?.let{return it}
+        val gen=KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES,"AndroidKeyStore")
+        gen.init(KeyGenParameterSpec.Builder(alias,KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setRandomizedEncryptionRequired(true).build())
+        return gen.generateKey()
+    }
+    fun save(value:String) {
+        require(value.length in 20..4096){"Invalid Upstox token length."}
+        val c=Cipher.getInstance("AES/GCM/NoPadding").apply{init(Cipher.ENCRYPT_MODE,key())}
+        val bytes=c.doFinal(value.toByteArray())
+        prefs.edit().putString("cipher",Base64.encodeToString(bytes,Base64.NO_WRAP)).putString("iv",Base64.encodeToString(c.iv,Base64.NO_WRAP)).apply()
+    }
+    fun read():String? {
+        val data=prefs.getString("cipher",null)?:return null; val iv=prefs.getString("iv",null)?:return null
+        return try { val c=Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE,key(),GCMParameterSpec(128,Base64.decode(iv,Base64.NO_WRAP))); String(c.doFinal(Base64.decode(data,Base64.NO_WRAP))) } catch(_:Exception){null}
+    }
+    fun clear(){prefs.edit().remove("cipher").remove("iv").apply()}
+}
+
+class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:SecureUpstoxToken) {
+    private suspend fun get(url:String,auth:Boolean=true):ByteArray=withContext(Dispatchers.IO) {
+        val conn=(URL(url).openConnection() as HttpURLConnection).apply {
+            requestMethod="GET"; connectTimeout=30000; readTimeout=60000; setRequestProperty("Accept","application/json")
+            if(auth)setRequestProperty("Authorization","Bearer "+(token.read()?:error("Add your Upstox access token on this tablet.")))
+        }
+        try {
+            val code=conn.responseCode; val stream=if(code in 200..299)conn.inputStream else conn.errorStream
+            val bytes=stream?.use{it.readBytes()}?:byteArrayOf()
+            if(code==401)throw IllegalStateException("Upstox token is invalid or expired.")
+            if(code==429)throw IllegalStateException("Upstox rate limit reached. Resume sync later.")
+            if(code !in 200..299){val msg=try{JSONObject(bytes.toString(Charsets.UTF_8)).optString("message")}catch(_:Exception){""};throw IllegalStateException("Upstox HTTP $code: "+msg.take(160))}
+            bytes
+        } finally {conn.disconnect()}
+    }
+    suspend fun validateToken(){val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/INE002A01018/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success"){"Upstox token validation failed."}}
+    suspend fun syncMaster(onProgress:(Int)->Unit) {
+        val bytes=get("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz",false)
+        val rows=mutableListOf<LocalInstrument>()
+        GZIPInputStream(bytes.inputStream()).use { gz->JsonReader(BufferedReader(InputStreamReader(gz,Charsets.UTF_8))).use { r->
+            r.beginArray()
+            while(r.hasNext()){
+                var segment="";var exchange="";var type="";var isin="";var key="";var symbol="";var name=""
+                r.beginObject()
+                while(r.hasNext())when(r.nextName()){
+                    "segment"->segment=r.stringOrSkip(); "exchange"->exchange=r.stringOrSkip(); "instrument_type"->type=r.stringOrSkip()
+                    "isin"->isin=r.stringOrSkip(); "instrument_key"->key=r.stringOrSkip(); "trading_symbol"->symbol=r.stringOrSkip(); "name"->name=r.stringOrSkip(); else->r.skipValue()
+                }
+                r.endObject()
+                if(segment=="NSE_EQ"&&exchange=="NSE"&&type=="EQ"&&isin.matches(Regex("^INE[A-Z0-9]{9}$"))&&key=="NSE_EQ|"+isin&&symbol.matches(Regex("^[A-Z0-9&.\\-]{1,40}$")))rows+=LocalInstrument(key,isin,symbol,name.ifBlank{symbol})
+                if(rows.size%500==0)onProgress(rows.size)
+            };r.endArray()
+        }}
+        require(rows.isNotEmpty()){"Upstox NSE master returned no cash-equity instruments."}
+        store.upsertInstruments(rows.distinctBy{it.isin},java.time.LocalDate.now().toString());store.setState("last_sync",java.time.Instant.now().toString());onProgress(rows.size)
+    }
+    suspend fun syncHistory(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
+        val batch=store.nextHistoryBatch(limit);var done=0
+        for(i in batch){
+            try{
+                val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));val from=to.minusDays(730)
+                val key=URLEncoder.encode(i.key,"UTF-8")
+                val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
+                require(j.optString("status")=="success"){"Historical candles response was not successful."}
+                val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
+                store.saveCandles(i,rows)
+            }catch(e:Exception){store.markHistoryError(i,e.message?:"API error")}
+            done++;onProgress(done,batch.size,i.symbol);delay(1000)
+        }
+        store.setState("last_sync",java.time.Instant.now().toString())
+    }
+    suspend fun syncActions(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
+        val batch=store.nextActionsBatch(limit);var done=0
+        for(i in batch){
+            try{val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray();store.saveActions(i.isin,(0 until a.length()).map{a.getJSONObject(it)});store.markActionsChecked(i.isin)}
+            catch(e:Exception){store.setState("actions_error_"+i.isin,e.message?:"API error")}
+            done++;onProgress(done,batch.size,i.symbol);delay(1000)
+        };store.setState("last_sync",java.time.Instant.now().toString())
+    }
+    private fun JsonReader.stringOrSkip():String=when(peek()){JsonToken.NULL->{nextNull();""};JsonToken.STRING,JsonToken.NUMBER->nextString();else->{skipValue();""}}
+}
