@@ -34,7 +34,8 @@ class MainActivity:ComponentActivity(){
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
- val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}\n var historyAudit by remember{mutableStateOf(store.historyAudit())}
+ val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
+ var historyAudit by remember{mutableStateOf(store.historyAudit())}
  var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
  fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
