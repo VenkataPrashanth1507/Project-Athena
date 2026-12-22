@@ -53,7 +53,23 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
 
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
   if(!busy){busy=true;error=null;taskProgress=label+" • starting request…";status=label+" started. Waiting for the first provider response."
-   scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refreshNow()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refreshNow()}finally{busy=false;taskProgress=""}}
+   scope.launch{try{
+    task()
+    refreshNow()
+    status=when(label){
+     "Full historical corpus sync" -> {
+      val total=counts.instruments;val completed=historyAudit.completedResponses;val failed=historyAudit.failedResponses;val pending=historyAudit.pendingResponses
+      if(failed==0L&&pending==0L) "History responses finished: "+completed+"/"+total+". Review candle counts and session gaps before treating the corpus as training-ready."
+      else "History pass ended: "+completed+"/"+total+" responses completed • "+failed+" failed • "+pending+" pending. Failed requests remain visible for retry; the corpus is not complete."
+     }
+     "Full corporate-action sync" -> {
+      val total=counts.instruments;val checked=actionAudit.checkedResponses;val failed=actionAudit.failedResponses;val pending=actionAudit.pendingResponses
+      if(failed==0L&&pending==0L) "Corporate-action requests finished: "+checked+"/"+total+". Empty responses are not proof of no historical events; audit evidence before training."
+      else "Corporate-action pass ended: "+checked+"/"+total+" checked • "+failed+" failed • "+pending+" pending. Coverage remains incomplete."
+     }
+     else -> label+" completed. Data saved on this tablet."
+    }
+   }catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refreshNow()}finally{busy=false;taskProgress=""}}
   }
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
