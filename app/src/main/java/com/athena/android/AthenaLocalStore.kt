@@ -8,16 +8,39 @@ import android.database.sqlite.SQLiteOpenHelper
 data class LocalCounts(val instruments: Long, val candles: Long, val actionEvents: Long, val instrumentsWithHistory: Long, val lastSync: String?)
 data class LocalInstrument(val key: String, val isin: String, val symbol: String, val name: String)
 data class CandleRow(val timestamp: String, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Long, val oi: Double?)
+data class HistoryAudit(
+    val completedResponses: Long, val failedResponses: Long, val pendingResponses: Long,
+    val instrumentsWithCandles: Long, val successfulEmptyResponses: Long,
+    val below250Rows: Long, val rows250To399: Long, val rows400To499: Long, val rows500Plus: Long,
+    val medianRowsPerInstrument: Long, val earliestSession: String?, val latestSession: String?
+)
+data class CorporateActionAudit(
+    val checkedResponses: Long, val failedResponses: Long, val pendingResponses: Long,
+    val instrumentsWithEvents: Long, val eventRows: Long,
+    val earliestEffectiveDate: String?, val latestEffectiveDate: String?
+)
 
-class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-local.db", null, 1) {
+class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-local.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
-        db.execSQL("CREATE TABLE instruments(instrument_key TEXT PRIMARY KEY,isin TEXT NOT NULL UNIQUE,symbol TEXT NOT NULL,name TEXT NOT NULL,segment TEXT NOT NULL,instrument_type TEXT NOT NULL,master_asof TEXT NOT NULL,history_status TEXT NOT NULL DEFAULT 'pending',history_rows INTEGER NOT NULL DEFAULT 0,history_updated_at TEXT)")
+        db.execSQL("CREATE TABLE instruments(instrument_key TEXT PRIMARY KEY,isin TEXT NOT NULL UNIQUE,symbol TEXT NOT NULL,name TEXT NOT NULL,segment TEXT NOT NULL,instrument_type TEXT NOT NULL,master_asof TEXT NOT NULL,history_status TEXT NOT NULL DEFAULT 'pending',history_rows INTEGER NOT NULL DEFAULT 0,history_updated_at TEXT,history_first_date TEXT,history_last_date TEXT)")
         db.execSQL("CREATE TABLE candles(instrument_key TEXT NOT NULL,session_date TEXT NOT NULL,candle_timestamp TEXT NOT NULL,open REAL NOT NULL,high REAL NOT NULL,low REAL NOT NULL,close REAL NOT NULL,volume INTEGER NOT NULL,open_interest REAL,source TEXT NOT NULL DEFAULT 'Upstox Historical Candle V3',fetched_at TEXT NOT NULL,PRIMARY KEY(instrument_key,session_date))")
         db.execSQL("CREATE INDEX candles_date_idx ON candles(session_date)")
         db.execSQL("CREATE TABLE corporate_actions(isin TEXT NOT NULL,event_hash TEXT NOT NULL,event_name TEXT NOT NULL,effective_date TEXT,amount REAL,ratio TEXT,raw_json TEXT NOT NULL,fetched_at TEXT NOT NULL,PRIMARY KEY(isin,event_hash))")
         db.execSQL("CREATE TABLE sync_state(state_key TEXT PRIMARY KEY,state_value TEXT NOT NULL,updated_at TEXT NOT NULL)")
     }
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE instruments ADD COLUMN history_first_date TEXT")
+            db.execSQL("ALTER TABLE instruments ADD COLUMN history_last_date TEXT")
+            // One-time migration: reconstruct exact per-instrument session boundaries
+            // from the already downloaded local candles. No network request is made.
+            db.execSQL("""UPDATE instruments SET
+                history_first_date=(SELECT MIN(session_date) FROM candles WHERE candles.instrument_key=instruments.instrument_key),
+                history_last_date=(SELECT MAX(session_date) FROM candles WHERE candles.instrument_key=instruments.instrument_key)
+                WHERE history_rows>0""")
+        }
+    }
 
     fun upsertInstruments(rows: List<LocalInstrument>, asOf: String) {
         val db=writableDatabase; db.beginTransaction()
@@ -35,12 +58,14 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         finally { db.endTransaction() }
         setState("instrument_master_asof",asOf)
     }
+
     fun nextHistoryBatch(limit:Int):List<LocalInstrument> {
         val out=mutableListOf<LocalInstrument>()
         readableDatabase.rawQuery("SELECT instrument_key,isin,symbol,name FROM instruments WHERE history_status='pending' ORDER BY symbol LIMIT ?",arrayOf(limit.toString())).use { c ->
             while(c.moveToNext()) out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }; return out
     }
+
     fun saveCandles(i:LocalInstrument,rows:List<CandleRow>) {
         val db=writableDatabase; db.beginTransaction()
         try {
@@ -50,29 +75,98 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
                 if(r.oi==null) putNull("open_interest") else put("open_interest",r.oi)
                 put("fetched_at",java.time.Instant.now().toString())
             }; db.insertWithOnConflict("candles",null,v,SQLiteDatabase.CONFLICT_REPLACE) }
-            val v=ContentValues().apply { put("history_status","complete"); put("history_rows",rows.size); put("history_updated_at",java.time.Instant.now().toString()) }
+            val first=rows.minOfOrNull { it.timestamp.take(10) }
+            val last=rows.maxOfOrNull { it.timestamp.take(10) }
+            val v=ContentValues().apply {
+                put("history_status","complete"); put("history_rows",rows.size)
+                put("history_updated_at",java.time.Instant.now().toString())
+                if(first==null) putNull("history_first_date") else put("history_first_date",first)
+                if(last==null) putNull("history_last_date") else put("history_last_date",last)
+            }
             db.update("instruments",v,"instrument_key=?",arrayOf(i.key)); db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
-    fun markHistoryError(i:LocalInstrument,msg:String) { val v=ContentValues().apply { put("history_status","error"); put("history_updated_at",msg.take(180)) }; writableDatabase.update("instruments",v,"instrument_key=?",arrayOf(i.key)) }
+
+    fun markHistoryError(i:LocalInstrument,msg:String) {
+        val v=ContentValues().apply { put("history_status","error"); put("history_updated_at",msg.take(180)) }
+        writableDatabase.update("instruments",v,"instrument_key=?",arrayOf(i.key))
+    }
+
     fun saveActions(isin:String,events:List<org.json.JSONObject>) {
         val db=writableDatabase; db.beginTransaction()
-        try { events.forEach { e -> val raw=e.toString(); val hash=java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
-            val v=ContentValues().apply { put("isin",isin); put("event_hash",hash); put("event_name",e.optString("name","Unknown")); put("effective_date",e.optString("expiry_date").takeIf { x->x.isNotBlank() }); if(e.isNull("amount"))putNull("amount") else put("amount",e.optDouble("amount")); put("ratio",e.optString("ratio").takeIf { x->x.isNotBlank()&&x!="null" }); put("raw_json",raw); put("fetched_at",java.time.Instant.now().toString()) }
+        try { events.forEach { e ->
+            val raw=e.toString()
+            val hash=java.security.MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).joinToString("") { "%02x".format(it) }
+            val v=ContentValues().apply {
+                put("isin",isin); put("event_hash",hash); put("event_name",e.optString("name","Unknown"))
+                put("effective_date",e.optString("expiry_date").takeIf { x->x.isNotBlank() })
+                if(e.isNull("amount"))putNull("amount") else put("amount",e.optDouble("amount"))
+                put("ratio",e.optString("ratio").takeIf { x->x.isNotBlank()&&x!="null" })
+                put("raw_json",raw); put("fetched_at",java.time.Instant.now().toString())
+            }
             db.insertWithOnConflict("corporate_actions",null,v,SQLiteDatabase.CONFLICT_REPLACE)
         }; db.setTransactionSuccessful() } finally { db.endTransaction() }
     }
+
     fun markActionsChecked(isin:String)=setState("actions_checked_"+isin,java.time.Instant.now().toString())
+
     fun counts():LocalCounts {
         val db=readableDatabase
         fun count(q:String)=db.rawQuery(q,null).use { if(it.moveToFirst())it.getLong(0) else 0L }
-        return LocalCounts(count("SELECT COUNT(*) FROM instruments"),count("SELECT COUNT(*) FROM candles"),count("SELECT COUNT(*) FROM corporate_actions"),count("SELECT COUNT(*) FROM instruments WHERE history_status='complete' AND history_rows>0"),getState("last_sync"))
+        return LocalCounts(
+            count("SELECT COUNT(*) FROM instruments"),count("SELECT COUNT(*) FROM candles"),
+            count("SELECT COUNT(*) FROM corporate_actions"),
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='complete' AND history_rows>0"),
+            getState("last_sync")
+        )
     }
-    fun progress():Pair<Long,Long> = readableDatabase.rawQuery("SELECT SUM(CASE WHEN history_status='complete' THEN 1 ELSE 0 END),COUNT(*) FROM instruments",null).use { c->if(c.moveToFirst())c.getLong(0) to c.getLong(1) else 0L to 0L }
+
+    fun progress():Pair<Long,Long> = readableDatabase.rawQuery(
+        "SELECT SUM(CASE WHEN history_status='complete' THEN 1 ELSE 0 END),COUNT(*) FROM instruments",null
+    ).use { c->if(c.moveToFirst())c.getLong(0) to c.getLong(1) else 0L to 0L }
+
+    fun historyAudit():HistoryAudit {
+        val db=readableDatabase
+        fun count(q:String)=db.rawQuery(q,null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        val values=mutableListOf<Long>()
+        db.rawQuery("SELECT history_rows FROM instruments WHERE history_status='complete' AND history_rows>0 ORDER BY history_rows",null).use { c ->
+            while(c.moveToNext()) values += c.getLong(0)
+        }
+        val median=if(values.isEmpty())0L else if(values.size%2==1)values[values.size/2] else (values[values.size/2-1]+values[values.size/2])/2
+        return HistoryAudit(
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='complete'"),
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='error'"),
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='pending'"),
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='complete' AND history_rows>0"),
+            count("SELECT COUNT(*) FROM instruments WHERE history_status='complete' AND history_rows=0"),
+            values.count{it<250}.toLong(),values.count{it in 250..399}.toLong(),
+            values.count{it in 400..499}.toLong(),values.count{it>=500}.toLong(),
+            median,
+            scalarString("SELECT MIN(history_first_date) FROM instruments WHERE history_first_date IS NOT NULL"),
+            scalarString("SELECT MAX(history_last_date) FROM instruments WHERE history_last_date IS NOT NULL")
+        )
+    }
+
+    fun corporateActionAudit():CorporateActionAudit {
+        val total=readableDatabase.rawQuery("SELECT COUNT(*) FROM instruments",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        val checked=readableDatabase.rawQuery("SELECT COUNT(*) FROM sync_state WHERE state_key LIKE 'actions_checked_%'",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        val failed=readableDatabase.rawQuery("SELECT COUNT(*) FROM sync_state WHERE state_key LIKE 'actions_error_%'",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        val withEvents=readableDatabase.rawQuery("SELECT COUNT(DISTINCT isin) FROM corporate_actions",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        val events=readableDatabase.rawQuery("SELECT COUNT(*) FROM corporate_actions",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+        return CorporateActionAudit(
+            checked,failed,(total-checked-failed).coerceAtLeast(0),withEvents,events,
+            scalarString("SELECT MIN(effective_date) FROM corporate_actions WHERE effective_date IS NOT NULL"),
+            scalarString("SELECT MAX(effective_date) FROM corporate_actions WHERE effective_date IS NOT NULL")
+        )
+    }
+
+    private fun scalarString(sql:String):String?=readableDatabase.rawQuery(sql,null).use { if(it.moveToFirst()&&!it.isNull(0))it.getString(0) else null }
+
     fun nextActionsBatch(limit:Int):List<LocalInstrument> {
         val out=mutableListOf<LocalInstrument>()
         readableDatabase.rawQuery("SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i LEFT JOIN sync_state s ON s.state_key='actions_checked_'||i.isin LEFT JOIN sync_state e ON e.state_key='actions_error_'||i.isin WHERE s.state_key IS NULL AND e.state_key IS NULL ORDER BY i.symbol LIMIT ?",arrayOf(limit.toString())).use { c->while(c.moveToNext())out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }; return out
     }
+
     fun retryFailedHistory() { writableDatabase.execSQL("UPDATE instruments SET history_status='pending' WHERE history_status='error'") }
     fun retryFailedActions() { writableDatabase.delete("sync_state","state_key LIKE 'actions_error_%'",null) }
     fun setState(k:String,v:String) { val x=ContentValues().apply { put("state_key",k);put("state_value",v);put("updated_at",java.time.Instant.now().toString()) }; writableDatabase.insertWithOnConflict("sync_state",null,x,SQLiteDatabase.CONFLICT_REPLACE) }
