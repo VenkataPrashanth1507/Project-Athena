@@ -345,7 +345,7 @@ private fun DashboardScreen(
         AthenaModule.values().forEach { module -> ModuleRow(module.title, module.subtitle) { onOpen(module) } }
         Spacer(Modifier.height(6.dp))
         Text("Data remains private to this account. Last successful screen refresh: ${data?.refreshedAt ?: "—"}", color = Muted, fontSize = 10.sp)
-        Text("ATHENA ANDROID • VERSION 0.2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+        Text("ATHENA ANDROID • VERSION 0.3.5", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
     }
 }
 
@@ -430,7 +430,7 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
             }
         }
         TextButton(onClick = onBack) { Text("‹  BACK TO ATHENA", color = Teal, fontWeight = FontWeight.Bold) }
-        Text("ATHENA ANDROID • VERSION 0.2.0", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
+        Text("ATHENA ANDROID • VERSION 0.3.5", color = Muted, fontSize = 10.sp, letterSpacing = 1.2.sp)
     }
 }
 
