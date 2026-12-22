@@ -63,23 +63,26 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
     suspend fun validateToken(){val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/INE002A01018/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success"){"Upstox token validation failed."}}
     suspend fun syncMaster(onProgress:(Int)->Unit) {
         val bytes=get("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz",false)
-        val rows=mutableListOf<LocalInstrument>()
-        GZIPInputStream(bytes.inputStream()).use { gz->JsonReader(BufferedReader(InputStreamReader(gz,Charsets.UTF_8))).use { r->
-            r.beginArray()
-            while(r.hasNext()){
-                var segment="";var exchange="";var type="";var isin="";var key="";var symbol="";var name=""
-                r.beginObject()
-                while(r.hasNext())when(r.nextName()){
-                    "segment"->segment=r.stringOrSkip(); "exchange"->exchange=r.stringOrSkip(); "instrument_type"->type=r.stringOrSkip()
-                    "isin"->isin=r.stringOrSkip(); "instrument_key"->key=r.stringOrSkip(); "trading_symbol"->symbol=r.stringOrSkip(); "name"->name=r.stringOrSkip(); else->r.skipValue()
-                }
-                r.endObject()
-                if(segment=="NSE_EQ"&&exchange=="NSE"&&type=="EQ"&&isin.matches(Regex("^INE[A-Z0-9]{9}$"))&&key=="NSE_EQ|"+isin&&symbol.matches(Regex("^[A-Z0-9&.\\-]{1,40}$")))rows+=LocalInstrument(key,isin,symbol,name.ifBlank{symbol})
-                if(rows.size%500==0)onProgress(rows.size)
-            };r.endArray()
-        }}
+        val rows=withContext(Dispatchers.IO) {
+            val parsed=mutableListOf<LocalInstrument>()
+            GZIPInputStream(bytes.inputStream()).use { gz->JsonReader(BufferedReader(InputStreamReader(gz,Charsets.UTF_8))).use { r->
+                r.beginArray()
+                while(r.hasNext()){
+                    var segment="";var exchange="";var type="";var isin="";var key="";var symbol="";var name=""
+                    r.beginObject()
+                    while(r.hasNext())when(r.nextName()){
+                        "segment"->segment=r.stringOrSkip(); "exchange"->exchange=r.stringOrSkip(); "instrument_type"->type=r.stringOrSkip()
+                        "isin"->isin=r.stringOrSkip(); "instrument_key"->key=r.stringOrSkip(); "trading_symbol"->symbol=r.stringOrSkip(); "name"->name=r.stringOrSkip(); else->r.skipValue()
+                    }
+                    r.endObject()
+                    if(segment=="NSE_EQ"&&exchange=="NSE"&&type=="EQ"&&isin.matches(Regex("^INE[A-Z0-9]{9}$"))&&key=="NSE_EQ|"+isin&&symbol.matches(Regex("^[A-Z0-9&.\\-]{1,40}$")))parsed+=LocalInstrument(key,isin,symbol,name.ifBlank{symbol})
+                };r.endArray()
+            }}
+            parsed
+        }
         require(rows.isNotEmpty()){"Upstox NSE master returned no cash-equity instruments."}
-        store.upsertInstruments(rows.distinctBy{it.isin},java.time.LocalDate.now().toString());store.setState("last_sync",java.time.Instant.now().toString());onProgress(rows.size)
+        withContext(Dispatchers.IO){store.upsertInstruments(rows.distinctBy{it.isin},java.time.LocalDate.now().toString());store.setState("last_sync",java.time.Instant.now().toString())}
+        onProgress(rows.size)
     }
     suspend fun syncHistory(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
         val batch=store.nextHistoryBatch(limit);var done=0
@@ -90,20 +93,24 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
                 val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
                 require(j.optString("status")=="success"){"Historical candles response was not successful."}
                 val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
-                val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
-                store.saveCandles(i,rows)
-            }catch(e:Exception){store.markHistoryError(i,e.message?:"API error")}
+                withContext(Dispatchers.IO){
+                    val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
+                    store.saveCandles(i,rows)
+                }
+            }catch(e:Exception){withContext(Dispatchers.IO){store.markHistoryError(i,e.message?:"API error")}}
             done++;onProgress(done,batch.size,i.symbol);delay(1000)
         }
-        store.setState("last_sync",java.time.Instant.now().toString())
+        withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
     suspend fun syncActions(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
         val batch=store.nextActionsBatch(limit);var done=0
         for(i in batch){
-            try{val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray();store.saveActions(i.isin,(0 until a.length()).map{a.getJSONObject(it)});store.markActionsChecked(i.isin)}
-            catch(e:Exception){store.setState("actions_error_"+i.isin,e.message?:"API error")}
+            try{
+                val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray()
+                withContext(Dispatchers.IO){store.saveActions(i.isin,(0 until a.length()).map{a.getJSONObject(it)});store.markActionsChecked(i.isin)}
+            }catch(e:Exception){withContext(Dispatchers.IO){store.setState("actions_error_"+i.isin,e.message?:"API error")}}
             done++;onProgress(done,batch.size,i.symbol);delay(1000)
-        };store.setState("last_sync",java.time.Instant.now().toString())
+        };withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
     private fun JsonReader.stringOrSkip():String=when(peek()){JsonToken.NULL->{nextNull();""};JsonToken.STRING,JsonToken.NUMBER->nextString();else->{skipValue();""}}
 }
