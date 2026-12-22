@@ -1,6 +1,6 @@
 # Athena Android: tablet-local mode
 
-Athena Android 0.3.0 is a tablet-local data ingestion foundation for the Xiaomi Pad 7.
+Athena Android 0.3.1 is a tablet-local data ingestion foundation for the Xiaomi Pad 7.
 
 ## Architecture
 - Local SQLite database: `athena-local.db` in the app-private Android data directory.
@@ -14,11 +14,11 @@ Athena Android 0.3.0 is a tablet-local data ingestion foundation for the Xiaomi 
 ## Current 0.3.0 capabilities
 1. Save and validate an Upstox access token on-device.
 2. Import the official NSE instrument master, restricted to `NSE_EQ`, `NSE`, `EQ`, valid ISINs and exact `NSE_EQ|ISIN` instrument keys.
-3. Download daily candles in resumable batches of 40 instruments.
-4. Download corporate actions in resumable batches of 40 instruments.
-5. Persist successful rows immediately in local SQLite; interrupted batches retain already saved rows.
-6. Retry failed historical and corporate-action records separately.
-7. Display local instrument, candle, corporate-action and history coverage counts.
+3. Download daily candles in resumable batches of 40 instruments, or start a one-tap full-corpus sync.
+4. Download corporate actions in resumable batches of 40 instruments, or start a one-tap full-universe action sync.
+5. Full sync runs in the foreground with a 1.1-second request interval; keep Athena open during a full run. If interrupted, start the full sync again to continue from pending rows.\n6. Persist successful rows immediately in local SQLite; interrupted batches retain already saved rows.
+7. Retry failed historical and corporate-action records separately.
+8. Display local instrument, candle, corporate-action and history coverage counts.
 
 ## API constraints
 - Upstox V3 daily candles permit a maximum one-decade date range per request. The app currently requests 730 calendar days.
