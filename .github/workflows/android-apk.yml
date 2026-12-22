@@ -2,7 +2,7 @@ name: Build Athena Android APK
 
 on:
   push:
-    branches: [ "feature/android-tablet-app", "feature/tablet-local-upstox-engine", "feature/tablet-full-corpus-sync" ]
+    branches: [ "feature/android-tablet-app", "feature/tablet-local-upstox-engine", "feature/tablet-full-corpus-sync", "feature/android-safe-upgrade-migration" ]
     paths:
       - "app/**"
       - "*.gradle.kts"
@@ -54,6 +54,40 @@ jobs:
           gradle-version: "8.9"
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Prepare persistent release signing
+        if: ${{ secrets.ATHENA_KEYSTORE_BASE64 != '' }}
+        env:
+          ATHENA_KEYSTORE_BASE64: ${{ secrets.ATHENA_KEYSTORE_BASE64 }}
+          ATHENA_KEYSTORE_PASSWORD: ${{ secrets.ATHENA_KEYSTORE_PASSWORD }}
+          ATHENA_KEY_ALIAS: ${{ secrets.ATHENA_KEY_ALIAS }}
+          ATHENA_KEY_PASSWORD: ${{ secrets.ATHENA_KEY_PASSWORD }}
+        run: |
+          test -n "$ATHENA_KEYSTORE_PASSWORD"
+          test -n "$ATHENA_KEY_ALIAS"
+          test -n "$ATHENA_KEY_PASSWORD"
+          mkdir -p "$RUNNER_TEMP/athena-signing"
+          echo "$ATHENA_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/athena-signing/athena-release.jks"
+          test -s "$RUNNER_TEMP/athena-signing/athena-release.jks"
+          echo "ATHENA_KEYSTORE_PATH=$RUNNER_TEMP/athena-signing/athena-release.jks" >> "$GITHUB_ENV"
+          echo "ATHENA_KEYSTORE_PASSWORD=$ATHENA_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ATHENA_KEY_ALIAS=$ATHENA_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ATHENA_KEY_PASSWORD=$ATHENA_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Build persistently signed release APK
+        if: ${{ secrets.ATHENA_KEYSTORE_BASE64 != '' }}
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Verify release APK signature
+        if: ${{ secrets.ATHENA_KEYSTORE_BASE64 != '' }}
+        run: |
+          test -s app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose app/build/outputs/apk/release/app-release.apk
+      - name: Upload persistent release APK
+        if: ${{ secrets.ATHENA_KEYSTORE_BASE64 != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-android-persistent-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
       - name: Verify APK exists
         run: test -s app/build/outputs/apk/debug/app-debug.apk
       - name: Upload installable APK
