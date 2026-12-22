@@ -1365,7 +1365,7 @@
     title.textContent = symbol + " · Upstox daily candles";
     subtitle.textContent = "Fetching official Upstox Historical Candle V3 history…";
     root.innerHTML = '<div class="lp-chart-empty lp-muted">Requesting Upstox daily candles…</div>';
-    note.textContent = "Source: Upstox Historical Candle V3 · daily OHLCV. Corporate-action completeness and ratio semantics are not certified; raw daily prices remain unadjusted.";
+    note.textContent = "Source: Upstox Historical Candle V3 · daily OHLCV. Corporate-action completeness and ratio semantics are not certified; raw daily prices remain unadjusted. Intraday broker candles are disabled in Upstox private mode.";
     try {
       var url = "/api/upstox/daily-history?symbol=" + encodeURIComponent(symbol) +
         "&refresh=" + (force ? "1" : "0") + "&_=" + Date.now();

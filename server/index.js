@@ -458,9 +458,6 @@ async function serveStatic(res, pathname) {
       if (html.includes('<script src="watchlist.js" defer></script>')) {
         html = html.replace('<script src="watchlist.js" defer></script>', '<script src="watchlist_sync.js" defer></script>');
       }
-      if (!html.includes('src="cm_market.js"')) {
-        html = html.replace("</body>", '<script src="cm_market.js" defer></script></body>');
-      }
       if (!html.includes('src="live_platform.js"')) {
         html = html.replace("</body>", '<script src="live_platform.js" defer></script></body>');
       }
