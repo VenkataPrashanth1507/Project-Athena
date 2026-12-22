@@ -65,6 +65,7 @@ private const val API_BASE = "https://project-athena-dashboard.onrender.com"
 
 private data class ApiResult(val data: JSONObject?, val error: String? = null)
 private data class AthenaData(
+    val serviceHealth: ApiResult,
     val provider: ApiResult,
     val research: ApiResult,
     val fundamentals: ApiResult,
@@ -126,6 +127,7 @@ private class AthenaApi {
     }
 
     suspend fun load(password: String): AthenaData = coroutineScope {
+        val serviceHealth = async { safe("/health") }
         val provider = async { safe("/health/market-data") }
         val research = async { safe("/api/upstox/research-report", password) }
         val fundamentals = async { safe("/api/fundamental/research-report", password) }
@@ -135,7 +137,7 @@ private class AthenaApi {
         val snapshot = async { safe("/api/upstox/watchlist-snapshot", password) }
         val trade = async { safe("/api/trade-filter/snapshot", password) }
         AthenaData(
-            provider.await(), research.await(), fundamentals.await(), watchlist.await(),
+            serviceHealth.await(), provider.await(), research.await(), fundamentals.await(), watchlist.await(),
             eod.await(), discovery.await(), snapshot.await(), trade.await(),
             java.text.SimpleDateFormat("dd MMM yyyy, HH:mm:ss", Locale.getDefault()).format(java.util.Date())
         )
@@ -308,9 +310,13 @@ private fun DashboardScreen(
             }
         }
         Text("SYSTEM STATUS", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
-        StatusCard("Backend API", if (data?.watchlist?.data != null) "CONNECTED" else "CHECK", data?.watchlist?.error ?: "Authenticated Athena API response received.", if (data?.watchlist?.data != null) Teal else Amber)
-        StatusCard("Upstox corpus", upstox?.optString("corpusStatus", "UNKNOWN")?.uppercase() ?: "UNKNOWN", "Stored candles: ${upstox?.optLong("candleRows", 0L) ?: 0L} • Corporate actions: ${upstox?.optLong("corporateActionRows", 0L) ?: 0L}", if (upstox?.optString("overallStatus") == "connected") Teal else Amber)
-        StatusCard("History coverage", corpus?.optString("ingestionStatus", "UNKNOWN") ?: "UNKNOWN", "Matched ${corpus?.optLong("matchedInstruments", 0L) ?: 0L} • Processed ${corpus?.optLong("processedInstruments", 0L) ?: 0L} • Missing ${corpus?.optLong("missingInstruments", 0L) ?: 0L}", Amber)
+        val serviceOk = data?.serviceHealth?.data?.optBoolean("ok", false) == true
+        val providerStatus = data?.provider?.data?.optString("overallStatus", "UNKNOWN")?.uppercase() ?: "UNKNOWN"
+        val providerError = data?.provider?.data?.optString("error")?.takeIf { it.isNotBlank() }
+        val researchError = data?.research?.error ?: data?.research?.data?.optString("error")?.takeIf { it.isNotBlank() }
+        StatusCard("Backend API", if (serviceOk) "ONLINE" else "UNAVAILABLE", if (serviceOk) "Render health check passed. Authenticated mobile session established." else data?.serviceHealth?.error ?: "Backend health check failed.", if (serviceOk) Teal else Red)
+        StatusCard("Upstox corpus", providerStatus, providerError ?: "Stored candles: ${upstox?.optLong("candleRows", 0L) ?: 0L} • Corporate actions: ${upstox?.optLong("corporateActionRows", 0L) ?: 0L}", if (providerStatus == "CONNECTED") Teal else Amber)
+        StatusCard("History coverage", corpus?.optString("ingestionStatus", "UNKNOWN") ?: if (researchError != null) "DATA UNAVAILABLE" else "UNKNOWN", if (corpus != null) "Matched ${corpus.optLong("matchedInstruments", 0L)} • Processed ${corpus.optLong("processedInstruments", 0L)} • Missing ${corpus.optLong("missingInstruments", 0L)}" else researchError ?: providerError ?: "Awaiting authenticated corpus report.", Amber)
         StatusCard("Prediction release gate", if (model?.optBoolean("releaseReady", false) == true) "RELEASE READY" else "BLOCKED / NOT RELEASED", "No probabilities or predicted returns are displayed unless the backend explicitly permits them.", if (model?.optBoolean("releaseReady", false) == true) Teal else Amber)
         Text("DAILY DISCOVERY", color = Muted, fontSize = 11.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold)
         val count = discoveryRows?.length() ?: 0
@@ -382,13 +388,16 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
                 DataCard("Stored history", "Instruments with history: ${upstox?.optLong("instrumentsWithHistory", 0L) ?: 0L} • Without history: ${upstox?.optLong("instrumentsWithoutHistory", 0L) ?: 0L} • Candle rows: ${upstox?.optLong("candleRows", 0L) ?: 0L}")
                 DataCard("History dates", "First session: ${upstox?.optString("firstSession", "—") ?: "—"} • Latest session: ${upstox?.optString("latestSession", "—") ?: "—"}")
                 DataCard("Master metadata", "Instrument master source and ISIN mapping are provided by the backend. The app does not infer or repair unresolved identities.")
-                if (data?.provider?.error != null) DataCard("Provider health error", data.provider.error)
+                if (data?.provider?.error != null || data?.provider?.data?.optString("error")?.isNotBlank() == true) DataCard("Provider health error", data?.provider?.error ?: data?.provider?.data?.optString("error", "Provider health degraded").orEmpty())
+                if (data?.research?.error != null) DataCard("Research report error", data.research.error)
             }
             AthenaModule.CORPORATE -> {
                 DataCard("Stored corporate-action rows", "${upstox?.optLong("corporateActionRows", 0L) ?: 0L}")
                 DataCard("Instruments with events", "${upstox?.optLong("corporateActionInstrumentCount", 0L) ?: 0L}")
                 DataCard("Effective-date coverage", "First: ${upstox?.optString("firstCorporateActionDate", "—") ?: "—"} • Latest: ${upstox?.optString("latestCorporateActionDate", "—") ?: "—"}")
                 DataCard("Fundamental report", "Status: ${fundamentals?.optString("status", data?.fundamentals?.error ?: "unavailable") ?: "unavailable"} • Stored: ${fundamentals?.optJSONObject("report")?.optString("storedAt", "—") ?: "—"}")
+                if (data?.provider?.data?.optString("error")?.isNotBlank() == true) DataCard("Database status", data.provider.data.optString("error"))
+                if (data?.fundamentals?.error != null) DataCard("Fundamental API error", data.fundamentals.error)
                 DataCard("Evidence caveat", "Upstox Fundamentals event rows are not automatically proof of complete historical coverage or adjustment semantics. Raw candles remain unadjusted; do not infer that an empty result proves no corporate action.")
                 val report = fundamentals?.optJSONObject("report")
                 if (report != null) DataCard("Report fields", compactJson(report))
@@ -399,12 +408,14 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
                 DataCard("Training rows", challenger?.opt("trainingRows")?.toString() ?: "Not supplied")
                 DataCard("Walk-forward", compactJson(challenger?.optJSONObject("walkForward")))
                 DataCard("Universe coverage", compactJson(challenger?.optJSONObject("universeCoverage")))
+                if (data?.research?.error != null) DataCard("Backend report unavailable", data.research.error)
                 DataCard("Validation evidence", "Only backend-reported chronological walk-forward and locked-holdout results are displayed. No local metric is estimated or fabricated.")
             }
             AthenaModule.PAPER -> {
                 DataCard("Trade filter", "Status: ${trade?.optString("status", data?.tradeFilter?.error ?: "unavailable") ?: "unavailable"} • Mode: ${trade?.optString("mode", "—") ?: "—"}")
                 DataCard("Admission counts", "Conditional paper eligible: ${trade?.optInt("conditionalPaperEligible", 0) ?: 0} • Research only: ${trade?.optInt("researchOnly", 0) ?: 0} • Untradeable: ${trade?.optInt("untradeable", 0) ?: 0}")
                 DataCard("Open positions", "No paper-position endpoint is currently exposed by the backend. The app will not invent holdings or P&L.")
+                if (data?.tradeFilter?.error != null) DataCard("Trade-filter API error", data.tradeFilter.error)
                 DataCard("Safety", "Research and paper mode only. This app has no broker order-placement capability. Trade admission remains fail-closed unless backend gates explicitly permit it.")
                 val limits = trade?.optJSONArray("dataLimitations")
                 if (limits != null) DataCard("Backend limitations", arrayText(limits))
