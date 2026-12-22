@@ -18,7 +18,7 @@ object LocalDatabaseTransfer {
         }
     }
 
-    fun import(context: Context, source: Uri) {
+    fun restore(context: Context, source: Uri) {
         val dbFile = context.getDatabasePath("athena-local.db")
         val temp = File(dbFile.parentFile, "athena-local.import.tmp")
         val backup = File(dbFile.parentFile, "athena-local.pre-import.db")
