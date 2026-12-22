@@ -35,8 +35,10 @@ class MainActivity:ComponentActivity(){
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  fun refresh(){counts=store.counts();progress=store.progress();hasToken=secure.read()!=null}
- fun runTask(label:String,task:suspend()->Unit){if(busy)return;busy=true;error=null;taskProgress=label
-  scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refresh()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refresh()}finally{busy=false;taskProgress=""}}
+ fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
+  if(!busy){busy=true;error=null;taskProgress=label
+   scope.launch{try{task();status=label+" completed. Data saved on this tablet.";refresh()}catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refresh()}finally{busy=false;taskProgress=""}}
+  }
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET-LOCAL RESEARCH ENGINE  •  0.3.0",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
@@ -46,7 +48,7 @@ class MainActivity:ComponentActivity(){
    OutlinedTextField(value=tokenInput,onValueChange={tokenInput=it},modifier=Modifier.fillMaxWidth(),label={Text("Upstox access token")},singleLine=true,visualTransformation=PasswordVisualTransformation())
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
     Button(onClick={try{secure.save(tokenInput.trim());tokenInput="";tokenValid=false;refresh();status="Token encrypted and saved locally."}catch(e:Exception){error=e.message}},enabled=tokenInput.isNotBlank()&&!busy,colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SAVE TOKEN")}
-    TextButton(onClick={runTask("Upstox credential validation", task={client.validateToken();tokenValid=true})},enabled=hasToken&&!busy){Text("VALIDATE",color=Teal)}
+    TextButton(onClick=taskAction("Upstox credential validation"){client.validateToken();tokenValid=true},enabled=hasToken&&!busy){Text("VALIDATE",color=Teal)}
     TextButton(onClick={secure.clear();tokenInput="";tokenValid=false;refresh();status="Stored token cleared."},enabled=hasToken&&!busy){Text("CLEAR",color=Red)}
    }
    Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
@@ -59,10 +61,10 @@ class MainActivity:ComponentActivity(){
    val pct=if(progress.second>0)progress.first*100/progress.second else 0
    Text("Completed "+progress.first+" / "+progress.second+" instruments ("+pct+"%)",fontSize=13.sp)
    Text("Daily candles: Upstox Historical Candle V3. Each instrument is saved as soon as its request succeeds, so interrupted downloads resume without losing completed records.",fontSize=11.sp,color=Muted)
-   Button(onClick={runTask("Upstox NSE instrument master import", task={client.syncMaster{n->taskProgress="Reading instrument master: "+n}})},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("1  IMPORT NSE INSTRUMENT MASTER")}
-   Button(onClick={runTask("Historical candles batch", task={client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol;refresh()}})},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  DOWNLOAD NEXT 40 HISTORY RECORDS")}
+   Button(onClick=taskAction("Upstox NSE instrument master import"){client.syncMaster{n->taskProgress="Reading instrument master: "+n}},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("1  IMPORT NSE INSTRUMENT MASTER")}
+   Button(onClick=taskAction("Historical candles batch"){client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  DOWNLOAD NEXT 40 HISTORY RECORDS")}
    Button(onClick={store.retryFailedHistory();refresh();status="Failed history instruments returned to the retry queue."},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED HISTORY")}
-   Button(onClick={runTask("Corporate actions batch", task={client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refresh()}})},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
+   Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refresh()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
    Button(onClick={store.retryFailedActions();refresh();status="Failed corporate-action requests returned to the retry queue."},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
    Text("Throttle: one API request per second. Errors remain recorded for retry. Historical request window: 730 calendar days (roughly 500 trading sessions), within Upstox's V3 daily-candle retrieval limit.",fontSize=10.sp,color=Muted)
   }}
