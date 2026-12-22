@@ -31,7 +31,7 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
     }
     fun nextHistoryBatch(limit:Int):List<LocalInstrument> {
         val out=mutableListOf<LocalInstrument>()
-        readableDatabase.rawQuery("SELECT instrument_key,isin,symbol,name FROM instruments WHERE history_status<>'complete' ORDER BY symbol LIMIT ?",arrayOf(limit.toString())).use { c ->
+        readableDatabase.rawQuery("SELECT instrument_key,isin,symbol,name FROM instruments WHERE history_status='pending' ORDER BY symbol LIMIT ?",arrayOf(limit.toString())).use { c ->
             while(c.moveToNext()) out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }; return out
     }
@@ -65,8 +65,10 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
     fun progress():Pair<Long,Long> = readableDatabase.rawQuery("SELECT SUM(CASE WHEN history_status='complete' THEN 1 ELSE 0 END),COUNT(*) FROM instruments",null).use { c->if(c.moveToFirst())c.getLong(0) to c.getLong(1) else 0L to 0L }
     fun nextActionsBatch(limit:Int):List<LocalInstrument> {
         val out=mutableListOf<LocalInstrument>()
-        readableDatabase.rawQuery("SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i LEFT JOIN sync_state s ON s.state_key='actions_checked_'||i.isin WHERE s.state_key IS NULL ORDER BY i.symbol LIMIT ?",arrayOf(limit.toString())).use { c->while(c.moveToNext())out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }; return out
+        readableDatabase.rawQuery("SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i LEFT JOIN sync_state s ON s.state_key='actions_checked_'||i.isin LEFT JOIN sync_state e ON e.state_key='actions_error_'||i.isin WHERE s.state_key IS NULL AND e.state_key IS NULL ORDER BY i.symbol LIMIT ?",arrayOf(limit.toString())).use { c->while(c.moveToNext())out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }; return out
     }
+    fun retryFailedHistory() { writableDatabase.execSQL("UPDATE instruments SET history_status='pending' WHERE history_status='error'") }
+    fun retryFailedActions() { writableDatabase.delete("sync_state","state_key LIKE 'actions_error_%'",null) }
     fun setState(k:String,v:String) { val x=ContentValues().apply { put("state_key",k);put("state_value",v);put("updated_at",java.time.Instant.now().toString()) }; writableDatabase.insertWithOnConflict("sync_state",null,x,SQLiteDatabase.CONFLICT_REPLACE) }
     fun getState(k:String):String?=readableDatabase.rawQuery("SELECT state_value FROM sync_state WHERE state_key=?",arrayOf(k)).use { if(it.moveToFirst())it.getString(0) else null }
 }
