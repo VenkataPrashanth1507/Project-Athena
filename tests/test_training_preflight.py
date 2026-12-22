@@ -25,9 +25,9 @@ def valid_training_row():
         "CORPORATE_ACTION_ADJUSTED": True,
         "FWD1_CLOSE_TO_CLOSE": 0.03,
         "FWD1_OPEN_TO_CLOSE": 0.025,
-        "DATA_PROVIDER": "NSE_BHAVCOPY_ARCHIVE",
+        "DATA_PROVIDER": "UPSTOX_HISTORICAL_CANDLE_V3",
         "DATA_RIGHTS_VERIFIED": True,
-        "DATA_RIGHTS_EVIDENCE": "NSE-LICENSE-REFERENCE-TEST",
+        "DATA_RIGHTS_EVIDENCE": "https://upstox.com/developer/api-documentation/api-usage-policy/",
         "DATA_RIGHTS_SCOPE": "private individual research only",
         "UNIVERSE_COVERAGE_VERIFIED": True,
         "CORPORATE_ACTION_COVERAGE_VERIFIED": True,
@@ -36,7 +36,7 @@ def valid_training_row():
 
 
 class ModelTrainingPreflightTests(unittest.TestCase):
-    def test_complete_nse_panel_with_explicit_rights_evidence_passes(self):
+    def test_complete_upstox_panel_with_explicit_private_rights_evidence_passes(self):
         row = valid_training_row()
         dates = pd.bdate_range("2026-01-01", periods=145)
         panel = pd.DataFrame([
@@ -45,7 +45,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         result = preflight(set(panel.columns), len(panel), panel)
         self.assertTrue(result["ready"], result["reasons"])
         self.assertEqual(result["missing_columns"], [])
-        self.assertEqual(result["value_checks"]["nse_bhavcopy_provider_rows"], 145)
+        self.assertEqual(result["value_checks"]["upstox_provider_rows"], 145)
         self.assertEqual(result["value_checks"]["data_rights_verified_rows"], 145)
         self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 145)
         self.assertEqual(result["value_checks"]["eligible_label_sessions"], 145)
@@ -100,7 +100,7 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertFalse(result["ready"])
         self.assertTrue(any("private individual research only" in reason for reason in result["reasons"]))
 
-    def test_nse_panel_without_rights_evidence_is_blocked(self):
+    def test_upstox_panel_without_rights_evidence_is_blocked(self):
         row = valid_training_row()
         row["DATA_RIGHTS_VERIFIED"] = False
         row["DATA_RIGHTS_EVIDENCE"] = ""
