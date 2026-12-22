@@ -97,10 +97,24 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
                     val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
                     store.saveCandles(i,rows)
                 }
-            }catch(e:Exception){withContext(Dispatchers.IO){store.markHistoryError(i,e.message?:"API error")}}
-            done++;onProgress(done,batch.size,i.symbol);delay(1000)
+            }catch(e:Exception){
+                val message=e.message?:"API error"
+                if(message.contains("rate limit",true)||message.contains("token is invalid",true)) throw e
+                withContext(Dispatchers.IO){store.markHistoryError(i,message)}
+            }
+            done++;onProgress(done,batch.size,i.symbol);delay(1100)
         }
         withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
+    }
+    suspend fun syncAllHistory(onProgress:(Long,Long,String)->Unit) {
+        val total=withContext(Dispatchers.IO){store.counts().instruments}
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(40)}
+            if(batch.isEmpty()) break
+            syncHistory(batch.size) { _,_,symbol ->
+                onProgress(store.progress().first,total,symbol)
+            }
+        }
     }
     suspend fun syncActions(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
         val batch=store.nextActionsBatch(limit);var done=0
@@ -108,9 +122,25 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
             try{
                 val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray()
                 withContext(Dispatchers.IO){store.saveActions(i.isin,(0 until a.length()).map{a.getJSONObject(it)});store.markActionsChecked(i.isin)}
-            }catch(e:Exception){withContext(Dispatchers.IO){store.setState("actions_error_"+i.isin,e.message?:"API error")}}
-            done++;onProgress(done,batch.size,i.symbol);delay(1000)
+            }catch(e:Exception){
+                val message=e.message?:"API error"
+                if(message.contains("rate limit",true)||message.contains("token is invalid",true)) throw e
+                withContext(Dispatchers.IO){store.setState("actions_error_"+i.isin,message)}
+            }
+            done++;onProgress(done,batch.size,i.symbol);delay(1100)
         };withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
+    }
+    suspend fun syncAllActions(onProgress:(Long,Long,String)->Unit) {
+        val total=withContext(Dispatchers.IO){store.counts().instruments}
+        var processed=0L
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextActionsBatch(40)}
+            if(batch.isEmpty()) break
+            syncActions(batch.size) { _,_,symbol ->
+                processed++
+                onProgress(processed,total,symbol)
+            }
+        }
     }
     private fun JsonReader.stringOrSkip():String=when(peek()){JsonToken.NULL->{nextNull();""};JsonToken.STRING,JsonToken.NUMBER->nextString();else->{skipValue();""}}
 }
