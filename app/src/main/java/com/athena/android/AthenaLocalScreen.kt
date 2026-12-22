@@ -1,8 +1,5 @@
 package com.athena.android
 
-private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean)
-package com.athena.android
-
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -28,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean)
 private val Ink=Color(0xFF0B1020); private val Panel=Color(0xFF151E32); private val Muted=Color(0xFF9AA8BF)
 private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private val Red=Color(0xFFFF8585)
 
