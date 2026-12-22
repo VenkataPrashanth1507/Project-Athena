@@ -4,6 +4,8 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,6 +21,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Ink=Color(0xFF0B1020); private val Panel=Color(0xFF151E32); private val Muted=Color(0xFF9AA8BF)
 private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private val Red=Color(0xFFFF8585)
@@ -30,12 +34,20 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun AthenaLocalApp(context:android.content.Context){
- val store=remember{AthenaLocalStore(context)};val secure=remember{SecureUpstoxToken(context)};val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
+ val store=remember{AthenaLocalStore(context)};val transfer=remember{AthenaDatabaseTransfer(context,store)};val secure=remember{SecureUpstoxToken(context)};val client=remember{UpstoxDirectClient(store,secure)};val scope= rememberCoroutineScope()
  var tokenInput by remember{mutableStateOf("")};var hasToken by remember{mutableStateOf(secure.read()!=null)};var counts by remember{mutableStateOf(store.counts())};var progress by remember{mutableStateOf(store.progress())}
  var busy by remember{mutableStateOf(false)};var status by remember{mutableStateOf("Local database ready. No Neon connection is used.")};var error by remember{mutableStateOf<String?>(null)}
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
  var historyAudit by remember{mutableStateOf(store.historyAudit())}
+
+ val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")){uri->
+  if(uri!=null){scope.launch{try{withContext(Dispatchers.IO){transfer.exportTo(uri)};status="Database export completed. The SQLite file is saved at your selected location."}catch(e:Exception){error=e.message?: "Database export failed."}}}
+ }
+ val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null){scope.launch{busy=true;error=null;status="Validating selected Athena database…";try{val result=withContext(Dispatchers.IO){transfer.importFrom(uri)};status=result;refresh()}catch(e:Exception){error=e.message?: "Database import failed.";status="Import cancelled. Existing database was not intentionally overwritten."}finally{busy=false}}}
+ }
+
  var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
  fun refresh(){counts=store.counts();progress=store.progress();historyAudit=store.historyAudit();actionAudit=store.corporateActionAudit();hasToken=secure.read()!=null}
  fun taskAction(label:String,task:suspend ()->Unit):()->Unit = {
@@ -45,6 +57,15 @@ class MainActivity:ComponentActivity(){
  }
  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET RESEARCH ENGINE  •  0.3.3",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("DATABASE BACKUP & RESTORE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Move an Athena SQLite database into or out of this tablet. Import checks SQLite integrity, Athena schema version and required tables, then preserves the current database as a local backup before replacement.",fontSize=11.sp,color=Muted)
+   Button(onClick={exportLauncher.launch("athena-local.db")},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("EXPORT DATABASE TO TABLET")}
+   OutlinedButton(onClick={importLauncher.launch(arrayOf("*/*"))},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("IMPORT DATABASE FROM TABLET")}
+   Text("Import accepts Athena schema version 2 databases only. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
+  }}
+
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
    Text("NSE OFFICIAL BHAVCOPY MCP",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text("Read-only exchange data connection • no API key • internet required",fontSize=11.sp,color=Muted)
