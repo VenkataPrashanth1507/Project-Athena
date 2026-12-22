@@ -72,22 +72,14 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    }catch(e:Exception){error=e.message?:"Task failed.";status="Task stopped. Completed records remain saved locally.";refreshNow()}finally{busy=false;taskProgress=""}}
   }
  }
- Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+ Box(Modifier.fillMaxSize().background(Ink)){
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).padding(bottom=132.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
    TextButton(onClick=onBack){Text("‹ RESEARCH DASHBOARD",color=Teal,fontWeight=FontWeight.Bold)}
    Text("LOCAL DATA",fontSize=10.sp,color=Muted,fontWeight=FontWeight.Bold)
   }
-  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET RESEARCH ENGINE  •  0.3.4",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET RESEARCH ENGINE  •  0.3.5",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
 
-  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
-   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
-    Text(if(busy)"TASK RUNNING" else "ENGINE STATUS",color=Teal,fontWeight=FontWeight.Bold,fontSize=12.sp)
-    if(busy)CircularProgressIndicator(color=Teal,strokeWidth=2.dp,modifier=Modifier.size(18.dp))
-   }
-   Text(if(busy)taskProgress else status,color=Color.White,fontSize=12.sp)
-   Text("History: "+historyAudit.completedResponses+" successful • "+historyAudit.failedResponses+" failed • "+historyAudit.pendingResponses+" pending",color=Muted,fontSize=11.sp)
-   if(error!=null)Text(error!!,color=Red,fontSize=12.sp)
-  }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("DATABASE BACKUP & RESTORE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text("Move an Athena SQLite database into or out of this tablet. Import checks SQLite integrity, Athena schema version and required tables, then preserves the current database as a local backup before replacement.",fontSize=11.sp,color=Muted)
@@ -161,6 +153,17 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    TextButton(onClick={refresh();status="Local counts refreshed."}){Text("REFRESH LOCAL COUNTS",color=Teal)}
   }}
   Text("NEXT: locally cached market quotes, feature calculations, walk-forward validation and paper research. Prediction release remains blocked until the local corpus passes the same completeness and validation gates.",fontSize=11.sp,color=Muted)
+ }
+ Card(modifier=Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal=12.dp, vertical=10.dp),colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){
+  Column(Modifier.fillMaxWidth().padding(12.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
+   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically){
+    Text(if(busy)"TASK RUNNING" else "ENGINE STATUS",color=Teal,fontWeight=FontWeight.Bold,fontSize=12.sp)
+    if(busy)CircularProgressIndicator(color=Teal,strokeWidth=2.dp,modifier=Modifier.size(18.dp))
+   }
+   Text(if(busy)taskProgress else status,color=Color.White,fontSize=12.sp)
+   Text("History: "+historyAudit.completedResponses+" successful • "+historyAudit.failedResponses+" failed • "+historyAudit.pendingResponses+" pending",color=Muted,fontSize=11.sp)
+   if(error!=null)Text(error!!,color=Red,fontSize=12.sp)
+  }
  }
 }
 @Composable private fun MetricCard(label:String,value:String,modifier:Modifier=Modifier){
