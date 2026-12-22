@@ -16,7 +16,6 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         db.execSQL("CREATE INDEX candles_date_idx ON candles(session_date)")
         db.execSQL("CREATE TABLE corporate_actions(isin TEXT NOT NULL,event_hash TEXT NOT NULL,event_name TEXT NOT NULL,effective_date TEXT,amount REAL,ratio TEXT,raw_json TEXT NOT NULL,fetched_at TEXT NOT NULL,PRIMARY KEY(isin,event_hash))")
         db.execSQL("CREATE TABLE sync_state(state_key TEXT PRIMARY KEY,state_value TEXT NOT NULL,updated_at TEXT NOT NULL)")
-        db.execSQL("PRAGMA journal_mode=WAL"); db.execSQL("PRAGMA foreign_keys=ON")
     }
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
