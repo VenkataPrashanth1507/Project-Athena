@@ -50,6 +50,32 @@ class ModelTrainingPreflightTests(unittest.TestCase):
         self.assertEqual(result["value_checks"]["data_rights_evidence_rows"], 145)
         self.assertEqual(result["value_checks"]["eligible_label_sessions"], 145)
 
+    def test_close_to_close_is_diagnostic_not_the_training_target(self):
+        row = valid_training_row()
+        row["FWD1_CLOSE_TO_CLOSE"] = None
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        result = preflight(set(panel.columns), len(panel), panel)
+        self.assertTrue(result["ready"], result["reasons"])
+        self.assertEqual(result["value_checks"]["eligible_label_sessions"], 145)
+        self.assertEqual(result["value_checks"]["non_null_close_to_close_gainer_target_rows"], 0)
+        self.assertEqual(result["value_checks"]["non_null_open_to_close_entry_rows"], 145)
+
+    def test_close_to_close_cannot_substitute_for_missing_open_to_close_target(self):
+        row = valid_training_row()
+        row["FWD1_OPEN_TO_CLOSE"] = None
+        dates = pd.bdate_range("2026-01-01", periods=145)
+        panel = pd.DataFrame([
+            {**row, "DATE": day.date().isoformat()} for day in dates
+        ])
+        result = preflight(set(panel.columns), len(panel), panel)
+        self.assertFalse(result["ready"])
+        self.assertEqual(result["value_checks"]["eligible_label_sessions"], 0)
+        self.assertTrue(any("open-to-close" in reason.lower() or "no rows simultaneously pass" in reason.lower()
+                            for reason in result["reasons"]))
+
     def test_upstox_private_research_panel_passes_provider_and_scope_gate(self):
         row = valid_training_row()
         row["DATA_PROVIDER"] = "UPSTOX_HISTORICAL_CANDLE_V3"
