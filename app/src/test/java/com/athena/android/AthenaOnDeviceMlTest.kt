@@ -20,7 +20,8 @@ class AthenaOnDeviceMlTest {
                     isin=if(symbol=="SMALL")"INE000000001" else "INE000000002",
                     open=open,high=close*1.015,low=close*0.985,close=close,
                     volume=10000.0+i*37.0,turnover=close*(10000.0+i*37.0),
-                    marketCapClass=bucket,pitSmallMid=true,corporateActionAdjusted=true
+                    marketCapClass=bucket,pitSmallMid=true,corporateActionAdjusted=true,
+                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION"
                 )
             }
         }
@@ -59,7 +60,8 @@ class AthenaOnDeviceMlTest {
                 val x=DoubleArray(19){random.nextDouble(-1.0,1.0)}
                 val target=if(day==149)null else 0.004*x[0]+0.002*x[2]+random.nextDouble(-0.01,0.01)
                 rows+=MlObservation(start.plusDays(day.toLong()).toString(),"S$stock",
-                    "INE"+stock.toString().padStart(9,'0'),x,target)
+                    "INE"+stock.toString().padStart(9,'0'),x,target,
+                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION")
             }
         }
         val report=AthenaOnDeviceMl.trainAndRank(rows,seed=7)
