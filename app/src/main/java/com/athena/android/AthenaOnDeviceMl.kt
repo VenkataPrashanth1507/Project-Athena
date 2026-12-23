@@ -8,12 +8,14 @@ data class MlBar(
     val volume:Double,val turnover:Double=close*volume,
     val series:String="EQ",val marketCapClass:String?=null,
     val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,
-    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null
+    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
+    val dataProvider:String="UPSTOX_HISTORICAL_CANDLE_V3"
 )
 data class MlObservation(
     val session:String,val symbol:String,val isin:String,val x:DoubleArray,val target:Double?,
     val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
-    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null
+    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null,
+    val dataProvider:String="UPSTOX_HISTORICAL_CANDLE_V3"
 )
 data class MlCandidate(val session:String,val symbol:String,val isin:String,val ensemblePercentile:Double,val modelPercentiles:Map<String,Double>)
 data class MlFoldReport(val trainSessions:Int,val testSessions:Int,val selected:Int,val meanTopFiveReturnPct:Double,val hitRatePct:Double,val baselineReturnPct:Double)
@@ -84,6 +86,9 @@ object AthenaOnDeviceMl {
         require(eq.isNotEmpty()){"No EQ series bars supplied"}
         require(eq.all{it.session.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))}){"Invalid session date"}
         require(eq.all{it.isin.matches(Regex("INE[A-Z0-9]{9}"))}){"Invalid ISIN in source rows"}
+        require(eq.all{it.dataProvider=="UPSTOX_HISTORICAL_CANDLE_V3"}) {
+            "ML training accepts only Upstox Historical Candle V3 rows. NSE MCP data is informational/display-only and is not a permitted training source."
+        }
         require(eq.groupBy{it.isin to it.session}.values.none{it.size>1}){"Duplicate ISIN/session rows must be reconciled"}
         val sessions=eq.map{it.session}.distinct().sorted()
         val sessionIndex=sessions.withIndex().associate{it.value to it.index}
@@ -175,7 +180,7 @@ object AthenaOnDeviceMl {
                 x[18]=marketVolByDate[row.bar.session]?:Double.NaN
                 MlObservation(row.bar.session,row.bar.symbol,row.bar.isin,x,row.target,
                     row.bar.dataRightsVerified,row.bar.dataRightsEvidenceReference,
-                    row.bar.pitSmallMid,row.bar.corporateActionAdjusted,row.bar.marketCapClass)
+                    row.bar.pitSmallMid,row.bar.corporateActionAdjusted,row.bar.marketCapClass,row.bar.dataProvider)
             }
             .filter{it.x.count{v->v.isFinite()}>=MIN_FEATURES}
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
@@ -378,6 +383,7 @@ object AthenaOnDeviceMl {
         val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES&&
                 it.dataRightsVerified&&!it.dataRightsEvidenceReference.isNullOrBlank()&&it.pitSmallMid&&
                 it.corporateActionAdjusted&&it.marketCapClass in listOf("Small Cap","Mid Cap")&&
+                it.dataProvider=="UPSTOX_HISTORICAL_CANDLE_V3"&&
                 it.isin.matches(Regex("INE[A-Z0-9]{9}"))}
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
         val dates=eligible.map{it.session}.distinct().sorted()
