@@ -57,6 +57,23 @@ class AthenaOnDeviceMlTest {
         assertTrue(latest.x[18].isFinite())
     }
 
+    @Test fun unadjustedRowsCannotContaminateMarketContextFeatures() {
+        val base=marketFixture()
+        val rawSplitRows=base.filter{it.symbol=="MID"}.map{row->
+            val factor=if(row.session>=LocalDate.of(2024,1,1).plusDays(31).toString())2.0 else 1.0
+            row.copy(
+                symbol="UNADJUSTED",isin="INE000000003",
+                open=row.open*factor,high=row.high*factor,low=row.low*factor,close=row.close*factor,
+                turnover=row.turnover*factor,pitSmallMid=true,corporateActionAdjusted=false,
+                dataRightsVerified=false,dataRightsEvidenceReference=null
+            )
+        }
+        val session=LocalDate.of(2024,1,1).plusDays(31).toString()
+        val expected=AthenaOnDeviceMl.build(base).first{it.isin=="INE000000002"&&it.session==session}
+        val actual=AthenaOnDeviceMl.build(base+rawSplitRows).first{it.isin=="INE000000002"&&it.session==session}
+        for(feature in 16..18)assertEquals(expected.x[feature],actual.x[feature],1e-12)
+    }
+
     @Test fun rejectsMalformedOhlcvBeforeFeatureCalculation() {
         val invalid=marketFixture().mapIndexed{index,row->
             if(index==0)row.copy(high=row.low-1.0) else row
