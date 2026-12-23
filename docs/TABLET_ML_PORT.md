@@ -34,5 +34,20 @@
 - No confidence/probability output unless separately calibrated and drift-tested.
 - Failed gates must produce explicit blockers and no promoted prediction.
 
-## Tablet implementation status
-The first native Kotlin contract is in `AthenaMlRequirements.kt`. It fixes the model list, feature schema, 75% row coverage gate, equal-weight percentile ensemble policy and fail-closed promotion evidence. This is not yet the fitted four-model training implementation; the native feature builder, model trainers, fold runner, holdout evaluator, cost model and on-device report persistence remain to be ported and tested before Athena can claim ML parity.
+## Tablet implementation status (current branch)
+Implemented in native Kotlin:
+- `AthenaMlRequirements.kt`: shared feature/model constants and fail-closed promotion policy.
+- `AthenaOnDeviceMl.kt`: shared-session feature builder, 19-feature schema, next-session open-to-close labels, explicit per-row rights/PIT/corporate-action/identity admission, Ridge, Extra Trees, Random Forest and histogram-gradient-boosting model-family trainers, equal-weight per-session percentile ensemble, chronological embargoed walk-forward folds, top-five scoring and newest-unlabelled-session candidate ranking.
+- Tree split search uses sorted prefix statistics and bounded depth/leaf counts to avoid repeated full-sample rescans on the tablet.
+- `AthenaOnDeviceMlTest.kt`: synthetic regression tests for shared-session alignment, next-session open-to-close target, feature scales/context features, four-model walk-forward training and latest-session ranking.
+- Android CI runs `testDebugUnitTest` before `assembleDebug`.
+
+Not yet connected or certified:
+- The local SQLite store and local screen do not yet load a real historical panel into `AthenaOnDeviceMl` or invoke this runner from the app UI. The engine is compiled/tested code, not a live data-backed tablet prediction screen yet.
+- Current cap CSV import is not a historical point-in-time AMFI archive. Historical membership and the symbol/ISIN crosswalk must be imported and audited before model input can qualify.
+- The tablet candle store currently retains raw Upstox history; there is not yet a complete corporate-action-adjustment pipeline producing the adjusted OHLCV rows that the model requires.
+- Rights evidence must be supplied for the exact source and permitted purpose. On-device storage alone is not permission.
+- A separate locked chronological holdout evaluator, realistic Indian transaction-cost/net-return evaluator and persistent model audit report are not yet implemented. The runner always reports promotion blockers for these gates.
+- No real corpus training, live data-backed candidate output, physical tablet validation or model promotion has been performed.
+
+The native trainers are therefore present, but Athena must not describe the Android ML system as production-ready or promotion-ready until the integration and evidence gates above pass.
