@@ -33,11 +33,6 @@ def make_panel(nd=155, ns=15):
                 "DATA_RIGHTS_VERIFIED": True,
                 "DATA_RIGHTS_EVIDENCE": "SYNTHETIC-TEST-ONLY-PERMISSION",
                 "FWD1_OPEN_TO_CLOSE": (
-                    0.002 * features["RET1"]
-                    + 0.001 * features["REL_VOL20"]
-                    + rng.normal(0, 0.02)
-                ),
-                "FWD1_OPEN_TO_CLOSE": (
                     0.0015 * features["RET1"]
                     + rng.normal(0, 0.02)
                 ),
