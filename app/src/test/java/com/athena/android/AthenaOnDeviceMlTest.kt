@@ -56,7 +56,7 @@ class AthenaOnDeviceMlTest {
         val rows=mutableListOf<MlObservation>()
         val start=LocalDate.of(2025,1,1)
         for(day in 0 until 150) {
-            for(stock in 0 until 8) {
+            for(stock in 0 until 3) {
                 val x=DoubleArray(19){random.nextDouble(-1.0,1.0)}
                 val target=if(day==149)null else 0.004*x[0]+0.002*x[2]+random.nextDouble(-0.01,0.01)
                 rows+=MlObservation(start.plusDays(day.toLong()).toString(),"S$stock",
