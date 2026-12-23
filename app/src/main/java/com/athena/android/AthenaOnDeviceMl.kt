@@ -86,12 +86,18 @@ object AthenaOnDeviceMl {
         require(eq.isNotEmpty()){"No EQ series bars supplied"}
         require(eq.all{it.session.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))}){"Invalid session date"}
         require(eq.all{it.isin.matches(Regex("INE[A-Z0-9]{9}"))}){"Invalid ISIN in source rows"}
+        require(eq.all{bar->runCatching{java.time.LocalDate.parse(bar.session)}.isSuccess}){"Invalid session date"}
+        require(eq.all{bar->
+            listOf(bar.open,bar.high,bar.low,bar.close,bar.volume,bar.turnover).all{it.isFinite()} &&
+                bar.open>0.0 && bar.high>0.0 && bar.low>0.0 && bar.close>0.0 &&
+                bar.high>=max(bar.open,bar.close) && bar.low<=min(bar.open,bar.close) &&
+                bar.high>=bar.low && bar.volume>=0.0 && bar.turnover>=0.0
+        }){"Invalid OHLCV or turnover row in market source"}
         require(eq.all{it.dataProvider=="UPSTOX_HISTORICAL_CANDLE_V3"}) {
             "ML training accepts only Upstox Historical Candle V3 rows. NSE MCP data is informational/display-only and is not a permitted training source."
         }
         require(eq.groupBy{it.isin to it.session}.values.none{it.size>1}){"Duplicate ISIN/session rows must be reconciled"}
         val sessions=eq.map{it.session}.distinct().sorted()
-        val sessionIndex=sessions.withIndex().associate{it.value to it.index}
         val rawRows=mutableListOf<RawRow>()
         eq.groupBy{it.isin}.values.forEach { group ->
             val byDate=group.associateBy{it.session}
