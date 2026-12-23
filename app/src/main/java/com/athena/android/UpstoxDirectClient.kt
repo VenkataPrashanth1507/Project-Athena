@@ -176,6 +176,42 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
             }
         }
     }
+    suspend fun syncFundamentals(onProgress:suspend (Int,Int,String,String)->Unit) {
+        var done=0
+        var saved=0
+        while(true) {
+            val tasks=withContext(Dispatchers.IO){store.nextFundamentalTasks(40)}
+            if(tasks.isEmpty())break
+            for(task in tasks) {
+                val suffix=when(task.dataset) {
+                    "profile" -> "/profile"
+                    "balance_sheet" -> "/balance-sheet?type=consolidated&fs=true"
+                    "cash_flow" -> "/cash-flow?type=consolidated&fs=true"
+                    "income_statement_yearly" -> "/income-statement?type=consolidated&time_period=yearly&fs=true"
+                    "income_statement_quarterly" -> "/income-statement?type=consolidated&time_period=quarterly&fs=true"
+                    "key_ratios" -> "/key-ratios"
+                    "share_holdings" -> "/share-holdings"
+                    else -> error("Unknown fundamentals dataset: "+task.dataset)
+                }
+                try {
+                    val body=get("https://api.upstox.com/v2/fundamentals/"+task.isin+suffix).toString(Charsets.UTF_8)
+                    val json=JSONObject(body)
+                    require(json.optString("status")=="success"){"Upstox fundamentals response was not successful."}
+                    withContext(Dispatchers.IO){store.saveFundamental(task,json.toString())}
+                    saved++
+                    onProgress(++done,saved,task.symbol,task.dataset+" saved")
+                } catch(e:Exception) {
+                    val message=e.message?:"Fundamentals request failed"
+                    if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markFundamentalFailed(task,message)}
+                    onProgress(++done,saved,task.symbol,task.dataset+" failed: "+message.take(90))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_fundamentals_sync",java.time.Instant.now().toString())}
+    }
+
     suspend fun syncActions(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
         val batch=withContext(Dispatchers.IO){store.nextActionsBatch(limit)};var done=0
         for(i in batch){
