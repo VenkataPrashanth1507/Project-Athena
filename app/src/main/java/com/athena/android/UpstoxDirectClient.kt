@@ -85,26 +85,44 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         onProgress(rows.size)
     }
     suspend fun syncHistory(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
-        val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(limit)};var done=0
-        for(i in batch){
-            try{
-                val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1);val from=to.minusDays(730)
-                val key=URLEncoder.encode(i.key,"UTF-8")
-                val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
-                require(j.optString("status")=="success"){"Historical candles response was not successful."}
-                val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
-                withContext(Dispatchers.IO){
-                    val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
-                    store.saveCandles(i,rows)
+        val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(limit)}
+        var done=0
+        val earliest=java.time.LocalDate.of(2000,1,1)
+        val latest=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1)
+        for(i in batch) {
+            try {
+                var to=withContext(Dispatchers.IO){java.time.LocalDate.parse(store.historyCursor(i.key,latest.toString()))}
+                var slices=0
+                while(!to.isBefore(earliest)) {
+                    // Upstox daily V3 permits at most one decade per request.
+                    val from=to.minusYears(10).plusDays(1).coerceAtLeast(earliest)
+                    val key=URLEncoder.encode(i.key,"UTF-8")
+                    val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
+                    require(j.optString("status")=="success"){"Historical candles response was not successful."}
+                    val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                    val rows=(0 until a.length()).map{n->
+                        val candle=a.getJSONArray(n)
+                        CandleRow(candle.getString(0),candle.getDouble(1),candle.getDouble(2),candle.getDouble(3),candle.getDouble(4),candle.getLong(5),
+                            if(candle.length()>6&&!candle.isNull(6))candle.getDouble(6)else null)
+                    }.filter { val d=it.timestamp.take(10); d>=from.toString() && d<=to.toString() }
+                    val nextTo=if(from.isAfter(earliest))from.minusDays(1)else null
+                    withContext(Dispatchers.IO){store.checkpointHistorySlice(i,rows,nextTo?.toString(),complete=nextTo==null)}
+                    slices++
+                    onProgress(done+1,batch.size,i.symbol+" • "+slices+" decade-slices • "+rows.size+" rows")
+                    if(nextTo==null)break
+                    to=nextTo
+                    delay(1100)
                 }
-            }catch(e:Exception){
+            } catch(e:Exception) {
                 val message=e.message?:"API error"
-                if(message.contains("rate limit",true)||message.contains("token is invalid",true)) throw e
+                if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true)) throw e
                 withContext(Dispatchers.IO){store.markHistoryError(i,message)}
             }
-            done++;onProgress(done,batch.size,i.symbol);delay(1100)
+            done++
+            onProgress(done,batch.size,i.symbol)
+            delay(1100)
         }
-        withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
+        withContext(Dispatchers.IO){store.setState("last_full_history_sync",java.time.Instant.now().toString())}
     }
 
     suspend fun refreshIncremental(onProgress:suspend (Int,Int,String,String)->Unit) {
