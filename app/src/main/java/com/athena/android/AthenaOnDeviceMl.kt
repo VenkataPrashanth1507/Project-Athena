@@ -166,8 +166,14 @@ object AthenaOnDeviceMl {
                 rawRows+=RawRow(bar,x,target.takeIf{it.isFinite()},ret1[i],ret5[i])
             }
         }
-        // Correctly calculate universe/cap context from all available EQ rows.
-        val adjustedContextRows=rawRows.filter{it.bar.corporateActionAdjusted}
+        // Context features may use only rows with the same verified historical
+        // source-use evidence required for training. An adjusted price series by
+        // itself does not grant permission to influence model inputs.
+        val adjustedContextRows=rawRows.filter{
+            it.bar.corporateActionAdjusted &&
+                it.bar.dataRightsVerified &&
+                !it.bar.dataRightsEvidenceReference.isNullOrBlank()
+        }
         val marketRet5=adjustedContextRows.groupBy{it.bar.session}.mapValues{(_,rows)->median(rows.map{it.ret5})}
         val marketRet1=adjustedContextRows.groupBy{it.bar.session}.mapValues{(_,rows)->median(rows.map{it.ret1})}
         val marketVolByDate=mutableMapOf<String,Double>()
