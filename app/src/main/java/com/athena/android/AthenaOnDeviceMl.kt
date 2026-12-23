@@ -131,7 +131,7 @@ object AthenaOnDeviceMl {
             val atr=ema(tr,1.0/14.0,14)
             val atrPct=sessions.indices.map{i->if(atr[i].isFinite()&&close[i]>0)atr[i]/close[i] else Double.NaN}
             val bb=sessions.indices.map{i->
-                if(i<19)Double.NaN else {val w=close.subList(i-19,i+1);val s=std(w);if(s.isFinite()&&s>EPS)(close[i]-mean(w))/s else Double.NaN}
+                if(i<20)Double.NaN else {val w=close.subList(i-19,i+1);val s=std(w);if(s.isFinite()&&s>EPS)(close[i]-mean(w))/s else Double.NaN}
             }
             val stochastic=sessions.indices.map{i->
                 if(i<13)Double.NaN else {val hh=high.subList(i-13,i+1).filter{it.isFinite()};val ll=low.subList(i-13,i+1).filter{it.isFinite()}
@@ -404,7 +404,9 @@ object AthenaOnDeviceMl {
             if(trainDates.size<120||testDateList.size<20)continue
             val train=labelled.filter{it.session in trainDates}
             val test=labelled.filter{it.session in testDateList}
-            val actualTrainSessions=train.map{it.session}.distinct().size\n            val actualTestSessions=test.map{it.session}.distinct().size\n            if(actualTrainSessions<120||actualTestSessions<20)continue
+            val actualTrainSessions=train.map{it.session}.distinct().size
+            val actualTestSessions=test.map{it.session}.distinct().size
+            if(actualTrainSessions<120||actualTestSessions<20)continue
             val boundedTrain=boundedTrainingRows(train,seed+foldReports.size)
             val foldScores=fitModels(boundedTrain,test,seed+foldReports.size*31)
             val perDate=test.groupBy{it.session}.toSortedMap().map{(date,day)->
