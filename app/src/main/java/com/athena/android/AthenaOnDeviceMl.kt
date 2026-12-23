@@ -8,7 +8,8 @@ data class MlBar(
     val volume:Double,val turnover:Double=close*volume,
     val series:String="EQ",val marketCapClass:String?=null,
     val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,
-    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null
+    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
+    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null
 )
 data class MlObservation(
     val session:String,val symbol:String,val isin:String,val x:DoubleArray,val target:Double?,
@@ -166,14 +167,15 @@ object AthenaOnDeviceMl {
             .groupBy{it.bar.session to it.bar.marketCapClass}
             .mapValues{(_,rows)->median(rows.map{it.ret5})}
         return rawRows.asSequence().filter{it.bar.pitSmallMid&&it.bar.corporateActionAdjusted&&it.bar.dataRightsVerified&&
-                !it.bar.dataRightsEvidenceReference.isNullOrBlank()}
+                !it.bar.dataRightsEvidenceReference.isNullOrBlank()&&it.bar.marketCapClass in listOf("Small Cap","Mid Cap")}
             .map{row->
                 val x=row.x.copyOf()
                 x[16]=marketRet5[row.bar.session]?:Double.NaN
                 x[17]=capRet[row.bar.session to row.bar.marketCapClass]?:Double.NaN
                 x[18]=marketVolByDate[row.bar.session]?:Double.NaN
                 MlObservation(row.bar.session,row.bar.symbol,row.bar.isin,x,row.target,
-                    row.bar.dataRightsVerified,row.bar.dataRightsEvidenceReference)
+                    row.bar.dataRightsVerified,row.bar.dataRightsEvidenceReference,
+                    row.bar.pitSmallMid,row.bar.corporateActionAdjusted,row.bar.marketCapClass)
             }
             .filter{it.x.count{v->v.isFinite()}>=MIN_FEATURES}
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
@@ -374,7 +376,9 @@ object AthenaOnDeviceMl {
     /** Chronological validation ranks independently inside every test session. */
     fun trainAndRank(observations:List<MlObservation>,seed:Int=42):MlTrainingReport {
         val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES&&
-                it.dataRightsVerified&&!it.dataRightsEvidenceReference.isNullOrBlank()}
+                it.dataRightsVerified&&!it.dataRightsEvidenceReference.isNullOrBlank()&&it.pitSmallMid&&
+                it.corporateActionAdjusted&&it.marketCapClass in listOf("Small Cap","Mid Cap")&&
+                it.isin.matches(Regex("INE[A-Z0-9]{9}"))}
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
         val dates=eligible.map{it.session}.distinct().sorted()
         val labelled=eligible.filter{it.target?.isFinite()==true}
@@ -432,6 +436,8 @@ object AthenaOnDeviceMl {
         val trainingSucceeded=foldReports.isNotEmpty()
         val promotionBlockers=mutableListOf<String>()
         if(foldReports.sumOf{it.testSessions}<60)promotionBlockers+="Fewer than 60 chronological out-of-sample sessions"
+        promotionBlockers+="Audited point-in-time AMFI Small/Mid membership and historical security-identity crosswalk are not independently certified"
+        promotionBlockers+="Complete corporate-action coverage and adjustment evidence are not independently certified"
         promotionBlockers+="Locked chronological holdout has not been independently passed"
         promotionBlockers+="Realistic Indian brokerage, taxes, spread, slippage and market-impact validation has not been passed"
         promotionBlockers+="Written source/data-use rights evidence must be verified before promotion"
