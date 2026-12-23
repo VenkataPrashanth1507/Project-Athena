@@ -316,3 +316,92 @@ object AthenaOnDeviceMl {
             if(ranks.isEmpty())Double.NaN else ranks.average()
         }
     }
+    private fun scoreDate(rows:List<MlObservation>,ensembleRanks:List<Double>,k:Int=5):MlFoldReport {
+        val chosen=rows.indices.filter{ensembleRanks[it].isFinite()}
+            .sortedByDescending{ensembleRanks[it]}.take(k)
+        val selected=chosen.mapNotNull{rows[it].target}
+        val baseline=rows.indices.sortedByDescending{
+            rows[it].x[2].takeIf{v->v.isFinite()}?:Double.NEGATIVE_INFINITY
+        }.take(k).mapNotNull{rows[it].target}
+        return MlFoldReport(0,1,selected.size,
+            if(selected.isEmpty())Double.NaN else selected.average()*100.0,
+            if(selected.isEmpty())Double.NaN else selected.count{it>0}.toDouble()/selected.size*100.0,
+            if(baseline.isEmpty())Double.NaN else baseline.average()*100.0)
+    }
+
+    private fun boundedTrainingRows(rows:List<MlObservation>,seed:Int):List<MlObservation> {
+        if(rows.size<=MAX_TRAIN_ROWS)return rows
+        // Deterministic, evenly spaced sample preserves coverage from every part
+        // of the rolling window without allocating a second enormous training set.
+        val stride=rows.size.toDouble()/MAX_TRAIN_ROWS
+        return List(MAX_TRAIN_ROWS){i->rows[floor(i*stride).toInt().coerceAtMost(rows.lastIndex)]}
+    }
+
+    /** Chronological validation ranks independently inside every test session. */
+    fun trainAndRank(observations:List<MlObservation>,seed:Int=42):MlTrainingReport {
+        val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES}
+            .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
+        val dates=eligible.map{it.session}.distinct().sorted()
+        val labelled=eligible.filter{it.target?.isFinite()==true}
+        val blockers=mutableListOf<String>()
+        if(dates.size<145)blockers+="Need 120 training + 5 embargo + 20 test sessions; feature sessions found ${dates.size}"
+        if(labelled.isEmpty())blockers+="No eligible labelled observations"
+        if(blockers.isNotEmpty())return MlTrainingReport(false,blockers,emptyList(),emptyList(),names,
+            false,listOf("Research promotion is never automatic; locked holdout, costs and rights review remain separate gates"))
+        val candidateStarts=(125 until dates.size step 20).toList()
+        val starts=if(candidateStarts.size<=6)candidateStarts else
+            (0 until 6).map{i->candidateStarts[i*(candidateStarts.size-1)/5]}.distinct()
+        val foldReports=mutableListOf<MlFoldReport>()
+        for(start in starts) {
+            val trainEnd=start-5
+            val trainDates=dates.subList(max(0,trainEnd-500),trainEnd).toSet()
+            val testDateList=dates.subList(start,min(dates.size,start+20))
+            if(trainDates.size<120||testDateList.size<20)continue
+            val train=labelled.filter{it.session in trainDates}
+            val test=labelled.filter{it.session in testDateList}
+            if(train.map{it.session}.distinct().size<120||test.isEmpty())continue
+            val boundedTrain=boundedTrainingRows(train,seed+foldReports.size)
+            val foldScores=fitModels(boundedTrain,test,seed+foldReports.size*31)
+            val perDate=test.groupBy{it.session}.toSortedMap().map{(date,day)->
+                val indices=test.indices.filter{test[it].session==date}
+                val dayRanks=rankSubset(foldScores,indices)
+                scoreDate(day,dayRanks)
+            }
+            val returns=perDate.map{it.meanTopFiveReturnPct}.filter{it.isFinite()}
+            val hits=perDate.map{it.hitRatePct}.filter{it.isFinite()}
+            val baseline=perDate.map{it.baselineReturnPct}.filter{it.isFinite()}
+            foldReports+=MlFoldReport(trainDates.size,testDateList.size,perDate.sumOf{it.selected},
+                if(returns.isEmpty())Double.NaN else returns.average(),
+                if(hits.isEmpty())Double.NaN else hits.average(),
+                if(baseline.isEmpty())Double.NaN else baseline.average())
+        }
+        // The newest feature session may be unlabeled. Never derive the forecast
+        // date from labelled rows, otherwise the model forecasts yesterday again.
+        val latestDate=dates.last()
+        val latest=eligible.filter{it.session==latestDate}
+        val latestTrainDates=dates.filter{it<latestDate}.dropLast(5).takeLast(500).toSet()
+        val latestTrain=boundedTrainingRows(labelled.filter{it.session in latestTrainDates},seed+999)
+        val candidates=if(latestTrain.map{it.session}.distinct().size>=120&&latest.isNotEmpty()) {
+            val scores=fitModels(latestTrain,latest,seed+9999)
+            val ranked=scores.perModel.map{percentile(it)}
+            val ensemble=latest.indices.map{i->
+                val values=ranked.map{it[i]}.filter{it.isFinite()}
+                if(values.isEmpty())Double.NaN else values.average()
+            }
+            latest.indices.filter{ensemble[it].isFinite()}
+                .sortedByDescending{ensemble[it]}.take(5).map{i->
+                    MlCandidate(latest[i].session,latest[i].symbol,latest[i].isin,ensemble[i],
+                        names.mapIndexedNotNull{m,name->ranked[m][i].takeIf{it.isFinite()}?.let{name to it}}.toMap())
+                }
+        } else emptyList()
+        val trainingSucceeded=foldReports.isNotEmpty()
+        val promotionBlockers=mutableListOf<String>()
+        if(foldReports.sumOf{it.testSessions}<60)promotionBlockers+="Fewer than 60 chronological out-of-sample sessions"
+        promotionBlockers+="Locked chronological holdout has not been independently passed"
+        promotionBlockers+="Realistic Indian brokerage, taxes, spread, slippage and market-impact validation has not been passed"
+        promotionBlockers+="Written source/data-use rights evidence must be verified before promotion"
+        return MlTrainingReport(trainingSucceeded,
+            if(trainingSucceeded)emptyList() else listOf("No valid chronological fold could be fitted"),
+            foldReports,candidates,names,false,promotionBlockers)
+    }
+}
