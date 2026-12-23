@@ -261,7 +261,7 @@ object AthenaOnDeviceMl {
         override fun fit(x:Array<DoubleArray>,y:DoubleArray) {
             roots.clear();val rnd=java.util.Random(seed.toLong())
             repeat(trees) { t->
-                val sample=if(mode==0)IntArray(x.size){rnd.nextInt(x.size)} else IntArray(x.size){it}
+                val sample=if(mode==1)IntArray(x.size){rnd.nextInt(x.size)} else IntArray(x.size){it}
                 val tx=Array(sample.size){x[sample[it]]};val ty=DoubleArray(sample.size){y[sample[it]]}
                 val tree=RegressionTree(12,31,5,0.8,mode,seed+t)
                 roots+=tree to tree.fit(tx,ty)
@@ -299,89 +299,20 @@ object AthenaOnDeviceMl {
         }
         return result
     }
-    private data class Scores(val perModel:List<List<Double>>,val ensemble:List<Double>)
+    private data class Scores(val perModel:List<List<Double>>)
     private fun fitModels(train:List<MlObservation>,test:List<MlObservation>,seed:Int):Scores {
         val prepared=prepare(train,test)
         val y=DoubleArray(train.size){train[it].target!!}
-        val preds=models(seed).map{model->
+        val predictions=models(seed).map{model->
             model.fit(prepared.train,y)
-            val raw=test.indices.map{i->model.predict(prepared.test[i])}
-            percentile(raw)
+            test.indices.map{i->model.predict(prepared.test[i])}
         }
-        val combined=List(test.size){i->
-            val ranks=preds.map{it[i]}.filter{it.isFinite()}
+        return Scores(predictions)
+    }
+    private fun rankSubset(scores:Scores,indices:List<Int>):List<Double> {
+        val perModelRanks=scores.perModel.map{raw->percentile(indices.map{raw[it]})}
+        return indices.indices.map{i->
+            val ranks=perModelRanks.map{it[i]}.filter{it.isFinite()}
             if(ranks.isEmpty())Double.NaN else ranks.average()
         }
-        return Scores(preds,combined)
     }
-    private fun scoreDate(rows:List<MlObservation>,scores:Scores,k:Int=5):MlFoldReport {
-        val chosen=rows.indices.filter{scores.ensemble[it].isFinite()}.sortedByDescending{scores.ensemble[it]}.take(k)
-        val selected=chosen.mapNotNull{rows[it].target}
-        val baseline=rows.indices.sortedByDescending{rows[it].x[2].takeIf{v->v.isFinite()}?:Double.NEGATIVE_INFINITY}
-            .take(k).mapNotNull{rows[it].target}
-        return MlFoldReport(0,1,selected.size,
-            if(selected.isEmpty())Double.NaN else selected.average()*100.0,
-            if(selected.isEmpty())Double.NaN else selected.count{it>0}.toDouble()/selected.size*100.0,
-            if(baseline.isEmpty())Double.NaN else baseline.average()*100.0)
-    }
-
-    /** Chronological validation ranks independently inside every test session. */
-    fun trainAndRank(observations:List<MlObservation>,seed:Int=42):MlTrainingReport {
-        val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES}
-            .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
-        val dates=eligible.map{it.session}.distinct().sorted()
-        val labelled=eligible.filter{it.target?.isFinite()==true}
-        val blockers=mutableListOf<String>()
-        if(dates.size<145)blockers+="Need 120 training + 5 embargo + 20 test sessions; feature sessions found ${dates.size}"
-        if(labelled.isEmpty())blockers+="No eligible labelled observations"
-        if(blockers.isNotEmpty())return MlTrainingReport(false,blockers,emptyList(),emptyList(),names,
-            false,listOf("Research promotion is never automatic; locked holdout, costs and rights review remain separate gates"))
-        val candidateStarts=(125 until dates.size step 20).toList()
-        val starts=if(candidateStarts.size<=6)candidateStarts else (0 until 6).map{i->candidateStarts[i*(candidateStarts.size-1)/5]}.distinct()
-        val foldReports=mutableListOf<MlFoldReport>()
-        for(start in starts){
-            val trainEnd=start-5
-            val trainDates=dates.subList(max(0,trainEnd-500),trainEnd).toSet()
-            val testDates=dates.subList(start,min(dates.size,start+20)).toSet()
-            if(trainDates.size<120||testDates.size<20)continue
-            val train=labelled.filter{it.session in trainDates}
-            val test=labelled.filter{it.session in testDates}
-            if(train.map{it.session}.distinct().size<120||test.isEmpty())continue
-            val byDate=test.groupBy{it.session}.toSortedMap()
-            val perDate=byDate.values.mapIndexed{index,day->
-                val scores=fitModels(train,day,seed+foldReports.size*31+index)
-                scoreDate(day,scores)
-            }
-            val returns=perDate.map{it.meanTopFiveReturnPct}.filter{it.isFinite()}
-            val hits=perDate.map{it.hitRatePct}.filter{it.isFinite()}
-            val baseline=perDate.map{it.baselineReturnPct}.filter{it.isFinite()}
-            foldReports+=MlFoldReport(trainDates.size,testDates.size,
-                perDate.sumOf{it.selected},
-                if(returns.isEmpty())Double.NaN else returns.average(),
-                if(hits.isEmpty())Double.NaN else hits.average(),
-                if(baseline.isEmpty())Double.NaN else baseline.average())
-        }
-        // The newest feature session may be unlabeled. Never derive the forecast
-        // date from labelled rows, otherwise the model forecasts yesterday again.
-        val latestDate=dates.last()
-        val latest=eligible.filter{it.session==latestDate}
-        val latestTrainDates=dates.filter{it<latestDate}.dropLast(5).takeLast(500).toSet()
-        val latestTrain=labelled.filter{it.session in latestTrainDates}
-        val candidates=if(latestTrain.map{it.session}.distinct().size>=120&&latest.isNotEmpty()){
-            val scores=fitModels(latestTrain,latest,seed+999)
-            latest.indices.filter{scores.ensemble[it].isFinite()}.sortedByDescending{scores.ensemble[it]}.take(5).map{i->
-                MlCandidate(latest[i].session,latest[i].symbol,latest[i].isin,scores.ensemble[i],
-                    names.mapIndexedNotNull{m,name->scores.perModel[m][i].takeIf{it.isFinite()}?.let{name to it}}.toMap())
-            }
-        }else emptyList()
-        val trainingSucceeded=foldReports.isNotEmpty()
-        val postBlockers=mutableListOf<String>()
-        if(foldReports.sumOf{it.testSessions}<60)postBlockers+="Fewer than 60 chronological out-of-sample sessions"
-        postBlockers+="Locked chronological holdout has not been independently passed"
-        postBlockers+="Realistic Indian transaction-cost and slippage validation has not been passed"
-        postBlockers+="Written source/data-use rights evidence must be verified before promotion"
-        return MlTrainingReport(trainingSucceeded,
-            if(trainingSucceeded)emptyList() else listOf("No valid chronological fold could be fitted"),
-            foldReports,candidates,names,false,postBlockers)
-    }
-}
