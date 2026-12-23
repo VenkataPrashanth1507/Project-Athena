@@ -233,9 +233,14 @@ object AthenaOnDeviceMl {
                 val vals=ids.map{x[it][f]}.filter{it.isFinite()}.distinct().sorted()
                 if(vals.size<2)continue
                 val thresholds=when(mode){
-                    0->listOf(vals.first()+random.nextDouble()*(vals.last()-vals.first())) // ExtraTrees
-                    1->(1..min(24,vals.size-1)).map{q->(vals[(q*(vals.size-1)/min(24,vals.size-1))]+vals[(q*(vals.size-1)/min(24,vals.size-1))+1])/2.0} // Random forest
-                    else->(1..min(32,vals.size-1)).map{q->(vals[(q*(vals.size-1)/min(32,vals.size-1))]+vals[(q*(vals.size-1)/min(32,vals.size-1))+1])/2.0}
+                    0->listOf(vals.first()+random.nextDouble()*(vals.last()-vals.first())) // ExtraTrees random cut
+                    else->{
+                        val bins=if(mode==1)min(24,vals.size-1) else min(32,vals.size-1)
+                        (1..bins).map{q->
+                            val index=(q*(vals.size-1)/(bins+1)).coerceIn(0,vals.size-2)
+                            (vals[index]+vals[index+1])/2.0
+                        }
+                    }
                 }
                 for(cut in thresholds.distinct()) {
                     val left=ids.filter{x[it][f].isFinite()&&x[it][f]<=cut}.toIntArray()
