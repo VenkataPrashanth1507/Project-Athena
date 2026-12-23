@@ -63,15 +63,23 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         val sql="SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i " +
             "JOIN candles c ON c.instrument_key=i.instrument_key " +
             "LEFT JOIN sync_state s ON s.state_key='incremental_checked_'||i.instrument_key " +
+            "LEFT JOIN sync_state e ON e.state_key='incremental_error_'||i.instrument_key " +
             "GROUP BY i.instrument_key HAVING MAX(c.session_date) < ? AND (MAX(s.state_value) IS NULL OR MAX(s.state_value) < ?) " +
+            "AND (MAX(e.state_value) IS NULL OR MAX(e.state_value) < ?) " +
             "ORDER BY MAX(c.session_date),i.symbol LIMIT ?"
-        readableDatabase.rawQuery(sql,arrayOf(throughDate,throughDate,limit.toString())).use { c ->
+        readableDatabase.rawQuery(sql,arrayOf(throughDate,throughDate,throughDate,limit.toString())).use { c ->
             while(c.moveToNext()) out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }
         return out
     }
 
-    fun markIncrementalChecked(instrumentKey:String,throughDate:String)=setState("incremental_checked_"+instrumentKey,throughDate)
+    fun markIncrementalChecked(instrumentKey:String,throughDate:String) {
+        setState("incremental_checked_"+instrumentKey,throughDate)
+        writableDatabase.delete("sync_state","state_key=?",arrayOf("incremental_error_"+instrumentKey))
+    }
+    fun markIncrementalFailed(instrumentKey:String,throughDate:String,message:String) {
+        setState("incremental_error_"+instrumentKey,throughDate+"|"+message.take(160))
+    }
 
     fun latestCandleDate(instrumentKey:String):String?=readableDatabase.rawQuery(
         "SELECT MAX(session_date) FROM candles WHERE instrument_key=?",arrayOf(instrumentKey)
@@ -246,7 +254,10 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
 
     fun latestLocalSession():String?=scalarString("SELECT MAX(session_date) FROM candles")
 
-    fun retryFailedHistory() { writableDatabase.execSQL("UPDATE instruments SET history_status='pending' WHERE history_status='error'") }
+    fun retryFailedHistory() {
+        writableDatabase.execSQL("UPDATE instruments SET history_status='pending' WHERE history_status='error'")
+        writableDatabase.delete("sync_state","state_key LIKE 'incremental_error_%'",null)
+    }
     fun retryFailedActions() { writableDatabase.delete("sync_state","state_key LIKE 'actions_error_%'",null) }
     fun setState(k:String,v:String) { val x=ContentValues().apply { put("state_key",k);put("state_value",v);put("updated_at",java.time.Instant.now().toString()) }; writableDatabase.insertWithOnConflict("sync_state",null,x,SQLiteDatabase.CONFLICT_REPLACE) }
     fun getState(k:String):String?=readableDatabase.rawQuery("SELECT state_value FROM sync_state WHERE state_key=?",arrayOf(k)).use { if(it.moveToFirst())it.getString(0) else null }
