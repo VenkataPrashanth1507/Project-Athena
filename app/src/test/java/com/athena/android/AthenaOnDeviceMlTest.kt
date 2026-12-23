@@ -61,7 +61,8 @@ class AthenaOnDeviceMlTest {
                 val target=if(day==149)null else 0.004*x[0]+0.002*x[2]+random.nextDouble(-0.01,0.01)
                 rows+=MlObservation(start.plusDays(day.toLong()).toString(),"S$stock",
                     "INE"+stock.toString().padStart(9,'0'),x,target,
-                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION")
+                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION",
+                    pitSmallMid=true,corporateActionAdjusted=true,marketCapClass="Small Cap")
             }
         }
         val report=AthenaOnDeviceMl.trainAndRank(rows,seed=7)
