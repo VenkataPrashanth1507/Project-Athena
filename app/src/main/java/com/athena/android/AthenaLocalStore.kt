@@ -10,6 +10,7 @@ data class OfflineMover(val symbol:String,val name:String,val latestDate:String,
 data class LocalBacktestSummary(val testedSignals:Long,val winners:Long,val winRatePct:Double,val averageForwardReturnPct:Double,val medianForwardReturnPct:Double,val firstSignalDate:String?,val lastSignalDate:String?)
 data class LocalResearchCandidate(val symbol:String,val name:String,val session:String,val close:Double,val score:Double,val momentum5:Double,val momentum20:Double,val volumeRatio:Double,val volatility:Double,val rationale:String)
 data class LocalInstrument(val key: String, val isin: String, val symbol: String, val name: String)
+data class FundamentalTask(val isin:String,val symbol:String,val dataset:String)
 data class CandleRow(val timestamp: String, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Long, val oi: Double?)
 data class HistoryAudit(
     val completedResponses: Long, val failedResponses: Long, val pendingResponses: Long,
@@ -23,13 +24,14 @@ data class CorporateActionAudit(
     val earliestEffectiveDate: String?, val latestEffectiveDate: String?
 )
 
-class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-local.db", null, 2) {
+class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-local.db", null, 3) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE instruments(instrument_key TEXT PRIMARY KEY,isin TEXT NOT NULL UNIQUE,symbol TEXT NOT NULL,name TEXT NOT NULL,segment TEXT NOT NULL,instrument_type TEXT NOT NULL,master_asof TEXT NOT NULL,history_status TEXT NOT NULL DEFAULT 'pending',history_rows INTEGER NOT NULL DEFAULT 0,history_updated_at TEXT,history_first_date TEXT,history_last_date TEXT)")
         db.execSQL("CREATE TABLE candles(instrument_key TEXT NOT NULL,session_date TEXT NOT NULL,candle_timestamp TEXT NOT NULL,open REAL NOT NULL,high REAL NOT NULL,low REAL NOT NULL,close REAL NOT NULL,volume INTEGER NOT NULL,open_interest REAL,source TEXT NOT NULL DEFAULT 'Upstox Historical Candle V3',fetched_at TEXT NOT NULL,PRIMARY KEY(instrument_key,session_date))")
         db.execSQL("CREATE INDEX candles_date_idx ON candles(session_date)")
         db.execSQL("CREATE TABLE corporate_actions(isin TEXT NOT NULL,event_hash TEXT NOT NULL,event_name TEXT NOT NULL,effective_date TEXT,amount REAL,ratio TEXT,raw_json TEXT NOT NULL,fetched_at TEXT NOT NULL,PRIMARY KEY(isin,event_hash))")
         db.execSQL("CREATE TABLE sync_state(state_key TEXT PRIMARY KEY,state_value TEXT NOT NULL,updated_at TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE fundamental_snapshots(dataset_key TEXT NOT NULL,isin TEXT NOT NULL,symbol TEXT NOT NULL,raw_json TEXT NOT NULL,fetched_at TEXT NOT NULL,PRIMARY KEY(dataset_key,isin))")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -39,6 +41,9 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
             // The new date columns are populated by subsequent per-instrument syncs.
             // Existing history rows are untouched; the global date range is read directly
             // from the existing candles table by the audit query.
+        }
+        if (oldVersion < 3) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS fundamental_snapshots(dataset_key TEXT NOT NULL,isin TEXT NOT NULL,symbol TEXT NOT NULL,raw_json TEXT NOT NULL,fetched_at TEXT NOT NULL,PRIMARY KEY(dataset_key,isin))")
         }
     }
 
@@ -166,6 +171,36 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
     }
 
     fun markActionsChecked(isin:String)=setState("actions_checked_"+isin,java.time.Instant.now().toString())
+
+    private val fundamentalDatasets=listOf("profile","balance_sheet","cash_flow","income_statement_yearly","income_statement_quarterly","key_ratios","share_holdings")
+
+    fun nextFundamentalTasks(limit:Int=40):List<FundamentalTask> {
+        val out=mutableListOf<FundamentalTask>()
+        val db=readableDatabase
+        for(dataset in fundamentalDatasets) {
+            db.rawQuery("SELECT i.isin,i.symbol FROM instruments i LEFT JOIN fundamental_snapshots f ON f.isin=i.isin AND f.dataset_key=? LEFT JOIN sync_state e ON e.state_key='fundamental_error_'||?||'_'||i.isin WHERE f.isin IS NULL AND e.state_key IS NULL ORDER BY i.symbol LIMIT ?",arrayOf(dataset,dataset,limit.toString())).use { c ->
+                while(c.moveToNext()) out+=FundamentalTask(c.getString(0),c.getString(1),dataset)
+            }
+        }
+        return out.take(limit)
+    }
+
+    fun saveFundamental(task:FundamentalTask,raw:String) {
+        val v=ContentValues().apply { put("dataset_key",task.dataset);put("isin",task.isin);put("symbol",task.symbol);put("raw_json",raw);put("fetched_at",java.time.Instant.now().toString()) }
+        writableDatabase.insertWithOnConflict("fundamental_snapshots",null,v,SQLiteDatabase.CONFLICT_REPLACE)
+        writableDatabase.delete("sync_state","state_key=?",arrayOf("fundamental_error_"+task.dataset+"_"+task.isin))
+    }
+
+    fun markFundamentalFailed(task:FundamentalTask,message:String) = setState("fundamental_error_"+task.dataset+"_"+task.isin,message.take(160))
+
+    fun fundamentalCounts():Pair<Long,Long> {
+        val db=readableDatabase
+        val saved=db.rawQuery("SELECT COUNT(*) FROM fundamental_snapshots",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
+        val failed=db.rawQuery("SELECT COUNT(*) FROM sync_state WHERE state_key LIKE 'fundamental_error_%'",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
+        return saved to failed
+    }
+
+    fun retryFailedFundamentals() = writableDatabase.delete("sync_state","state_key LIKE 'fundamental_error_%'",null)
 
     fun counts():LocalCounts {
         val db=readableDatabase
