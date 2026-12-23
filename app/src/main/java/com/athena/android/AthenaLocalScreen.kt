@@ -118,6 +118,29 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    }
    Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
   }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("FULL TABLET DATA ACQUISITION",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("One continuous, resumable run: refresh the Upstox NSE EQ master, complete daily history back to 2000, corporate actions, all seven company-fundamentals datasets, then 30-minute Small/Mid-cap history from 2022 when cap classifications are present. Each stage saves to SQLite before moving on.",fontSize=11.sp,color=Muted)
+   Button(onClick=taskAction("Full tablet data acquisition"){
+    taskProgress="Stage 1/5 • Upstox NSE EQ instrument master"
+    client.syncMaster{n->taskProgress="Stage 1/5 • "+n+" instruments imported";refreshNow()}
+    taskProgress="Stage 2/5 • Full daily candles 2000–present"
+    client.syncAllHistory{done,total,symbol->taskProgress="Stage 2/5 • "+done+"/"+total+" instruments • "+symbol;refreshNow()}
+    taskProgress="Stage 3/5 • Corporate actions"
+    client.syncAllActions{done,total,symbol->taskProgress="Stage 3/5 • "+done+"/"+total+" instruments • "+symbol;refreshNow()}
+    taskProgress="Stage 4/5 • Company fundamentals"
+    client.syncFundamentals{done,saved,symbol,dataset->taskProgress="Stage 4/5 • "+done+" datasets • "+symbol+" • "+dataset;refreshNow()}
+    if(withContext(Dispatchers.IO){store.capClassificationCount()}>0) {
+     taskProgress="Stage 5/5 • 30-minute Small/Mid-cap history"
+     client.syncIntraday30m{done,saved,symbol,detail->taskProgress="Stage 5/5 • "+symbol+" • "+detail;refreshNow()}
+    } else {
+     taskProgress="Stage 5/5 • Skipped: import official Small/Mid-cap ISIN classification to enable intraday history"
+    }
+   },enabled=hasToken&&!busy&&counts.instruments>=0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){
+    Text("START / RESUME ALL TABLET DATA DOWNLOADS",fontWeight=FontWeight.Bold)
+   }
+   Text("Keep Athena open and the tablet charging during the first full download. If interrupted, completed daily slices, intraday quarters and company datasets remain saved and are skipped on resume. HTTP 429 pauses the run safely.",fontSize=10.sp,color=Amber)
+  }}
   Text("LOCAL CORPUS",fontSize=12.sp,color=Muted,letterSpacing=1.6.sp,fontWeight=FontWeight.Bold)
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MetricCard("NSE EQ instruments",counts.instruments.toString(),Modifier.weight(1f));MetricCard("Daily candles",counts.candles.toString(),Modifier.weight(1f))}
   Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){MetricCard("Corporate actions",counts.actionEvents.toString(),Modifier.weight(1f));MetricCard("With history",counts.instrumentsWithHistory.toString(),Modifier.weight(1f))}
