@@ -194,7 +194,13 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(result["status"], "evaluated")
         self.assertLessEqual(len(result["splits"]), 6)
         self.assertTrue(all(split["train_sessions"] <= 120 for split in result["splits"]))
-        self.assertTrue(all(1 <= split["test_sessions"] <= 20 for split in result["splits"]))
+        self.assertTrue(all(split["test_sessions"] == 20 for split in result["splits"]))
+
+    def test_walk_forward_discards_undersized_tail_test_window(self):
+        result = walk_forward_validate(make_panel(151, 10), ModelPolicy(80, 20, 5, 5))
+        self.assertEqual(result["status"], "evaluated")
+        self.assertTrue(result["splits"])
+        self.assertTrue(all(split["test_sessions"] == 20 for split in result["splits"]))
 
     def test_prediction_has_no_unvalidated_probabilities(self):
         result = fit_latest_ensemble(make_panel(), ModelPolicy(80, 20, 5, 5))
