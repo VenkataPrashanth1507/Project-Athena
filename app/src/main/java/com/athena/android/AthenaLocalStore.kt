@@ -74,6 +74,9 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         return out
     }
 
+    fun incrementalFailureCount():Long=readableDatabase.rawQuery("SELECT COUNT(*) FROM sync_state WHERE state_key LIKE 'incremental_error_%'",null).use { if(it.moveToFirst())it.getLong(0) else 0L }
+    fun retryIncrementalFailures()=writableDatabase.delete("sync_state","state_key LIKE 'incremental_error_%'",null)
+
     fun markIncrementalChecked(instrumentKey:String,throughDate:String) {
         setState("incremental_checked_"+instrumentKey,throughDate)
         writableDatabase.delete("sync_state","state_key=?",arrayOf("incremental_error_"+instrumentKey))
