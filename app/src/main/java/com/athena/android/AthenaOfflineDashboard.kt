@@ -29,6 +29,7 @@ private data class OfflineSnapshot(
     val history:HistoryAudit,
     val actions:CorporateActionAudit,
     val movers:List<OfflineMover>,
+    val research:List<LocalResearchCandidate>,
     val session:String?
 )
 
@@ -44,7 +45,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
         try {
             snapshot=withContext(Dispatchers.IO) {
                 OfflineSnapshot(store.counts(),store.historyAudit(),store.corporateActionAudit(),
-                    store.offlineMovers(5),store.latestLocalSession())
+                    store.offlineMovers(5),store.offlineResearchCandidates(5),store.latestLocalSession())
             }
             message="Local SQLite refreshed • no cloud database used."
         } catch(e:Exception) {
@@ -123,10 +124,35 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                 }
             }
         }
+
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("LOCAL RESEARCH SHORTLIST",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("Calculated entirely on this tablet from stored daily candles. Ranking score is a transparent heuristic, not a probability, trained-model prediction or trade instruction.",fontSize=10.sp,color=OfflineMuted)
+                if(data?.research.isNullOrEmpty()) {
+                    Text("At least 21 stored daily candles per instrument are required for this local research screen.",fontSize=12.sp,color=OfflineMuted)
+                } else {
+                    data!!.research.forEachIndexed { index,candidate ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(3.dp)) {
+                                Text("${index+1}. ${candidate.symbol}",fontWeight=FontWeight.Bold,color=Color.White)
+                                Text(candidate.name+" • "+candidate.session,fontSize=10.sp,color=OfflineMuted)
+                                Text(candidate.rationale,fontSize=10.sp,color=OfflineMuted)
+                            }
+                            Column(horizontalAlignment=Alignment.End) {
+                                Text(String.format(java.util.Locale.US,"₹%.2f",candidate.close),fontSize=12.sp,color=Color.White)
+                                Text("Score "+String.format(java.util.Locale.US,"%.1f",candidate.score),fontSize=11.sp,color=OfflineTeal,fontWeight=FontWeight.Bold)
+                            }
+                        }
+                        HorizontalDivider(color=Color(0xFF27334A))
+                    }
+                }
+            }
+        }
         Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
                 Text("OFFLINE OPERATING MODE",fontWeight=FontWeight.Bold,color=OfflineTeal)
-                Text("• Neon is not used.\n• Render is not required for dashboard or research.\n• Upstox is contacted only when you explicitly download or refresh market data.\n• SQLite stores the corpus on this tablet.\n• Export/import protects the local database.\n• No live broker orders.",fontSize=12.sp,color=Color.White)
+                Text("• Neon is not used.\n• Render is not required for dashboard or research.\n• Upstox is contacted only for new/missing market sessions or initial downloads.\n• SQLite stores the corpus on this tablet.\n• Export/import protects the local database.\n• No live broker orders.",fontSize=12.sp,color=Color.White)
                 Button(onClick={onOpenDataEngine()},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=OfflineTeal,contentColor=OfflineInk)) {
                     Text("DOWNLOAD / MANAGE MARKET DATA")
                 }
