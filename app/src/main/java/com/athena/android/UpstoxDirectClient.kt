@@ -125,6 +125,49 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         withContext(Dispatchers.IO){store.setState("last_full_history_sync",java.time.Instant.now().toString())}
     }
 
+    suspend fun syncIntraday30m(onProgress:suspend (Int,Int,String,String)->Unit) {
+        val earliest=java.time.LocalDate.of(2022,1,1)
+        val latest=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1)
+        var done=0
+        var rowsSaved=0
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextIntradayBatch(20)}
+            if(batch.isEmpty())break
+            for(i in batch) {
+                try {
+                    var to=withContext(Dispatchers.IO){java.time.LocalDate.parse(store.intradayCursor(i.key,latest.toString()))}
+                    while(!to.isBefore(earliest)) {
+                        val quarterMonth=((to.monthValue-1)/3)*3+1
+                        val from=java.time.LocalDate.of(to.year,quarterMonth,1).coerceAtLeast(earliest)
+                        val key=URLEncoder.encode(i.key,"UTF-8")
+                        val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/minutes/30/"+to+"/"+from).toString(Charsets.UTF_8))
+                        require(j.optString("status")=="success"){"Upstox intraday candles response was not successful."}
+                        val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                        val parsed=(0 until a.length()).map{n->
+                            val candle=a.getJSONArray(n)
+                            IntradayCandleRow(candle.getString(0),candle.getDouble(1),candle.getDouble(2),candle.getDouble(3),candle.getDouble(4),candle.getLong(5),
+                                if(candle.length()>6&&!candle.isNull(6))candle.getDouble(6)else null)
+                        }.filter { val d=it.timestamp.take(10);d>=from.toString()&&d<=to.toString() }
+                        val nextTo=if(from.isAfter(earliest))from.minusDays(1)else null
+                        withContext(Dispatchers.IO){store.saveIntradaySlice(i,parsed,nextTo?.toString())}
+                        rowsSaved+=parsed.size
+                        onProgress(++done,rowsSaved,i.symbol,"30-minute "+from+" to "+to+" • "+parsed.size+" bars")
+                        if(nextTo==null)break
+                        to=nextTo
+                        delay(1100)
+                    }
+                } catch(e:Exception) {
+                    val message=e.message?:"Intraday history failed"
+                    if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markIntradayFailed(i.key,message)}
+                    onProgress(++done,rowsSaved,i.symbol,"Failed; saved quarters retained: "+message.take(90))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_intraday_30m_sync",java.time.Instant.now().toString())}
+    }
+
     suspend fun refreshIncremental(onProgress:suspend (Int,Int,String,String)->Unit) {
         val today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
         val through=today.minusDays(1).toString()
