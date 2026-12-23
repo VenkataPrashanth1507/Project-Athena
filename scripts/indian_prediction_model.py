@@ -78,7 +78,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         IDENTITY + [
             "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS", "ASSET_CLASS",
             "CORPORATE_ACTION_ADJUSTED", "DATA_RIGHTS_VERIFIED",
-            "DATA_RIGHTS_EVIDENCE", TARGET,
+            "DATA_RIGHTS_EVIDENCE", "DATA_PROVIDER", "DATA_RIGHTS_SCOPE", TARGET,
         ] + FEATURES
     )
     missing = required - set(panel.columns)
@@ -95,6 +95,18 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     out["SERIES"] = out["SERIES"].str.upper()
     out["ISIN"] = out["ISIN"].str.upper()
     out["PIT_MAPPING_STATUS"] = out["PIT_MAPPING_STATUS"].astype("string").str.strip()
+    out["DATA_PROVIDER"] = out["DATA_PROVIDER"].astype("string").str.strip().str.upper()
+    out["DATA_RIGHTS_SCOPE"] = out["DATA_RIGHTS_SCOPE"].astype("string").str.strip().str.lower()
+    provider_allowed = out["DATA_PROVIDER"].isin({
+        "UPSTOX_HISTORICAL_CANDLE_V3", "NSE_BHAVCOPY_ARCHIVE"
+    })
+    upstox_private_scope = (
+        ~out["DATA_PROVIDER"].eq("UPSTOX_HISTORICAL_CANDLE_V3")
+        | out["DATA_RIGHTS_SCOPE"].str.contains(
+            "private individual research only", regex=False, na=False
+        )
+    )
+    scope_present = out["DATA_RIGHTS_SCOPE"].notna() & out["DATA_RIGHTS_SCOPE"].ne("")
     # ISIN is part of the canonical security identity. Distinct securities can
     # legitimately share a ticker string in historical or transitional mappings.
     # Reject only duplicate rows for the same security/session identity.
@@ -112,6 +124,9 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
         # The model boundary independently enforces written permission. Do not
         # rely only on the CLI preflight or on a caller-supplied adjusted flag.
+        & provider_allowed
+        & upstox_private_scope
+        & scope_present
         & _strict_bool(out["DATA_RIGHTS_VERIFIED"])
         & out["DATA_RIGHTS_EVIDENCE"].notna()
         & out["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip().ne("")
