@@ -51,7 +51,7 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
 
  val capImportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
   if(uri!=null){scope.launch{busy=true;error=null;try{
-   val csv=withContext(Dispatchers.IO){context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:error("Could not read the selected CSV.")}
+   val csv=withContext(Dispatchers.IO){context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:kotlin.error("Could not read the selected CSV.")}
    val imported=withContext(Dispatchers.IO){store.importCapClassificationCsv(csv)}
    capCount=withContext(Dispatchers.IO){store.capClassificationCount()}
    status="Imported "+imported+" ISIN cap classifications. Local research now filters to Small/Mid Cap."
