@@ -17,7 +17,7 @@ from indian_prediction_model import FEATURES, MIN_MODEL_FEATURE_COVERAGE, ModelP
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS",
     "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
-    "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", *FEATURES,
+    "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", "DATA_RIGHTS_SCOPE", *FEATURES,
 }
 
 def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -> dict[str, Any]:
@@ -30,7 +30,7 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         reasons.append("Point-in-time AMFI category eligibility is missing.")
     if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_OPEN_TO_CLOSE" not in columns:
         reasons.append("Verified corporate-action-adjusted next-session open-to-close training target is required. Close-to-close returns are diagnostic only.")
-    if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns or "DATA_RIGHTS_EVIDENCE" not in columns:
+    if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns or "DATA_RIGHTS_EVIDENCE" not in columns or "DATA_RIGHTS_SCOPE" not in columns:
         reasons.append("Provider provenance and explicit data-use rights evidence are required before model training.")
     absent_features = sorted(set(FEATURES) - columns)
     if absent_features:
@@ -74,8 +74,10 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
             panel["DATA_RIGHTS_SCOPE"].astype("string").str.strip().str.lower()
             if "DATA_RIGHTS_SCOPE" in panel else pd.Series("", index=panel.index, dtype="string")
         )
+        scope_present = scope_values.notna() & scope_values.ne("")
         rights_scope_ok = (
-            (~upstox_rows | scope_values.str.contains(
+            scope_present
+            & (~upstox_rows | scope_values.str.contains(
                 "private individual research only", regex=False, na=False
             ))
             & (upstox_rows | legacy_nse_rows)
