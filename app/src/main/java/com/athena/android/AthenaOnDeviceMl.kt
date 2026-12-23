@@ -7,7 +7,8 @@ data class MlBar(
     val open:Double,val high:Double,val low:Double,val close:Double,
     val volume:Double,val turnover:Double=close*volume,
     val series:String="EQ",val marketCapClass:String?=null,
-    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false
+    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,
+    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null
 )
 data class MlObservation(
     val session:String,val symbol:String,val isin:String,val x:DoubleArray,val target:Double?,
