@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 
 private val OfflineInk=Color(0xFF0B1020)
 private val OfflinePanel=Color(0xFF151E32)
@@ -34,6 +35,7 @@ private data class OfflineSnapshot(
 @Composable
 fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
     val store= remember { AthenaLocalStore(context) }
+    val scope= rememberCoroutineScope()
     var snapshot by remember { mutableStateOf<OfflineSnapshot?>(null) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("Reading the tablet's local research database.") }
@@ -72,9 +74,10 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                     Button(onClick={onOpenDataEngine()},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=OfflineTeal,contentColor=OfflineInk)) {
                         Text("OPEN DATA ENGINE")
                     }
-                    OutlinedButton(onClick={ { /* refresh is launched below */ } },enabled=false) { Text("LOCAL") }
+                    OutlinedButton(onClick={scope.launch { refresh() }},enabled=!loading) {
+                        Text(if(loading) "READING…" else "REFRESH LOCAL")
+                    }
                 }
-                TextButton(onClick={ { /* state is refreshed through the action below */ } },enabled=false) { Text(" ") }
                 Text(message,fontSize=10.sp,color=OfflineMuted)
             }
         }
@@ -129,7 +132,6 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                 }
             }
         }
-        Button(onClick={ { /* use coroutine scope from the parent composition */ } },enabled=false,modifier=Modifier.fillMaxWidth()) { Text(" ") }
         Text("Last local refresh: ${data?.counts?.lastSync ?: "No sync recorded"}",fontSize=10.sp,color=OfflineMuted)
     }
 }
