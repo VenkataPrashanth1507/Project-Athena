@@ -228,32 +228,55 @@ object AthenaOnDeviceMl {
             val p=x[0].size
             val featureCount=max(1,ceil(p*maxFeaturesFraction).toInt())
             val features=(0 until p).toList().shuffled(random).take(featureCount)
-            var bestFeature=-1;var bestCut=0.0;var bestLoss=Double.POSITIVE_INFINITY;var bestLeft=IntArray(0);var bestRight=IntArray(0)
+            var bestFeature=-1
+            var bestCut=0.0
+            var bestLoss=Double.POSITIVE_INFINITY
             for(f in features) {
-                val vals=ids.map{x[it][f]}.filter{it.isFinite()}.distinct().sorted()
-                if(vals.size<2)continue
-                val thresholds=when(mode){
-                    0->listOf(vals.first()+random.nextDouble()*(vals.last()-vals.first())) // ExtraTrees random cut
-                    else->{
-                        val bins=if(mode==1)min(24,vals.size-1) else min(32,vals.size-1)
-                        (1..bins).map{q->
-                            val index=(q*(vals.size-1)/(bins+1)).coerceIn(0,vals.size-2)
-                            (vals[index]+vals[index+1])/2.0
-                        }
-                    }
+                val pairs=ids.map{x[it][f] to it}.filter{it.first.isFinite()}.sortedBy{it.first}
+                if(pairs.size<2)continue
+                val distinct=pairs.map{it.first}.distinct()
+                if(distinct.size<2)continue
+                val thresholds=if(mode==0) {
+                    listOf(distinct.first()+random.nextDouble()*(distinct.last()-distinct.first()))
+                } else {
+                    val bins=if(mode==1)min(24,distinct.size-1) else min(32,distinct.size-1)
+                    (1..bins).map{q->
+                        val index=(q*(distinct.size-1)/(bins+1)).coerceIn(0,distinct.size-2)
+                        (distinct[index]+distinct[index+1])/2.0
+                    }.distinct()
                 }
-                for(cut in thresholds.distinct()) {
-                    val left=ids.filter{x[it][f].isFinite()&&x[it][f]<=cut}.toIntArray()
-                    val right=ids.filter{x[it][f].isFinite()&&x[it][f]>cut}.toIntArray()
-                    if(left.size<minLeaf||right.size<minLeaf)continue
-                    val lm=value(left);val rm=value(right)
-                    val loss=left.sumOf{(y[it]-lm).pow(2)}+right.sumOf{(y[it]-rm).pow(2)}
-                    if(loss<bestLoss){bestLoss=loss;bestFeature=f;bestCut=cut;bestLeft=left;bestRight=right}
+                val prefixSum=DoubleArray(pairs.size+1)
+                val prefixSq=DoubleArray(pairs.size+1)
+                for(i in pairs.indices) {
+                    val target=y[pairs[i].second]
+                    prefixSum[i+1]=prefixSum[i]+target
+                    prefixSq[i+1]=prefixSq[i]+target*target
+                }
+                val totalSum=prefixSum.last()
+                val totalSq=prefixSq.last()
+                for(cut in thresholds) {
+                    var lo=0
+                    var hi=pairs.size
+                    while(lo<hi) {
+                        val mid=(lo+hi) ushr 1
+                        if(pairs[mid].first<=cut)lo=mid+1 else hi=mid
+                    }
+                    val leftCount=lo
+                    val rightCount=pairs.size-leftCount
+                    if(leftCount<minLeaf||rightCount<minLeaf)continue
+                    val leftSum=prefixSum[leftCount]
+                    val rightSum=totalSum-leftSum
+                    val loss=prefixSq[leftCount]-leftSum*leftSum/(leftCount+l2)+
+                        (totalSq-prefixSq[leftCount])-rightSum*rightSum/(rightCount+l2)
+                    if(loss<bestLoss){bestLoss=loss;bestFeature=f;bestCut=cut}
                 }
             }
             if(bestFeature<0)return TreeNode(value=leafValue)
+            val left=ids.filter{x[it][bestFeature]<=bestCut}.toIntArray()
+            val right=ids.filter{x[it][bestFeature]>bestCut}.toIntArray()
+            if(left.size<minLeaf||right.size<minLeaf)return TreeNode(value=leafValue)
             leaves++
-            return TreeNode(bestFeature,bestCut,leafValue,build(bestLeft,depth+1),build(bestRight,depth+1))
+            return TreeNode(bestFeature,bestCut,leafValue,build(left,depth+1),build(right,depth+1))
         }
         fun predict(root:TreeNode,row:DoubleArray):Double {
             var n=root
