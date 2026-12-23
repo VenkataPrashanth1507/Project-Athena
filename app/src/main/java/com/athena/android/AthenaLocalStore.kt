@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 data class LocalCounts(val instruments: Long, val candles: Long, val actionEvents: Long, val instrumentsWithHistory: Long, val lastSync: String?)
 data class OfflineMover(val symbol:String,val name:String,val latestDate:String,val close:Double,val previousClose:Double,val changePct:Double,val volume:Long)
+data class LocalBacktestSummary(val testedSignals:Long,val winners:Long,val winRatePct:Double,val averageForwardReturnPct:Double,val medianForwardReturnPct:Double,val firstSignalDate:String?,val lastSignalDate:String?)
 data class LocalResearchCandidate(val symbol:String,val name:String,val session:String,val close:Double,val score:Double,val momentum5:Double,val momentum20:Double,val volumeRatio:Double,val volatility:Double,val rationale:String)
 data class LocalInstrument(val key: String, val isin: String, val symbol: String, val name: String)
 data class CandleRow(val timestamp: String, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Long, val oi: Double?)
@@ -217,6 +218,43 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         return out
     }
 
+
+
+    fun localWalkForwardAudit():LocalBacktestSummary {
+        val db=readableDatabase
+        val keys=mutableListOf<String>()
+        db.rawQuery("SELECT instrument_key FROM instruments WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=instruments.instrument_key)>=27",null).use { c ->
+            while(c.moveToNext())keys+=c.getString(0)
+        }
+        val outcomes=mutableListOf<Double>()
+        var first:String?=null;var last:String?=null
+        for(key in keys) {
+            val closes=mutableListOf<Double>();val volumes=mutableListOf<Double>();val dates=mutableListOf<String>()
+            db.rawQuery("SELECT session_date,close,volume FROM candles WHERE instrument_key=? ORDER BY session_date",arrayOf(key)).use { c ->
+                while(c.moveToNext()){dates+=c.getString(0);closes+=c.getDouble(1);volumes+=c.getDouble(2)}
+            }
+            for(i in 20 until closes.size-5) {
+                val now=closes[i];val p5=closes[i-5];val p20=closes[i-20]
+                if(now<=0||p5<=0||p20<=0)continue
+                val avgVol=(i-20 until i).map{volumes[it]}.average().coerceAtLeast(1.0)
+                val volumeRatio=volumes[i]/avgVol
+                val mom5=(now/p5-1.0)*100.0;val mom20=(now/p20-1.0)*100.0
+                // Frozen, explicit screening rule; all features use data available on signal day.
+                if(mom5>0.0&&mom20>0.0&&volumeRatio>=1.2) {
+                    val future=closes[i+5]
+                    if(future>0) {
+                        outcomes+=(future/now-1.0)*100.0
+                        if(first==null)first=dates[i];last=dates[i]
+                    }
+                }
+            }
+        }
+        val sorted=outcomes.sorted()
+        val wins=outcomes.count{it>0.0}.toLong()
+        val median=if(sorted.isEmpty())0.0 else if(sorted.size%2==1)sorted[sorted.size/2] else (sorted[sorted.size/2-1]+sorted[sorted.size/2])/2.0
+        return LocalBacktestSummary(outcomes.size.toLong(),wins,if(outcomes.isEmpty())0.0 else wins*100.0/outcomes.size,
+            outcomes.average().takeIf{it.isFinite()}?:0.0,median,first,last)
+    }
 
     fun offlineResearchCandidates(limit:Int=5):List<LocalResearchCandidate> {
         val db=readableDatabase
