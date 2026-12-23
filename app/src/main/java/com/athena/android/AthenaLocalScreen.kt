@@ -119,7 +119,7 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
   }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
-   Text("NSE BHAWCOPY MCP • MARKET CONTEXT",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("NSE BHAVCOPY MCP • MARKET CONTEXT",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text("Read-only connection to the official NSE Bhavcopy MCP. This feed is for on-device market context and display only; it is not written to the Upstox historical corpus or ML training data.",fontSize=11.sp,color=Muted)
    OutlinedButton(onClick={
     if(!nseBusy&&!busy){
