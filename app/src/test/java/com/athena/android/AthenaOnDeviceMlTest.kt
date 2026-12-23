@@ -47,6 +47,10 @@ class AthenaOnDeviceMlTest {
         val targetRow=observations.first{it.isin=="INE000000001"&&it.session==targetDate}
         val nextBar=bars.first{it.isin==targetRow.isin&&it.session==start.plusDays(66).toString()}
         assertEquals(nextBar.close/nextBar.open-1.0,targetRow.target!!,1e-10)
+        assertEquals(
+            ((nextBar.close-nextBar.low)-(nextBar.high-nextBar.close))/(nextBar.high-nextBar.low),
+            targetRow.x[9],1e-10
+        )
 
         val latest=observations.first{it.isin=="INE000000001"&&it.session==start.plusDays(79).toString()}
         assertNull("Latest session has no future label",latest.target)
