@@ -189,7 +189,9 @@ object AthenaOnDeviceMl {
                     row.bar.dataRightsVerified,row.bar.dataRightsEvidenceReference,
                     row.bar.pitSmallMid,row.bar.corporateActionAdjusted,row.bar.marketCapClass,row.bar.dataProvider)
             }
-            .filter{it.x.count{v->v.isFinite()}>=MIN_FEATURES}
+            // Preserve eligible session rows in the feature panel, including rows
+            // whose indicators are temporarily incomplete after a security-level gap.
+            // The 75% feature-coverage gate is enforced at training admission below.
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
             .toList()
     }
