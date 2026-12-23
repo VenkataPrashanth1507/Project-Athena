@@ -116,7 +116,7 @@ object AthenaOnDeviceMl {
             val relTurn=turnover.indices.map{i->if(turnMedian[i]>0)turnover[i]/turnMedian[i] else Double.NaN}
             val priorHigh=sessions.indices.map{i->windowMax(high,i,20,10)}
             val breakout=sessions.indices.map{i->if(close[i].isFinite()&&priorHigh[i].isFinite())if(close[i]>priorHigh[i])1.0 else 0.0 else Double.NaN}
-            val closeLoc=sessions.indices.map{i->val range=high[i]-low[i];if(range.isFinite()&&abs(range)>EPS)(close[i]-low[i])/range else Double.NaN}
+            val closeLoc=sessions.indices.map{i->val range=high[i]-low[i];if(range.isFinite()&&abs(range)>EPS)((close[i]-low[i])-(high[i]-close[i]))/range else Double.NaN}
 
             val delta=sessions.indices.map{i->if(i==0||!close[i].isFinite()||!close[i-1].isFinite())Double.NaN else close[i]-close[i-1]}
             val gains=delta.map{if(it.isFinite())max(it,0.0)else Double.NaN}
