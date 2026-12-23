@@ -8,12 +8,12 @@ data class MlBar(
     val volume:Double,val turnover:Double=close*volume,
     val series:String="EQ",val marketCapClass:String?=null,
     val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,
-    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
-    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null
+    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null
 )
 data class MlObservation(
     val session:String,val symbol:String,val isin:String,val x:DoubleArray,val target:Double?,
-    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null
+    val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
+    val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null
 )
 data class MlCandidate(val session:String,val symbol:String,val isin:String,val ensemblePercentile:Double,val modelPercentiles:Map<String,Double>)
 data class MlFoldReport(val trainSessions:Int,val testSessions:Int,val selected:Int,val meanTopFiveReturnPct:Double,val hitRatePct:Double,val baselineReturnPct:Double)
