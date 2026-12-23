@@ -144,7 +144,7 @@ object AthenaOnDeviceMl {
                 obvSeries+=obv
             }
             val obvTrend=sessions.indices.map{i->
-                if(i<19)Double.NaN else {
+                if(i<20)Double.NaN else {
                     val v=volume.subList(i-19,i+1).filter{it.isFinite()}
                     val denominator=if(v.size>=15)v.sum() else Double.NaN
                     if(denominator>EPS)(obvSeries[i]-obvSeries[i-20])/denominator else Double.NaN
