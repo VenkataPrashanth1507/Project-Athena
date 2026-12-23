@@ -30,6 +30,7 @@ private data class OfflineSnapshot(
     val actions:CorporateActionAudit,
     val movers:List<OfflineMover>,
     val research:List<LocalResearchCandidate>,
+    val backtest:LocalBacktestSummary,
     val session:String?
 )
 
@@ -45,7 +46,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
         try {
             snapshot=withContext(Dispatchers.IO) {
                 OfflineSnapshot(store.counts(),store.historyAudit(),store.corporateActionAudit(),
-                    store.offlineMovers(5),store.offlineResearchCandidates(5),store.latestLocalSession())
+                    store.offlineMovers(5),store.offlineResearchCandidates(5),store.localWalkForwardAudit(),store.latestLocalSession())
             }
             message="Local SQLite refreshed • no cloud database used."
         } catch(e:Exception) {
@@ -147,6 +148,17 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                         HorizontalDivider(color=Color(0xFF27334A))
                     }
                 }
+            }
+        }
+
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("LOCAL CHRONOLOGICAL SIMULATION",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("A fixed momentum + volume screen is replayed across stored candles in date order. Each signal uses only data available on that date; outcome is measured five sessions later. This is a simple research baseline, not the Athena ensemble or a live forecast.",fontSize=10.sp,color=OfflineMuted)
+                Text("Signals tested: ${data?.backtest?.testedSignals ?: 0}",fontSize=14.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                Text("Positive outcomes: ${data?.backtest?.winners ?: 0} • Historical win rate: ${String.format(java.util.Locale.US,"%.1f",data?.backtest?.winRatePct ?: 0.0)}%",fontSize=12.sp,color=Color.White)
+                Text("Average 5-session return: ${String.format(java.util.Locale.US,"%+.2f",data?.backtest?.averageForwardReturnPct ?: 0.0)}% • Median: ${String.format(java.util.Locale.US,"%+.2f",data?.backtest?.medianForwardReturnPct ?: 0.0)}%",fontSize=12.sp,color=Color.White)
+                Text("Signal period: ${data?.backtest?.firstSignalDate ?: "—"} to ${data?.backtest?.lastSignalDate ?: "—"}. Overlapping outcomes and survivorship/data-coverage bias are not corrected; do not interpret this as expected returns.",fontSize=10.sp,color=OfflineAmber)
             }
         }
         Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
