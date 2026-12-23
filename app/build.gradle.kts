@@ -6,7 +6,7 @@ plugins {
 android {
  namespace="com.athena.android"
  compileSdk=35
- defaultConfig { applicationId="com.athena.android"; minSdk=26; targetSdk=35; versionCode=6; versionName="0.3.2" }
+ defaultConfig { applicationId="com.athena.android"; minSdk=26; targetSdk=35; versionCode=13; versionName="0.6.0" }
  buildFeatures { compose=true }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget="17" }
@@ -18,4 +18,5 @@ dependencies {
  implementation("androidx.compose.ui:ui"); implementation("androidx.compose.ui:ui-tooling-preview")
  implementation("androidx.compose.material3:material3"); implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
  debugImplementation("androidx.compose.ui:ui-tooling")
+ testImplementation("junit:junit:4.13.2")
 }

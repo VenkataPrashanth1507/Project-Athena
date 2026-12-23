@@ -27,7 +27,7 @@ FEATURES = [
     "ATR_PCT", "BB_ZSCORE", "STOCH_K", "OBV_TREND20",
     "BROAD_MARKET_RET5", "CAP_BUCKET_RET5", "MARKET_VOL20",
 ]
-TARGET = "FWD1_CLOSE_TO_CLOSE"
+TARGET = "FWD1_OPEN_TO_CLOSE"
 MIN_MODEL_FEATURE_COVERAGE = 0.75
 
 
@@ -78,7 +78,7 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         IDENTITY + [
             "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS", "ASSET_CLASS",
             "CORPORATE_ACTION_ADJUSTED", "DATA_RIGHTS_VERIFIED",
-            "DATA_RIGHTS_EVIDENCE", TARGET,
+            "DATA_RIGHTS_EVIDENCE", "DATA_PROVIDER", "DATA_RIGHTS_SCOPE", TARGET,
         ] + FEATURES
     )
     missing = required - set(panel.columns)
@@ -95,6 +95,18 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
     out["SERIES"] = out["SERIES"].str.upper()
     out["ISIN"] = out["ISIN"].str.upper()
     out["PIT_MAPPING_STATUS"] = out["PIT_MAPPING_STATUS"].astype("string").str.strip()
+    out["DATA_PROVIDER"] = out["DATA_PROVIDER"].astype("string").str.strip().str.upper()
+    out["DATA_RIGHTS_SCOPE"] = out["DATA_RIGHTS_SCOPE"].astype("string").str.strip().str.lower()
+    provider_allowed = out["DATA_PROVIDER"].isin({
+        "UPSTOX_HISTORICAL_CANDLE_V3", "NSE_BHAVCOPY_ARCHIVE"
+    })
+    upstox_private_scope = (
+        ~out["DATA_PROVIDER"].eq("UPSTOX_HISTORICAL_CANDLE_V3")
+        | out["DATA_RIGHTS_SCOPE"].str.contains(
+            "private individual research only", regex=False, na=False
+        )
+    )
+    scope_present = out["DATA_RIGHTS_SCOPE"].notna() & out["DATA_RIGHTS_SCOPE"].ne("")
     # ISIN is part of the canonical security identity. Distinct securities can
     # legitimately share a ticker string in historical or transitional mappings.
     # Reject only duplicate rows for the same security/session identity.
@@ -112,6 +124,9 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         & _strict_bool(out["CORPORATE_ACTION_ADJUSTED"])
         # The model boundary independently enforces written permission. Do not
         # rely only on the CLI preflight or on a caller-supplied adjusted flag.
+        & provider_allowed
+        & upstox_private_scope
+        & scope_present
         & _strict_bool(out["DATA_RIGHTS_VERIFIED"])
         & out["DATA_RIGHTS_EVIDENCE"].notna()
         & out["DATA_RIGHTS_EVIDENCE"].astype("string").str.strip().ne("")
@@ -304,8 +319,8 @@ def walk_forward_validate(
     ]
     rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
     splits = []
-    # Keep the final partial test window so the newest sessions are evaluated;
-    # test windows remain non-overlapping and are capped to a small fixed count.
+    # Only evaluate full-sized test windows. Undersized tail windows do not
+    # satisfy the declared minimum and must not count as validation evidence.
     candidate_starts = list(range(
         policy.min_train_sessions + policy.embargo_sessions,
         len(dates),
@@ -319,9 +334,14 @@ def walk_forward_validate(
         train_start = max(0, train_end - policy.max_train_sessions)
         train_dates = dates[train_start:train_end]
         test_dates = dates[start : start + policy.min_test_sessions]
+        if len(test_dates) < policy.min_test_sessions:
+            continue
         train = data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET])
         test = data.loc[data.DATE.isin(test_dates)].copy()
-        if train.DATE.nunique() < policy.min_train_sessions or test.empty:
+        if (
+            train.DATE.nunique() < policy.min_train_sessions
+            or test.DATE.nunique() < policy.min_test_sessions
+        ):
             continue
 
         predictions = {}
@@ -400,7 +420,7 @@ def walk_forward_validate(
         "top_k": policy.top_k,
         "max_train_sessions": policy.max_train_sessions,
         "max_folds": policy.max_folds,
-        "target": "next-session close-to-close gainer return (next close / prior close - 1)",
+        "target": "next-session open-to-close return (next close / next open - 1)",
         "baseline_definitions": {
             "simple_baselines": baseline_names,
             "high_activity_pullback": {

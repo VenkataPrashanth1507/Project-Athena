@@ -61,7 +61,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         } finally {conn.disconnect()}
     }
     suspend fun validateToken(){val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/INE002A01018/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success"){"Upstox token validation failed."}}
-    suspend fun syncMaster(onProgress:(Int)->Unit) {
+    suspend fun syncMaster(onProgress:suspend (Int)->Unit) {
         val bytes=get("https://assets.upstox.com/market-quote/instruments/exchange/NSE.json.gz",false)
         val rows=withContext(Dispatchers.IO) {
             val parsed=mutableListOf<LocalInstrument>()
@@ -84,40 +84,179 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         withContext(Dispatchers.IO){store.upsertInstruments(rows.distinctBy{it.isin},java.time.LocalDate.now().toString());store.setState("last_sync",java.time.Instant.now().toString())}
         onProgress(rows.size)
     }
-    suspend fun syncHistory(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
-        val batch=store.nextHistoryBatch(limit);var done=0
-        for(i in batch){
-            try{
-                val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));val from=to.minusDays(730)
-                val key=URLEncoder.encode(i.key,"UTF-8")
-                val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
-                require(j.optString("status")=="success"){"Historical candles response was not successful."}
-                val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
-                withContext(Dispatchers.IO){
-                    val rows=(0 until a.length()).map{n->val c=a.getJSONArray(n);CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)}
-                    store.saveCandles(i,rows)
+    suspend fun syncHistory(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
+        val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(limit)}
+        var done=0
+        val earliest=java.time.LocalDate.of(2000,1,1)
+        val latest=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1)
+        for(i in batch) {
+            try {
+                var to=withContext(Dispatchers.IO){java.time.LocalDate.parse(store.historyCursor(i.key,latest.toString()))}
+                var slices=0
+                while(!to.isBefore(earliest)) {
+                    // Upstox daily V3 permits at most one decade per request.
+                    val from=to.minusYears(10).plusDays(1).coerceAtLeast(earliest)
+                    val key=URLEncoder.encode(i.key,"UTF-8")
+                    val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
+                    require(j.optString("status")=="success"){"Historical candles response was not successful."}
+                    val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                    val rows=(0 until a.length()).map{n->
+                        val candle=a.getJSONArray(n)
+                        CandleRow(candle.getString(0),candle.getDouble(1),candle.getDouble(2),candle.getDouble(3),candle.getDouble(4),candle.getLong(5),
+                            if(candle.length()>6&&!candle.isNull(6))candle.getDouble(6)else null)
+                    }.filter { val d=it.timestamp.take(10); d>=from.toString() && d<=to.toString() }
+                    val nextTo=if(from.isAfter(earliest))from.minusDays(1)else null
+                    withContext(Dispatchers.IO){store.checkpointHistorySlice(i,rows,nextTo?.toString(),complete=nextTo==null)}
+                    slices++
+                    onProgress(done+1,batch.size,i.symbol+" • "+slices+" decade-slices • "+rows.size+" rows")
+                    if(nextTo==null)break
+                    to=nextTo
+                    delay(1100)
                 }
-            }catch(e:Exception){
+            } catch(e:Exception) {
                 val message=e.message?:"API error"
-                if(message.contains("rate limit",true)||message.contains("token is invalid",true)) throw e
+                if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true)) throw e
                 withContext(Dispatchers.IO){store.markHistoryError(i,message)}
             }
-            done++;onProgress(done,batch.size,i.symbol);delay(1100)
+            done++
+            onProgress(done,batch.size,i.symbol)
+            delay(1100)
         }
-        withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
+        withContext(Dispatchers.IO){store.setState("last_full_history_sync",java.time.Instant.now().toString())}
     }
-    suspend fun syncAllHistory(onProgress:(Long,Long,String)->Unit) {
+
+    suspend fun syncIntraday30m(onProgress:suspend (Int,Int,String,String)->Unit) {
+        val earliest=java.time.LocalDate.of(2022,1,1)
+        val latest=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1)
+        var done=0
+        var rowsSaved=0
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextIntradayBatch(20)}
+            if(batch.isEmpty())break
+            for(i in batch) {
+                try {
+                    var to=withContext(Dispatchers.IO){java.time.LocalDate.parse(store.intradayCursor(i.key,latest.toString()))}
+                    while(!to.isBefore(earliest)) {
+                        val quarterMonth=((to.monthValue-1)/3)*3+1
+                        val from=java.time.LocalDate.of(to.year,quarterMonth,1).coerceAtLeast(earliest)
+                        val key=URLEncoder.encode(i.key,"UTF-8")
+                        val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/minutes/30/"+to+"/"+from).toString(Charsets.UTF_8))
+                        require(j.optString("status")=="success"){"Upstox intraday candles response was not successful."}
+                        val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                        val parsed=(0 until a.length()).map{n->
+                            val candle=a.getJSONArray(n)
+                            IntradayCandleRow(candle.getString(0),candle.getDouble(1),candle.getDouble(2),candle.getDouble(3),candle.getDouble(4),candle.getLong(5),
+                                if(candle.length()>6&&!candle.isNull(6))candle.getDouble(6)else null)
+                        }.filter { val d=it.timestamp.take(10);d>=from.toString()&&d<=to.toString() }
+                        val nextTo=if(from.isAfter(earliest))from.minusDays(1)else null
+                        withContext(Dispatchers.IO){store.saveIntradaySlice(i,parsed,nextTo?.toString())}
+                        rowsSaved+=parsed.size
+                        onProgress(++done,rowsSaved,i.symbol,"30-minute "+from+" to "+to+" • "+parsed.size+" bars")
+                        if(nextTo==null)break
+                        to=nextTo
+                        delay(1100)
+                    }
+                } catch(e:Exception) {
+                    val message=e.message?:"Intraday history failed"
+                    if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markIntradayFailed(i.key,message)}
+                    onProgress(++done,rowsSaved,i.symbol,"Failed; saved quarters retained: "+message.take(90))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_intraday_30m_sync",java.time.Instant.now().toString())}
+    }
+
+    suspend fun refreshIncremental(onProgress:suspend (Int,Int,String,String)->Unit) {
+        val today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
+        val through=today.minusDays(1).toString()
+        val throughDate=java.time.LocalDate.parse(through)
+        var totalDone=0
+        var totalRows=0
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextIncrementalHistoryBatch(40,through)}
+            if(batch.isEmpty())break
+            for(i in batch) {
+                val last=withContext(Dispatchers.IO){store.latestCandleDate(i.key)}
+                    ?: continue
+                val from=java.time.LocalDate.parse(last).plusDays(1)
+                if(from.isAfter(throughDate))continue
+                try {
+                    val key=URLEncoder.encode(i.key,"UTF-8")
+                    val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+through+"/"+from).toString(Charsets.UTF_8))
+                    require(j.optString("status")=="success"){"Historical incremental response was not successful."}
+                    val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                    val rows=(0 until a.length()).map{n->
+                        val c=a.getJSONArray(n)
+                        CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),
+                            if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)
+                    }.filter { it.timestamp.take(10)>last && it.timestamp.take(10)<=through }
+                    withContext(Dispatchers.IO){store.saveCandles(i,rows);store.markIncrementalChecked(i.key,through)}
+                    totalRows+=rows.size
+                    totalDone++
+                    onProgress(totalDone,totalRows,i.symbol,"Added "+rows.size+" new sessions; stored total "+withContext(Dispatchers.IO){store.candleCount(i.key)}+".")
+                } catch(e:Exception) {
+                    val msg=e.message?:"Incremental history error"
+                    if(msg.contains("rate limit",true)||msg.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markIncrementalFailed(i.key,through,msg)}
+                    totalDone++
+                    onProgress(totalDone,totalRows,i.symbol,"Failed; existing candles retained: "+msg.take(100))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_incremental_refresh",java.time.Instant.now().toString())}
+    }
+
+    suspend fun syncAllHistory(onProgress:suspend (Long,Long,String)->Unit) {
         val total=withContext(Dispatchers.IO){store.counts().instruments}
         while(true) {
             val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(40)}
             if(batch.isEmpty()) break
             syncHistory(batch.size) { _,_,symbol ->
-                onProgress(store.progress().first,total,symbol)
+                val completed=withContext(Dispatchers.IO){store.progress().first};onProgress(completed,total,symbol)
             }
         }
     }
-    suspend fun syncActions(limit:Int=40,onProgress:(Int,Int,String)->Unit) {
-        val batch=store.nextActionsBatch(limit);var done=0
+    suspend fun syncFundamentals(onProgress:suspend (Int,Int,String,String)->Unit) {
+        var done=0
+        var saved=0
+        while(true) {
+            val tasks=withContext(Dispatchers.IO){store.nextFundamentalTasks(40)}
+            if(tasks.isEmpty())break
+            for(task in tasks) {
+                val suffix=when(task.dataset) {
+                    "profile" -> "/profile"
+                    "balance_sheet" -> "/balance-sheet?type=consolidated&fs=true"
+                    "cash_flow" -> "/cash-flow?type=consolidated&fs=true"
+                    "income_statement_yearly" -> "/income-statement?type=consolidated&time_period=yearly&fs=true"
+                    "income_statement_quarterly" -> "/income-statement?type=consolidated&time_period=quarterly&fs=true"
+                    "key_ratios" -> "/key-ratios"
+                    "share_holdings" -> "/share-holdings"
+                    else -> error("Unknown fundamentals dataset: "+task.dataset)
+                }
+                try {
+                    val body=get("https://api.upstox.com/v2/fundamentals/"+task.isin+suffix).toString(Charsets.UTF_8)
+                    val json=JSONObject(body)
+                    require(json.optString("status")=="success"){"Upstox fundamentals response was not successful."}
+                    withContext(Dispatchers.IO){store.saveFundamental(task,json.toString())}
+                    saved++
+                    onProgress(++done,saved,task.symbol,task.dataset+" saved")
+                } catch(e:Exception) {
+                    val message=e.message?:"Fundamentals request failed"
+                    if(message.contains("rate limit",true)||message.contains("429",true)||message.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markFundamentalFailed(task,message)}
+                    onProgress(++done,saved,task.symbol,task.dataset+" failed: "+message.take(90))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_fundamentals_sync",java.time.Instant.now().toString())}
+    }
+
+    suspend fun syncActions(limit:Int=40,onProgress:suspend (Int,Int,String)->Unit) {
+        val batch=withContext(Dispatchers.IO){store.nextActionsBatch(limit)};var done=0
         for(i in batch){
             try{
                 val j=JSONObject(get("https://api.upstox.com/v2/fundamentals/"+i.isin+"/corporate-actions").toString(Charsets.UTF_8));require(j.optString("status")=="success");val a=j.optJSONArray("data")?:JSONArray()
@@ -130,7 +269,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
             done++;onProgress(done,batch.size,i.symbol);delay(1100)
         };withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
-    suspend fun syncAllActions(onProgress:(Long,Long,String)->Unit) {
+    suspend fun syncAllActions(onProgress:suspend (Long,Long,String)->Unit) {
         val total=withContext(Dispatchers.IO){store.counts().instruments}
         var processed=0L
         while(true) {
