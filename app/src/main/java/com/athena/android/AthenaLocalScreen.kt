@@ -96,7 +96,7 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text("Move an Athena SQLite database into or out of this tablet. Import checks SQLite integrity, Athena schema version and required tables, then preserves the current database as a local backup before replacement.",fontSize=11.sp,color=Muted)
    Button(onClick={exportLauncher.launch("athena-local.db")},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("EXPORT DATABASE TO TABLET")}
    OutlinedButton(onClick={importLauncher.launch(arrayOf("*/*"))},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("IMPORT DATABASE FROM TABLET")}
-   Text("Import accepts Athena schema version 2 databases only. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
+   Text("Import accepts Athena schema versions 2 through 4. Older schemas are upgraded when opened. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
   }}
 
 
