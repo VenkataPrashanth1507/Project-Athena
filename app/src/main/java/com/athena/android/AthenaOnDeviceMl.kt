@@ -26,7 +26,7 @@ object AthenaOnDeviceMl {
             if(b.size<61)return@forEach
             val closes=b.map{it.close}; val highs=b.map{it.high}; val lows=b.map{it.low}; val vols=b.map{it.volume}; val turns=b.map{it.turnover}
             val returns=closes.indices.map{i->if(i==0)Double.NaN else pct(closes[i],closes[i-1])}
-            val ret=(n:Int)->rolling(closes,n){w->pct(w.last(),w.first())}
+            val ret: (Int) -> List<Double> = { n -> rolling(closes,n){w->pct(w.last(),w.first())} }
             val r1=returns; val r3=ret(4); val r5=ret(6); val r10=ret(11); val r20=ret(21); val r60=ret(61)
             val relVol=vols.indices.map{i->if(i<20)Double.NaN else vols[i]/max(EPS,mean(vols.subList(i-20,i)))}
             val relTurn=turns.indices.map{i->if(i<20)Double.NaN else turns[i]/max(EPS,mean(turns.subList(i-20,i)))}
@@ -75,7 +75,7 @@ object AthenaOnDeviceMl {
         private data class Node(val feature:Int=-1,val threshold:Double=0.0,val value:Double=0.0,val left:Node?=null,val right:Node?=null)
         private val roots=mutableListOf<Node>()
         override fun fit(x:Array<DoubleArray>,y:DoubleArray){roots.clear();val rnd=java.util.Random(seed.toLong());repeat(trees){val ids=IntArray(x.size){rnd.nextInt(x.size)};roots+=build(x,y,ids,0,rnd)}}
-        private fun build(x:Array<DoubleArray>,y:DoubleArray,ids:IntArray,depth:Int,r:java.util.Random):Node {val vals=ids.map{y[it]};val m=vals.average();if(depth>=10||ids.size<10||sd(vals)<1e-8)return Node(value=m);val features=(0 until x[0].size).shuffled(r).take(max(1,sqrt(x[0].size.toDouble()).toInt()));var best=-1;var cut=0.0;var loss=Double.POSITIVE_INFINITY
+        private fun build(x:Array<DoubleArray>,y:DoubleArray,ids:IntArray,depth:Int,r:java.util.Random):Node {val vals=ids.map{y[it]};val m=vals.average();if(depth>=10||ids.size<10||sd(vals)<1e-8)return Node(value=m);val features=(0 until x[0].size).sortedBy { r.nextInt() }.take(max(1,sqrt(x[0].size.toDouble()).toInt()));var best=-1;var cut=0.0;var loss=Double.POSITIVE_INFINITY
             for(f in features){val values=ids.map{x[it][f]}.filter{it.isFinite()}.distinct().sorted();if(values.size<2)continue;val threshold=if(extra){values.first()+r.nextDouble()*(values.last()-values.first())}else values[values.size/2];val l=ids.filter{x[it][f].isFinite()&&x[it][f]<=threshold};val rr=ids.filter{x[it][f].isFinite()&&x[it][f]>threshold};if(l.size<4||rr.size<4)continue;val lm=l.map{y[it]}.average();val rm=rr.map{y[it]}.average();val e=l.sumOf{(y[it]-lm).pow(2)}+rr.sumOf{(y[it]-rm).pow(2)};if(e<loss){loss=e;best=f;cut=threshold}}
             if(best<0)return Node(value=m);val l=ids.filter{x[it][best].isFinite()&&x[it][best]<=cut}.toIntArray();val rr=ids.filter{x[it][best].isFinite()&&x[it][best]>cut}.toIntArray();return Node(best,cut,m,build(x,y,l,depth+1,r),build(x,y,rr,depth+1,r))}
         override fun predict(x:DoubleArray):Double {fun go(n:Node):Double{if(n.feature<0)return n.value;return go(if(x[n.feature].isFinite()&&x[n.feature]<=n.threshold)n.left!! else n.right!!)};return if(roots.isEmpty())Double.NaN else roots.map{go(it)}.average()}
