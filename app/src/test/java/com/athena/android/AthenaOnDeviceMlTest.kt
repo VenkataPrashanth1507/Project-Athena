@@ -21,7 +21,8 @@ class AthenaOnDeviceMlTest {
                     open=open,high=close*1.015,low=close*0.985,close=close,
                     volume=10000.0+i*37.0,turnover=close*(10000.0+i*37.0),
                     marketCapClass=bucket,pitSmallMid=true,corporateActionAdjusted=true,
-                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION",\n                    dataProvider="UPSTOX_HISTORICAL_CANDLE_V3"
+                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION",
+                    dataProvider="UPSTOX_HISTORICAL_CANDLE_V3"
                 )
             }
         }
@@ -51,6 +52,16 @@ class AthenaOnDeviceMlTest {
         assertTrue(latest.x[18].isFinite())
     }
 
+    @Test fun rejectsNseMcpRowsFromMlTrainingInput() {
+        val nseMcpRows=marketFixture().map { it.copy(dataProvider="NSE_MCP") }
+        try {
+            AthenaOnDeviceMl.build(nseMcpRows)
+            fail("NSE MCP is informational-only and must not enter the ML training corpus")
+        } catch (expected: IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("NSE MCP data is informational/display-only"))
+        }
+    }
+
     @Test fun walkForwardFitsFourModelsAndRanksNewestUnlabelledSession() {
         val random=Random(17)
         val rows=mutableListOf<MlObservation>()
@@ -62,7 +73,8 @@ class AthenaOnDeviceMlTest {
                 rows+=MlObservation(start.plusDays(day.toLong()).toString(),"S$stock",
                     "INE"+stock.toString().padStart(9,'0'),x,target,
                     dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION",
-                    pitSmallMid=true,corporateActionAdjusted=true,marketCapClass="Small Cap")
+                    pitSmallMid=true,corporateActionAdjusted=true,marketCapClass="Small Cap",
+                    dataProvider="UPSTOX_HISTORICAL_CANDLE_V3")
             }
         }
         val report=AthenaOnDeviceMl.trainAndRank(rows,seed=7)
