@@ -38,6 +38,11 @@ class AthenaOnDeviceMlTest {
         assertTrue("Missing prior exchange session must remain missing",afterGap.x[0].isNaN())
         assertTrue("Longer lag must use shared exchange calendar",afterGap.x[1].isFinite())
 
+        val day19=observations.first{it.isin=="INE000000001"&&it.session==start.plusDays(19).toString()}
+        val day20=observations.first{it.isin=="INE000000001"&&it.session==start.plusDays(20).toString()}
+        assertTrue("OBV trend must wait for 20 full sessions",day19.x[15].isNaN())
+        assertTrue("OBV trend becomes available after 20 sessions",day20.x[15].isFinite())
+
         val targetDate=start.plusDays(65).toString()
         val targetRow=observations.first{it.isin=="INE000000001"&&it.session==targetDate}
         val nextBar=bars.first{it.isin==targetRow.isin&&it.session==start.plusDays(66).toString()}
