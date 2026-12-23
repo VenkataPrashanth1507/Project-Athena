@@ -137,7 +137,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
                 } catch(e:Exception) {
                     val msg=e.message?:"Incremental history error"
                     if(msg.contains("rate limit",true)||msg.contains("token is invalid",true))throw e
-                    withContext(Dispatchers.IO){store.markHistoryError(i,msg)}
+                    withContext(Dispatchers.IO){store.markHistoryError(i,msg);store.markIncrementalFailed(i.key,through,msg)}
                     totalDone++
                     onProgress(totalDone,totalRows,i.symbol,"Failed; existing candles retained: "+msg.take(100))
                 }
