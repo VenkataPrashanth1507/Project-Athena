@@ -226,7 +226,7 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
     fun localWalkForwardAudit():LocalBacktestSummary {
         val db=readableDatabase
         val keys=mutableListOf<String>()
-        db.rawQuery("SELECT instrument_key FROM instruments WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=instruments.instrument_key)>=27",null).use { c ->
+        db.rawQuery("SELECT i.instrument_key FROM instruments i JOIN sync_state cap ON cap.state_key='cap_class_'||i.isin AND cap.state_value IN ('Small Cap','Mid Cap') WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=i.instrument_key)>=27",null).use { c ->
             while(c.moveToNext())keys+=c.getString(0)
         }
         val outcomes=mutableListOf<Double>()
@@ -259,10 +259,47 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
             outcomes.average().takeIf{it.isFinite()}?:0.0,median,first,last)
     }
 
+
+    fun importCapClassificationCsv(csv:String):Int {
+        val lines=csv.lineSequence().filter{it.isNotBlank()}.toList()
+        require(lines.size>=2){"CSV must contain a header and at least one security row."}
+        val header=lines.first().split(',').map{it.trim().trim('"').uppercase()}
+        val isinIndex=header.indexOfFirst{it=="ISIN"}
+        val capIndex=header.indexOfFirst{it in setOf("MARKET_CAP_CLASS","MARKET CAP CLASS","CAP_CLASS","CLASSIFICATION")}
+        require(isinIndex>=0&&capIndex>=0){"CSV needs ISIN and MARKET_CAP_CLASS columns."}
+        var imported=0
+        val db=writableDatabase;db.beginTransaction()
+        try {
+            lines.drop(1).forEach { line ->
+                val cols=line.split(',').map{it.trim().trim('"')}
+                if(cols.size<=maxOf(isinIndex,capIndex))return@forEach
+                val isin=cols[isinIndex].uppercase()
+                val bucket=when(cols[capIndex].trim().lowercase()) {
+                    "small","small cap","small-cap"->"Small Cap"
+                    "mid","mid cap","mid-cap"->"Mid Cap"
+                    else->"Other"
+                }
+                if(isin.matches(Regex("^INE[A-Z0-9]{9}$"))) {
+                    val known=db.rawQuery("SELECT 1 FROM instruments WHERE isin=?",arrayOf(isin)).use{it.moveToFirst()}
+                    if(known) {
+                        val v=ContentValues().apply{put("state_key","cap_class_"+isin);put("state_value",bucket);put("updated_at",java.time.Instant.now().toString())}
+                        db.insertWithOnConflict("sync_state",null,v,SQLiteDatabase.CONFLICT_REPLACE);imported++
+                    }
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {db.endTransaction()}
+        setState("cap_classification_imported_at",java.time.Instant.now().toString())
+        setState("cap_classification_rows",imported.toString())
+        return imported
+    }
+
+    fun capClassificationCount():Long=readableDatabase.rawQuery("SELECT COUNT(*) FROM sync_state WHERE state_key LIKE 'cap_class_%' AND state_value IN ('Small Cap','Mid Cap')",null).use{if(it.moveToFirst())it.getLong(0)else 0L}
+
     fun offlineResearchCandidates(limit:Int=5):List<LocalResearchCandidate> {
         val db=readableDatabase
         val keys=mutableListOf<Triple<String,String,String>>()
-        db.rawQuery("SELECT i.instrument_key,i.symbol,i.name FROM instruments i WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=i.instrument_key)>=21 ORDER BY i.symbol",null).use { c ->
+        db.rawQuery("SELECT i.instrument_key,i.symbol,i.name FROM instruments i JOIN sync_state cap ON cap.state_key='cap_class_'||i.isin AND cap.state_value IN ('Small Cap','Mid Cap') WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=i.instrument_key)>=21 ORDER BY i.symbol",null).use { c ->
             while(c.moveToNext()) keys+=Triple(c.getString(0),c.getString(1),c.getString(2))
         }
         val candidates=mutableListOf<LocalResearchCandidate>()
