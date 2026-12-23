@@ -62,7 +62,7 @@ class AthenaDatabaseTransfer(private val context: Context, private val store: At
         try {
             val integrity = db.rawQuery("PRAGMA integrity_check", null).use { if (it.moveToFirst()) it.getString(0) else "no result" }
             require(integrity.equals("ok", ignoreCase = true)) { "SQLite integrity check failed: " + integrity }
-            require(db.version == 2) { "Unsupported Athena database version " + db.version + ". This app requires schema version 2." }
+            require(db.version in 2..3) { "Unsupported Athena database version " + db.version + ". This app supports schema versions 2 and 3." }
             val required = setOf("instruments", "candles", "corporate_actions", "sync_state")
             val found = mutableSetOf<String>()
             db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { while (it.moveToNext()) found += it.getString(0) }
