@@ -269,6 +269,10 @@ def load_price_history(
     featured["DATA_RIGHTS_EVIDENCE"] = (
         str(rights.get("evidence_reference") or "") if rights_verified else ""
     )
+    featured["DATA_RIGHTS_SCOPE"] = (
+        "Written NSE data permission verified for private ML research"
+        if rights_verified else ""
+    )
     featured["PAPER_TRADING_SIMULATION_ALLOWED"] = bool(
         rights.get("paper_trading_simulation_allowed") is True
     )
