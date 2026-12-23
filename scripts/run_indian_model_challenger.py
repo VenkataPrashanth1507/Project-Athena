@@ -16,7 +16,7 @@ from indian_prediction_model import FEATURES, MIN_MODEL_FEATURE_COVERAGE, ModelP
 
 REQUIRED = {
     "DATE", "SYMBOL", "SERIES", "ISIN", "PIT_ELIGIBLE", "PIT_MAPPING_STATUS", "MARKET_CAP_CLASS",
-    "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_CLOSE_TO_CLOSE", "FWD1_OPEN_TO_CLOSE",
+    "ASSET_CLASS", "CORPORATE_ACTION_ADJUSTED", "FWD1_OPEN_TO_CLOSE",
     "DATA_PROVIDER", "DATA_RIGHTS_VERIFIED", "DATA_RIGHTS_EVIDENCE", *FEATURES,
 }
 
@@ -28,8 +28,8 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         reasons.append("Historical per-session ISIN mapping is missing.")
     if "PIT_ELIGIBLE" not in columns or "MARKET_CAP_CLASS" not in columns:
         reasons.append("Point-in-time AMFI category eligibility is missing.")
-    if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_CLOSE_TO_CLOSE" not in columns or "FWD1_OPEN_TO_CLOSE" not in columns:
-        reasons.append("Verified corporate-action-adjusted next-session close-to-close gainer target and open-entry return are required.")
+    if "CORPORATE_ACTION_ADJUSTED" not in columns or "FWD1_OPEN_TO_CLOSE" not in columns:
+        reasons.append("Verified corporate-action-adjusted next-session open-to-close training target is required. Close-to-close returns are diagnostic only.")
     if "DATA_PROVIDER" not in columns or "DATA_RIGHTS_VERIFIED" not in columns or "DATA_RIGHTS_EVIDENCE" not in columns:
         reasons.append("Provider provenance and explicit data-use rights evidence are required before model training.")
     absent_features = sorted(set(FEATURES) - columns)
@@ -153,9 +153,9 @@ def preflight(columns: set[str], rows: int, panel: pd.DataFrame | None = None) -
         if empty_features:
             reasons.append("Required features contain no usable values: " + ", ".join(empty_features))
         target_ok = (
-            pd.to_numeric(panel["FWD1_CLOSE_TO_CLOSE"], errors="coerce")
+            pd.to_numeric(panel["FWD1_OPEN_TO_CLOSE"], errors="coerce")
             .replace([float("inf"), float("-inf")], float("nan")).notna()
-            if "FWD1_CLOSE_TO_CLOSE" in panel else false_mask
+            if "FWD1_OPEN_TO_CLOSE" in panel else false_mask
         )
         eligible_label_rows = isin_ok & pit_ok & small_mid_ok & adjusted_ok & target_ok
         value_checks["eligible_identity_adjusted_target_rows"] = int(eligible_label_rows.sum())
