@@ -44,7 +44,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
         try {
             snapshot=withContext(Dispatchers.IO) {
                 OfflineSnapshot(store.counts(),store.historyAudit(),store.corporateActionAudit(),
-                    store.offlineMovers(10),store.latestLocalSession())
+                    store.offlineMovers(5),store.latestLocalSession())
             }
             message="Local SQLite refreshed • no cloud database used."
         } catch(e:Exception) {
@@ -102,7 +102,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
         }
         Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("LATEST LOCAL MARKET MOVERS",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("TOP 5 STORED DAILY MOVES",fontWeight=FontWeight.Bold,color=OfflineTeal)
                 Text("Calculated only from the latest two stored daily candles per instrument. These are historical moves, not live quotes or predictions.",fontSize=10.sp,color=OfflineMuted)
                 if(data?.movers.isNullOrEmpty()) {
                     Text("No locally stored two-session price series yet. Open Data Engine and download Upstox history.",fontSize=12.sp,color=OfflineMuted)
