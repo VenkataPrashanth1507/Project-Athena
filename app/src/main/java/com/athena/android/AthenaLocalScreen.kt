@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.InputStreamReader
 
 private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean,val incrementalFailures:Long)
 private val Ink=Color(0xFF0B1020); private val Panel=Color(0xFF151E32); private val Muted=Color(0xFF9AA8BF)
@@ -37,15 +38,25 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
  var historyAudit by remember{mutableStateOf(store.historyAudit())}
- var actionAudit by remember{mutableStateOf(store.corporateActionAudit())};var incrementalFailures by remember{mutableStateOf(store.incrementalFailureCount())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())};var incrementalFailures by remember{mutableStateOf(store.incrementalFailureCount())};var capCount by remember{mutableStateOf(store.capClassificationCount())}
  suspend fun refreshNow(){
   val snapshot=withContext(Dispatchers.IO){LocalUiSnapshot(store.counts(),store.progress(),store.historyAudit(),store.corporateActionAudit(),secure.read()!=null,store.incrementalFailureCount())}
-  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken;incrementalFailures=snapshot.incrementalFailures
+  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken;incrementalFailures=snapshot.incrementalFailures;capCount=withContext(Dispatchers.IO){store.capClassificationCount()}
  }
  fun refresh(){scope.launch{refreshNow()}}
 
  val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")){uri->
   if(uri!=null){scope.launch{try{withContext(Dispatchers.IO){transfer.exportTo(uri)};status="Database export completed. The SQLite file is saved at your selected location."}catch(e:Exception){error=e.message?: "Database export failed."}}}
+ }
+
+ val capImportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
+  if(uri!=null){scope.launch{busy=true;error=null;try{
+   val csv=withContext(Dispatchers.IO){context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}?:error("Could not read the selected CSV.")}
+   val imported=withContext(Dispatchers.IO){store.importCapClassificationCsv(csv)}
+   capCount=withContext(Dispatchers.IO){store.capClassificationCount()}
+   status="Imported "+imported+" ISIN cap classifications. Local research now filters to Small/Mid Cap."
+  }catch(e:Exception){error=e.message?:"Cap classification import failed."}finally{busy=false}}
+  }
  }
  val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
   if(uri!=null){scope.launch{busy=true;error=null;status="Validating selected Athena database…";try{val result=withContext(Dispatchers.IO){transfer.importFrom(uri)};status=result;refresh()}catch(e:Exception){error=e.message?: "Database import failed.";status="Import cancelled. Existing database was not intentionally overwritten."}finally{busy=false}}}
@@ -88,6 +99,14 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text("Import accepts Athena schema version 2 databases only. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
   }}
 
+
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("SMALL / MID-CAP UNIVERSE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Only securities explicitly mapped as Small Cap or Mid Cap are eligible for the local research shortlist. Large caps and unknown classifications are excluded.",fontSize=11.sp,color=Muted)
+   Text("Verified local mappings: "+capCount,fontSize=12.sp,color=Color.White)
+   OutlinedButton(onClick={capImportLauncher.launch(arrayOf("text/*","text/csv","application/csv"))},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("IMPORT AMFI CAP-CLASSIFICATION CSV")}
+   Text("CSV columns required: ISIN, MARKET_CAP_CLASS. Use an official current classification file. Current membership is not historical point-in-time membership.",fontSize=10.sp,color=Amber)
+  }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
