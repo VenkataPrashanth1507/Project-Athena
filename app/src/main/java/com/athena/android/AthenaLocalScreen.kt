@@ -38,10 +38,10 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
  var historyAudit by remember{mutableStateOf(store.historyAudit())}
- var actionAudit by remember{mutableStateOf(store.corporateActionAudit())};var incrementalFailures by remember{mutableStateOf(store.incrementalFailureCount())};var capCount by remember{mutableStateOf(store.capClassificationCount())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())};var fundamentalCounts by remember{mutableStateOf(store.fundamentalCounts())};var incrementalFailures by remember{mutableStateOf(store.incrementalFailureCount())};var capCount by remember{mutableStateOf(store.capClassificationCount())}
  suspend fun refreshNow(){
   val snapshot=withContext(Dispatchers.IO){LocalUiSnapshot(store.counts(),store.progress(),store.historyAudit(),store.corporateActionAudit(),secure.read()!=null,store.incrementalFailureCount())}
-  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken;incrementalFailures=snapshot.incrementalFailures;capCount=withContext(Dispatchers.IO){store.capClassificationCount()}
+  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken;incrementalFailures=snapshot.incrementalFailures;capCount=withContext(Dispatchers.IO){store.capClassificationCount()};fundamentalCounts=withContext(Dispatchers.IO){store.fundamentalCounts()}
  }
  fun refresh(){scope.launch{refreshNow()}}
 
@@ -89,7 +89,7 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    TextButton(onClick=onBack){Text("‹ RESEARCH DASHBOARD",color=Teal,fontWeight=FontWeight.Bold)}
    Text("LOCAL DATA",fontSize=10.sp,color=Muted,fontWeight=FontWeight.Bold)
   }
-  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET DATA ENGINE  •  0.4.1",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET DATA ENGINE  •  0.5.0",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
 
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("DATABASE BACKUP & RESTORE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
@@ -137,6 +137,10 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text("Restarting resets coverage checkpoints, not your stored candles. New downloads merge by instrument and session; existing data is retained.",fontSize=10.sp,color=Muted)
    Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&actionAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("4  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
    Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&actionAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
+   Text("COMPANY FUNDAMENTALS",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Saved dataset records: "+fundamentalCounts.first+" • Failed: "+fundamentalCounts.second+" • Seven datasets per ISIN: profile, balance sheet, cash flow, yearly and quarterly income statements, key ratios and shareholding history.",fontSize=10.sp,color=Muted)
+   Button(onClick=taskAction("Full company fundamentals sync"){client.syncFundamentals{done,saved,symbol,dataset->taskProgress="Fundamentals "+done+" tasks • "+symbol+" • "+dataset;refreshNow()}},enabled=hasToken&&!busy&&counts.instruments>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("DOWNLOAD ALL COMPANY FUNDAMENTALS")}
+   Button(onClick=taskAction("Retry failed fundamentals"){withContext(Dispatchers.IO){store.retryFailedFundamentals()};client.syncFundamentals{done,saved,symbol,dataset->taskProgress="Fundamentals retry "+done+" • "+symbol+" • "+dataset;refreshNow()}},enabled=hasToken&&!busy&&fundamentalCounts.second>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED FUNDAMENTALS")}
    Button(onClick=taskAction("Retry failed corporate-action requests"){withContext(Dispatchers.IO){store.retryFailedActions()};refreshNow()},enabled=!busy&&actionAudit.failedResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
    Text(if(!hasToken)"Save an Upstox access token above to enable history and corporate-action downloads." else "Pending history: "+historyAudit.pendingResponses+" • Failed incremental: "+incrementalFailures+" • Pending corporate actions: "+actionAudit.pendingResponses+". Retry failed records separately before another pass.",fontSize=10.sp,color=Muted)
    Text("Throttle: 1.1 seconds between calls. Upstox documents a 2,000-request / 30-minute ceiling. Athena stays below it, stops on HTTP 429 and resumes from saved per-instrument decade checkpoints. Daily history availability begins January 2000.",fontSize=10.sp,color=Muted)
