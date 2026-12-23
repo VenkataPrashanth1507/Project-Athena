@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteOpenHelper
 
 data class LocalCounts(val instruments: Long, val candles: Long, val actionEvents: Long, val instrumentsWithHistory: Long, val lastSync: String?)
 data class OfflineMover(val symbol:String,val name:String,val latestDate:String,val close:Double,val previousClose:Double,val changePct:Double,val volume:Long)
+data class LocalResearchCandidate(val symbol:String,val name:String,val session:String,val close:Double,val score:Double,val momentum5:Double,val momentum20:Double,val volumeRatio:Double,val volatility:Double,val rationale:String)
 data class LocalInstrument(val key: String, val isin: String, val symbol: String, val name: String)
 data class CandleRow(val timestamp: String, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Long, val oi: Double?)
 data class HistoryAudit(
@@ -57,6 +58,25 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         setState("instrument_master_asof",asOf)
     }
 
+    fun nextIncrementalHistoryBatch(limit:Int,throughDate:String):List<LocalInstrument> {
+        val out=mutableListOf<LocalInstrument>()
+        val sql="SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i " +
+            "JOIN candles c ON c.instrument_key=i.instrument_key " +
+            "GROUP BY i.instrument_key HAVING MAX(c.session_date) < ? ORDER BY MAX(c.session_date),i.symbol LIMIT ?"
+        readableDatabase.rawQuery(sql,arrayOf(throughDate,limit.toString())).use { c ->
+            while(c.moveToNext()) out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
+        }
+        return out
+    }
+
+    fun latestCandleDate(instrumentKey:String):String?=readableDatabase.rawQuery(
+        "SELECT MAX(session_date) FROM candles WHERE instrument_key=?",arrayOf(instrumentKey)
+    ).use { if(it.moveToFirst()&&!it.isNull(0))it.getString(0) else null }
+
+    fun candleCount(instrumentKey:String):Long=readableDatabase.rawQuery(
+        "SELECT COUNT(*) FROM candles WHERE instrument_key=?",arrayOf(instrumentKey)
+    ).use { if(it.moveToFirst())it.getLong(0) else 0L }
+
     fun nextHistoryBatch(limit:Int):List<LocalInstrument> {
         val out=mutableListOf<LocalInstrument>()
         readableDatabase.rawQuery("SELECT instrument_key,isin,symbol,name FROM instruments WHERE history_status='pending' ORDER BY symbol LIMIT ?",arrayOf(limit.toString())).use { c ->
@@ -73,10 +93,11 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
                 if(r.oi==null) putNull("open_interest") else put("open_interest",r.oi)
                 put("fetched_at",java.time.Instant.now().toString())
             }; db.insertWithOnConflict("candles",null,v,SQLiteDatabase.CONFLICT_REPLACE) }
-            val first=rows.minOfOrNull { it.timestamp.take(10) }
-            val last=rows.maxOfOrNull { it.timestamp.take(10) }
+            val first=scalarString("SELECT MIN(session_date) FROM candles WHERE instrument_key='${i.key.replace("'","''")}'")
+            val last=scalarString("SELECT MAX(session_date) FROM candles WHERE instrument_key='${i.key.replace("'","''")}'")
+            val total=db.rawQuery("SELECT COUNT(*) FROM candles WHERE instrument_key=?",arrayOf(i.key)).use { if(it.moveToFirst())it.getLong(0) else 0L }
             val v=ContentValues().apply {
-                put("history_status","complete"); put("history_rows",rows.size)
+                put("history_status","complete"); put("history_rows",total)
                 put("history_updated_at",java.time.Instant.now().toString())
                 if(first==null) putNull("history_first_date") else put("history_first_date",first)
                 if(last==null) putNull("history_last_date") else put("history_last_date",last)
@@ -182,6 +203,41 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
             }
         }
         return out
+    }
+
+
+    fun offlineResearchCandidates(limit:Int=5):List<LocalResearchCandidate> {
+        val db=readableDatabase
+        val keys=mutableListOf<Triple<String,String,String>>()
+        db.rawQuery("SELECT i.instrument_key,i.symbol,i.name FROM instruments i WHERE (SELECT COUNT(*) FROM candles c WHERE c.instrument_key=i.instrument_key)>=21 ORDER BY i.symbol",null).use { c ->
+            while(c.moveToNext()) keys+=Triple(c.getString(0),c.getString(1),c.getString(2))
+        }
+        val candidates=mutableListOf<LocalResearchCandidate>()
+        for((key,symbol,name) in keys) {
+            val closes=mutableListOf<Double>(); val volumes=mutableListOf<Double>(); var session=""
+            db.rawQuery("SELECT session_date,close,volume FROM candles WHERE instrument_key=? ORDER BY session_date DESC LIMIT 21",arrayOf(key)).use { c ->
+                while(c.moveToNext()) { if(session.isEmpty())session=c.getString(0); closes+=c.getDouble(1); volumes+=c.getDouble(2) }
+            }
+            if(closes.size<21)continue
+            val latest=closes[0]; val prev=closes[1]
+            if(latest<=0||prev<=0)continue
+            val mom5=(latest/closes[5]-1.0)*100.0
+            val mom20=(latest/closes[20]-1.0)*100.0
+            val returns=(0 until 20).map { closes[it]/closes[it+1]-1.0 }
+            val mean=returns.average()
+            val vol=kotlin.math.sqrt(returns.map{(it-mean)*(it-mean)}.average())*100.0
+            val avgVol=volumes.drop(1).average().coerceAtLeast(1.0)
+            val volRatio=volumes[0]/avgVol
+            val daily=(latest/prev-1.0)*100.0
+            val score=(mom5.coerceIn(-15.0,15.0)*1.2 + mom20.coerceIn(-30.0,30.0)*0.45 +
+                ((volRatio-1.0).coerceIn(-1.0,3.0)*2.0) - (vol.coerceAtMost(8.0)*0.7) + daily.coerceIn(-5.0,5.0)*0.4)
+            val rationale="5-session "+String.format(java.util.Locale.US,"%+.1f%%",mom5)+
+                " • 20-session "+String.format(java.util.Locale.US,"%+.1f%%",mom20)+
+                " • volume "+String.format(java.util.Locale.US,"%.2fx",volRatio)+
+                " • 20-session daily volatility "+String.format(java.util.Locale.US,"%.2f%%",vol)
+            candidates+=LocalResearchCandidate(symbol,name,session,latest,score,mom5,mom20,volRatio,vol,rationale)
+        }
+        return candidates.sortedByDescending{it.score}.take(limit)
     }
 
     fun latestLocalSession():String?=scalarString("SELECT MAX(session_date) FROM candles")
