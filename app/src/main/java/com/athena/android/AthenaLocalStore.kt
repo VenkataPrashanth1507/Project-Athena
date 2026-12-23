@@ -6,6 +6,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 data class LocalCounts(val instruments: Long, val candles: Long, val actionEvents: Long, val instrumentsWithHistory: Long, val lastSync: String?)
+data class OfflineMover(val symbol:String,val name:String,val latestDate:String,val close:Double,val previousClose:Double,val changePct:Double,val volume:Long)
 data class LocalInstrument(val key: String, val isin: String, val symbol: String, val name: String)
 data class CandleRow(val timestamp: String, val open: Double, val high: Double, val low: Double, val close: Double, val volume: Long, val oi: Double?)
 data class HistoryAudit(
@@ -163,6 +164,27 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         val out=mutableListOf<LocalInstrument>()
         readableDatabase.rawQuery("SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i LEFT JOIN sync_state s ON s.state_key='actions_checked_'||i.isin LEFT JOIN sync_state e ON e.state_key='actions_error_'||i.isin WHERE s.state_key IS NULL AND e.state_key IS NULL ORDER BY i.symbol LIMIT ?",arrayOf(limit.toString())).use { c->while(c.moveToNext())out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3)) }; return out
     }
+
+
+    fun offlineMovers(limit:Int=20):List<OfflineMover> {
+        val out=mutableListOf<OfflineMover>()
+        val sql = "SELECT i.symbol,i.name,latest.session_date,latest.close,previous.close,latest.volume " +
+            "FROM instruments i JOIN candles latest ON latest.instrument_key=i.instrument_key " +
+            "JOIN candles previous ON previous.instrument_key=i.instrument_key AND previous.session_date=(" +
+            "SELECT MAX(p.session_date) FROM candles p WHERE p.instrument_key=i.instrument_key AND p.session_date<latest.session_date) " +
+            "WHERE latest.session_date=(SELECT MAX(n.session_date) FROM candles n WHERE n.instrument_key=i.instrument_key) " +
+            "AND previous.close>0 ORDER BY ((latest.close-previous.close)/previous.close) DESC LIMIT ?"
+        readableDatabase.rawQuery(sql,arrayOf(limit.toString())).use { c ->
+            while(c.moveToNext()) {
+                val latest=c.getDouble(3); val previous=c.getDouble(4)
+                out+=OfflineMover(c.getString(0),c.getString(1),c.getString(2),latest,previous,
+                    (latest-previous)/previous*100.0,c.getLong(5))
+            }
+        }
+        return out
+    }
+
+    fun latestLocalSession():String?=scalarString("SELECT MAX(session_date) FROM candles")
 
     fun retryFailedHistory() { writableDatabase.execSQL("UPDATE instruments SET history_status='pending' WHERE history_status='error'") }
     fun retryFailedActions() { writableDatabase.delete("sync_state","state_key LIKE 'actions_error_%'",null) }
