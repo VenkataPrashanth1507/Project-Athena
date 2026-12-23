@@ -304,8 +304,8 @@ def walk_forward_validate(
     ]
     rows: dict[str, list[dict[str, Any]]] = {name: [] for name in names}
     splits = []
-    # Keep the final partial test window so the newest sessions are evaluated;
-    # test windows remain non-overlapping and are capped to a small fixed count.
+    # Only evaluate full-sized test windows. Undersized tail windows do not
+    # satisfy the declared minimum and must not count as validation evidence.
     candidate_starts = list(range(
         policy.min_train_sessions + policy.embargo_sessions,
         len(dates),
@@ -319,9 +319,14 @@ def walk_forward_validate(
         train_start = max(0, train_end - policy.max_train_sessions)
         train_dates = dates[train_start:train_end]
         test_dates = dates[start : start + policy.min_test_sessions]
+        if len(test_dates) < policy.min_test_sessions:
+            continue
         train = data.loc[data.DATE.isin(train_dates)].dropna(subset=[TARGET])
         test = data.loc[data.DATE.isin(test_dates)].copy()
-        if train.DATE.nunique() < policy.min_train_sessions or test.empty:
+        if (
+            train.DATE.nunique() < policy.min_train_sessions
+            or test.DATE.nunique() < policy.min_test_sessions
+        ):
             continue
 
         predictions = {}
