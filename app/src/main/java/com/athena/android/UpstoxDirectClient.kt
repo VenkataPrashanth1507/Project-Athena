@@ -130,7 +130,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
                         CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),
                             if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)
                     }.filter { it.timestamp.take(10)>last && it.timestamp.take(10)<=through }
-                    withContext(Dispatchers.IO){store.saveCandles(i,rows)}
+                    withContext(Dispatchers.IO){store.saveCandles(i,rows);store.markIncrementalChecked(i.key,through)}
                     totalRows+=rows.size
                     totalDone++
                     onProgress(totalDone,totalRows,i.symbol,"Added "+rows.size+" new sessions; stored total "+withContext(Dispatchers.IO){store.candleCount(i.key)}+".")
