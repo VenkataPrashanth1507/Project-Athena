@@ -62,12 +62,16 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         val out=mutableListOf<LocalInstrument>()
         val sql="SELECT i.instrument_key,i.isin,i.symbol,i.name FROM instruments i " +
             "JOIN candles c ON c.instrument_key=i.instrument_key " +
-            "GROUP BY i.instrument_key HAVING MAX(c.session_date) < ? ORDER BY MAX(c.session_date),i.symbol LIMIT ?"
-        readableDatabase.rawQuery(sql,arrayOf(throughDate,limit.toString())).use { c ->
+            "LEFT JOIN sync_state s ON s.state_key='incremental_checked_'||i.instrument_key " +
+            "GROUP BY i.instrument_key HAVING MAX(c.session_date) < ? AND (MAX(s.state_value) IS NULL OR MAX(s.state_value) < ?) " +
+            "ORDER BY MAX(c.session_date),i.symbol LIMIT ?"
+        readableDatabase.rawQuery(sql,arrayOf(throughDate,throughDate,limit.toString())).use { c ->
             while(c.moveToNext()) out+=LocalInstrument(c.getString(0),c.getString(1),c.getString(2),c.getString(3))
         }
         return out
     }
+
+    fun markIncrementalChecked(instrumentKey:String,throughDate:String)=setState("incremental_checked_"+instrumentKey,throughDate)
 
     fun latestCandleDate(instrumentKey:String):String?=readableDatabase.rawQuery(
         "SELECT MAX(session_date) FROM candles WHERE instrument_key=?",arrayOf(instrumentKey)
