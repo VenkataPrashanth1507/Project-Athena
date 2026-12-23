@@ -4,6 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
 import kotlin.random.Random
+import kotlin.math.sin
 
 class AthenaOnDeviceMlTest {
     private fun marketFixture(days:Int=80):List<MlBar> {
