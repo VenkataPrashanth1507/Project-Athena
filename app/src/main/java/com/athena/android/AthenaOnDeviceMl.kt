@@ -137,7 +137,7 @@ object AthenaOnDeviceMl {
             val atr=ema(tr,1.0/14.0,14)
             val atrPct=sessions.indices.map{i->if(atr[i].isFinite()&&close[i]>0)atr[i]/close[i] else Double.NaN}
             val bb=sessions.indices.map{i->
-                if(i<19)Double.NaN else {val w=close.subList(i-19,i+1);val s=std(w);if(s.isFinite()&&s>EPS)(close[i]-mean(w))/s else Double.NaN}
+                if(i<19)Double.NaN else {val w=close.subList(i-19,i+1);if(w.any{!it.isFinite()})Double.NaN else {val s=std(w);if(s.isFinite()&&s>EPS)(close[i]-mean(w))/s else Double.NaN}}
             }
             val stochastic=sessions.indices.map{i->
                 if(i<13)Double.NaN else {val hh=high.subList(i-13,i+1).filter{it.isFinite()};val ll=low.subList(i-13,i+1).filter{it.isFinite()}
