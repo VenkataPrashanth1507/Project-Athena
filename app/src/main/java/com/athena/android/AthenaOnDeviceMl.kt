@@ -168,7 +168,7 @@ object AthenaOnDeviceMl {
             val w=sessions.subList(max(0,i-19),i+1).mapNotNull{marketRet1[it]?.takeIf{v->v.isFinite()}}
             marketVolByDate[date]=if(w.size>=15)std(w) else Double.NaN
         }
-        val capRet=rawRows.filter{it.bar.marketCapClass in listOf("Small Cap","Mid Cap")}
+        val capRet=rawRows.filter{it.bar.pitSmallMid&&it.bar.marketCapClass in listOf("Small Cap","Mid Cap")}
             .groupBy{it.bar.session to it.bar.marketCapClass}
             .mapValues{(_,rows)->median(rows.map{it.ret5})}
         return rawRows.asSequence().filter{it.bar.pitSmallMid&&it.bar.corporateActionAdjusted&&it.bar.dataRightsVerified&&
