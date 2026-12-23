@@ -21,7 +21,7 @@ class AthenaOnDeviceMlTest {
                     open=open,high=close*1.015,low=close*0.985,close=close,
                     volume=10000.0+i*37.0,turnover=close*(10000.0+i*37.0),
                     marketCapClass=bucket,pitSmallMid=true,corporateActionAdjusted=true,
-                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION"
+                    dataRightsVerified=true,dataRightsEvidenceReference="SYNTHETIC-TEST-AUTHORIZATION",\n                    dataProvider="UPSTOX_HISTORICAL_CANDLE_V3"
                 )
             }
         }
