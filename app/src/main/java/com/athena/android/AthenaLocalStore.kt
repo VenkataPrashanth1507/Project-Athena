@@ -50,6 +50,11 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         if (oldVersion < 4) {
             db.execSQL("CREATE TABLE IF NOT EXISTS intraday_candles(instrument_key TEXT NOT NULL,interval_minutes INTEGER NOT NULL,session_date TEXT NOT NULL,candle_timestamp TEXT NOT NULL,open REAL NOT NULL,high REAL NOT NULL,low REAL NOT NULL,close REAL NOT NULL,volume INTEGER NOT NULL,open_interest REAL,source TEXT NOT NULL DEFAULT 'Upstox Historical Candle V3',fetched_at TEXT NOT NULL,PRIMARY KEY(instrument_key,interval_minutes,candle_timestamp))")
         }
+        if (oldVersion < 4) {
+            // Legacy v2/v3 databases contain only partial initial history. Requeue all
+            // instruments for the full Jan-2000-to-present rebuild without deleting rows.
+            db.execSQL("UPDATE instruments SET history_status='pending',history_updated_at=NULL")
+        }
     }
 
     fun upsertInstruments(rows: List<LocalInstrument>, asOf: String) {
