@@ -147,7 +147,7 @@ object AthenaOnDeviceMl {
                 if(i<19)Double.NaN else {
                     val v=volume.subList(i-19,i+1).filter{it.isFinite()}
                     val denominator=if(v.size>=15)v.sum() else Double.NaN
-                    if(denominator>EPS)(obvSeries[i]-obvSeries[i-20.coerceAtMost(i)])/denominator else Double.NaN
+                    if(denominator>EPS)(obvSeries[i]-obvSeries[i-20])/denominator else Double.NaN
                 }
             }
             sessions.forEachIndexed{i,date->
@@ -404,7 +404,7 @@ object AthenaOnDeviceMl {
             if(trainDates.size<120||testDateList.size<20)continue
             val train=labelled.filter{it.session in trainDates}
             val test=labelled.filter{it.session in testDateList}
-            if(train.map{it.session}.distinct().size<120||test.isEmpty())continue
+            val actualTrainSessions=train.map{it.session}.distinct().size\n            val actualTestSessions=test.map{it.session}.distinct().size\n            if(actualTrainSessions<120||actualTestSessions<20)continue
             val boundedTrain=boundedTrainingRows(train,seed+foldReports.size)
             val foldScores=fitModels(boundedTrain,test,seed+foldReports.size*31)
             val perDate=test.groupBy{it.session}.toSortedMap().map{(date,day)->
@@ -415,7 +415,7 @@ object AthenaOnDeviceMl {
             val returns=perDate.map{it.meanTopFiveReturnPct}.filter{it.isFinite()}
             val hits=perDate.map{it.hitRatePct}.filter{it.isFinite()}
             val baseline=perDate.map{it.baselineReturnPct}.filter{it.isFinite()}
-            foldReports+=MlFoldReport(trainDates.size,testDateList.size,perDate.sumOf{it.selected},
+            foldReports+=MlFoldReport(actualTrainSessions,actualTestSessions,perDate.sumOf{it.selected},
                 if(returns.isEmpty())Double.NaN else returns.average(),
                 if(hits.isEmpty())Double.NaN else hits.average(),
                 if(baseline.isEmpty())Double.NaN else baseline.average())
