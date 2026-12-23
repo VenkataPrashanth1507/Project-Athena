@@ -32,5 +32,5 @@ class MainActivity:ComponentActivity(){
 private fun AthenaRootApp(context:android.content.Context){
  var showLocalEngine by remember{mutableStateOf(false)}
  if(showLocalEngine) AthenaLocalApp(context){showLocalEngine=false}
- else AthenaDashboardApp(onOpenLocalEngine={showLocalEngine=true})
+ else AthenaOfflineDashboardApp(context,onOpenDataEngine={showLocalEngine=true})
 }
