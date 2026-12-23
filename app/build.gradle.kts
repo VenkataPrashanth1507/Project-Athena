@@ -6,7 +6,7 @@ plugins {
 android {
  namespace="com.athena.android"
  compileSdk=35
- defaultConfig { applicationId="com.athena.android"; minSdk=26; targetSdk=35; versionCode=12; versionName="0.5.0" }
+ defaultConfig { applicationId="com.athena.android"; minSdk=26; targetSdk=35; versionCode=13; versionName="0.6.0" }
  buildFeatures { compose=true }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
  kotlinOptions { jvmTarget="17" }
