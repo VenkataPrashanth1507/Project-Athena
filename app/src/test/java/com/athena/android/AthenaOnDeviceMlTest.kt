@@ -57,6 +57,18 @@ class AthenaOnDeviceMlTest {
         assertTrue(latest.x[18].isFinite())
     }
 
+    @Test fun rejectsMalformedOhlcvBeforeFeatureCalculation() {
+        val invalid=marketFixture().mapIndexed{index,row->
+            if(index==0)row.copy(high=row.low-1.0) else row
+        }
+        try {
+            AthenaOnDeviceMl.build(invalid)
+            fail("Malformed OHLCV rows must not enter feature calculation")
+        } catch (expected:IllegalArgumentException) {
+            assertTrue(expected.message!!.contains("Invalid OHLCV"))
+        }
+    }
+
     @Test fun rejectsNseMcpRowsFromMlTrainingInput() {
         val nseMcpRows=marketFixture().map { it.copy(dataProvider="NSE_MCP") }
         try {
