@@ -37,6 +37,7 @@ class AthenaOnDeviceMlTest {
         val afterGap=observations.first{it.isin=="INE000000001"&&it.session==missingSecurityDay}
         assertTrue("Missing prior exchange session must remain missing",afterGap.x[0].isNaN())
         assertTrue("Longer lag must use shared exchange calendar",afterGap.x[1].isFinite())
+        assertTrue("Bollinger requires all 20 exchange sessions",afterGap.x[13].isNaN())
 
         val day19=observations.first{it.isin=="INE000000001"&&it.session==start.plusDays(19).toString()}
         val day20=observations.first{it.isin=="INE000000001"&&it.session==start.plusDays(20).toString()}
