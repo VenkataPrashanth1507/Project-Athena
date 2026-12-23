@@ -2,8 +2,8 @@
 
 ## Runtime architecture
 - Android/SQLite is the private primary runtime. The model must train, validate, score and retain audit artifacts on-device without Neon, Render, Replit or paid inference services.
-- Upstox remains the historical candle and company-data provider for the existing historical corpus.
-- The authenticated NSE Bhavcopy MCP connection is enabled as a separate, first-party market-context feed on the tablet. Its returned data is tagged with source, timestamp and purpose. It must not be silently mixed with Upstox history or relabelled as a historical training set.
+- Upstox Historical Candle V3 is the Android ML training source. Upstox's current API Usage Policy explicitly allows private local retention, backtesting and ML research for the account holder, subject to its rate limits and private-use restrictions: https://upstox.com/developer/api-documentation/api-usage-policy/
+- The authenticated NSE Bhavcopy MCP connection is enabled separately on the tablet for informational market context and display. NSE's official MCP disclaimer says access does not grant permission to train or fine-tune AI systems, models or algorithms using that MCP data: https://www.nse.in/nse-mcp. The Android ML engine rejects any row not explicitly tagged `UPSTOX_HISTORICAL_CANDLE_V3`.
 - No NSE website scraping, browser automation, cookie replay, endpoint circumvention or quota/lockout evasion is part of this design. A private device does not itself grant additional data-use rights. Use the MCP only within the permissions attached to that provider connection.
 
 ## Research universe and output
