@@ -78,7 +78,7 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    TextButton(onClick=onBack){Text("‹ RESEARCH DASHBOARD",color=Teal,fontWeight=FontWeight.Bold)}
    Text("LOCAL DATA",fontSize=10.sp,color=Muted,fontWeight=FontWeight.Bold)
   }
-  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET DATA ENGINE  •  0.4.0",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
+  Column(verticalArrangement=Arrangement.spacedBy(3.dp)){Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White);Text("TABLET DATA ENGINE  •  0.4.1",fontSize=10.sp,color=Teal,letterSpacing=1.6.sp);Text("No Neon. No Render dependency. Your research corpus lives in this device's private SQLite database.",fontSize=12.sp,color=Muted)}
 
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("DATABASE BACKUP & RESTORE",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
