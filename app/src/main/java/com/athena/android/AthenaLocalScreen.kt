@@ -119,6 +119,34 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text(if(tokenValid)"Token validation: successful" else "Token validation: "+if(hasToken)"not checked in this session" else "not configured",fontSize=11.sp,color=if(tokenValid)Teal else Amber)
   }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
+   Text("NSE BHAWCOPY MCP • MARKET CONTEXT",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
+   Text("Read-only connection to the official NSE Bhavcopy MCP. This feed is for on-device market context and display only; it is not written to the Upstox historical corpus or ML training data.",fontSize=11.sp,color=Muted)
+   OutlinedButton(onClick={
+    if(!nseBusy&&!busy){
+     nseBusy=true;nseStatus="Connecting to NSE MCP…";nseTools=emptyList();nseBreadth=null
+     scope.launch{
+      try{
+       val snapshot=nseClient.connectAndRead()
+       nseTools=snapshot.tools
+       nseBreadth=snapshot.breadth
+       nseStatus=snapshot.note
+      }catch(e:Exception){
+       nseStatus="NSE MCP unavailable: "+(e.message?:"Connection failed.")
+      }finally{nseBusy=false}
+     }
+    }
+   },enabled=!nseBusy&&!busy,modifier=Modifier.fillMaxWidth()){
+    Text(if(nseBusy)"CONNECTING…" else "CONNECT / REFRESH NSE MCP")
+   }
+   Text(nseStatus,fontSize=11.sp,color=if(nseStatus.startsWith("NSE MCP unavailable"))Amber else Muted)
+   if(nseTools.isNotEmpty())Text("Available tools: "+nseTools.joinToString(" • "),fontSize=10.sp,color=Muted)
+   if(!nseBreadth.isNullOrBlank()){
+    Text("MARKET BREADTH RESPONSE",fontSize=10.sp,color=Teal,fontWeight=FontWeight.Bold)
+    Text(nseBreadth!!,fontSize=11.sp,color=Color.White)
+   }
+   Text("NSE MCP data is never used for model training. Upstox historical candles remain the only ML training source.",fontSize=10.sp,color=Amber)
+  }}
+  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){
    Text("FULL TABLET DATA ACQUISITION",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text("One continuous, resumable run: refresh the Upstox NSE EQ master, complete daily history back to 2000, corporate actions, all seven company-fundamentals datasets, then 30-minute Small/Mid-cap history from 2022 when cap classifications are present. Each stage saves to SQLite before moving on.",fontSize=11.sp,color=Muted)
    Button(onClick=taskAction("Full tablet data acquisition"){
