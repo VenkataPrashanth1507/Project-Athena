@@ -79,6 +79,31 @@ class AthenaOnDeviceMlTest {
         for(feature in 16..18)assertEquals(expected.x[feature],actual.x[feature],1e-12)
     }
 
+    @Test fun unverifiedRowsCannotContaminateMarketContextFeatures() {
+        val base=marketFixture()
+        val unverifiedContextRows=(3..5).flatMap { id ->
+            base.filter{it.symbol=="MID"}.map{row->
+                val day=LocalDate.parse(row.session).dayOfYear
+                val factor=if(day>=40)1.8 else 1.0
+                row.copy(
+                    symbol="UNVERIFIED$id",
+                    isin="INE"+id.toString().padStart(9,'0'),
+                    open=row.open*factor,high=row.high*factor,low=row.low*factor,close=row.close*factor,
+                    turnover=row.turnover*factor,
+                    pitSmallMid=false,marketCapClass=null,
+                    corporateActionAdjusted=true,
+                    dataRightsVerified=false,dataRightsEvidenceReference=null
+                )
+            }
+        }
+        val expected=AthenaOnDeviceMl.build(base).associateBy{it.isin to it.session}
+        val actual=AthenaOnDeviceMl.build(base+unverifiedContextRows).associateBy{it.isin to it.session}
+        for((key,row) in expected) {
+            val changed=actual.getValue(key)
+            for(feature in 16..18)assertEquals("Context feature $feature changed for $key",row.x[feature],changed.x[feature],1e-12)
+        }
+    }
+
     @Test fun rejectsMalformedOhlcvBeforeFeatureCalculation() {
         val invalid=marketFixture().mapIndexed{index,row->
             if(index==0)row.copy(high=row.low-1.0) else row
