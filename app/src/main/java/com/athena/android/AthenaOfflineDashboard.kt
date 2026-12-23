@@ -1,0 +1,145 @@
+package com.athena.android
+
+import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+private val OfflineInk=Color(0xFF0B1020)
+private val OfflinePanel=Color(0xFF151E32)
+private val OfflineMuted=Color(0xFF9AA8BF)
+private val OfflineTeal=Color(0xFF45D6B5)
+private val OfflineAmber=Color(0xFFFFC66D)
+
+private data class OfflineSnapshot(
+    val counts:LocalCounts,
+    val history:HistoryAudit,
+    val actions:CorporateActionAudit,
+    val movers:List<OfflineMover>,
+    val session:String?
+)
+
+@Composable
+fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
+    val store= remember { AthenaLocalStore(context) }
+    var snapshot by remember { mutableStateOf<OfflineSnapshot?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("Reading the tablet's local research database.") }
+    suspend fun refresh() {
+        loading=true
+        try {
+            snapshot=withContext(Dispatchers.IO) {
+                OfflineSnapshot(store.counts(),store.historyAudit(),store.corporateActionAudit(),
+                    store.offlineMovers(10),store.latestLocalSession())
+            }
+            message="Local SQLite refreshed • no cloud database used."
+        } catch(e:Exception) {
+            message=e.message ?: "Could not read the local Athena database."
+        } finally { loading=false }
+    }
+    LaunchedEffect(Unit) { refresh() }
+
+    Column(Modifier.fillMaxSize().background(OfflineInk).verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement=Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+            Column {
+                Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White)
+                Text("OFFLINE RESEARCH TERMINAL  •  0.4.0",fontSize=10.sp,color=OfflineTeal,letterSpacing=1.4.sp)
+            }
+            Column(horizontalAlignment=Alignment.End) {
+                Text("DEVICE ONLY",fontSize=11.sp,color=OfflineTeal,fontWeight=FontWeight.Bold)
+                Text("NEON DISCONNECTED",fontSize=9.sp,color=OfflineMuted)
+            }
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(18.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                Text("PRIVATE TABLET RESEARCH WORKSPACE",fontSize=11.sp,color=OfflineMuted)
+                Text("Your data. Your storage. Your research.",fontSize=21.sp,color=Color.White,fontWeight=FontWeight.Bold)
+                Text("Market data is downloaded directly from Upstox and saved in this device's SQLite database. Dashboard reads remain local, including when offline.",fontSize=12.sp,color=OfflineMuted)
+                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    Button(onClick={onOpenDataEngine()},modifier=Modifier.weight(1f),colors=ButtonDefaults.buttonColors(containerColor=OfflineTeal,contentColor=OfflineInk)) {
+                        Text("OPEN DATA ENGINE")
+                    }
+                    OutlinedButton(onClick={ { /* refresh is launched below */ } },enabled=false) { Text("LOCAL") }
+                }
+                TextButton(onClick={ { /* state is refreshed through the action below */ } },enabled=false) { Text(" ") }
+                Text(message,fontSize=10.sp,color=OfflineMuted)
+            }
+        }
+        Text("LOCAL DATABASE",fontSize=12.sp,color=OfflineMuted,fontWeight=FontWeight.Bold,letterSpacing=1.5.sp)
+        val data=snapshot
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OfflineMetric("NSE EQ",data?.counts?.instruments?.toString() ?: "—",Modifier.weight(1f))
+            OfflineMetric("DAILY CANDLES",data?.counts?.candles?.toString() ?: "—",Modifier.weight(1f))
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+            OfflineMetric("CORPORATE ACTIONS",data?.counts?.actionEvents?.toString() ?: "—",Modifier.weight(1f))
+            OfflineMetric("WITH HISTORY",data?.counts?.instrumentsWithHistory?.toString() ?: "—",Modifier.weight(1f))
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("DATA HEALTH",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("History: ${data?.history?.completedResponses ?: 0} successful • ${data?.history?.failedResponses ?: 0} failed • ${data?.history?.pendingResponses ?: 0} pending",fontSize=12.sp,color=Color.White)
+                Text("Corporate actions: ${data?.actions?.checkedResponses ?: 0} checked • ${data?.actions?.failedResponses ?: 0} failed • ${data?.actions?.pendingResponses ?: 0} pending",fontSize=12.sp,color=Color.White)
+                Text("Stored market session: ${data?.session ?: "No candles downloaded"}",fontSize=11.sp,color=OfflineMuted)
+                Text("A downloaded record is not automatically training-ready. Coverage and chronological validation remain mandatory.",fontSize=10.sp,color=OfflineAmber)
+            }
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("LATEST LOCAL MARKET MOVERS",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("Calculated only from the latest two stored daily candles per instrument. These are historical moves, not live quotes or predictions.",fontSize=10.sp,color=OfflineMuted)
+                if(data?.movers.isNullOrEmpty()) {
+                    Text("No locally stored two-session price series yet. Open Data Engine and download Upstox history.",fontSize=12.sp,color=OfflineMuted)
+                } else {
+                    data!!.movers.forEach { mover ->
+                        Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(mover.symbol,fontWeight=FontWeight.Bold,color=Color.White)
+                                Text(mover.name+" • "+mover.latestDate,fontSize=10.sp,color=OfflineMuted)
+                            }
+                            Column(horizontalAlignment=Alignment.End) {
+                                Text(String.format(java.util.Locale.US,"₹%.2f",mover.close),color=Color.White,fontSize=12.sp)
+                                Text(String.format(java.util.Locale.US,"%+.2f%%",mover.changePct),color=if(mover.changePct>=0)OfflineTeal else OfflineAmber,fontSize=12.sp,fontWeight=FontWeight.Bold)
+                            }
+                        }
+                        HorizontalDivider(color=Color(0xFF27334A))
+                    }
+                }
+            }
+        }
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                Text("OFFLINE OPERATING MODE",fontWeight=FontWeight.Bold,color=OfflineTeal)
+                Text("• Neon is not used.\n• Render is not required for dashboard or research.\n• Upstox is contacted only when you explicitly download or refresh market data.\n• SQLite stores the corpus on this tablet.\n• Export/import protects the local database.\n• No live broker orders.",fontSize=12.sp,color=Color.White)
+                Button(onClick={onOpenDataEngine()},modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=OfflineTeal,contentColor=OfflineInk)) {
+                    Text("DOWNLOAD / MANAGE MARKET DATA")
+                }
+            }
+        }
+        Button(onClick={ { /* use coroutine scope from the parent composition */ } },enabled=false,modifier=Modifier.fillMaxWidth()) { Text(" ") }
+        Text("Last local refresh: ${data?.counts?.lastSync ?: "No sync recorded"}",fontSize=10.sp,color=OfflineMuted)
+    }
+}
+
+@Composable
+private fun OfflineMetric(label:String,value:String,modifier:Modifier=Modifier) {
+    Card(modifier=modifier,colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(14.dp),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Text(value,fontSize=22.sp,fontWeight=FontWeight.Bold,color=Color.White)
+            Text(label,fontSize=9.sp,color=OfflineMuted)
+        }
+    }
+}
