@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean)
+private data class LocalUiSnapshot(val counts:LocalCounts,val progress:Pair<Long,Long>,val historyAudit:HistoryAudit,val actionAudit:CorporateActionAudit,val hasToken:Boolean,val incrementalFailures:Long)
 private val Ink=Color(0xFF0B1020); private val Panel=Color(0xFF151E32); private val Muted=Color(0xFF9AA8BF)
 private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private val Red=Color(0xFFFF8585)
 
@@ -37,10 +37,10 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
  var taskProgress by remember{mutableStateOf("")};var tokenValid by remember{mutableStateOf(false)}
  val nseClient=remember{NseBhavcopyMcpClient()};var nseBusy by remember{mutableStateOf(false)};var nseStatus by remember{mutableStateOf("Not connected")};var nseTools by remember{mutableStateOf(listOf<String>())};var nseBreadth by remember{mutableStateOf<String?>(null)}
  var historyAudit by remember{mutableStateOf(store.historyAudit())}
- var actionAudit by remember{mutableStateOf(store.corporateActionAudit())}
+ var actionAudit by remember{mutableStateOf(store.corporateActionAudit())};var incrementalFailures by remember{mutableStateOf(store.incrementalFailureCount())}
  suspend fun refreshNow(){
-  val snapshot=withContext(Dispatchers.IO){LocalUiSnapshot(store.counts(),store.progress(),store.historyAudit(),store.corporateActionAudit(),secure.read()!=null)}
-  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken
+  val snapshot=withContext(Dispatchers.IO){LocalUiSnapshot(store.counts(),store.progress(),store.historyAudit(),store.corporateActionAudit(),secure.read()!=null,store.incrementalFailureCount())}
+  counts=snapshot.counts;progress=snapshot.progress;historyAudit=snapshot.historyAudit;actionAudit=snapshot.actionAudit;hasToken=snapshot.hasToken;incrementalFailures=snapshot.incrementalFailures
  }
  fun refresh(){scope.launch{refreshNow()}}
 
@@ -110,13 +110,14 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Button(onClick=taskAction("Upstox NSE instrument master import"){client.syncMaster{n->taskProgress="Instrument master imported: "+n+" NSE EQ rows";refreshNow()}},enabled=!busy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("1  IMPORT NSE INSTRUMENT MASTER")}
    Button(onClick=taskAction("Incremental market refresh"){client.refreshIncremental{done,added,symbol,detail->taskProgress="Incremental refresh "+done+" instruments • "+symbol+" • "+detail;refreshNow()}},enabled=hasToken&&!busy&&counts.instrumentsWithHistory>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("2  REFRESH ONLY MISSING MARKET SESSIONS")}
    Text("Incremental refresh starts after each instrument's latest stored session. Existing historical candles are retained; already-checked instruments are skipped for the same market date. Failed instruments remain retryable.",fontSize=10.sp,color=Muted)
+   Button(onClick=taskAction("Retry failed incremental updates"){withContext(Dispatchers.IO){store.retryIncrementalFailures()};client.refreshIncremental{done,added,symbol,detail->taskProgress="Retry "+done+" instruments • "+symbol+" • "+detail;refreshNow()}},enabled=hasToken&&!busy&&incrementalFailures>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED INCREMENTAL UPDATES ("+incrementalFailures+")")}
    Button(onClick=taskAction("Historical candles batch"){client.syncHistory(40){n,total,symbol->taskProgress="Historical candles "+n+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&historyAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("3  DOWNLOAD INITIAL HISTORY FOR NEXT 40")}
    Button(onClick=taskAction("Full historical corpus sync"){client.syncAllHistory{done,total,symbol->taskProgress="Historical corpus "+done+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&historyAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("INITIALISE / COMPLETE MISSING INSTRUMENT HISTORY")}
    Button(onClick=taskAction("Retry failed historical requests"){withContext(Dispatchers.IO){store.retryFailedHistory()};refreshNow()},enabled=!busy&&historyAudit.failedResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED HISTORY")}
    Button(onClick=taskAction("Corporate actions batch"){client.syncActions(40){n,total,symbol->taskProgress="Corporate actions "+n+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&actionAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("4  DOWNLOAD NEXT 40 CORPORATE-ACTION RECORDS")}
    Button(onClick=taskAction("Full corporate-action sync"){client.syncAllActions{done,total,symbol->taskProgress="Corporate actions "+done+"/"+total+" • "+symbol;refreshNow()}},enabled=hasToken&&!busy&&actionAudit.pendingResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text("SYNC ALL CORPORATE ACTIONS")}
    Button(onClick=taskAction("Retry failed corporate-action requests"){withContext(Dispatchers.IO){store.retryFailedActions()};refreshNow()},enabled=!busy&&actionAudit.failedResponses>0,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Amber,contentColor=Ink)){Text("RETRY FAILED CORPORATE ACTIONS")}
-   Text(if(!hasToken)"Save an Upstox access token above to enable history and corporate-action downloads." else "Pending history: "+historyAudit.pendingResponses+" • Pending corporate actions: "+actionAudit.pendingResponses+". Retry failed records separately before another pass.",fontSize=10.sp,color=Muted)
+   Text(if(!hasToken)"Save an Upstox access token above to enable history and corporate-action downloads." else "Pending history: "+historyAudit.pendingResponses+" • Failed incremental: "+incrementalFailures+" • Pending corporate actions: "+actionAudit.pendingResponses+". Retry failed records separately before another pass.",fontSize=10.sp,color=Muted)
    Text("Throttle: one request per 1.1 seconds. The 730-calendar-day request window is a target, not proof that each instrument returned 500 sessions.",fontSize=10.sp,color=Muted)
   }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(16.dp)){Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
