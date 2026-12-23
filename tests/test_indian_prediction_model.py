@@ -32,6 +32,8 @@ def make_panel(nd=155, ns=15):
                 "CORPORATE_ACTION_ADJUSTED": True,
                 "DATA_RIGHTS_VERIFIED": True,
                 "DATA_RIGHTS_EVIDENCE": "SYNTHETIC-TEST-ONLY-PERMISSION",
+                "DATA_PROVIDER": "UPSTOX_HISTORICAL_CANDLE_V3",
+                "DATA_RIGHTS_SCOPE": "Private individual research only",
                 "FWD1_OPEN_TO_CLOSE": (
                     0.0015 * features["RET1"]
                     + rng.normal(0, 0.02)
@@ -42,6 +44,16 @@ def make_panel(nd=155, ns=15):
 
 
 class ModelTests(unittest.TestCase):
+    def test_model_boundary_rejects_nse_mcp_even_with_rights_flag(self):
+        panel = make_panel(5, 5)
+        panel["DATA_PROVIDER"] = "NSE_MCP"
+        self.assertTrue(validate_panel(panel).empty)
+
+    def test_upstox_model_rows_require_private_research_scope(self):
+        panel = make_panel(5, 5)
+        panel["DATA_RIGHTS_SCOPE"] = "public dashboard"
+        self.assertTrue(validate_panel(panel).empty)
+
     def test_fail_closed_universe(self):
         panel = make_panel(3, 3)
         panel.loc[panel.SYMBOL.eq("S000"), "SERIES"] = "BE"
