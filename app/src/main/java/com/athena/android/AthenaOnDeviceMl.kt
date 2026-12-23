@@ -165,7 +165,8 @@ object AthenaOnDeviceMl {
         val capRet=rawRows.filter{it.bar.marketCapClass in listOf("Small Cap","Mid Cap")}
             .groupBy{it.bar.session to it.bar.marketCapClass}
             .mapValues{(_,rows)->median(rows.map{it.ret5})}
-        return rawRows.asSequence().filter{it.bar.pitSmallMid&&it.bar.corporateActionAdjusted&&it.bar.dataRightsVerified&&\n                !it.bar.dataRightsEvidenceReference.isNullOrBlank()}
+        return rawRows.asSequence().filter{it.bar.pitSmallMid&&it.bar.corporateActionAdjusted&&it.bar.dataRightsVerified&&
+                !it.bar.dataRightsEvidenceReference.isNullOrBlank()}
             .map{row->
                 val x=row.x.copyOf()
                 x[16]=marketRet5[row.bar.session]?:Double.NaN
@@ -372,7 +373,8 @@ object AthenaOnDeviceMl {
 
     /** Chronological validation ranks independently inside every test session. */
     fun trainAndRank(observations:List<MlObservation>,seed:Int=42):MlTrainingReport {
-        val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES&&\n                it.dataRightsVerified&&!it.dataRightsEvidenceReference.isNullOrBlank()}
+        val eligible=observations.filter{it.x.size==FEATURE_COUNT&&it.x.count{v->v.isFinite()}>=MIN_FEATURES&&
+                it.dataRightsVerified&&!it.dataRightsEvidenceReference.isNullOrBlank()}
             .sortedWith(compareBy<MlObservation>{it.session}.thenBy{it.isin})
         val dates=eligible.map{it.session}.distinct().sorted()
         val labelled=eligible.filter{it.target?.isFinite()==true}
