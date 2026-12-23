@@ -372,8 +372,14 @@ private fun ModuleScreen(module: AthenaModule, data: AthenaData?, onBack: () -> 
             AthenaModule.MARKET -> {
                 val rows = discovery?.optJSONArray("rows")
                 val stocks = snapshot?.optJSONArray("stocks")
-                DataCard("Upstox quote snapshot", "Status: ${snapshot?.optString("status", "unavailable") ?: data?.watchlistSnapshot?.error ?: "unavailable"}")
-                DataCard("Source and timestamp", "${snapshot?.optString("source", "Upstox Full Market Quotes V3") ?: "Upstox Full Market Quotes V3"} • ${snapshot?.optString("receivedAt", snapshot?.optString("capturedAt", "—")) ?: "—"}")
+                val snapshotStatus = snapshot?.optString("status")?.takeIf { it.isNotBlank() }
+                    ?: data?.watchlistSnapshot?.error ?: "unavailable"
+                val snapshotSource = snapshot?.optString("source")?.takeIf { it.isNotBlank() }
+                    ?: "Upstox Full Market Quotes V3"
+                val snapshotTime = snapshot?.optString("receivedAt")?.takeIf { it.isNotBlank() }
+                    ?: snapshot?.optString("capturedAt")?.takeIf { it.isNotBlank() } ?: "—"
+                DataCard("Upstox quote snapshot", "Status: $snapshotStatus")
+                DataCard("Source and timestamp", "$snapshotSource • $snapshotTime")
                 DataCard("Coverage", "Saved instruments: ${snapshot?.optInt("candidateCount", 0) ?: 0} • Quotes received: ${snapshot?.optInt("quotesReceived", 0) ?: 0}")
                 Text("TOP PRIVATE RESEARCH RANKS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (rows == null || rows.length() == 0) DataCard("No research ranks", discovery?.optString("status", data?.discovery?.error ?: "No report available") ?: "No report available")
