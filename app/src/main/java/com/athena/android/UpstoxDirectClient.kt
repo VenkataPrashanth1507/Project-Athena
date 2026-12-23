@@ -106,6 +106,47 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         }
         withContext(Dispatchers.IO){store.setState("last_sync",java.time.Instant.now().toString())}
     }
+
+    suspend fun refreshIncremental(onProgress:suspend (Int,Int,String,String)->Unit) {
+        val today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
+        val through=today.toString()
+        var totalDone=0
+        var totalRows=0
+        while(true) {
+            val batch=withContext(Dispatchers.IO){store.nextIncrementalHistoryBatch(40,through)}
+            if(batch.isEmpty())break
+            for(i in batch) {
+                val last=withContext(Dispatchers.IO){store.latestCandleDate(i.key)}
+                    ?: continue
+                val from=java.time.LocalDate.parse(last).plusDays(1)
+                if(from.isAfter(today))continue
+                try {
+                    val key=URLEncoder.encode(i.key,"UTF-8")
+                    val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+through+"/"+from).toString(Charsets.UTF_8))
+                    require(j.optString("status")=="success"){"Historical incremental response was not successful."}
+                    val a=j.optJSONObject("data")?.optJSONArray("candles")?:JSONArray()
+                    val rows=(0 until a.length()).map{n->
+                        val c=a.getJSONArray(n)
+                        CandleRow(c.getString(0),c.getDouble(1),c.getDouble(2),c.getDouble(3),c.getDouble(4),c.getLong(5),
+                            if(c.length()>6&&!c.isNull(6))c.getDouble(6)else null)
+                    }.filter { it.timestamp.take(10)>last && it.timestamp.take(10)<=through }
+                    withContext(Dispatchers.IO){store.saveCandles(i,rows)}
+                    totalRows+=rows.size
+                    totalDone++
+                    onProgress(totalDone,totalRows,i.symbol,"Added "+rows.size+" new sessions; stored total "+withContext(Dispatchers.IO){store.candleCount(i.key)}+".")
+                } catch(e:Exception) {
+                    val msg=e.message?:"Incremental history error"
+                    if(msg.contains("rate limit",true)||msg.contains("token is invalid",true))throw e
+                    withContext(Dispatchers.IO){store.markHistoryError(i,msg)}
+                    totalDone++
+                    onProgress(totalDone,totalRows,i.symbol,"Failed; existing candles retained: "+msg.take(100))
+                }
+                delay(1100)
+            }
+        }
+        withContext(Dispatchers.IO){store.setState("last_incremental_refresh",java.time.Instant.now().toString())}
+    }
+
     suspend fun syncAllHistory(onProgress:suspend (Long,Long,String)->Unit) {
         val total=withContext(Dispatchers.IO){store.counts().instruments}
         while(true) {
