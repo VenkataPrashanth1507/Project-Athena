@@ -9,13 +9,13 @@ data class MlBar(
     val series:String="EQ",val marketCapClass:String?=null,
     val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,
     val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
-    val dataProvider:String="UPSTOX_HISTORICAL_CANDLE_V3"
+    val dataProvider:String=""
 )
 data class MlObservation(
     val session:String,val symbol:String,val isin:String,val x:DoubleArray,val target:Double?,
     val dataRightsVerified:Boolean=false,val dataRightsEvidenceReference:String?=null,
     val pitSmallMid:Boolean=false,val corporateActionAdjusted:Boolean=false,val marketCapClass:String?=null,
-    val dataProvider:String="UPSTOX_HISTORICAL_CANDLE_V3"
+    val dataProvider:String=""
 )
 data class MlCandidate(val session:String,val symbol:String,val isin:String,val ensemblePercentile:Double,val modelPercentiles:Map<String,Double>)
 data class MlFoldReport(val trainSessions:Int,val testSessions:Int,val selected:Int,val meanTopFiveReturnPct:Double,val hitRatePct:Double,val baselineReturnPct:Double)
