@@ -88,16 +88,6 @@ private val Teal=Color(0xFF45D6B5); private val Amber=Color(0xFFFFC66D); private
    Text("Import accepts Athena schema version 2 databases only. A backup of the current database is retained in Athena's private app storage. Never import a database from an unknown source.",fontSize=10.sp,color=Muted)
   }}
 
-  Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)){
-   Text("NSE OFFICIAL BHAVCOPY MCP",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
-   Text("Read-only exchange data connection • no API key • internet required",fontSize=11.sp,color=Muted)
-   Text("https://mcp.nseindia.in/bhavcopy/cm/mcp",fontSize=10.sp,color=Muted)
-   Button(onClick={if(!nseBusy){nseBusy=true;nseStatus="Connecting to NSE…";scope.launch{try{val snap=nseClient.connectAndRead();nseTools=snap.tools;nseBreadth=snap.breadth;nseStatus=snap.note}catch(e:Exception){nseStatus=e.message?:"NSE connection failed."}finally{nseBusy=false}}}},enabled=!nseBusy,modifier=Modifier.fillMaxWidth(),colors=ButtonDefaults.buttonColors(containerColor=Teal,contentColor=Ink)){Text(if(nseBusy)"CONNECTING…" else "CONNECT / REFRESH NSE")}
-   Text(nseStatus,fontSize=11.sp,color=if(nseStatus.startsWith("Connected"))Teal else Amber)
-   if(nseTools.isNotEmpty())Text("Available tools: "+nseTools.joinToString(" • "),fontSize=10.sp,color=Muted)
-   if(nseBreadth!=null){Divider(color=Color.DarkGray);Text("LATEST MARKET BREADTH RESPONSE",fontWeight=FontWeight.Bold,color=Teal,fontSize=11.sp);Text(nseBreadth!!,fontSize=11.sp,color=Color.White)}
-   Text("NSE MCP data is for informational use only. It is not added to Athena's Upstox corpus, model training, forecasts or trade decisions. No orders are placed.",fontSize=10.sp,color=Muted)
-  }}
   Card(colors=CardDefaults.cardColors(containerColor=Panel),shape=RoundedCornerShape(18.dp)){Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
    Text("UPSTOX DEVICE CREDENTIAL",fontSize=12.sp,color=Teal,fontWeight=FontWeight.Bold)
    Text(if(hasToken)"An encrypted access token is stored in Android Keystore-backed storage." else "Paste your Upstox access token here. It is encrypted on this device and never sent to Athena's server.",fontSize=12.sp,color=Muted)
