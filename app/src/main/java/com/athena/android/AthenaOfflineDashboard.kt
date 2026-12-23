@@ -131,7 +131,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                 Text("LOCAL RESEARCH SHORTLIST",fontWeight=FontWeight.Bold,color=OfflineTeal)
                 Text("Calculated entirely on this tablet from stored daily candles. Ranking score is a transparent heuristic, not a probability, trained-model prediction or trade instruction.",fontSize=10.sp,color=OfflineMuted)
                 if(data?.research.isNullOrEmpty()) {
-                    Text("At least 21 stored daily candles per instrument are required for this local research screen.",fontSize=12.sp,color=OfflineMuted)
+                    Text("No eligible candidates yet. Import an official Small/Mid Cap ISIN classification CSV in Data Engine, then ensure each mapped instrument has at least 21 stored daily candles.",fontSize=12.sp,color=OfflineMuted)
                 } else {
                     data!!.research.forEachIndexed { index,candidate ->
                         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
@@ -167,7 +167,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
                 Text("Signals tested: ${data?.backtest?.testedSignals ?: 0}",fontSize=14.sp,color=Color.White,fontWeight=FontWeight.Bold)
                 Text("Positive outcomes: ${data?.backtest?.winners ?: 0} • Historical win rate: ${String.format(java.util.Locale.US,"%.1f",data?.backtest?.winRatePct ?: 0.0)}%",fontSize=12.sp,color=Color.White)
                 Text("Average 5-session return: ${String.format(java.util.Locale.US,"%+.2f",data?.backtest?.averageForwardReturnPct ?: 0.0)}% • Median: ${String.format(java.util.Locale.US,"%+.2f",data?.backtest?.medianForwardReturnPct ?: 0.0)}%",fontSize=12.sp,color=Color.White)
-                Text("Signal period: ${data?.backtest?.firstSignalDate ?: "—"} to ${data?.backtest?.lastSignalDate ?: "—"}. Overlapping outcomes and survivorship/data-coverage bias are not corrected; do not interpret this as expected returns.",fontSize=10.sp,color=OfflineAmber)
+                Text("Signal period: ${data?.backtest?.firstSignalDate ?: "—"} to ${data?.backtest?.lastSignalDate ?: "—"}. Current cap membership is used retrospectively, so survivorship bias remains. Overlapping outcomes and execution costs are not corrected; this is not expected return.",fontSize=10.sp,color=OfflineAmber)
             }
         }
         Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
