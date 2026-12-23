@@ -151,6 +151,15 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
             }
         }
 
+
+        Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                Text("ATHENA ENSEMBLE RELEASE GATE",fontWeight=FontWeight.Bold,color=OfflineAmber)
+                Text("BLOCKED: the tablet currently has daily OHLCV history, but not the complete point-in-time training panel required by Athena's four-model ensemble.",fontSize=12.sp,color=Color.White)
+                Text("Still required locally: verified historical Small/Mid-cap membership by session, corporate-action-adjusted training labels, written data-rights evidence, and the 19-feature training panel. Until these are imported and audited, the app shows local heuristic research only and releases no ensemble prediction.",fontSize=10.sp,color=OfflineMuted)
+                Text("No probabilities, predicted returns or paper-trade admissions are fabricated.",fontSize=10.sp,color=OfflineAmber)
+            }
+        }
         Card(colors=CardDefaults.cardColors(containerColor=OfflinePanel),shape=RoundedCornerShape(16.dp)) {
             Column(Modifier.fillMaxWidth().padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("LOCAL CHRONOLOGICAL SIMULATION",fontWeight=FontWeight.Bold,color=OfflineTeal)
