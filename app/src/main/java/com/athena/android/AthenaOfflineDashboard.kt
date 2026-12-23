@@ -60,7 +60,7 @@ fun AthenaOfflineDashboardApp(context:Context,onOpenDataEngine:()->Unit) {
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween,verticalAlignment=Alignment.CenterVertically) {
             Column {
                 Text("ATHENA",fontSize=30.sp,fontWeight=FontWeight.Black,color=Color.White)
-                Text("OFFLINE RESEARCH TERMINAL  •  0.4.1",fontSize=10.sp,color=OfflineTeal,letterSpacing=1.4.sp)
+                Text("OFFLINE RESEARCH TERMINAL  •  0.5.0",fontSize=10.sp,color=OfflineTeal,letterSpacing=1.4.sp)
             }
             Column(horizontalAlignment=Alignment.End) {
                 Text("DEVICE ONLY",fontSize=11.sp,color=OfflineTeal,fontWeight=FontWeight.Bold)
