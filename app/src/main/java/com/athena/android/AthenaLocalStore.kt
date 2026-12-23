@@ -100,7 +100,7 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
         }; return out
     }
 
-    fun saveCandles(i:LocalInstrument,rows:List<CandleRow>) {
+    fun saveCandles(i:LocalInstrument,rows:List<CandleRow>,markComplete:Boolean=true) {
         val db=writableDatabase; db.beginTransaction()
         try {
             rows.forEach { r -> val v=ContentValues().apply {
@@ -113,12 +113,34 @@ class AthenaLocalStore(context: Context) : SQLiteOpenHelper(context, "athena-loc
             val last=scalarString("SELECT MAX(session_date) FROM candles WHERE instrument_key='${i.key.replace("'","''")}'")
             val total=db.rawQuery("SELECT COUNT(*) FROM candles WHERE instrument_key=?",arrayOf(i.key)).use { if(it.moveToFirst())it.getLong(0) else 0L }
             val v=ContentValues().apply {
-                put("history_status","complete"); put("history_rows",total)
+                put("history_status",if(markComplete) "complete" else "pending"); put("history_rows",total)
                 put("history_updated_at",java.time.Instant.now().toString())
                 if(first==null) putNull("history_first_date") else put("history_first_date",first)
                 if(last==null) putNull("history_last_date") else put("history_last_date",last)
             }
             db.update("instruments",v,"instrument_key=?",arrayOf(i.key)); db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+    }
+
+    private fun historyCursorKey(instrumentKey:String)="history_next_to_"+instrumentKey
+
+    fun historyCursor(instrumentKey:String,defaultTo:String):String =
+        getState(historyCursorKey(instrumentKey)) ?: defaultTo
+
+    fun checkpointHistorySlice(i:LocalInstrument,rows:List<CandleRow>,nextTo:String?,complete:Boolean) {
+        saveCandles(i,rows,markComplete=complete)
+        if(complete) writableDatabase.delete("sync_state","state_key=?",arrayOf(historyCursorKey(i.key)))
+        else if(nextTo!=null) setState(historyCursorKey(i.key),nextTo)
+    }
+
+    /** Restart coverage without deleting already stored candles. */
+    fun restartFullHistoryCoverage() {
+        val db=writableDatabase
+        db.beginTransaction()
+        try {
+            db.execSQL("UPDATE instruments SET history_status='pending',history_updated_at=NULL")
+            db.delete("sync_state","state_key LIKE 'history_next_to_%'",null)
+            db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
 
