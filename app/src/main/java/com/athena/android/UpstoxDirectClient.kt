@@ -88,7 +88,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
         val batch=withContext(Dispatchers.IO){store.nextHistoryBatch(limit)};var done=0
         for(i in batch){
             try{
-                val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"));val from=to.minusDays(730)
+                val to=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).minusDays(1);val from=to.minusDays(730)
                 val key=URLEncoder.encode(i.key,"UTF-8")
                 val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+to+"/"+from).toString(Charsets.UTF_8))
                 require(j.optString("status")=="success"){"Historical candles response was not successful."}
@@ -109,7 +109,8 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
 
     suspend fun refreshIncremental(onProgress:suspend (Int,Int,String,String)->Unit) {
         val today=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata"))
-        val through=today.toString()
+        val through=today.minusDays(1).toString()
+        val throughDate=java.time.LocalDate.parse(through)
         var totalDone=0
         var totalRows=0
         while(true) {
@@ -119,7 +120,7 @@ class UpstoxDirectClient(private val store:AthenaLocalStore,private val token:Se
                 val last=withContext(Dispatchers.IO){store.latestCandleDate(i.key)}
                     ?: continue
                 val from=java.time.LocalDate.parse(last).plusDays(1)
-                if(from.isAfter(today))continue
+                if(from.isAfter(throughDate))continue
                 try {
                     val key=URLEncoder.encode(i.key,"UTF-8")
                     val j=JSONObject(get("https://api.upstox.com/v3/historical-candle/"+key+"/days/1/"+through+"/"+from).toString(Charsets.UTF_8))
